@@ -1,3 +1,4 @@
+import { crossingReserved } from './semaphore.js'
 import { hash } from '../land.js'
 import { clamp } from './axis.js'
 import { state, stopAtRail, gateClosed } from './timing.js'
@@ -63,6 +64,7 @@ function wanted(d, t) {
   const range = clamp(2.14 * d.speed, 3.67, 23.47)
   if (lead > range) return false
   if (f.gate && !d.tGate && d.s < f.gate.where - 0.024 && gateClosed(t, f.gate.pass)) return false
+  if (crossingReserved(f.link.back, t) || crossingReserved(d.choice.dest.link, t)) return false
   const signal = state(f.link.back, t)
   d.yieldTurn =
     !signal &&

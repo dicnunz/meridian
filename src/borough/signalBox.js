@@ -210,7 +210,7 @@ export function pedestrian(B, k) {
       for (let d of [-1, 1]) disc(B, j * 0.34, y + d * 0.19, 0.103, 0.008, C.steel, M.steel, 7)
     }
     arc(B, 0, 1.145, -0.035, 0.04, 0.04, 0.009, 0.038, -PI, PI, C.mould, M.brass, 14)
-    B.box(0, 1.052, -0.023, 0.083, 0.007, 0.011, C.orange, M.emissive)
+    B.box(0, 1.052, -0.023, 0.092, 0.012, 0.011, C.orange, S.request)
   }
 }
 export function streetpost(B, k) {

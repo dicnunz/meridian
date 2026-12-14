@@ -1,3 +1,4 @@
+import { footCall } from './borough/walkCall.js'
 import { exchangeAcoustics } from './bell/acoustics.js'
 import { inGarden } from './bell/survey.js'
 let footBus, arcade
@@ -334,6 +335,7 @@ export function ambience(time, weather, day) {
   if (radial) radial(p, t)
   if (!arcade && inGarden(p.x, p.z, 57)) arcade = exchangeAcoustics(ctx, master, footBus, noise, oscillator)
   if (arcade) arcade(p, t, weather, day)
+  if (p.atSignal) footCall(ctx, master, p)
   stereo(p, t)
   signals(p, t)
   doorSound(p, t)

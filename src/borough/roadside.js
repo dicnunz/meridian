@@ -1,3 +1,4 @@
+import { publicCrossings } from './walkCall.js'
 import { lanternField, lightsNearby } from './lustre.js'
 import { halos } from './halos.js'
 import { BufferAttribute, DataTexture, NearestFilter } from 'three'
@@ -30,6 +31,7 @@ export function unit(build, ranges) {
 export function roadside() {
   const lights = signals()
   const survey = streetPlan((x, z, h) => districts(x + bell.x, z + bell.z, h), streets, lights)
+  publicCrossings(survey)
   const readout = new DataTexture(lights.info, lights.count, 1)
   readout.minFilter = readout.magFilter = NearestFilter
   readout.needsUpdate = true

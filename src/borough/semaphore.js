@@ -57,6 +57,14 @@ export const boxTime = (l, speed = 1.52) =>
   Math.ceil((l.edge.type === 'rail' ? l.edge.w - 2.12 : l.edge.w * 2 + 0.716) / speed) + 1
 export const canWalk = (l, t, speed = 1.52) =>
   !l.junction.signal || interval(l, t, boxTime(l, speed)) >= boxTime(l, speed)
+export function callStatus(l, t) {
+  const q = l.call
+  if (!q || t < q.issued || t >= q.until || Math.abs(serviceClock(t) - t - q.service) > 0.001) return 0
+  return t < q.at ? 1 : 2
+}
+export function crossingReserved(l, t) {
+  return !!l.call && l.call.at - t < 4.93 && callStatus(l, t) > 0
+}
 export function signals(city = cityNetwork()) {
   const controlled = city.arms.filter((l) => l.junction.signal)
   const gates = []
@@ -73,6 +81,11 @@ export function signals(city = cityNetwork()) {
       const id = signalId(l),
         k = id * 4
       const c = state(l, t)
+      const flag = (info[k + 3] & 1) + 2 * callStatus(l, t)
+      if (flag !== info[k + 3]) {
+        dirty = true
+        info[k + 3] = flag
+      }
 
       let left = 0,
         walk = 0
@@ -89,7 +102,7 @@ export function signals(city = cityNetwork()) {
     }
     for (let { l, gate } of gates) {
       let k = signalId(l.back) * 4 + 3
-      const closed = gateClosed(t, gate.pass) ? 1 : 0
+      const closed = (info[k] & 6) + (gateClosed(t, gate.pass) ? 1 : 0)
       if (info[k] !== closed) {
         info[k] = closed
         dirty = true

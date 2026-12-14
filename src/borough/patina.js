@@ -17,6 +17,7 @@ export const S = Object.freeze({
   tram: 93,
   foundry: 94,
   species: 95,
+  request: 96,
 })
 
 export const civicVaryings = `
@@ -52,7 +53,7 @@ void main(){
      castNormal=roundNormal/stretch.xyz;
      castNormal.xz=turn*castNormal.xz;
      signals=vec4(0.);
-     if(tint.w>=80.&&tint.w<88.)signals=floor(texture2D(trafficPhase,vec2((stretch.w+.5)/1024.,.5))*255.+.5);
+     if((tint.w>=80.&&tint.w<88.)||tint.w==96.)signals=floor(texture2D(trafficPhase,vec2((stretch.w+.5)/1024.,.5))*255.+.5);
      choice=detail;
    }
    vec3 delta=(modelMatrix[3].xyz-eye)+plot;
@@ -75,7 +76,7 @@ vec3 signTile(float id,vec2 u) {
 }
 vec3 lamps(float m,vec2 uv,vec3 n,vec3 I,float d){
    bool warn=m>=86.;
-   bool on=warn ? (signals.w>.5 && (fract(clock*1.12)<.5)==(m==86.)):signals.x==m-80.;
+   bool on=warn ? (mod(signals.w,2.)>.5 && (fract(clock*1.12)<.5)==(m==86.)):signals.x==m-80.;
    vec3 pigment=(warn||m==80.)?vec3(1.,.041,.008):m==81.?vec3(1.,.485,.011):vec3(.018,.993,.629);
    float r=length(uv-.5)*2.;
    float facing=max(0.,-dot(n,I));
@@ -121,6 +122,12 @@ void main(){
    if(dot(I,N)>.0)N=-N;
    vec2 scale=max(vec2(.0006),profile.xy);
    vec2 coords=clamp(m==91.?tex:tex/scale,vec2(.001),vec2(.999));
+   if(m==96.){
+     float status=floor(signals.w*.5);
+     vec3 colour=status>1.5?vec3(.01,1.16,.652):status>.5?vec3(1.22,.438,.01):lit(vec3(.103,.078,.049));
+     finish(atmos(colour,vPos),1.);
+     return;
+   }
    if(m>=80.&&m<=87.){
       vec3 em=m>=83.&&m<=85.?crossNow(m,coords,d):lamps(m,tex,N,I,d);
       finish(atmos(max(em,vec3(.008)),vPos),1.);
