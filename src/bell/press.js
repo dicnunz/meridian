@@ -1,4 +1,4 @@
-import { C, M, plate } from './iron.js'
+import { M, plate } from './iron.js'
 export const prints = {
   dial: [0, 0, 1024, 1024],
   name: [1024, 0, 2048, 248],
@@ -20,13 +20,39 @@ export const prints = {
   railWest: [1024, 1792, 512, 248],
   cafe: [1536, 1792, 512, 248],
 }
+// The corner of the print sheet is reserved for small, high-contrast
+// lettering. Several print runs also exist as pages visitors can read.
+prints.daily = [3072, 0, 512, 640]
+prints.menu = [3584, 0, 512, 640]
+for (let i = 0; i < 8; i++) {
+  prints['book' + i] = [3072 + 256 * (i % 4), 640 + 384 * (i >> 2), 256, 384]
+  prints[['navels', 'blush', 'pippin', 'lime', 'loaf', 'roll', 'special', 'runner'][i]] = [
+    3072 + 256 * (i % 4),
+    1664 + 128 * (i >> 2),
+    256,
+    128,
+  ]
+  prints[['luna', 'stamp', 'seal', 'balance', 'flake', 'sonata', 'bird', 'shell'][i]] = [
+    3072 + 128 * i,
+    1920,
+    128,
+    128,
+  ]
+}
+for (let i = 0; i < 16; i++) prints['spine' + i] = [3072 + 64 * i, 1408, 64, 256]
 export function print(B, x, y, z, w, h, key, light = false, shade = 0xffffff) {
   plate(B, x, y, z, w, h, shade, light ? M.lightbox : M.sign)
+  ink(B, key)
+}
+// Map a freshly cut quad to its own part of the sheet. Coordinate
+// order is bottom left, bottom right, top right, top left.
+export function ink(B, key) {
   const [a, t, k, l] = prints[key]
-  const left = (a + 5) / 3072,
-    right = (a + k - 5) / 3072,
-    top = 1 - (t + 5) / 2048,
-    bottom = 1 - (t + l - 5) / 2048
+  const gap = k <= 128 ? 2 : k < 512 ? 3 : 5
+  const left = (a + gap) / 4096,
+    right = (a + k - gap) / 4096,
+    top = 1 - (t + gap) / 2048,
+    bottom = 1 - (t + l - gap) / 2048
   const s = B.st.length - 8
   B.st.splice(s, 8, left, bottom, right, bottom, right, top, left, top)
 }

@@ -1,0 +1,314 @@
+#reading {
+  --pine: #123e39;
+  --paper: #f8eecf;
+  --seal: #983823;
+  width: min(836px, 93vw);
+  padding: 14px clamp(12px, 1.8vw, 24px) 17px;
+  color: var(--paper);
+  box-shadow: inset 0 -3px 5px #00130840;
+  border-radius: 9px;
+  border: 1px solid #d4c79466;
+  background: linear-gradient(130deg, #143633fa, #062629fa);
+  position: relative;
+  touch-action: pan-y;
+}
+#reading #readingTop {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12px;
+  padding-left: 3px;
+  gap: 18px;
+}
+#readShop {
+  font:
+    italic 500 25px/1.04 Georgia,
+    serif;
+  letter-spacing: -0.63px;
+  white-space: nowrap;
+}
+#reading #readingTop::before {
+  content: '';
+  height: 5px;
+  flex: 1;
+  border-block: 1px solid #c4a978b0;
+  order: 1;
+}
+#readingTop button {
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #eed7a961;
+  order: 2;
+}
+#edition {
+  --margin: clamp(20px, 3.1vw, 42px);
+  border-radius: 3px;
+  position: relative;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(80deg, #992a0705 0 1px, transparent 1.4px 4.4px),
+    radial-gradient(ellipse at 80% 0%, #fff8e4 15%, #f5edd4 64%, #ede0bc 100%);
+  box-shadow:
+    0 4px 12px #00180e69,
+    inset 0 0 23px #7745151d,
+    inset 2px 0 2px #a4825270;
+  color: #182e2c;
+  display: grid;
+  grid-template-columns: minmax(132px, 32.4%) 1fr;
+  grid-template-rows: auto auto 1fr auto;
+  column-gap: var(--margin);
+  row-gap: 17px;
+  padding: 22px var(--margin) 24px;
+  min-height: min(432px, 54vh);
+}
+#edition .folio {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  grid-column: 1/-1;
+  text-transform: uppercase;
+  color: #4c4b38;
+  letter-spacing: 0.132em;
+  font:
+    600 10px/1.45 Arial,
+    sans-serif;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #60432371;
+}
+#readCount {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#edition .readHeading {
+  align-self: end;
+  padding-top: 7px;
+}
+#edition h3 {
+  font:
+    500 clamp(32px, 4.1vw, 53px)/1.011 Georgia,
+    serif;
+  letter-spacing: -0.039em;
+  text-wrap: balance;
+}
+#reading #readBy {
+  color: var(--seal);
+  font:
+    italic 18px/1.21 Georgia,
+    serif;
+  margin-top: 7px;
+}
+#edition figure {
+  grid-row: 2/5;
+  grid-column: 1;
+  align-self: center;
+  transform: rotate(-2.2deg);
+  margin: 7px auto 16px;
+  width: 94.5%;
+}
+#edition canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  box-shadow:
+    0 1px 0 #a48c67,
+    0 3px 0 #e0d2a7,
+    0 4px 0 #a48c67,
+    1px 6px 0 #745433,
+    2px 10px 10px #50341252,
+    1px 1px 25px #50341214;
+  border-radius: 3px 1px 1px 3px;
+}
+#readCopy {
+  font:
+    clamp(16px, 1.6vw, 18px)/1.38 Georgia,
+    serif;
+  letter-spacing: -0.009em;
+  align-self: start;
+  text-wrap: pretty;
+}
+#readCopy p {
+  user-select: text;
+  -webkit-user-select: text;
+  white-space: pre-line;
+}
+#readCopy p + p {
+  margin-top: 0.65em;
+}
+#reading.verse #readCopy p:last-child {
+  font-style: italic;
+}
+#readTail {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  color: var(--seal);
+  font-size: 14px;
+}
+#readTail b {
+  width: 24px;
+  height: 1px;
+  background: #a1573866;
+}
+#readFoot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+#readFoot button {
+  border: 1px solid #efdaac82;
+  padding: 0;
+  flex: none;
+  border-radius: 24px;
+  height: 42px;
+  width: 42px;
+}
+#readFoot #readPrev svg {
+  transform: rotate(-90deg);
+}
+#readFoot #readNext svg {
+  transform: rotate(90deg);
+}
+#readFoot #readPin {
+  margin-left: auto;
+  padding: 0 18px;
+  width: auto;
+  color: var(--pine);
+  background: #f6db96;
+  font-weight: 600;
+  gap: 9px;
+  flex: 0 1 auto;
+  white-space: normal;
+  text-align: left;
+  line-height: 1.18;
+}
+#readFoot #readPin:hover {
+  background: #ffeab6;
+}
+#readFoot #readPin svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+#reading.newsprint {
+  background: linear-gradient(145deg, #392c21fa, #231e19f7);
+}
+#reading.newsprint #readShop {
+  font:
+    bold 27px/1 Georgia,
+    serif;
+}
+#reading.newsprint h3 {
+  font-weight: 700;
+  font-size: clamp(31px, 3.5vw, 45px);
+}
+#reading.newsprint #edition .folio {
+  font-size: 11px;
+  letter-spacing: 0.081em;
+  border-bottom: 3px double #523c2f96;
+}
+#reading.newsprint canvas {
+  border-radius: 1px;
+  box-shadow: 0 2px 5px #3422113d;
+}
+#reading.newsprint figure {
+  transform: none;
+  width: 100%;
+}
+@media (max-width: 630px) {
+  #reading {
+    padding: 10px;
+  }
+  #readShop,
+  #reading.newsprint #readShop {
+    font-size: 21px;
+  }
+  #reading #readingTop {
+    margin-bottom: 9px;
+  }
+  #edition {
+    grid-template-columns: minmax(61px, 24%) 1fr;
+    gap: 15px;
+    padding: 17px;
+  }
+  #edition figure {
+    grid-row: 2;
+    margin: 2px auto;
+    width: 90%;
+  }
+  #edition .folio,
+  #reading.newsprint #edition .folio {
+    font-size: 9px;
+    letter-spacing: 0.07em;
+    padding-bottom: 9px;
+  }
+  #edition .readHeading {
+    align-self: center;
+    padding: 0;
+  }
+  #edition h3,
+  #reading.newsprint h3 {
+    font-size: clamp(25px, 6.2vw, 37px);
+  }
+  #reading #readBy {
+    font-size: 15.5px;
+  }
+  #readCopy,
+  #readTail {
+    grid-column: 1/-1;
+  }
+  #readCopy {
+    font-size: 16px;
+  }
+  #readFoot {
+    gap: 7px;
+    margin-top: 10px;
+  }
+  #readFoot #readPin {
+    font-size: 12px;
+    padding: 0 12px;
+  }
+}
+@media (max-height: 570px) and (min-width: 631px) {
+  #reading {
+    width: min(880px, 93vw);
+    padding: 7px 14px 10px;
+  }
+  #reading #readingTop {
+    margin-bottom: 6px;
+  }
+  #reading #readShop {
+    font-size: 21px;
+  }
+  #edition {
+    padding: 14px 21px;
+    column-gap: 31px;
+    row-gap: 9px;
+    grid-template-columns: minmax(114px, 23%) 1fr;
+  }
+  #edition .folio {
+    padding-bottom: 6px;
+  }
+  #edition h3,
+  #reading.newsprint h3 {
+    font-size: 28px;
+  }
+  #edition #readCopy {
+    font-size: 15px;
+    line-height: 1.293;
+  }
+  #readCopy p + p {
+    margin-top: 0.46em;
+  }
+  #readFoot {
+    margin-top: 9px;
+  }
+  #readFoot button {
+    min-height: 37px;
+  }
+  #readTail {
+    display: none;
+  }
+}

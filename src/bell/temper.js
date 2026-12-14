@@ -183,6 +183,19 @@ void main(){
     c=q.pigment;
     rough=q.rough;
     wet=q.moisture;
+ }else if(m==108.){
+   rough=.384;
+   vec2 peel=st+local.zx*.014;
+   float tex=noise(peel*88.);
+   float mottle=noise(peel*21.);
+   float pore=noise(peel*551.);
+   float close=1.-smoothstep(.49,2.4,d);
+   float glint=(pore-.51)*close;
+   float bloom=.039+mottle*.141+glint*.064;
+   c=c*vec3(1.054,.996,.81)*(1.+(tex-.5)*.112+glint*.079)+bloom*vec3(.256,.383,.171);
+   c.g=c.g*(.887+.196*mottle);
+   rough+=glint*.176+.034*(tex-.5);
+   n=safeUnit(n+glint*vec3(.04,.06,.05));
  }else if(d<151.){
    vec3 a=abs(faceNormal);
    vec2 uv=a.y>a.x&&a.y>a.z?local.xz:(a.x>a.z?local.zy:local.xy);
@@ -195,6 +208,7 @@ void main(){
    vec3 colour=textureGrad(mill,tex,ds*.2375,dt*.2375).rgb;
    float grain=dot(colour,vec3(.28,.61,.11))-.483;
    float close=1.-smoothstep(48.,151.,d);
+   if(m==35.||m==45.||m==30.)grain*=.35;
    c*=max(.052,1.+grain*(fitting?1.32:1.58)*close);
    rough+=grain*.352;
    #ifndef ECONOMY
@@ -236,7 +250,19 @@ void main(){
     c*=1.-.261*foot;
    }
  }
- if(m==47.){
+ if(m==35.||m==45.){
+   // Waxed canvas, both faces. Filter the weave before subpixels
+   // start aliasing. A thin brighten at the stitching line.
+   float threads=max(fwidth(st.x),fwidth(st.y));
+   float weave=.038*cos(st.x*2166.)+.032*cos(st.y*2072.);
+   c*=.948+weave*(1.-smoothstep(.00071,.00226,threads));
+   rough=.82;
+ }else if(m==30.){
+   float w=fwidth(st.y);
+   float edges=.131*sin(st.y*1391.)*(1.-smoothstep(.001,.0036,w));
+   c*=1.+edges;
+   rough=.86;
+ }else if(m==47.){
    float bark=texture2D(bark_brown_02,st*.717).g;
    c*=.342+1.881*bark;
  }else if(m==37.||m==38.){
@@ -291,6 +317,17 @@ void main(){
      power+=reflectance*image*(1.54-rough)*(gilded?1.23:.64);
    }
  }
+ if(m==108.){
+   // Light transmitted through the waxy peel, then the broad,
+   // diffused reflection of the glazed roof on its upper side.
+   vec3 r=reflect(-view,n);
+   float roof=pow(max(.0,dot(r,normalize(vec3(-.42,.92,.16)))),13.);
+   float glint=pow(max(.0,dot(r,normalize(vec3(.212,.91,-.58)))),28.);
+   float shine=(roof*.141+glint*.311+.021+.082*fresnel)*(.21+.67*day);
+   float wrap=.487+.238*n.y+.187*max(.0,dot(n,vec3(.47,.67,-.503)));
+   power+=(wrap*(sky*.31+fill*.38+vec3(.267,.224,.117))*c*c);
+   power+=shine*mix(vec3(.939,.721,.506),vec3(.86,.977,1.),day);
+ }
  if(m==107.){
    float u=st.y+.01*noise(st*7.137);
    float waves=.5+.5*sin(92.*u+11.*noise(st*11.)); 
@@ -299,7 +336,7 @@ void main(){
    power=band*band*(.489+.481*facing+.089*abs(n.y)+.31*waterClock.x)*seam;
  }
  if(m==25.){
-   vec3 dial=texture2D(letterpress,st*vec2(1./3.,-.5)+vec2(.0,1.)).rgb;
+   vec3 dial=texture2D(letterpress,st*vec2(.25,-.5)+vec2(.0,1.)).rgb;
    power=dial*dial*(.941+.116*day+.338*tilt*open);
    vec3 glass=metalImage(reflect(-view,n),.235);
    power+=glass*glass*(.033+.1*fresnel);

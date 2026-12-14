@@ -2,10 +2,11 @@ import { chromium } from 'playwright'
 import { launchOptions } from './chromium.js'
 import fs from 'node:fs'
 
+import { editions } from './smallPress.js'
 import { prints } from '../src/bell/press.js'
 function letterpress(prints) {
   const c = document.createElement('canvas')
-  c.width = 3072
+  c.width = 4096
   c.height = 2048
   const g = c.getContext('2d', { willReadFrequently: true })
   let state = 7936
@@ -407,7 +408,7 @@ function letterpress(prints) {
     rules(10, 10, 492, 748, teal, 6)
     rect(14, 14, 484, 127, teal)
     text('Lakeside line', 42, 81, 'bold 52px ' + sans, white, 328, 'left')
-    text('Continuous loop    •    Clockwise', 46, 119, '21px ' + sans, cream, 421, 'left')
+    text('Continuous loop    •    Via the lake', 46, 119, '21px ' + sans, cream, 421, 'left')
     oval(434, 70, 41, 41, sun)
     text('1', 434, 93, 'bold 64px ' + sans, ink)
     const stops = [
@@ -433,6 +434,45 @@ function letterpress(prints) {
     text('Travel is free   •   Board at a stop', 256, 703, 'bold 24px ' + sans, white, 440)
     text('B E L L W E T H E R    T R A N S I T', 256, 733, '17px ' + sans, cream)
   })
+  window.editions({
+    g,
+    rnd,
+    rect,
+    line,
+    polygon,
+    oval,
+    text,
+    gradient,
+    star,
+    disc,
+    ring,
+    centre,
+    around,
+    rules,
+    piece,
+    emblem,
+    tau,
+    blue,
+    teal,
+    claret,
+    rust,
+    fir,
+    green,
+    gold,
+    sun,
+    white,
+    cream,
+    ink,
+    black,
+    sky,
+    red,
+    sand,
+    hot,
+    dusk,
+    serif,
+    sans,
+    mono,
+  })
   const pixels = g.getImageData(0, 0, c.width, c.height)
   for (let k = 0; k < pixels.data.length; k += 4) {
     const x = (k / 4) % c.width,
@@ -449,6 +489,7 @@ function letterpress(prints) {
 const browser = await chromium.launch(launchOptions())
 try {
   const page = await browser.newPage()
+  await page.addScriptTag({ content: 'window.editions=' + editions.toString() })
   const file = Buffer.from(await page.evaluate(letterpress, prints), 'base64')
   fs.writeFileSync(process.argv[2] || 'assets/letterpress.webp', file)
   console.log('New plates', file.length)

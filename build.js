@@ -75,6 +75,8 @@ for (const token of [
 const shell = template
   .replace('<!--HANDBOOK-->', () => fs.readFileSync('src/handbook.html', 'utf8'))
   .replace('/*HANDBOOK*/', () => fs.readFileSync('src/handbook.css', 'utf8'))
+  .replace('<!--READING-->', () => fs.readFileSync('src/bell/market/reading.html', 'utf8'))
+  .replace('/*READING*/', () => fs.readFileSync('src/bell/market/reading.css', 'utf8'))
   .replace('<!--LETTERS-->', () => fs.readFileSync('src/letters.html', 'utf8'))
   .replace('/*POSTCARD*/', () => fs.readFileSync('src/postcard.css', 'utf8'))
   .replace('<!--STUDIO-->', () => fs.readFileSync('src/studio.html', 'utf8'))

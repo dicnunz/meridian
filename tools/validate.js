@@ -6,13 +6,13 @@ import { spawnSync } from 'node:child_process'
 import { surveyImage } from './encode.js'
 
 const geometry =
-  'check loop water traffic tiller gait range derby quality birds coach falls orbit hull parcels streets commons powertrain follow hiking cycling route passing tennis swing ruts linen garden grip pedals kestrel viaduct diveSurvey homes towers arcades visitors clearance carshare zenith neighbours stalls deliveries seaplane corridor footprints tempest helm alder woodland attitude deer glades excursion terminalWalk concourse rollingShade serviceBays cluster sward archive veranda doorplates districtLights forestWarp sundial winch spans lattice workshop cascade screens preparation facets energy glassQuarter repetition'.split(
+  'check loop water traffic tiller gait range derby quality birds coach falls orbit hull parcels streets commons powertrain follow hiking cycling route passing tennis swing ruts linen garden grip pedals kestrel viaduct diveSurvey homes towers arcades visitors clearance carshare zenith neighbours stalls deliveries seaplane corridor footprints tempest helm alder woodland attitude deer glades excursion terminalWalk concourse rollingShade serviceBays cluster sward archive veranda doorplates districtLights forestWarp sundial winch spans lattice workshop cascade screens preparation facets energy glassQuarter loungeSeats repetition'.split(
     ' ',
   )
 const additional =
-  'commute express driver journey packed itinerary lens buoyancy logbook sidestep valve'.split(' ')
+  'commute express driver journey packed itinerary lens buoyancy logbook sidestep valve booths'.split(' ')
 const browser =
-  'play cafe inlet surveycraft guides garage tour riding traveller match nearby lounge listen balcony score roadtrip diving houseTour television arcadeWalk prints local parking reflection crossing hello market seaplaneUI outdoors squall viewfinder portrait regatta ramble nightFlight fauna terminal departures portUI skyline motoring clusterView mail verandaUI balloonUI handbook verify independent map gamepad arrival winchAudio startup antipodes lengthwise'.split(
+  'play cafe inlet surveycraft guides garage tour riding traveller match nearby lounge listen balcony score roadtrip diving houseTour television arcadeWalk prints local parking reflection crossing hello market seaplaneUI outdoors squall viewfinder portrait regatta ramble nightFlight fauna terminal departures portUI skyline motoring clusterView mail verandaUI balloonUI handbook reader verify independent map gamepad arrival winchAudio startup antipodes lengthwise'.split(
     ' ',
   )
 const world = [...geometry, ...additional]

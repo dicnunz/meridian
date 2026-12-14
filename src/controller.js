@@ -91,6 +91,13 @@ export function gamepad({ p, open, toast, swing }) {
     }
     if (hit(8)) return openPanel('atlas')
     if (hit(9)) return openPanel('settings')
+    if (!$('reading').hidden) {
+      if (hit(4) || (dir && hor < 0)) click('readPrev')
+      if (hit(5) || (dir && hor > 0)) click('readNext')
+      if (dir && vert) menu.scrollBy({ top: vert * 108, behavior: 'instant' })
+      if (hit(0) || hit(2)) click('readPin')
+      return
+    }
     if (!$('letters').hidden) {
       if (hit(4) || (dir && hor < 0)) click('postPrev')
       if (hit(5) || (dir && hor > 0)) click('postNext')

@@ -31,6 +31,7 @@ export function locate(o, tag) {
   o.userData.reach = tag.local || 0
   if (!live && cast) o.userData.fixedShade = 'local'
   const r = tag.radius || (kind === 'apron' ? 92.4 : 68.4)
+  const focus = tag.focus
   const tiles = tag.repeat
     ? (o.userData.tiles = { boxes: pattern(o.geometry, o.position), far: max })
     : null
@@ -45,9 +46,17 @@ export function locate(o, tag) {
     const cap = tiles && m > 0 && m < 100 ? m + r : m
     o.layers.mask = 0
     if (!o.visible || d2 >= cap * cap || d2 < min * min) return
-    sphere.center.set(x * 0.997, y + (x * x) / 30000, z)
+    let active = true
+    if (focus) {
+      const u = x + focus[0],
+        v = y + focus[1],
+        w = z + focus[2]
+      const far = fast || u * u + v * v + w * w >= focus[3] * focus[3]
+      active = !!tag.lower === far
+      sphere.center.set(u * 0.997, v + (u * u) / 30000, w)
+    } else sphere.center.set(x * 0.997, y + (x * x) / 30000, z)
     sphere.radius = r + 3.5
-    if (planes.intersectsSphere(sphere)) o.layers.enable(0)
+    if (active && planes.intersectsSphere(sphere)) o.layers.enable(0)
     if (cast && d2 < 231 * 231) {
       if (fast) {
         if (!live && d2 < 145 * 145) o.layers.enable(3)

@@ -1,0 +1,19 @@
+import { sittingArea } from './sitting.js'
+import { mariner } from './mariner.js'
+import { daily } from './daily.js'
+import { orchard, harvest } from './orchard.js'
+
+export function market(stock) {
+  const packs = {
+    body: stock('counter', { max: 139 }),
+    trim: stock('ornament', { max: 97, quick: 0, local: 25 }),
+    goods: stock('goods', { max: 92, local: 26 }),
+    fine: stock('handiwork', { max: 78, quick: 0, local: 10, cast: false }),
+    panes: stock('cabinets', { max: 104, glass: true, cast: false }),
+  }
+  orchard(packs)
+  harvest(stock)
+  daily(packs)
+  mariner(packs)
+  sittingArea(stock, packs)
+}

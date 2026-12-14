@@ -1,3 +1,4 @@
+import { reading } from './bell/market/reading.js'
 import { action as bellAction, localName as bellName } from './bell/actions.js'
 import { logbook } from './logbook.js'
 import { handbook } from './handbook.js'
@@ -269,6 +270,15 @@ export function input() {
   menu.onclick = (e) => {
     if (e.target === menu) menu.close()
   }
+  const turnPage = reading(
+    () => U.letterpress.value.image,
+    (site) => {
+      menu.close()
+      target = site
+      pin()
+      if (target) say('Pinned · ' + site.name)
+    },
+  )
   showLetters = correspondence(places, (site, travel) => {
     menu.close()
     if (travel) {
@@ -515,6 +525,11 @@ export function input() {
   $('elevator').onclick = () => {
     const local = bellAction(p)
     if (local) {
+      if (local.page) {
+        turnPage(local.page)
+        show('reading')
+        return
+      }
       const message = local.use()
       if (message) say(message)
       return
@@ -1082,7 +1097,7 @@ function pin() {
     )
     angle = mod(Math.atan2(dx, -dz) - p.yaw + Math.PI, Math.PI * 2) - Math.PI
   }
-  if (dist < 18) {
+  if (dist < (target.walkup ?? 18)) {
     target = null
     $('bearing').hidden = true
     say('Destination reached')

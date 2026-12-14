@@ -1,3 +1,4 @@
+import { trade } from './market/visit.js'
 import { byWheel, actuation, turnWheel } from './pressure.js'
 import { bell, inBorough, inGarden } from './survey.js'
 
@@ -20,5 +21,5 @@ export function action(p) {
       use: () => (turnWheel(p.now) ? 'The orrery starts to turn' : 'The fountain is winding down'),
     }
   }
-  return null
+  return trade(p) || null
 }
