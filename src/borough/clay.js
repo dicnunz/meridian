@@ -49,7 +49,16 @@ vec3 courses(float m,vec2 at,float range,vec3 albedo,inout float spec){
    }else if(m==52.||m==57.){
       vec2 e=.5-abs(fract(at*.227)-.5);
       float seam=1.-smoothstep(.001,.012,min(e.x,e.y));
-      albedo*=(.946-.318*seam+.108*hash(floor(at*.227)))*texture2D(asphalt_02,at*.129).g*2.629;
+      float scuff=texture2D(asphalt_02,at*.129).g;
+      vec2 rollWidth=at*vec2(.938,.159);
+      rollWidth.y+=.5*mod(floor(rollWidth.x),2.);
+      vec2 edge=.5-abs(fract(rollWidth)-.5);
+      float seal=1.-smoothstep(.003,.023,min(edge.x,edge.y*5.81));
+      float wear=noise(at*.346+glaze.w*33.31);
+      float grime=(1.-smoothstep(56.,189.,range));
+      float value=.932+.073*hash(floor(at*.227))-.26*seam-.143*seal*grime-.128*wear;
+      float grey=dot(albedo,vec3(.28,.62,.1));
+      albedo=mix(albedo,vec3(grey),.369)*value*(.464+1.443*scuff);
    }else if(m==48.||m==49.){
       vec2 t=at*vec2(.891,2.6);
       t.x+=.5*mod(floor(t.y),2.);
@@ -127,6 +136,10 @@ void main(){
      base*=1.-inner;
      spec=.114;
   }else if(d<413.)base=courses(m,at,d,base,spec);
+  if(m>=50.&&m<=52.&&d<413.&&N.y>.321){
+      float contact=districtLight(plot.xz).g;
+      base*=1.-.479*contact*(1.-smoothstep(258.,413.,d));
+  }
   if(d<128.){
     vec2 p=m<48.?at*repeatSize:at;
     vec2 site=p+key;

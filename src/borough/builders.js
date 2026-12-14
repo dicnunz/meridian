@@ -1,3 +1,4 @@
+import { rooftopPlant } from './utilityPlan.js'
 import { lerp, dist } from './axis.js'
 import { hash } from '../land.js'
 import { skin, tint } from './bond.js'
@@ -122,6 +123,7 @@ export function cityShell() {
     eaves = C.build()
   subdivide(stone, 69)
   subdivide(eaves, 43)
+  stone.userData.utilities = rooftopPlant(stock)
   stone.userData.deeds = deeds(blocks)
   stone.userData.illumination = exposureTable(stock)
   stone.userData.horizon = horizon

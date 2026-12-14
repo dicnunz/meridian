@@ -1,3 +1,4 @@
+import { installUtility, pots } from './roofKit.js'
 import { transition } from '../bell/veil.js'
 import { canopyModel } from './exchange.js'
 import { shadowPlate } from './shadowPlate.js'
@@ -76,6 +77,7 @@ export function placeCity(parts) {
     mask: 'void main(){gl_FragColor=vec4(.0);}',
   })
   let collection
+  const roofTrees = []
   for (let [g, , t] of parts)
     if (t.surface === 'town') {
       if (t.kind === 'walls') plate.add(g)
@@ -90,6 +92,9 @@ export function placeCity(parts) {
         streetside(collection.stock, horizon, signs.field)
         delete g.userData.horizon
         delete g.userData.illumination
+        installUtility(g.userData.utilities, signs.paint, signs.field)
+        pots(g.userData.utilities.garden, roofTrees)
+        delete g.userData.utilities
         delete g.userData.deeds
       }
     }
@@ -111,6 +116,7 @@ export function placeCity(parts) {
   }
   const cover = avenueTrees(signs)
   const kit = installStreetKit(signs, cover)
+  cover.trees.push(...roofTrees)
   publicPlaces(kit)
   plantStands(cover.trees)
   return function cityStep(p, clock, fast) {

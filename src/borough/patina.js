@@ -28,6 +28,11 @@ export const S = Object.freeze({
   frost: 104,
   petals: 105,
   coat: 106,
+  stack: 107,
+  cells: 108,
+  skylight: 109,
+  louver: 110,
+  staves: 111,
 })
 
 export const civicVaryings = `
@@ -49,6 +54,10 @@ void main(){
    float sn=sin(siting.w),cs=cos(siting.w);
    mat2 turn=mat2(cs,-sn,sn,cs);
    vec3 at=position*stretch.xyz;
+   if(stretch.w==-3.){
+      float l=cos(detail.y),t=sin(detail.y);
+      at.yz=mat2(l,-t,t,l)*at.yz;
+   }
    if(stretch.w==-2. && rentedCycle==detail.w){gl_Position=vec4(2.,2.,2.,1.);return;}
    if(stretch.w==-1.||stretch.w==-2.)at.y+=dot(at.xz,detail.xy);
    if(tint.w==38.||tint.w==105.){
@@ -68,6 +77,10 @@ void main(){
      tex=uv;
      profile=facet*vec4(1./1024.,1./1024.,1./4096.,1.);
      castNormal=roundNormal/stretch.xyz;
+     if(stretch.w==-3.) {
+       float l=cos(detail.y),t=sin(detail.y);
+       castNormal.yz=mat2(l,-t,t,l)*castNormal.yz;
+     }
      castNormal.xz=turn*castNormal.xz;
      signals=vec4(0.);
      if((tint.w>=80.&&tint.w<88.)||tint.w==96.)signals=floor(texture2D(trafficPhase,vec2((stretch.w+.5)/1024.,.5))*255.+.5);
@@ -195,6 +208,60 @@ void main(){
       float dashes=(1.-smoothstep(.01,.067,abs(fract(a*5.729+.5)-.5)))*step(abs(a),1.18)*step(.714,r)*step(r,.82);
       float line=(1.-smoothstep(.011,.052,abs(u.x*cos(choice.z*2.-1.)-u.y*sin(choice.z*2.-1.))))*step(r,.761);
       base+=(arc+dashes)*vec3(.724,.938,.63)+line*vec3(.967,.262,.058);
+   }
+   if(m==12.){
+      vec2 p=tex*vec2(5.752,4.261);
+      p.x+=.5*mod(floor(p.y),2.);
+      vec2 edge=.5-abs(fract(p)-.5);
+      float lip=1.-smoothstep(.012,.056,min(edge.x,edge.y*.741));
+      base*=.783+.276*hash(floor(p))+.231*fleck-.317*lip;
+      spec=.106;
+   }
+   if(m==16.){
+      base*=.894+.183*noise(tex*vec2(2.41,13.36)+choice.x)+.213*fleck;
+      spec=.137;
+   }
+   if(m==107.){
+      vec2 face=tex*vec2(3.739,13.149);
+      face.x+=mod(floor(face.y),2.)*.5;
+      vec2 joint=.5-abs(fract(face)-.5);
+      float cement=1.-smoothstep(.003,.011,min(.26*joint.x,.076*joint.y));
+      float detail=(.7-smoothstep(12.,47.,d)*.7);
+      base*=.78+choice.x*.321+detail*(noise(floor(face)*5.13)*.402-.204)+.249*fleck;
+      base=mix(base,vec3(.584,.535,.481),detail*cement);
+   }
+   if(m==108.){
+      vec2 u=coords*vec2(5.,2.);
+      vec2 cell=u*vec2(6.,10.);
+      vec2 a=.5-abs(fract(u)-.5);
+      vec2 e=.5-abs(fract(cell)-.5);
+      float trace=1.-smoothstep(.007,.036,min(e.x,e.y));
+      float joint=1.-smoothstep(.003,.018,min(a.x,1.67*a.y));
+      float field=noise(floor(cell)*.758+choice.x);
+      float blue=.75+.331*field+.464*choice.z;
+      base=vec3(.039,.103,.217)*blue;
+      float detail=1.-smoothstep(12.,36.,d);
+      base+=vec3(.296,.342,.327)*((trace+.193*step(.945,fract(cell.x*4.)))*detail+1.239*joint*(1.-smoothstep(52.,122.,d)));
+      spec=.486;
+      baseHue=vec3(.67,.872,1.);
+   }
+   if(m==109.){
+      float channel=noise(floor(tex*vec2(1.471,.827))*13.451+choice.w);
+      base*=.422+.293*channel;
+      spec=.482;
+      emission=vec3(1.,.688,.428)*(.185+.329*channel)*dark*step(.46,choice.z);
+   }
+   if(m==110.){
+      float slat=fract(tex.y*14.7);
+      base*=.728+(.64*slat-.275)*(1.-smoothstep(16.,38.,d));
+      spec=.083;
+   }
+   if(m==111.){
+      float band=noise(floor(plot.xz*1.939)*1.318);
+      vec2 grain=tex*vec2(28.,1.716);
+      float stave=fract(tex.x*6.375);
+      base*=.696+.393*band+.314*noise(grain)-.291*(1.-smoothstep(.013,.067,stave))*(1.-smoothstep(27.,72.,d));
+      spec=.053;
    }
    if(m==105.)base*=choice.z<.34?vec3(1.05,.479,.547):choice.z<.61?vec3(.866,.774,1.03):vec3(1.0,.834,.491);
    if(m==33.)base*=.795+.493*noise(tex*196.);
