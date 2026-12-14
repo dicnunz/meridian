@@ -1,5 +1,6 @@
 // A scaled development drawing. The shapes come from play data.
 import { writeFileSync, readFileSync } from 'node:fs'
+import { circuit, atRail, platforms } from '../src/borough/line.js'
 import { bell } from '../src/bell/survey.js'
 import { cityNetwork } from '../src/borough/network.js'
 import { setHeightMap, ground } from '../src/land.js'
@@ -87,5 +88,18 @@ for (let f of city.lots) {
 }
 for (let x = -1200; x < 900; x += 200) label([x, 831], x)
 for (let z = -800; z < 801; z += 200) label([862, z], z)
+const trace = count(Math.ceil(circuit / 3), (t) => atRail(t * circuit).p)
+for (let [w, c] of [
+  [5.831, '#fff2be'],
+  [3.2, '#bd411c'],
+])
+  out.push(
+    `<polyline points="${trace.map((p) => p.map((k) => k.toFixed(1)).join(',')).join(' ')}" stroke="${c}" stroke-width="${w}" fill="none"/>`,
+  )
+for (let { p, index } of platforms) {
+  circle(...p, 12, '#fffbd7')
+  circle(...p, 9.202, '#992e12')
+  label(p, index + 1, '#fffbd7', 13)
+}
 out.push('</svg>')
 writeFileSync(path, out.join('\n'))
