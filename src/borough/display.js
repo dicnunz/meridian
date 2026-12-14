@@ -1,3 +1,4 @@
+import { fitShops } from './shops/dress.js'
 import { windowSurvey } from './mirrors.js'
 import { fitDawn } from './dawn/install.js'
 import { installUtility, pots } from './roofKit.js'
@@ -120,6 +121,7 @@ export function placeCity(parts) {
     sphere.radius = 61.32
     if (planes.intersectsSphere(sphere)) outline.layers.enable(0)
   }
+  const market = fitShops(collection, signs)
   const cover = avenueTrees(signs)
   const kit = installStreetKit(signs, cover)
   cover.trees.push(...roofTrees)

@@ -182,7 +182,7 @@ export async function textures() {
             ? 1
             : Math.min(renderer.capabilities.getMaxAnisotropy(), 4)
       }
-      if (n === 'lintel.webp') {
+      if (n === 'lintel.webp' || n === 'shophands.webp') {
         tx.anisotropy = 1
         tx.format = T.RedFormat
       }
