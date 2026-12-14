@@ -232,6 +232,8 @@ export function listen(p, person, id, dx, vertical, dz, angle, pose, speed) {
       street: pose?.seed,
       role: pose?.role,
       seat: pose?.aboard,
+      alias: pose?.alias,
+      local: pose?.local,
     }
   }
 }
@@ -243,7 +245,7 @@ export function greet(p, places, hour, weather) {
   if (!candidate || active || !canMeet(p)) return null
   const { key, id, pause, street, short, seat, role } = candidate
   const chatted = histories.get(key) || 0
-  const name = givenName(id, key)
+  const name = candidate.alias || givenName(id, key)
   const entries = stories
     .map(([name, line]) => [places.find((place) => place.name === name), line])
     .filter(([place]) => place && Math.hypot(wrap(p.x - place.x), p.z - place.z) > 160)
@@ -265,7 +267,8 @@ export function greet(p, places, hour, weather) {
     ? gateStories[role === 'crew' ? (id === 5 ? 0 : 1) : role === 'service' ? 3 : key % 4]
     : null
   const nearby = pick && places.find((q) => q.name === pick[0])
-  const [place, line] = nearby ? [nearby, pick[1]] : fav || entries[k]
+  const [place, line] =
+    !chatted && candidate.local ? candidate.local : nearby ? [nearby, pick[1]] : fav || entries[k]
   const salutation =
     chatted % 3 === 1
       ? 'Hello again. '

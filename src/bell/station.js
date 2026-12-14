@@ -1,3 +1,4 @@
+import { openConcourse } from './footTraffic.js'
 import { openPaths } from './routing.js'
 import { mechanisms } from './song/performance.js'
 import { fountain } from './jets.js'
@@ -114,6 +115,7 @@ export function exchangeHall(parts) {
     locate(o, t)
   }
   openPaths(parts[0][2].nav)
+  openConcourse(parts[0][2].journeys)
   return (p, clock, fast, settings) => {
     if (keys) keys(p, clock)
     const plate = p.serving

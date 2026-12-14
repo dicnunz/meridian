@@ -1,3 +1,4 @@
+import { stationGuests } from './bell/footTraffic.js'
 import { pianoPlayer } from './bell/song/performance.js'
 import { terminalGuests } from './concourse.js'
 import { marketGuests } from './marketLife.js'
@@ -275,6 +276,7 @@ export function life(cast) {
     })
     cars.end()
     rotor(p, t)
+    stationGuests(p, t, people, U.fast.value)
     pianoPlayer(p, t, people)
     people.end()
   }

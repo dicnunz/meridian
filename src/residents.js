@@ -419,7 +419,7 @@ export function residents(forms = new Map()) {
     const forward = Math.sin(angle) * dx + Math.cos(angle) * dz
     const away = side < 0 ? -1 : 1
     if (
-      (!pose || (pose.walk && pose.role !== 'crew')) &&
+      (!pose || (pose.walk && !pose.steered && pose.role !== 'crew')) &&
       Math.abs(vertical) < 3 &&
       (p.mode === 'walk' || p.mode === 'drive' || p.mode === 'bike')
     ) {

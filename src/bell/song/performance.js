@@ -3,6 +3,7 @@ import { poseJoint } from '../../hiking.js'
 import { solve } from '../../joints.js'
 import { bell } from '../survey.js'
 import { smooth } from '../../land.js'
+import { leads } from '../market/library.js'
 import { bench } from './venue.js'
 import { concert, wrist, touchKeys } from './score.js'
 
@@ -81,6 +82,8 @@ export function pianoPlayer(p, t, people) {
     base: bell.top + y,
     shop: 413099,
     role: 'pianist',
+    alias: 'Inés',
+    local: [leads.book, 'I keep a copy of Etta’s songs on my piano. Mara has another at Mariner Books.'],
     aboard: 'bench',
     indoors: true,
   })
