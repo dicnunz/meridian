@@ -30,7 +30,7 @@ export const elevationSurface =
   lux +
   cityGlass +
   `
-uniform sampler2D mullion,mouldings,grey_roof_01,asphalt_02;
+uniform sampler2D mouldings,grey_roof_01,asphalt_02;
 vec2 orderUV(vec2 at,vec2 base){
    return base+vec2(.03125,.03125)*vec2(.125,.166666667)+fract(at)*vec2(.1171875,.15625);
 }

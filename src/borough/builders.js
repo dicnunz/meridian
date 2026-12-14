@@ -1,3 +1,4 @@
+import { mirrorSurvey } from './mirrors.js'
 import { surround } from './pilasters.js'
 import { finishSky } from './crowns.js'
 import { rooftopPlant } from './utilityPlan.js'
@@ -123,6 +124,7 @@ export function cityShell() {
   stone.userData.deeds = deeds(blocks)
   stone.userData.illumination = exposureTable(stock)
   stone.userData.horizon = horizon
+  stone.userData.mirrors = mirrorSurvey(stock)
   return [
     [stone, null, { surface: 'town', kind: 'walls', reach: 15358, quick: 7350, cast: true, order: 0.033 }],
     [fins, null, { surface: 'town', kind: 'spandrel', reach: 829, quick: 388, cast: true, order: 0.0341 }],

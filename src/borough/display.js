@@ -1,3 +1,4 @@
+import { windowSurvey } from './mirrors.js'
 import { fitDawn } from './dawn/install.js'
 import { installUtility, pots } from './roofKit.js'
 import { transition } from '../bell/veil.js'
@@ -13,7 +14,7 @@ import { publicPlaces } from './cornershop.js'
 import { installStreetKit } from './furnish.js'
 import { plantStands, avenueTrees } from './avenueTrees.js'
 import { roadside } from './roadside.js'
-import { U, mesh, cascadeCache, shader, renderer } from '../render.js'
+import { U, uni, mesh, cascadeCache, shader, renderer } from '../render.js'
 import { shadowBounds } from '../cluster.js'
 import { bell } from '../bell/survey.js'
 import { registerGround, tiles } from './feet.js'
@@ -77,7 +78,7 @@ export function placeCity(parts) {
     side: FrontSide,
     mask: 'void main(){gl_FragColor=vec4(.0);}',
   })
-  let collection
+  let collection, mirrors
   const roofTrees = []
   for (let [g, , t] of parts)
     if (t.surface === 'town') {
@@ -91,6 +92,8 @@ export function placeCity(parts) {
         // Heights came from the same footprint set in the worker.
         receiveExposure(collection.stock, illumination)
         streetside(collection.stock, horizon, signs.field)
+        mirrors = g.userData.mirrors
+        delete g.userData.mirrors
         delete g.userData.horizon
         delete g.userData.illumination
         installUtility(g.userData.utilities, signs.paint, signs.field)
@@ -122,6 +125,7 @@ export function placeCity(parts) {
   cover.trees.push(...roofTrees)
   publicPlaces(kit)
   const daybreak = fitDawn(collection, signs, cover)
+  windowSurvey(uni, mirrors, cover.trees)
   plantStands(cover.trees)
   return function cityStep(p, clock, fast, settings) {
     daybreak(p, clock, settings)

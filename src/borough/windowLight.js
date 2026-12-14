@@ -1,53 +1,6 @@
-import { clearCoat } from '../chrome.js'
-
-// Probe the same street seen through a pane at two scales. A shallow
-// ray meets the other side of this street before it reaches the farther
-// panorama. Tall metal and glass walls pick up the shape of the next
-// roof line, even if that building is behind the camera.
+import { silvering } from './looking.js'
 export const cityGlass = `
-${clearCoat}
-vec3 facingRow(vec3 place,vec3 ray,float d,float seed,float tilt){
-   float y=ray.y,high=smoothstep(-.26,.73,y);
-   vec3 colour=mix(vec3(.152,.174,.17),vec3(.641,.771,.843),high);
-   float fleck=seed-.5;
-   float daytime=day*(1.-.67*storm);
-   if(d<362.){
-      vec3 direction=normalize(ray+vec3(fleck,tilt-.5,.0)*.031);
-      vec3 image=lightProbe(direction,2.418+.647*seed);
-      float fade=1.-smoothstep(191.,362.,d);
-      vec3 sky=mix(air(ray),image,.706);
-      colour=mix(lit(colour),sky,fade);
-      #ifndef ECONOMY
-      if(d<158.&&y<.951){
-        bool met=false;
-        float distance=3.;
-        float roof=.0;
-        vec3 k;
-        for(int i=0;i<10;i++){
-           k=place+ray*distance;
-           vec2 coord=(k.xz+vec2(1408.,864.))/vec2(2304.,1728.);
-           float target=textureLod(publicLight,coord,1.).a*255.;
-           if(k.y<target){roof=target;met=true;break;}
-           distance=distance*1.377+1.317;
-        }
-        if(met){
-           float u=(abs(ray.x)<abs(ray.z)?k.x:k.z)*.276;
-           vec2 facet=vec2(u,k.y*.273);
-           vec2 glass=.5-abs(fract(facet)-.5);
-           float light=hash(floor(facet)+floor(roof*.07));
-           vec3 wall=mix(vec3(.382,.321,.267),vec3(.538,.531,.489),noise(k.xz*.071));
-           float panel=smoothstep(.052,.246,min(glass.x,glass.y));
-           vec3 opposite=lit(mix(wall,vec3(.093,.143,.177)+.071*light,panel)*(.546+.348*high));
-           opposite+=vec3(.881,.567,.246)*smoothstep(.739,.936,light)*(1.-day)*panel;
-           float strength=(1.-smoothstep(91.,158.,d))*.487*smoothstep(.0,6.14,roof-k.y);
-           colour=mix(colour,opposite,strength);
-        }
-      }
-      #endif
-   }else colour=lit(colour);
-   float shine=pow(max(.0,dot(sun,ray)),157.);
-   return max(vec3(.0),colour*(.941+.164*fleck)+.94*vec3(1.,.893,.731)*shine*daytime);
-}
+${silvering}
 vec3 roomLight(vec3 place,vec2 p,vec2 key,vec2 scale,vec3 I,vec3 N,vec3 right,float d,float open,float business,float ledge,float shade) {
    vec2 windowId=floor(p)+key;
    vec2 q=fract(p);
@@ -59,6 +12,10 @@ vec3 roomLight(vec3 place,vec2 p,vec2 key,vec2 scale,vec3 I,vec3 N,vec3 right,fl
    float facing=clamp(-dot(I,N),.001,1.);
    float fresnel=pow(1.-facing,4.);
    vec3 flare=reflect(I,N);
+   float focusGlass=1.-smoothstep(13.,67.,d);
+   float ky=noise(vec2(q.x*.527,q.y*2.715)+key);
+   vec2 warp=.0083*(q-.5)*sin(6.283*q.y+3.18*tilt)+vec2(ky-.5,.21*choice-.104)*.0123;
+   flare=normalize(flare+focusGlass*(right*warp.x+vec3(0.,warp.y,0.)));
    vec3 glass=facingRow(place,flare,d,choice,tilt);
    float amber=.85*step(.24,r);
    vec3 light=mix(vec3(.576,.789,.924),vec3(1.,.661,.354),amber);
@@ -101,7 +58,18 @@ vec3 roomLight(vec3 place,vec2 p,vec2 key,vec2 scale,vec3 I,vec3 N,vec3 right,fl
    float reveal=clamp(.779+.227*open,.0,1.);
    vec3 room=inside*mix(.64,1.,shade)+send*awake;
    glass*=mix(vec3(.969,.984,.967),vec3(.653,.867,.947),ledge);
-   vec3 tint=mix(room,glass,.403+.16*ledge+.351*fresnel-.212*awake);
+   float reflection=.417+.252*ledge+.268*fresnel-.211*awake+.064*(choice-.5);
+   vec3 tint=mix(room,glass,reflection);
+   tint+=glass*vec3(.047,.083,.106)*(.411+.589*day);
+   if(d<33.){
+      vec2 site=p*scale;
+      float dirt=noise(site*vec2(13.061,1.732));
+      float drip=noise(site*vec2(54.12,5.731)+2.671*ky);
+      float smear=noise(site*vec2(114.67,24.16));
+      tint+=lit(vec3(.119,.127,.128))*focusGlass*day*max(0.,dirt*.546+.294*drip+.316*smear-.372);
+      float wet=storm*max(0.,.511-.374*dirt-.324*drip);
+      tint=mix(tint,air(flare)*.791,wet*focusGlass);
+   }
    return tint*reveal;
 }
 `

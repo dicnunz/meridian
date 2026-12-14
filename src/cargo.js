@@ -15,6 +15,11 @@ export function loadCargo(parts) {
     if (!g) return null
     if (!g.boundingSphere) g.computeBoundingSphere()
     const { center, radius } = g.boundingSphere
+    if (g.userData.mirrors) {
+      const { tiles, planes } = g.userData.mirrors
+      transfer.push(tiles.buffer, planes.buffer)
+      bytes += tiles.byteLength + planes.byteLength
+    }
     const attrs = Object.entries(g.attributes).map(([key, value]) => [key, attribute(value)])
     return [attrs, attribute(g.index), g.userData, [center.x, center.y, center.z, radius]]
   }
