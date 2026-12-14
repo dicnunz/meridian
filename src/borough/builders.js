@@ -1,3 +1,4 @@
+import { shutters } from './trades.js'
 import { mirrorSurvey } from './mirrors.js'
 import { surround } from './pilasters.js'
 import { finishSky } from './crowns.js'
@@ -29,12 +30,14 @@ function wall(B, b, q) {
     B.stamp(m, ground, trim, shopWidth, b.lobby)
     B.span(end, start, base, y, i, j, 0, 1, k)
   }
+  B.shop = shutters(b, q)
   if (entrance === -1) shop(counter, 0, n)
   else {
     shop(counter, 0, entrance)
     shop(q.door, entrance, entrance + 1)
     shop(counter, entrance + 1, n)
   }
+  B.shop = 0
 }
 function floors(B, b, q, ring, l, h) {
   const { side, body, trim } = b.paint

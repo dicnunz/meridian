@@ -285,7 +285,7 @@ int main(int argc,char** argv){
  ifstream in(root+"/bay.txt");
  while(in>>q.wall>>q.r>>q.l>>q.h>>q.a>>q.style>>q.nx>>q.ny>>q.kind)all.push_back(q);
  if(all.size()!=48||n%32||n<96)return 7;
- Canvas detail(n*8,n*6), normals(n*8,n*6), overview(n*8,n*6);
+ Canvas height(n*8,n*6), detail(n*8,n*6), normals(n*8,n*6), overview(n*8,n*6);
  float step=3.2f/inner;
  #pragma omp parallel for schedule(dynamic,1) num_threads(3)
  for(int id=0;id<48;id++){
@@ -320,11 +320,14 @@ int main(int argc,char** argv){
       float light=(.853f+.282f*b-.145f*a)*(.901f+.099f*inv);
       m.tint(occ);
       detail.plot(i,j,m.wall*.768f,m.trim*.768f,m.pane);
+      float front=.5f+m.z*2.1f;
+      height.plot(i,j,front,front,front);
       normals.plot(i,j,.5f+.5f*a,.5f+.5f*b,.5f+m.z*2.1f);
       float p=.579f*m.wall+.883f*m.trim;
       overview.plot(i,j,p*light+.157f*m.pane,(.339f*m.wall+.849f*m.trim)*light+.264f*m.pane,(.211f*m.wall+.739f*m.trim)*light+.336f*m.pane);
     }
  }
+ height.write(root+"/lintel.webp",98);
  detail.write(root+"/mullion.webp",96);
  normals.write(root+"/mouldings.webp",94);
  overview.write(root+"/look.webp",92);

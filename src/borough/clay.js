@@ -7,6 +7,7 @@ centroid varying vec4 metre;
 centroid varying vec3 plot;
 flat varying vec4 brick,glaze;
 flat varying vec2 repeatSize;
+flat varying float salon;
 `
 export const elevationVertex =
   streetProjection +
@@ -19,7 +20,8 @@ void main(){
       brick=vec4(paint.rgb,floor(paint.w*255.+.5));
       glaze=returns;
       repeatSize=pitch.xy/256.;
-      metre=vec4(uv,plot.y-pitch.z/128.,pitch.w/16384.);
+      salon=mod(pitch.w,16.);
+      metre=vec4(uv,plot.y-pitch.z/128.,(pitch.w-salon)/16384.);
    }
    vec3 delta=(modelMatrix[3].xyz-eye)+position;
    streetscape(delta);
@@ -34,6 +36,46 @@ uniform sampler2D mouldings,grey_roof_01,asphalt_02;
 vec2 orderUV(vec2 at,vec2 base){
    return base+vec2(.03125,.03125)*vec2(.125,.166666667)+fract(at)*vec2(.1171875,.15625);
 }
+#ifndef ECONOMY
+uniform sampler2D lintel;
+float fetchProfile(vec2 q,vec2 chart,float lod){
+   return (textureLod(lintel,orderUV(q,chart),lod).r-.5)*.47619;
+}
+// Face the shallow recess with a regular sequence, then bisect before
+// intersecting the final segment. A single two-tap offset jumps across
+// mullions on the far side of an arch as a walker passes below it.
+float elevationHit(vec2 at,vec2 chart,vec2 offset,float lod,float d){
+   float s=dot(offset,offset)*.32;
+   float weight=(1.-smoothstep(8.,17.,d))*smoothstep(.00021,.00147,s);
+   float best=.0;
+   if(weight<1.){
+      float a=fetchProfile(at,chart,lod);
+      float b=fetchProfile(at-offset*a,chart,lod);
+      best=mix(a,b,.41);
+   }
+   if(weight>.0){
+      float t=.221,above=.221;
+      float gap=.211;
+      float other=.0;
+      for(int i=1;i<=12;i++){
+         t=.221-float(i)*.0345;
+         other=fetchProfile(at-offset*t,chart,lod)-t;
+         if(other>=.0)break;
+         above=t;
+         gap=-other;
+      }
+      for(int i=0;i<2;i++){
+         float trial=(above+t)*.5;
+         float v=fetchProfile(at-offset*trial,chart,lod)-trial;
+         if(v>=.0){ t=trial;other=v; }
+         else{above=trial;gap=-v;}
+      }
+      float r=clamp(gap/max(.00001,gap+other),0.,1.);
+      best=mix(best,mix(above,t,r),weight);
+   }
+   return best;
+}
+#endif
 vec3 courses(float m,vec2 at,float range,vec3 albedo,inout float spec){
 
    if(m==50.||m==55.||m==53.){
@@ -139,20 +181,17 @@ void main(){
      vec2 relief=vec2(.0);
      #ifndef ECONOMY
      if(d<177.){
-        vec3 data=textureGrad(mouldings,cell,dx,dy).rgb;
         if(d<31.){
            vec2 slope=vec2(dot(I,right),I.y)/repeatSize;
            float closeUp=1.-smoothstep(16.,31.,d);
-           vec2 offset=clamp(slope*closeUp/max(.378,facing),vec2(-.26),vec2(.26));
-           float depth=(data.b-.5)*.47619;
-           vec2 scroll=at-offset*depth;
-           vec2 tmp=orderUV(scroll,chart);
-           vec3 other=textureGrad(mouldings,tmp,dx,dy).rgb;
-           depth=mix(depth,(other.b-.5)*.47619,.51);
+           vec2 offset=clamp(slope*closeUp/max(.471,facing),vec2(-.318),vec2(.318));
+           float pitch=max(length(dU),length(dV));
+           float bias=clamp(log2(max(1.,pitch*328.)),0.,3.781);
+           float depth=elevationHit(at,chart,offset,bias,d);
            panelD=at-depth*offset;
            cell=orderUV(panelD,chart);
-           data=textureGrad(mouldings,cell,dx,dy).rgb;
         }
+        vec3 data=textureGrad(mouldings,cell,dx,dy).rgb;
         relief=(data.rg*2.-1.)*(1.-smoothstep(71.,177.,d));
         surface=normalize(N*sqrt(max(.123,1.-dot(relief,relief)))+right*relief.x+vec3(.0,relief.y,.0));
      }
@@ -217,10 +256,10 @@ void main(){
      face+=passingLights(vPos)*base*.741;
   }
   if(inner>.014){
-     float shop=step(31.5,m)*step(m,47.5);
+     float shop=step(.5,salon)*step(salon,12.5);
      float bright=(m==12.||m==15.||m==25.||m==26.||m==43.)?1.:.0;
      if(d<587.){
-        face+=inner*roomLight(plot,panelD,key,repeatSize,I,N,right,d,visibleSky,shop,bright,shade);
+        face+=inner*roomLight(plot,panelD,key,repeatSize,I,N,right,d,visibleSky,shop,bright,shade,m);
      }else{
         float lights=step(.641,hash(floor(panelD)+key))*(1.-smoothstep(689.,2366.,d));
         face+=inner*(lit(vec3(.263,.318,.343)*(.716+.267*nl))+.382*dark*(.274+lights)*vec3(1.,.776,.46));

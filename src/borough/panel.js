@@ -45,6 +45,7 @@ export class Panels {
     this.base = 0
     this.o = 0.78
     this.key = 0
+    this.shop = 0
   }
   expand() {
     this.size = Math.ceil(this.size * 1.53)
@@ -75,7 +76,7 @@ export class Panels {
     this.rate[i * 4] = this.w
     this.rate[i * 4 + 1] = this.h
     this.rate[i * 4 + 2] = round(this.base * 128)
-    this.rate[i * 4 + 3] = round(min(1, max(0, a)) * 16384)
+    this.rate[i * 4 + 3] = round(min(1, max(0, a)) * 1024) * 16 + this.shop
     return i
   }
   face(i, j, k) {
