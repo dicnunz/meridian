@@ -1,4 +1,4 @@
-import { M, plate } from './iron.js'
+import { M, plate, remap } from './iron.js'
 export const prints = {
   dial: [0, 0, 1024, 1024],
   name: [1024, 0, 2048, 248],
@@ -53,6 +53,5 @@ export function ink(B, key) {
     right = (a + k - gap) / 4096,
     top = 1 - (t + gap) / 2048,
     bottom = 1 - (t + l - gap) / 2048
-  const s = B.st.length - 8
-  B.st.splice(s, 8, left, bottom, right, bottom, right, top, left, top)
+  remap(B, left, bottom, right, bottom, right, top, left, top)
 }

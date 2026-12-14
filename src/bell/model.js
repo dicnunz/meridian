@@ -1,3 +1,4 @@
+import { Slab } from './slab.js'
 import { market } from './market/index.js'
 import { waterworks } from './waterworks.js'
 import { planting } from './beds.js'
@@ -12,10 +13,10 @@ import { walk } from './walk.js'
 import { M } from './iron.js'
 
 export const glassSheet = { x: 0, y: 0, w: 4096, h: 2048 }
-export function building() {
+export function building(runtime = false) {
   const rows = []
   const stock = (kind, tag = {}) => {
-    const b = new Batch(true)
+    const b = runtime ? new Slab(tag) : new Batch(true)
     rows.push({ b, tag: { kind, ...tag } })
     return b
   }
@@ -59,7 +60,8 @@ export function charts(items, survey = false) {
   return data
 }
 export function stationMeshes() {
-  const list = building()
+  const list = building(true).filter((row) => row.b.i.length)
+  for (const row of list) row.b.seal()
   charts(list)
   return list.filter((a) => a.b.i.length).map(({ b, tag }) => [b.build(), null, tag])
 }

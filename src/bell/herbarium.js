@@ -33,7 +33,7 @@ const lamps = [0xe86a19, 0xfbba25, 0xeca421, 0xff9419]
 function leaf(B, key, control, colour, strength, rows = 3, cols = 2, curl = 0.24, twist = 0.21) {
   const [left, top, width, height] = species[key]
   const hue = typeof colour === 'function' ? colour : () => colour
-  const start = B.c.length
+  const start = B.colourEnd ?? B.c.length
   const points = []
   for (let j = 0; j <= rows; j++) points.push(control(j / rows))
   patch(

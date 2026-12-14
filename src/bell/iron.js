@@ -139,10 +139,8 @@ export function disc(B, x, y, z, r, col, mat, n = 28) {
       2 * r,
       2 * r,
     )
-    const a = B.st.length - 8
-    B.st.splice(
-      a,
-      8,
+    remap(
+      B,
       0.5,
       0.5,
       0.5 + 0.5 * Math.sin(s),
@@ -264,4 +262,9 @@ export function deck(B, x, y, z, w, d, col, mat) {
 export function fence(B, x, y, z, w, h, d, col, mat) {
   B.box(x, y, z, w, h, d, col, mat)
   B.block(x, y, z, w, h, d)
+}
+
+export function remap(B, ...uv) {
+  const s = (B.uvEnd ?? B.st.length) - 8
+  for (let i = 0; i < 8; i++) B.st[s + i] = uv[i]
 }

@@ -35,7 +35,7 @@ export function patch(B, n, m, control, tint, material = 0) {
       const type = typeof material === 'function' ? material(i, j) : material
       B.quad(a[0], b[0], c[0], d[0], shade, type, 1, 1, 1, 4)
       if (a[1]) B.soften(a[1], b[1], c[1], d[1])
-      let p = B.st.length - 8
+      let p = (B.uvEnd ?? B.st.length) - 8
       for (let v of [a, b, c, d]) {
         B.st[p++] = v[2]
         B.st[p++] = v[3]

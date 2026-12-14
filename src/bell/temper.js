@@ -25,7 +25,7 @@ void main(){
   vec3 offset=modelMatrix[3].xyz-eye;
   vec3 delta=m*p+offset;
   local=m*p+(modelMatrix[3].xyz-gardenOrigin);
-  colourKey=tint;st=uv;
+  colourKey=vec4(tint.rgb/255.,tint.a);st=uv;
   site=vec2(radiosity.x,8192.-radiosity.y)/8192.;
   face=vec4(facet.xy/1024.,facet.z/4096.,facet.w);
   float a=delta.x/R,si=sin(.5*a),rad=R-(eye.y+delta.y);
@@ -169,7 +169,7 @@ void main(){
  }
  vec3 c=colourKey.rgb;
  float f=floor(face.w+.5);
- if(f>=2.)c/=max(.4,face.z);
+
  bool fitting=m==1.||m==2.||m==3.||m==18.||m==22.||m==39.||m==105.||m==106.;
  bool gilded=m==2.||m==3.||m==39.||m==105.||m==106.;
  bool timber=m==13.||m==19.;

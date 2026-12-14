@@ -78,16 +78,18 @@ export function exchangeHall(parts) {
   )
   const green = shader(leaves, translucency, { mask: frondMask, alphaToCoverage: true })
   const iron = attributes(shader(elevation, foundry, { mask: screen }))
+  const n = Math.max(...parts.map((a) => a[0].attributes.position.count))
+  const blank = (k) => new T.BufferAttribute(new Int8Array(n * k), k)
+  const blankUV = blank(2),
+    blankNormal = blank(3),
+    blankPlacement = blank(4)
   for (const [g, far, t] of parts) {
     const repeat = t.repeat
     // Generic vertex attributes are shared state, even across VAOs.
     // An instanced draw can leave a disabled attribute indeterminate.
-    const count = g.attributes.position.count
-    if (!repeat) g.setAttribute('fit', new T.BufferAttribute(new Int8Array(count * 4), 4))
-    if (!g.attributes.radiosity)
-      g.setAttribute('radiosity', new T.BufferAttribute(new Int8Array(count * 2), 2))
-    if (!g.attributes.roundNormal)
-      g.setAttribute('roundNormal', new T.BufferAttribute(new Int8Array(count * 3), 3))
+    if (!repeat && !t.leaf) g.setAttribute('fit', blankPlacement)
+    if (!g.attributes.radiosity && !t.leaf) g.setAttribute('radiosity', blankUV)
+    if (!g.attributes.roundNormal) g.setAttribute('roundNormal', blankNormal)
     if (g.userData.bounds?.length) precinct.register(relocate(g.userData.bounds, repeat))
     const o = mesh(
       repeat ? multiply(g, repeat) : g,

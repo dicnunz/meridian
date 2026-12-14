@@ -56,7 +56,7 @@ function clipped(B, w, l, r, y0, h, c, m) {
     const len = Math.hypot(p - a, q - b)
     B.quad([a, y0, b], [p, y0, q], [p, y0 + h, q], [a, y0 + h, b], c, m, len, h, 1, 4)
     B.soften(s, v, v, s)
-    let t = B.st.length - 8
+    let t = (B.uvEnd ?? B.st.length) - 8
     B.st[t] = B.st[t + 6] = lengths
     lengths += len
     B.st[t + 2] = B.st[t + 4] = lengths
