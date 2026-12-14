@@ -1,3 +1,5 @@
+import { viewInstances } from './viewInstances.js'
+import { depthBuffer, sunCache } from './sunCache.js'
 import { heightLimits, lattice, fieldSelection } from './lattice.js'
 import { reliefMap, library } from './archive.js'
 import { forView, shadowBounds } from './cluster.js'
@@ -193,6 +195,7 @@ export const base = `
 uniform vec3 eye,sun,car,boat;
 uniform vec4 skiff;
 uniform vec4 lightGrid;
+uniform mat4 sunProjection;
 uniform bool detailCast,hasDetail;
 uniform vec4 implementPose;
 uniform vec4 autoPose[12];
@@ -230,8 +233,9 @@ vec3 sunSpace(vec3 p){
  return vec3(dot(right,p),dot(cross(right,sun),p),-dot(p,sun)/250.);
 }
 vec3 shadowLoc(vec3 p){
+ if(!fast&&!detailCast)return (sunProjection*vec4(p,1.)).xyz;
  vec3 rel=sunSpace(p);
- vec2 clip=fast?rel.xy/48.:detailCast?(rel.xy+lightGrid.zw)/9.:(rel.xy+lightGrid.xy)/96.;
+ vec2 clip=fast?rel.xy/48.:(rel.xy+lightGrid.zw)/9.;
  return vec3(clip,rel.z);
 }
 uniform float clock,day,gold,storm;
@@ -278,8 +282,9 @@ float noise(vec2 p){
  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
 }
 `
-const shadow = new T.WebGLRenderTarget(1536, 1536, { depthTexture: new T.DepthTexture(1536, 1536) })
-const detailMap = new T.WebGLRenderTarget(1152, 1152, { depthTexture: new T.DepthTexture(1152, 1152) })
+const shadow = depthBuffer(1536)
+export const cascadeCache = sunCache(renderer, scene, camera, U, shadow)
+const detailMap = depthBuffer(1152)
 uni('closeShadows', !new URLSearchParams(location.search).has('singleShadow'))
 const rightLight = new T.Vector3(),
   upLight = new T.Vector3()
@@ -311,13 +316,29 @@ const frustum = new T.Frustum(),
   vp = new T.Matrix4(),
   sphere = new T.Sphere()
 export const lens = optics(renderer, U, inverseZ)
-let fine, coarse
+let fine, coarse, canyonMesh, backdrop
+// Draw solid buildings and vehicle cabins before running the expensive
+// surface and end-window shading. Foliage still comes after the ground.
+uni('opaqueFirst', true)
+uni('instanceCull', true)
+const instanceView = viewInstances(scene)
+function surfaceOrder(fast) {
+  const after = U.opaqueFirst.value && (fast || inverseZ)
+  if (canyonMesh) canyonMesh.renderOrder = after ? 0.31 : -6
+  fine.renderOrder = coarse.renderOrder = after ? 0.32 : -5
+  if (backdrop) backdrop.renderOrder = after ? 0.33 : -4
+}
+function inWideLight() {
+  const edge = 106.2 + sphere.radius
+  return Math.abs(rightLight.dot(sphere.center)) < edge && Math.abs(upLight.dot(sphere.center)) < edge
+}
 function closeCaster(ob) {
   const edge = 9.25 + sphere.radius
   if (Math.abs(rightLight.dot(sphere.center)) <= edge && Math.abs(upLight.dot(sphere.center)) <= edge)
     ob.layers.enable(2)
 }
 function visibility(fast) {
+  surfaceOrder(fast)
   camera.updateMatrixWorld()
   frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
   let eye = U.eye.value
@@ -339,7 +360,11 @@ function visibility(fast) {
       sphere.center.set((R - c.y) * Math.sin(a), c.y - eye.y + (R - c.y) * (1 - Math.cos(a)), c.z - eye.z)
       sphere.radius = ob.userData.rigidRadius
       ob.layers.mask =
-        !fast && !ob.userData.noCast && !ob.material.transparent && sphere.center.lengthSq() < 175 * 175
+        !fast &&
+        !ob.userData.noCast &&
+        !ob.material.transparent &&
+        sphere.center.lengthSq() < 175 * 175 &&
+        inWideLight()
           ? 2
           : 0
       if (ob.layers.mask && U.hasDetail.value) closeCaster(ob)
@@ -367,7 +392,7 @@ function visibility(fast) {
       ob.layers.mask = 0
       continue
     }
-    ob.layers.mask = cast && !fast && distance < 225 ? 2 : 0
+    ob.layers.mask = cast && !fast && distance < 225 && inWideLight() ? 2 : 0
     if (fast && distance < 119 && ob.userData.fixedShade === 'local' && ob.userData.complete.caster)
       ob.layers.enable(3)
     if (ob.layers.mask && U.hasDetail.value) closeCaster(ob)
@@ -453,19 +478,21 @@ export function draw(fast = false, balanced = false, driver = null) {
     U.casting.value = true
     U.shade.value = null
     U.detailShade.value = null
-    renderer.setRenderTarget(shadow)
     const changed = []
     for (const obj of scene.children) {
       if (!obj.visible || !obj.layers.isEnabled(1) || !obj.material.caster) continue
       changed.push(obj)
       obj.material = obj.material.caster
     }
-    renderer.render(scene, camera)
+    cascadeCache.draw()
     if (U.hasDetail.value) {
       camera.layers.set(2)
       renderer.setRenderTarget(detailMap)
       U.detailCast.value = true
+      if (U.instanceCull.value)
+        instanceView.select(shadowBounds(U.sun.value, U.lightGrid.value, true, false), U.eye.value, 2)
       renderer.render(scene, camera)
+      instanceView.restore()
       U.detailCast.value = false
     }
     for (const obj of changed) obj.material = obj.userData.complete
@@ -522,12 +549,14 @@ export function draw(fast = false, balanced = false, driver = null) {
   if (compactClouds) lens.captureMotion(camera)
   else if (fast) renderer.setRenderTarget(null)
   else lens.capture(camera, balanced, inverseZ)
+  if (U.instanceCull.value) instanceView.select(frustum, U.eye.value, 0)
   if (!fast && inverseZ) {
     floatingCamera.copy(camera, false)
     renderer.state.buffers.depth.setReversed(true)
     renderer.render(scene, floatingCamera)
     renderer.state.buffers.depth.setReversed(false)
   } else renderer.render(scene, camera)
+  instanceView.restore()
   if (compactClouds) lens.finishMotion()
   else if (!fast) lens.resolve()
 }
@@ -591,7 +620,7 @@ float direct(vec3 p){
  if(casting)return 1.;
  if(fast)return movingSun(p);
  vec3 light=sunSpace(p);
- vec3 q=vec3((light.xy+lightGrid.xy)/192.,light.z*.5)+.5;
+ vec3 q=(sunProjection*vec4(p,1.)).xyz*.5+.5;
  float fade=smoothstep(.4,.49,max(abs(q.x-.5),abs(q.y-.5)));
  vec3 plane=cross(dFdx(q),dFdy(q));
  vec2 slope=abs(plane.z)>1.e-15?clamp(-plane.xy/plane.z,vec2(-3.),vec2(3.)):vec2(0.);
@@ -601,7 +630,7 @@ float direct(vec3 p){
  float blend=hasDetail?smoothstep(.358,.495,max(abs(nearPoint.x),abs(nearPoint.y))):1.;
  if(blend>0.)o=filteredSun(shade,q,1536.,.00012,slope);
  if(blend<1.){
-   float fine=filteredSun(detailShade,vec3(nearPoint+.5,q.z),1152.,.000016,slope*.09375);
+   float fine=filteredSun(detailShade,vec3(nearPoint+.5,light.z*.5+.5),1152.,.000016,slope*.09375);
    o=mix(fine,o,blend);
  }
  return mix(1.,.506+.494*o,(1.-fade)*(.6+.4*day)*(1.-storm*.76));
@@ -749,7 +778,9 @@ export function trimBatch(ob, span = 14, padding = 1.96, deck = null) {
       visibleParts.set(g, parts)
     }
     const volume = U.casting.value
-      ? shadowBounds(U.sun.value, U.lightGrid.value, U.detailCast.value, U.fast.value)
+      ? !U.fast.value && !U.detailCast.value
+        ? cascadeCache.bounds
+        : shadowBounds(U.sun.value, U.lightGrid.value, U.detailCast.value, U.fast.value)
       : frustum
     parts.select(U.eye.value, volume, ob.matrixWorld)
   }
@@ -793,6 +824,7 @@ export function terrain() {
   const local = mesh(geo({ position: [vertices, 3] }, indices), fine.material, -6)
   local.userData.reduced = coarse.material.economy
   local.userData.spring = true
+  canyonMesh = local
 }
 uni('landCull', true)
 function makeGrid(n, min, levels, compact = false) {
@@ -1179,6 +1211,7 @@ function makeGrid(n, min, levels, compact = false) {
   )
   const select = fieldSelection(g, tiles, levels)
   field.onBeforeRender = () => select(U.eye.value, frustum, U.landCull.value)
+  field.userData.always = true
   field.userData.kind = 'surface'
   return field
 }
@@ -1273,6 +1306,7 @@ export function sky() {
     ),
     -4,
   )
+  backdrop = back
   back.userData.sky = true
   back.userData.always = true
   back.userData.kind = 'sky'

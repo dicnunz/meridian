@@ -1,3 +1,4 @@
+import { prepared } from './preparation.js'
 import * as T from 'three'
 import { uni, mesh, shader, U, camera } from './render.js'
 import { clamp, mix, smooth, R, ground } from './land.js'
@@ -242,12 +243,14 @@ function cockpitView(p, t) {
   }
 }
 export function aircraft() {
-  let display, full, far, body, pilot, clear, paint
+  let full, far, body, pilot, clear, paint
+  const display = flightInstruments()
   const hangar = [],
     wake = floatWake()
   function init() {
-    display = flightInstruments()
-    far = airframe(true)
+    const cached = prepared('lark')
+    if (cached) [far, full, body, pilot] = cached
+    else far = airframe(true)
     paint = shader(skin, lacquer, { mask: 'void main(){gl_FragColor=vec4(1.);}' })
     clear = shader(skin, glass, { transparent: true, depthWrite: false, forceSinglePass: true })
   }
@@ -259,7 +262,7 @@ export function aircraft() {
     return piece
   }
   function add(port, p, t, active) {
-    if (!display) init()
+    if (!far) init()
     const x = active ? p.x : port.x,
       z = active ? p.z : port.z
     const d = Math.hypot(p.x - x, p.z - z, p.y)
@@ -308,7 +311,7 @@ export function aircraft() {
       else if (hangar[port.index])
         for (const part of Object.values(hangar[port.index])) part.visible = false
     }
-    if (display) display(p, t)
+    if (far) display(p, t)
     wake(p)
   }
 }

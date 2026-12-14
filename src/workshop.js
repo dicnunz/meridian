@@ -1,3 +1,4 @@
+import { prepare } from './preparation.js'
 import { setHeightMap } from './land.js'
 import { settlement } from './settlement.js'
 import { loadCargo } from './cargo.js'
@@ -8,6 +9,15 @@ self.onmessage = ({ data }) => {
   if (data.field) {
     setHeightMap(data.field)
     self.postMessage({ ready: true })
+    if (data.supplies) {
+      try {
+        prepare(data.supplies, ({ key, payload }, transfer) =>
+          self.postMessage({ supply: key, payload }, transfer),
+        )
+      } catch (error) {
+        self.postMessage({ supply: 'error', payload: String(error) })
+      }
+    }
     return
   }
   const { id, i, j, level } = data

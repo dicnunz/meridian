@@ -1,3 +1,4 @@
+import { cascadeCache } from './render.js'
 import { workshopStats } from './workshopClient.js'
 import { openStream } from './streaming.js'
 import { seaWalls } from './catwalks.js'
@@ -79,7 +80,7 @@ import { elevator } from './lookout.js'
 import { stormLevel } from './swell.js'
 import { harbour } from './harbour.js'
 import { takeLift } from './decks.js'
-import { adaptation } from './quality.js'
+import { adaptation, movementClock } from './quality.js'
 import { airCamera } from './winch.js'
 import { aerostat } from './aerostat.js'
 import { aircraft } from './lark.js'
@@ -148,7 +149,15 @@ async function init() {
     frames = 0,
     scale = 1,
     avg = 0.03
-  const adapt = adaptation()
+  const adapt = adaptation(),
+    playerInterval = movementClock()
+  document.addEventListener('visibilitychange', () => {
+    last = 0
+    if (!document.hidden) {
+      lastDraw = 0
+      stillId = lastPanel = ''
+    }
+  })
   const localRotation = new THREE.Euler(),
     head = new THREE.Quaternion()
   let lastYaw = p.yaw,
@@ -320,7 +329,7 @@ async function init() {
       }
       lastPanel = id
     } else lastPanel = ''
-    let elapsed = paused() ? 0 : Math.min(dt, 0.33)
+    let elapsed = paused() ? 0 : test || touring ? Math.min(dt, 0.33) : playerInterval(dt)
     if (test && freeze !== undefined) {
       clock = freeze
       elapsed = 0
@@ -606,6 +615,7 @@ async function init() {
   }
   if (test)
     window.check = {
+      cascadeStats: cascadeCache.stats,
       workshopStats,
       duration,
       orderDestination,

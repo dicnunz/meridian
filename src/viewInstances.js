@@ -1,0 +1,121 @@
+import { InstancedBufferGeometry, Sphere, DynamicDrawUsage } from 'three'
+import { R } from './land.js'
+
+// Keep a complete list for simulation and wide sunlight. The camera and
+// 18 m light cascade each get a compact stream of visible instances.
+// Each view shares the immutable index and vertex arrays of the source.
+const sphere = new Sphere()
+const byKind = {
+  bird: ['anchor', null, 1.64, 0.41],
+  objects: ['place', null, 1.19, 0.39],
+  sapling: ['plant', null, 1.05, 0.37],
+  'floor-far': ['rooted', 'form', 1.2, 0.53],
+  'floor-close': ['rooted', 'form', 1.2, 0.58],
+}
+function clipper(src, kind) {
+  const [key, size, mult, pad] = byKind[kind]
+  const root = src.attributes[key]
+  if (!root) return null
+  const scale = size ? src.attributes[size] : root
+  const step = root.itemSize,
+    at = size ? 2 : 3
+  const points = src.attributes.position
+  let low = Infinity,
+    high = -Infinity,
+    radius = 0
+  for (let i = 0; i < points.count; i++) {
+    const x = points.getX(i),
+      y = points.getY(i),
+      z = points.getZ(i)
+    low = Math.min(low, y)
+    high = Math.max(high, y)
+    radius = Math.max(radius, x * x + z * z)
+  }
+  const yShift = kind === 'bird' ? 0 : (high + low) * 0.5
+  const baseSize = Math.sqrt(radius + Math.max((high - yShift) ** 2, (low - yShift) ** 2)) * mult
+  const out = new InstancedBufferGeometry()
+  const attributes = []
+  for (const [name, attr] of Object.entries(src.attributes)) {
+    if (!attr.isInstancedBufferAttribute) {
+      out.setAttribute(name, attr)
+      continue
+    }
+    const next = attr.clone().setUsage(DynamicDrawUsage)
+    out.setAttribute(name, next)
+    attributes.push([attr, next])
+  }
+  out.setIndex(src.index)
+  out.boundingSphere = src.boundingSphere
+  src.addEventListener('dispose', () => out.dispose())
+  const indices = new Uint32Array(root.count)
+  let version = -1
+  return (planes, eye) => {
+    const count = src.instanceCount
+    const coords = root.array,
+      factors = scale.array
+    let num = 0,
+      changed = version !== root.version
+    for (let i = 0, k = 0; i < count; i++, k += step) {
+      const factor = Math.abs(factors[4 * i + at])
+      const y = coords[k + 1] + yShift * factor
+      const a = (coords[k] - eye.x) / R
+      sphere.center.set((R - y) * Math.sin(a), R - eye.y - (R - y) * Math.cos(a), coords[k + 2] - eye.z)
+      sphere.radius = baseSize * factor + pad
+      if (!planes.intersectsSphere(sphere)) continue
+      if (indices[num] !== i) changed = true
+      indices[num++] = i
+    }
+    if (num === 0 || num === count) {
+      version = -1
+      return num > 0 ? src : null
+    }
+    if (changed || out.instanceCount !== num) {
+      for (const [from, to] of attributes) {
+        const source = from.array,
+          dest = to.array,
+          n = from.itemSize
+        for (let i = 0, d = 0; i < num; i++) {
+          const start = indices[i] * n
+          for (let j = 0; j < n; j++) dest[d++] = source[start + j]
+        }
+        to.clearUpdateRanges()
+        to.addUpdateRange(0, num * n)
+        to.needsUpdate = true
+      }
+      out.instanceCount = num
+      version = root.version
+    }
+    return out
+  }
+}
+export function viewInstances(scene) {
+  const camera = new WeakMap(),
+    light = new WeakMap()
+  const changed = []
+  return {
+    select(planes, eye, layer) {
+      const cache = layer === 0 ? camera : light
+      for (const ob of scene.children) {
+        if (!ob.visible || !ob.layers.isEnabled(layer) || !byKind[ob.userData.kind]) continue
+        const g = ob.geometry
+        if (!g.isInstancedBufferGeometry || !g.instanceCount) continue
+        if (!cache.has(g)) cache.set(g, clipper(g, ob.userData.kind))
+        const select = cache.get(g)
+        if (!select) continue
+        const next = select(planes, eye)
+        if (next === g) continue
+        changed.push(ob, g)
+        if (next) ob.geometry = next
+        else ob.visible = false
+      }
+    },
+    restore() {
+      for (let i = 0; i < changed.length; i += 2) {
+        const ob = changed[i]
+        ob.visible = true
+        ob.geometry = changed[i + 1]
+      }
+      changed.length = 0
+    },
+  }
+}

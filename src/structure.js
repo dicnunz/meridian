@@ -52,6 +52,7 @@ export function structure() {
     }
   }
   let rails = mesh(B.build(), mat, 0)
+  trimBatch(rails, 530, 3)
   rails.userData.always = true
   rails.userData.kind = 'orbital'
   rails.userData.fine = true
@@ -74,6 +75,7 @@ export function structure() {
       }
     }
   let outline = mesh(silhouette.build(), mat)
+  trimBatch(outline, 1150, 4)
   Object.assign(outline.userData, { always: true, coarse: true, kind: 'orbital' })
 
   // A guideway segment is identical on every ring. Keep the vertices of

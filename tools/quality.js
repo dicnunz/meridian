@@ -1,4 +1,4 @@
-import { adaptation } from '../src/quality.js'
+import { adaptation, movementClock } from '../src/quality.js'
 import assert from 'node:assert/strict'
 const q = adaptation()
 let r
@@ -53,3 +53,43 @@ for (let pixels of [1024 * 768, 1920 * 1080, 3840 * 2160]) {
   assert(!busy.slow)
 }
 console.log('Cold start, streaming stall, held frame and recovery checks passed at three viewport sizes.')
+
+// Sustained 30-45 fps at the top setting, smooth at the next. An
+// isolated missed frame should have no effect. Avoid a repeating cycle
+// of resize, slow frames, resize and recovery when driving for a minute.
+for (const busy of [0.024, 0.031, 1 / 30, 1 / 28]) {
+  const view = adaptation()
+  let last = 1,
+    transitions = 0,
+    misses = 0
+  for (let i = 0; i < 3600; i++) {
+    const dt = last === 1 ? busy : 1 / 60
+    if (dt > 0.021) misses++
+    const current = view(dt, true, 1920 * 1080).scale
+    if (current !== last) transitions++
+    last = current
+  }
+  assert(transitions <= 16, 'Swapped render targets too often ' + transitions)
+  assert(misses < 220, 'Budget response too slow ' + misses)
+}
+{
+  const view = adaptation()
+  for (let i = 0; i < 2220; i++) assert.equal(view(i % 23 === 8 ? 0.072 : 1 / 60, true, 1228000).scale, 1)
+  let settled
+  for (let i = 0; i < 2000; i++) settled = view(1 / 30, true, 1228000)
+  assert(settled.scale >= 0.6 && settled.scale < 1)
+}
+console.log('Repeated vs isolated missed refreshes, 30 Hz floor, one minute at a quality threshold passed.')
+
+const clock = movementClock()
+for (const hz of [30, 60, 75, 90, 120, 144]) {
+  for (let f = 0; f < 190; f++) assert.equal(clock(1 / hz), 1 / hz)
+  assert(clock(2.5) < 0.078)
+  assert(clock(0.26) < 0.078)
+}
+let qslow
+for (let f = 0; f < 50; f++) qslow = clock(0.135)
+assert.equal(qslow, 0.135)
+for (let f = 0; f < 50; f++) assert.equal(clock(1 / 60), 1 / 60)
+assert(clock(2.4) < 0.05)
+console.log('Motion advances at display time with bounded progress through stalls.')

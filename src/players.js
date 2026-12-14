@@ -10,6 +10,8 @@ const kits = [
 ]
 export function courtside() {
   const drape = cordage()
+  // The first drive past a club should only attach the pre-rigged players.
+  const members = kits.map((kit, k) => citizen(k ? 4 : 12, 2, false, kit))
   let players, ball, demo
   return (p, clock, fast) => {
     const lot = nearestCourt(p, fast ? 55 : 93)
@@ -31,7 +33,7 @@ export function courtside() {
         return o
       }
       players = kits.map((kit, k) => ({
-        person: body(citizen(k ? 4 : 12, 2, false, kit), 'tennis', 2.06),
+        person: body(members[k], 'tennis', 2.06),
         bat: body(r, 'racket', 2.866),
       }))
       ball = body(tennisBall(), 'fuzz', 0.055)

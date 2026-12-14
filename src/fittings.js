@@ -1,3 +1,4 @@
+import { prepared } from './preparation.js'
 import { meshBytes } from './archive.js'
 import { tv, television } from './television.js'
 import { U, mesh, shader, scene } from './render.js'
@@ -58,7 +59,7 @@ let pack, mat
 export function install(home, items) {
   if (!mat) mat = cloth()
   if (!pack) {
-    pack = furniturePack(meshBytes(furnitureData))
+    pack = prepared('furniture') || furniturePack(meshBytes(furnitureData))
     // Books in shelf rows use the reduced mesh even at full quality.
     pack.push(pack[1].map((m, i) => (i === 6 ? pack[0][i] : m)))
   }

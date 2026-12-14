@@ -1,3 +1,4 @@
+import { receive } from './preparation.js'
 import { unloadCargo } from './cargo.js'
 export const workshopStats = {
   running: false,
@@ -8,6 +9,7 @@ export const workshopStats = {
   transferred: 0,
   buildMs: 0,
   failure: null,
+  supplies: [],
 }
 export function districtQueue(pixels, refresh) {
   const stat = workshopStats
@@ -61,6 +63,14 @@ export function districtQueue(pixels, refresh) {
           send()
           return
         }
+        if (data.supply) {
+          if (data.supply === 'error') stat.preheatError = data.payload
+          else {
+            receive(data.supply, data.payload)
+            stat.supplies.push(data.supply)
+          }
+          return
+        }
         if (data.error || data.id !== inFlight) {
           close(data.error || 'Wrong district payload')
           return
@@ -76,7 +86,10 @@ export function districtQueue(pixels, refresh) {
         send()
       }
       // Keep the renderable height texture in this context.
-      worker.postMessage({ field: pixels })
+      worker.postMessage({
+        field: pixels,
+        supplies: (navigator.deviceMemory || 8) > 2 ? furnitureData : null,
+      })
     } catch (error) {
       close(String(error))
     }

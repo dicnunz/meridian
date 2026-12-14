@@ -21,7 +21,7 @@ let checks = 0,
 const eye = new Vector3(),
   position = new Vector3(),
   vertex = new Vector3()
-for (let series = 0; series < 4; series++) {
+for (let series = 0; series < 5; series++) {
   const deck = series === 3 ? south : null
   const mesh = new Batch()
   for (let i = 0; i < 396; i++) {
@@ -37,7 +37,7 @@ for (let series = 0; series < 4; series++) {
   }
   const g = mesh.build()
   const source = g.index.array.slice()
-  const cull = forView(g, series === 0 ? 12 : 4, 0.088, deck)
+  const cull = forView(g, series === 0 ? 12 : 4, 0.088, series === 4 ? 'axis' : deck)
   for (let t = 0; t < 66; t++) {
     const x = series === 2 ? C * 0.49979 : (deck?.x ?? 5519)
     const z = deck?.z ?? 17348,
@@ -46,6 +46,11 @@ for (let series = 0; series < 4; series++) {
     if (eye.x > C * 0.5) eye.x -= C
     matrix.makeRotationY(series === 1 && t % 2 === 0 ? Math.PI : 0)
     if (!deck) matrix.setPosition(x, h, z)
+    if (series === 4) {
+      eye.y = R + 77 * (random() - 0.5)
+      matrix.makeRotationZ(0.57)
+      matrix.setPosition(1.1, 3, 17348)
+    }
     cam.fov = 36 + 63 * random()
     cam.aspect = 0.47 + random() * 2
     cam.near = 0.03
@@ -71,6 +76,16 @@ for (let series = 0; series < 4; series++) {
           const a = deck ? (deck.x - eye.x) / R + local.x / (R - h) : (local.x - eye.x) / R
           const z = deck ? deck.z + local.z : local.z
           vertex.set((R - h) * Math.sin(a), R - eye.y - (R - h) * Math.cos(a), z - eye.z)
+          if (series === 4) {
+            const phi = eye.x / R,
+              cs = Math.cos(phi),
+              sn = Math.sin(phi)
+            vertex.set(
+              cs * local.x + sn * local.y,
+              cs * local.y - sn * local.x + R - eye.y,
+              local.z - eye.z,
+            )
+          }
           for (let section = 0; section < 6; section++)
             if (frustum.planes[section].distanceToPoint(vertex) >= 0) mask &= ~(1 << section)
           checks++

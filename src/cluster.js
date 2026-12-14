@@ -120,6 +120,9 @@ export function forView(g, span, padding, deck = null) {
   }
   function select(eye, frustum, model) {
     const m = model.elements
+    const axial = deck === 'axis',
+      cs = axial ? Math.cos(eye.x / R) : 0,
+      sn = axial ? Math.sin(eye.x / R) : 0
     let changed = false
     for (let h = 0; h < list.length; h++) {
       const group = list[h]
@@ -129,7 +132,7 @@ export function forView(g, span, padding, deck = null) {
       let y = m[1] * u + m[5] * v + m[9] * w + m[13]
       let z = m[2] * u + m[6] * v + m[10] * w + m[14] - eye.z
       let a = (m[0] * u + m[4] * v + m[8] * w + m[12] - eye.x) / R
-      if (deck) {
+      if (deck && !axial) {
         y = deck.top + v
         z = deck.z + w - eye.z
         a = (deck.x - eye.x) / R + u / (R - y)
@@ -140,6 +143,11 @@ export function forView(g, span, padding, deck = null) {
       // ground, but a foundation can extend below the nominal surface.
       // Leave room for moving doors and cloth at the edge of the image.
       sphere.radius = group.radius * Math.max(1.013, (r + group.radius) / R) + padding
+      if (axial) {
+        const x = m[0] * u + m[4] * v + m[8] * w + m[12]
+        sphere.center.set(cs * x + sn * y, cs * y - sn * x + R - eye.y, z)
+        sphere.radius = group.radius + padding
+      }
       const on = frustum.intersectsSphere(sphere)
       if (on !== group.on) {
         changed = true

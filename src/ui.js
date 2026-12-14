@@ -1347,9 +1347,17 @@ function openMap(local = null) {
     )
   }
 }
+let tapeWidth = -1,
+  tapeYaw = -15,
+  tapeHeading = null
 function compass(guide) {
   const tape = $('tape')
   const width = Math.min(360, Math.floor(innerWidth * 0.34))
+  // A stationary compass should not upload a new canvas every frame.
+  if (tapeWidth === width && Math.abs(tapeYaw - p.yaw) < 0.00024 && tapeHeading === guide?.hdg) return
+  tapeWidth = width
+  tapeYaw = p.yaw
+  tapeHeading = guide?.hdg
   if (tape.width !== width * 2) tape.width = width * 2
   const c = tape.getContext('2d')
   c.setTransform(1, 0, 0, 1, width - 360, 0)
@@ -1379,7 +1387,7 @@ function compass(guide) {
   headingStrip(c, guide)
 }
 const text = (id, s) => {
-  if ($(id).textContent !== s) $(id).textContent = s
+  if ($(id).textContent !== String(s)) $(id).textContent = s
 }
 function orderHUD() {
   const show =
@@ -1493,6 +1501,7 @@ function nearby() {
   }
   return { i, j, home, airDock, onLawn, label: site() }
 }
+const metresHUD = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 export function hud(dt) {
   orderHUD()
   conversationHUD()
@@ -1656,7 +1665,7 @@ export function hud(dt) {
   document.body.classList.toggle('diver', deep || canDive)
   document.body.classList.toggle('helming', boat)
   $('overboard').hidden = !boat
-  text('alt', Math.round(p.y).toLocaleString('en-US') + ' m')
+  text('alt', metresHUD.format(Math.round(p.y) || 0) + ' m')
   text(
     'coords',
     (Math.abs(p.x) / 1000).toFixed(2) +
@@ -1771,10 +1780,12 @@ export function hud(dt) {
   text('hour', formatTime(settings.hour))
   text('rate', p.flySpeed + ' m/s')
   text('angle', settings.fov + '°')
-  for (let m of ['walk', 'drive', 'rail', 'fly']) {
-    $(m).classList.toggle('active', p.mode === m)
-    $(m).setAttribute('aria-pressed', String(p.mode === m))
-  }
+  if (hud.mode !== p.mode)
+    for (let m of ['walk', 'drive', 'rail', 'fly']) {
+      $(m).classList.toggle('active', p.mode === m)
+      $(m).setAttribute('aria-pressed', String(p.mode === m))
+    }
+  hud.mode = p.mode
   let driving = p.mode === 'drive'
   document.body.classList.toggle('driving', cycling || driving || towing || !!p.pod)
   document.body.classList.toggle('exterior', !!p.pod)
@@ -1900,11 +1911,13 @@ export function hud(dt) {
         !towing &&
         !(driving && (p.driveCam !== 0 || innerWidth <= 550))))
   const guidance = p.pod?.gate
-  $('speed').firstElementChild.textContent = guidance
+  const speed = guidance
     ? Math.round(guidance.speed)
     : p.pod
       ? (p.v / 1000).toFixed(2)
       : Math.round(Math.abs(p.v) * 3.6)
+  if ($('speed').firstElementChild.textContent !== String(speed))
+    $('speed').firstElementChild.textContent = speed
   text('unit', guidance ? 'M/S' : p.pod ? 'KM/S' : 'KM/H')
   $('cruise').hidden = p.mode === 'walk'
   $('cruise').style.color = p.cruise || balloon?.auto ? 'var(--amber)' : ''

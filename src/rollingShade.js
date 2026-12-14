@@ -3,7 +3,7 @@ import { R } from './land.js'
 
 // During travel, reuse a depth image of fixed buildings and trees while
 // the eye stays inside its guard band. The sky, cars, animals and people
-// are deliberately excluded. The full renderer redraws all casters.
+// are deliberately excluded. The full renderer has a separate wide cache and a live close cascade.
 export const mapSize = 768,
   extent = 96
 const dark = 1e-9

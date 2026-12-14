@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { R, C, mod } from './land.js'
 import { Batch } from './objects.js'
-import { mesh, scene, shader, uni, U } from './render.js'
+import { mesh, scene, shader, uni, U, trimBatch } from './render.js'
 const tau = Math.PI * 2
 const paper = 0xd2d7d5,
   aluminum = 0x8b989e,
@@ -212,6 +212,7 @@ class RingBatch extends Batch {
 function drawAxis(g, mat, order = 0) {
   let o = mesh(g, mat, order)
   Object.assign(o.userData, { always: true, kind: 'spine' })
+  if (g.index.count > 2300) trimBatch(o, 125, 2, 'axis')
   return o
 }
 function lampLine() {

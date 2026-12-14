@@ -5,6 +5,10 @@ export function adaptation() {
   let level = 0,
     still = 0.7,
     bad = 0,
+    pressure = 0,
+    motionFrames = 0,
+    lastRaise = -1000,
+    repeated = 0,
     good = 0,
     hold = 0,
     probe = 0,
@@ -15,7 +19,7 @@ export function adaptation() {
     interval = 2400,
     resting = true
   return (dt, moving, pixels, held = false) => {
-    const levels = [1, 0.82, 0.68, 0.54, 0.44, Math.min(0.4, Math.sqrt(110000 / Math.max(1, pixels)))]
+    const levels = [1, 0.85, 0.7, 0.55, 0.44, Math.min(0.4, Math.sqrt(110000 / Math.max(1, pixels)))]
     const prior = resting
     still = moving ? 0 : still + Math.min(0.12, dt)
     resting = still > 0.64
@@ -41,31 +45,61 @@ export function adaptation() {
       // expensive it is so starting to walk does not queue a second one.
       if (heavy >= 2) level = underLoad ? 5 : Math.max(level, 3)
       else if (!held && dt > 0.049 && dt < 0.13) level = Math.max(level, 2)
-      else if (!held && normal > 6 && dt < 0.023) level = 0
-      bad = good = 0
+      else if (!held && normal > 6 && dt < 0.019 && still > 1.24) level = 0
+      bad = good = pressure = 0
       return { scale: 1, resting, slow: underLoad, interval }
     }
     if (!held) {
+      motionFrames++
       if (heavy >= 2) {
         level = underLoad ? 5 : Math.min(5, Math.max(3, level + 1))
         hold = 4
-        bad = good = 0
+        bad = good = pressure = 0
       } else if (hold > 0) hold--
       else {
-        bad = dt > 0.039 ? bad + 1 : 0
-        good = dt < 0.0208 ? good + 1 : 0
-        if (bad >= 4 && level < 5) {
+        // A missed refresh every other frame used to keep the highest
+        // setting indefinitely. Respond to repeated smaller misses too,
+        // while keeping the detailed renderer on stable 30 Hz displays.
+        pressure = Math.min(15, Math.max(0, pressure + Math.max(-0.93, Math.min(2.2, (dt - 0.0206) * 125))))
+        bad = dt > 0.0355 ? bad + 1 : 0
+        good = dt < 0.0206 ? good + 1 : Math.max(0, good - 12)
+        if ((bad >= 4 || (pressure >= 9 && level < 2)) && level < 5) {
+          // Avoid repeatedly swapping target sizes at a tier boundary.
+          if (motionFrames - lastRaise < 63) repeated = Math.min(4, repeated + 1)
+          else if (motionFrames - lastRaise > 335) repeated = 0
           level = Math.min(5, level + (dt > 0.067 ? 2 : 1))
-          bad = 0
+          pressure = good = bad = 0
           hold = 5
         }
-        if (good >= (level === 3 ? 110 : level > 3 ? 38 : 52) && level > 0) {
+        const steady = (level === 3 ? 88 : level > 3 ? 32 : 65) * 2 ** repeated
+        if (good >= steady && level > 0) {
           level--
-          good = 0
+          lastRaise = motionFrames
+          pressure = bad = good = 0
           hold = 9
         }
+        if (level === 0 && good > 95) repeated = 0
       }
     }
     return { scale: levels[level], resting, slow: underLoad, interval }
+  }
+}
+
+// An individual compile, window resize or interruption should not turn a
+// single input sample into a third of a second of steering. Resume ordinary
+// pacing if the display is consistently slow, with sub-steps in the mover.
+export function movementClock() {
+  let typical = 0.0167,
+    blocking = 0
+  return (dt) => {
+    if (dt > 0.097) {
+      blocking++
+      if (blocking <= 2 && dt > typical * 2.5) return Math.min(dt, Math.max(0.047, 2.25 * typical))
+      typical = Math.min(0.24, typical * 0.77 + dt * 0.23)
+      return Math.min(dt, 0.27)
+    }
+    blocking = 0
+    typical = typical * 0.87 + 0.13 * dt
+    return dt
   }
 }
