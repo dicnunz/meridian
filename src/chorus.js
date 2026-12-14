@@ -1,0 +1,219 @@
+// Store many independently posed, skinned figures in one draw. Geometry
+// lives in slots, reassigned only when outfits or visible LODs change.
+// A pose occupies one row in an RGBA32F texture. The first 60 texels
+// hold the 15 individual transforms, the remaining four hold the root.
+import {
+  BufferAttribute,
+  BufferGeometry,
+  DataTexture,
+  RGBAFormat,
+  FloatType,
+  DynamicDrawUsage,
+} from 'three'
+
+export const ensembleShader = `
+attribute vec4 tint,alternate;
+attribute float joint;
+uniform highp sampler2D movement;
+varying vec2 portraitUV;
+varying vec3 outward,restPoint;
+varying vec4 materialTint,variation;
+vec4 fetchAt(int key,int col){return texelFetch(movement,ivec2(col,key),0);}
+mat4 bone(int row,int i){
+  int k=i*4;
+  return mat4(fetchAt(row,k),fetchAt(row,k+1),fetchAt(row,k+2),fetchAt(row,k+3));
+}
+void main(){
+  int slot=int(joint+.5)>>4;
+  int j=int(joint+.5)&15;
+  mat4 limb=bone(slot,j);
+  vec3 p=(limb*vec4(position,1.)).xyz;
+  vec3 n=mat3(limb)*normal;
+  if(tint.w>=15.){
+    mat4 other=bone(slot,int(floor(alternate.w)));
+    p=mix(p,(other*vec4(alternate.xyz,1.)).xyz,fract(alternate.w));
+    n=mix(n,mat3(other)*normal,fract(alternate.w));
+  }
+  if(tint.w>9.&&tint.w<9.5){
+    mat4 collar=bone(slot,0);
+    float w=clamp((tint.w-9.)/.431,.0,1.);
+    p=mix(p,(collar*vec4(position+vec3(.0,.56,.022),1.)).xyz,w);
+    n=mix(n,mat3(collar)*normal,w);
+  }
+  vec3 centre=fetchAt(slot,60).xyz;
+  vec4 t=fetchAt(slot,61);
+  mat3 rot=mat3(t.x,.0,-t.y,.0,t.z,.0,t.y,.0,t.x);
+  restPoint=position;
+  materialTint=tint;
+  portraitUV=uv;
+  variation=fetchAt(slot,62);
+  outward=rot*n;
+  vec3 delta=rot*p;
+  float a=(centre.x-eye.x)/R;
+  vec2 xy=mat2(cos(a),sin(a),-sin(a),cos(a))*delta.xy;
+  vPos=bend(centre)+vec3(xy,delta.z);
+  gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.);
+  if(casting){gl_Position=vec4(shadowLoc(vPos),1.);depth=1.;return;}
+  depth=gl_Position.w+1.;
+  placeDepth();
+}`
+export const sections = [
+  [104, 801, 3447],
+  [40, 4192, 17724],
+]
+export function chorus(capacity = sections) {
+  let vertices = 0,
+    indices = 0
+  const rows = []
+  const banks = capacity.map(([n, size, limit]) => {
+    const group = []
+    for (let i = 0; i < n; i++) {
+      const row = {
+        slot: rows.length,
+        start: vertices,
+        size,
+        limit,
+        stamp: -1,
+        ends: null,
+        id: -1,
+        on: -1,
+        mask: 0,
+      }
+      group.push(row)
+      rows.push(row)
+      vertices += size
+      indices += limit
+    }
+    return group
+  })
+  const g = new BufferGeometry()
+  const attributes = [
+    ['position', 3, Int16Array, true],
+    ['normal', 3, Int8Array, true],
+    ['uv', 2, Uint16Array, true],
+    ['joint', 1, Uint16Array, false],
+    ['tint', 4, Float32Array, false],
+    ['alternate', 4, Float32Array, false],
+  ]
+  for (const [name, n, storage, norm] of attributes) {
+    const a = new BufferAttribute(new storage(n * vertices), n, norm)
+    g.setAttribute(name, a.setUsage(DynamicDrawUsage))
+  }
+  const out = new Uint32Array(indices)
+  const idx = new BufferAttribute(out, 1)
+  g.setIndex(idx.setUsage(DynamicDrawUsage))
+  const data = new Float32Array(256 * rows.length)
+  const palette = new DataTexture(data, 64, rows.length, RGBAFormat, FloatType)
+  palette.needsUpdate = true
+  let stamp = 1,
+    changed = false,
+    touched = 0
+  const info = { copies: 0, total: 0, rejected: 0 }
+  function install(row, source, id) {
+    const start = row.start
+    const a = source.attributes
+    if (a.position.count > row.size || source.index.count > row.limit || !a.alternate) return false
+    for (let [name, , storage] of attributes) {
+      if (name === 'joint') continue
+      if (!(a[name]?.array instanceof storage)) return false
+    }
+    for (let [name, n] of attributes) {
+      let b = g.attributes[name]
+      if (name === 'joint') {
+        for (let j = 0; j < a.joint.count; j++) b.array[start + j] = row.slot * 16 + a.joint.array[j]
+      } else b.array.set(a[name].array, start * n)
+      b.addUpdateRange(start * n, a.position.count * n)
+      b.needsUpdate = true
+    }
+    row.ends = new Uint32Array(source.index.count)
+    for (let j = 0; j < row.ends.length; j++) row.ends[j] = source.index.array[j] + start
+    row.id = id
+    row.on = -1
+    changed = true
+    info.copies++
+    return true
+  }
+  function assign(key, lod, actor) {
+    const group = banks[lod]
+    let next = null
+    for (const r of group) {
+      if (r.stamp === stamp) continue
+      if (r.id === key) {
+        next = r
+        break
+      }
+      if (!next || r.stamp < next.stamp) next = r
+    }
+    if (!next || (next.id !== key && !install(next, actor.geometry, key))) {
+      info.rejected++
+      return false
+    }
+    info.total++
+    next.stamp = stamp
+    const slot = next.slot,
+      offset = slot * 256
+    for (let j = 0; j < 15; j++) actor.userData.joints[j].toArray(data, offset + j * 16)
+    actor.position.toArray(data, offset + 240)
+    const w = actor.scale.x
+    data[offset + 244] = Math.cos(actor.rotation.y) * w
+    data[offset + 245] = Math.sin(actor.rotation.y) * w
+    data[offset + 246] = actor.scale.y
+    actor.userData.variation.toArray(data, offset + 248)
+    next.subject = actor
+    touched++
+    return true
+  }
+  function close() {
+    const current = touched
+    if (touched) palette.needsUpdate = true
+    touched = 0
+    stamp++
+    return current
+  }
+  function screen(eye, fast, planes, sphere, detail) {
+    let mask = 0
+    for (let r of rows) {
+      r.mask = 0
+      if (r.stamp !== stamp - 1) continue
+      const actor = r.subject,
+        p = actor.position
+      const a = (p.x - eye.x) / 15000
+      const y = p.y + 0.87
+      sphere.center.set((15000 - y) * Math.sin(a), y - eye.y + (15000 - y) * (1 - Math.cos(a)), p.z - eye.z)
+      sphere.radius = 1.483
+      const d = sphere.center.lengthSq()
+      if (!fast && d < 11664) {
+        r.mask |= 2
+        if (detail && d < 27 * 27) r.mask |= 4
+      }
+      if (planes.intersectsSphere(sphere)) r.mask |= 1
+      mask |= r.mask
+    }
+    return mask
+  }
+  function select(bit) {
+    let dirty = changed
+    changed = false
+    for (let r of rows) {
+      const visible = (r.mask & bit) !== 0
+      if (r.on !== visible) {
+        r.on = visible
+        dirty = true
+      }
+    }
+    if (!dirty) return
+    let n = 0
+    for (let r of rows) {
+      if (!r.on) continue
+      out.set(r.ends, n)
+      n += r.ends.length
+    }
+    g.setDrawRange(0, n)
+    idx.clearUpdateRanges()
+    if (n > 0) {
+      idx.addUpdateRange(0, n)
+      idx.needsUpdate = true
+    }
+  }
+  return { g, palette, info, rows, assign, screen, close, select }
+}

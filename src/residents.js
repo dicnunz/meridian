@@ -1,3 +1,5 @@
+import { contacts } from './bell/contacts.js'
+import { chorus, ensembleShader } from './chorus.js'
 import { agentUniform } from './steward.js'
 import * as T from 'three'
 import { umbrellas } from './umbrellas.js'
@@ -17,7 +19,7 @@ const jointMatrix = () => Array.from({ length: 15 }, () => new T.Matrix4())
 const bodyPoint = new T.Vector3(),
   lapPoint = new T.Vector3(),
   reachDirection = new T.Vector3()
-let articulatedMaterial
+let articulatedMaterial, ensembleMaterial
 export function articulated() {
   if (articulatedMaterial) return articulatedMaterial
   uni('joints', jointMatrix())
@@ -25,58 +27,12 @@ export function articulated() {
   uni('grasp', 0)
   uni('fixation', new T.Vector4())
   uni('variation', new T.Vector4())
-  articulatedMaterial = shader(
-    `
-    ${motionShader}
-    attribute vec4 tint;
-    attribute float joint;
-    attribute vec4 alternate;
-    uniform mat4 joints[15];
-    uniform float grasp;
-    varying vec2 portraitUV;
-    varying vec3 outward;
-    varying vec3 restPoint;
-    varying vec4 materialTint;
-    void main(){
-      mat4 pose=modelMatrix*joints[int(joint+.01)];
-      outward=mat3(pose)*normal;
-      restPoint=position;
-      materialTint=tint;
-      portraitUV=uv;
-      // Preserve submillimetre detail even at the opposite end of the cylinder.
-      vec3 local=joint==2.?changeFace(position,floor(tint.w+.5)):position;
-      if(joint==11.&&tint.w>1.1&&tint.w<1.4&&grasp>.0&&dot(smileDelta,smileDelta)>.5){
-        local+=lidDelta*.113*grasp;
-        outward=mat3(pose)*mix(normal,smileDelta,grasp);
-      }
-      vec3 q=(joints[int(joint+.01)]*vec4(local,1.)).xyz;
-      if(tint.w>=15.){
-        mat4 second=joints[int(floor(alternate.w))];
-        q=mix(q,(second*vec4(alternate.xyz,1.)).xyz,fract(alternate.w));
-        outward=mix(outward,mat3(modelMatrix*second)*normal,fract(alternate.w));
-      }
-      if(tint.w>9.&&tint.w<9.5){
-        float w=clamp((tint.w-9.)/.431,.0,1.);
-        vec4 collar=joints[0]*vec4(local+vec3(.0,.56,.022),1.);
-        q=mix(q,collar.xyz,w);
-        outward=mix(outward,mat3(modelMatrix*joints[0])*normal,w);
-      }
-      // Only the root follows the station chart. Transform the pose
-      // in its metric tangent frame, including near the solar axis.
-      vec3 delta=mat3(modelMatrix)*q;
-      float a=(modelMatrix[3].x-eye.x)/R;
-      vec2 xy=mat2(cos(a),sin(a),-sin(a),cos(a))*delta.xy;
-      vPos=bend(modelMatrix[3].xyz)+vec3(xy,delta.z);
-      gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.);
-      if(casting){gl_Position=vec4(shadowLoc(vPos),1.);depth=1.;return;}
-      depth=gl_Position.w+1.;
-      placeDepth();
-    }`,
+  const colour =
     indoorLight +
-      cornea +
-      marketLamps +
-      tailoring +
-      `
+    cornea +
+    marketLamps +
+    tailoring +
+    `
     uniform float aboard;
     uniform sampler2D complexion,locks;
     varying vec2 portraitUV;
@@ -198,12 +154,63 @@ export function articulated() {
       if(aboard>.5)colour+=vec3(.851,.691,.422)*c*(.157+.652*(1.-day))*(.84+.231*n.y);
       colour+=passingLights(vPos)*.22+stallLight(local,c);
       finish(atmos(colour,vPos),1.);
+    }`
+  const mask = `varying vec2 portraitUV; varying vec4 materialTint; uniform sampler2D locks;
+      void main(){if(materialTint.w>10.5&&materialTint.w<13.5&&texture2D(locks,portraitUV).a<.46)discard;gl_FragColor=vec4(1.);}`
+  articulatedMaterial = shader(
+    `
+    ${motionShader}
+    attribute vec4 tint;
+    attribute float joint;
+    attribute vec4 alternate;
+    uniform mat4 joints[15];
+    uniform float grasp;
+    varying vec2 portraitUV;
+    varying vec3 outward;
+    varying vec3 restPoint;
+    varying vec4 materialTint;
+    void main(){
+      mat4 pose=modelMatrix*joints[int(joint+.01)];
+      outward=mat3(pose)*normal;
+      restPoint=position;
+      materialTint=tint;
+      portraitUV=uv;
+      // Preserve submillimetre detail even at the opposite end of the cylinder.
+      vec3 local=joint==2.?changeFace(position,floor(tint.w+.5)):position;
+      if(joint==11.&&tint.w>1.1&&tint.w<1.4&&grasp>.0&&dot(smileDelta,smileDelta)>.5){
+        local+=lidDelta*.113*grasp;
+        outward=mat3(pose)*mix(normal,smileDelta,grasp);
+      }
+      vec3 q=(joints[int(joint+.01)]*vec4(local,1.)).xyz;
+      if(tint.w>=15.){
+        mat4 second=joints[int(floor(alternate.w))];
+        q=mix(q,(second*vec4(alternate.xyz,1.)).xyz,fract(alternate.w));
+        outward=mix(outward,mat3(modelMatrix*second)*normal,fract(alternate.w));
+      }
+      if(tint.w>9.&&tint.w<9.5){
+        float w=clamp((tint.w-9.)/.431,.0,1.);
+        vec4 collar=joints[0]*vec4(local+vec3(.0,.56,.022),1.);
+        q=mix(q,collar.xyz,w);
+        outward=mix(outward,mat3(modelMatrix*joints[0])*normal,w);
+      }
+      // Only the root follows the station chart. Transform the pose
+      // in its metric tangent frame, including near the solar axis.
+      vec3 delta=mat3(modelMatrix)*q;
+      float a=(modelMatrix[3].x-eye.x)/R;
+      vec2 xy=mat2(cos(a),sin(a),-sin(a),cos(a))*delta.xy;
+      vPos=bend(modelMatrix[3].xyz)+vec3(xy,delta.z);
+      gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.);
+      if(casting){gl_Position=vec4(shadowLoc(vPos),1.);depth=1.;return;}
+      depth=gl_Position.w+1.;
+      placeDepth();
     }`,
-    {
-      mask: `varying vec2 portraitUV; varying vec4 materialTint; uniform sampler2D locks;
-      void main(){if(materialTint.w>10.5&&materialTint.w<13.5&&texture2D(locks,portraitUV).a<.46)discard;gl_FragColor=vec4(1.);}`,
-    },
+    colour,
+    { mask },
   )
+  const stageColour = colour
+    .replace('uniform vec4 variation;', 'varying vec4 variation;')
+    .replace('uniform vec4 expression,fixation;', 'const vec4 expression=vec4(.0),fixation=vec4(.0);')
+  ensembleMaterial = shader(ensembleShader, stageColour, { mask })
   for (let mat of [articulatedMaterial, articulatedMaterial.economy, articulatedMaterial.caster]) {
     mat.defaultAttributeValues.alternate = [0, 0, 0, 0]
     for (let name of channels) mat.defaultAttributeValues[name] = [0, 0, 0]
@@ -405,7 +412,21 @@ export function hospitality(m, id, t, glance, role, scale, passenger = false) {
 export function residents(forms = new Map()) {
   const pool = [],
     canopies = umbrellas()
+  const contact = contacts()
   const mat = articulated()
+  const grouped = !new URLSearchParams(location.search).has('separate')
+  const members = grouped ? chorus() : null
+  let troupe
+  if (members) {
+    uni('movement', members.palette)
+    troupe = mesh(members.g, ensembleMaterial, 1)
+    troupe.visible = false
+    troupe.userData.kind = 'ensemble'
+    troupe.userData.bays = (eye, fast, planes, sphere) => {
+      troupe.layers.mask = troupe.visible ? members.screen(eye, fast, planes, sphere, U.hasDetail.value) : 0
+    }
+    troupe.onBeforeRender = () => members.select(U.casting.value ? (U.detailCast.value ? 4 : 2) : 1)
+  }
   let index = 0
   function place(p, x, z, seconds, number, angle, speed = 1.25, pose) {
     const id = mod(number, 24)
@@ -498,9 +519,13 @@ export function residents(forms = new Map()) {
       obj.userData.look.set(0, 0, 0, 0)
     }
     if (!pose?.terminal && !pose?.indoors) canopies.dress(obj, pose, id, identity, seconds, dist, lod)
+    if (busy && pose.indoors) contact.take(obj, dist)
+    if (members && busy && lod < 2 && !apron && members.assign(key, lod, obj)) obj.visible = false
     return obj
   }
   function end() {
+    contact.end()
+    if (members) troupe.visible = members.close() > 0
     canopies.end()
     for (let i = index; i < pool.length; i++) pool[i].visible = false
     index = 0
