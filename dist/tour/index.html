@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <base href="/tour/">
+  <meta name="theme-color" content="#0a1013">
+  <title>An Acre of Sky · Meridian cinematic tour</title>
+  <meta name="description" content="Watch or download the full Meridian film. Explore the rotating habitat from Haven Ridge to orbit with 25 chapters and English captions.">
+  <link rel="icon" href="orbit.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="cinema.css">
+  <script defer src="cinema.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <a href="../" class="wordmark" aria-label="Meridian, open the game">
+      <img alt="" width="43" height="43" src="orbit.svg">Meridian
+    </a>
+    <div class="save">
+      <span class="size">720p · 24 MB</span>
+      <a class="download" id="download" href="Meridian-Tour-720p.mp4" download="Meridian-Tour-720p.mp4">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+        Download MP4
+      </a>
+    </div>
+  </header>
+  <section class="stage" aria-labelledby="title">
+    <video id="film" aria-label="An Acre of Sky, Meridian cinematic tour" controls playsinline
+        preload="metadata" poster="cover.jpg" width="1280" height="720" src="Meridian-Tour-720p.mp4">
+      <track kind="captions" label="English" srclang="en" src="english.vtt">
+      <track kind="chapters" label="Scene titles" srclang="en" src="scenes.vtt">
+      <a href="Meridian-Tour-720p.mp4">Open the MP4</a>
+    </video>
+    <div id="curtain" hidden>
+      <div class="titling">
+        <div class="edition">Cinematic tour <span></span> <time datetime="PT2M55S">2:55</time></div>
+        <h1 id="title">An Acre of Sky</h1>
+      </div>
+      <button id="watch" type="button" aria-label="Play An Acre of Sky">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 5.3c0-1.4 1.4-2.2 2.6-1.5l18 10.7c1.2.7 1.2 2.3 0 3l-18 10.7A1.7 1.7 0 0 1 8 26.7z"/></svg>
+      </button>
+    </div>
+  </section>
+  <div class="notice" id="notice" hidden>
+    <span id="message" role="status"></span>
+    <button type="button" id="retry" hidden>Retry playback</button>
+  </div>
+  <noscript><p>An Acre of Sky · 2 min 55 sec. Use the video controls to play the film.</p></noscript>
+  <div class="tools">
+    <a id="open" href="Meridian-Tour-720p.mp4">Open video directly</a>
+    <a id="small" href="Meridian-Tour-Mobile.mp4" download="Meridian-Tour-Mobile.mp4">Small MP4 · 9 MB</a>
+    <a href="english.vtt" download="Meridian-English.vtt">English captions</a>
+    <a class="explore" href="../">Explore Meridian</a>
+  </div>
+  <section id="chapters" aria-labelledby="chapter-label" hidden>
+    <div class="chapter-head">
+      <h2 id="chapter-label">Chapters</h2>
+      <output id="counter" aria-live="off">01 / 25</output>
+      <div class="skip">
+        <button type="button" id="back" aria-label="Previous chapters" aria-controls="strip">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
+        </button>
+        <button type="button" id="more" aria-label="More chapters" aria-controls="strip">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg>
+        </button>
+      </div>
+    </div>
+    <ol id="strip"></ol>
+  </section>
+</main>
+</body>
+</html>

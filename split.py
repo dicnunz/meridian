@@ -57,11 +57,20 @@ html=html.replace(b'</head>',b'''<style>
 #download-again:focus-visible{outline:3px solid #ffda94}
 #arrival-line{height:3px;width:0;position:absolute;bottom:0;left:0;background:#ffcf84;transition:width .15s ease}
 #loadmsg{max-width:min(75vw,440px);line-height:1.5}
+.cinema-link{display:inline-flex;align-items:center;color:#ffda94;text-underline-offset:.3em;font-size:14px;min-height:42px}
+.cinema-link:hover,.cinema-link:focus-visible{color:white}
+#loading .cinema-link{padding:0 16px;border-radius:24px;border:1px solid #ffffff65;background:#08151ebf;text-decoration:none;color:#fff;white-space:nowrap}
+@media(min-aspect-ratio:1/1){#loading .cinema-link{margin-left:auto}}
+@media(max-width:620px) and (orientation:landscape){#loading .mission{display:none}#loading .approachInfo{flex-wrap:wrap;gap:6px}}
 .statusLine:has(#download-again:not([hidden])){flex-wrap:wrap}
 @media(max-width:750px){.statusLine:has(#download-again:not([hidden])) .beacon{display:none}}
 </style></head>''')
 html=html.replace(b'Reading terrain and textures</small>',b'Loading Meridian</small><button id="download-again" type="button" hidden>Retry</button><span id="arrival-line" aria-hidden="true"></span>')
 html=html.replace(b'<div id="loading">',b'<div id="loading"><noscript>Enable JavaScript to start Meridian.</noscript>')
+film_link=b'<a class="cinema-link" href="tour/" target="_blank" rel="noopener">Watch cinematic tour</a>'
+for el in [b'<span class="mission">ORBITAL HABITAT</span>',b'<h3>Field guide</h3>']:
+    assert html.count(el)==1
+    html=html.replace(el,el+film_link)
 html+=b'<script>'+script.encode()+b'</script>'+foot
 (out/'index.html').write_bytes(html)
 print(len(chunks),'separate files,',len(recovered),'bytes,',len(html),'bytes of HTML, original assets checked.')
