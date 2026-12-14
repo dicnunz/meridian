@@ -1,0 +1,443 @@
+#club {
+  width: min(842px, 94vw);
+  padding: 16px 20px 15px;
+  color: #f8e9c3;
+  border-radius: 8px;
+  background: linear-gradient(125deg, #182f41, #132533 63%, #091c28);
+  border: 1px solid #d5af676e;
+  box-shadow: 0 15px 50px #03111c96;
+  touch-action: pan-y;
+}
+#club button {
+  border: 1px solid #f7d49a73;
+  border-radius: 4px;
+  min-height: 39px;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0 12px;
+}
+#club button:hover,
+#club button:focus-visible {
+  background: #566e763b;
+}
+#club button:disabled {
+  opacity: 0.54;
+  cursor: wait;
+}
+#club .club-top,
+#club .club-buttons,
+#club .club-rule {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#club .club-top {
+  gap: 19px;
+  margin-bottom: 13px;
+}
+#clubMark {
+  width: 192px;
+  max-width: 41%;
+}
+#club .club-top > div {
+  border-left: 1px solid #e0b46966;
+  padding-left: 18px;
+}
+#clubName {
+  font:
+    italic bold 24px/1.04 Georgia,
+    serif;
+  letter-spacing: -0.51px;
+}
+#club .club-top small {
+  display: block;
+  letter-spacing: 0.146em;
+  text-transform: uppercase;
+  font:
+    10px Arial,
+    sans-serif;
+  margin-top: 5px;
+  color: #e5b96e;
+}
+#club .club-top button {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  margin-left: auto;
+}
+#club .club-issue {
+  --margin: clamp(18px, 2.2vw, 34px);
+  --print: #a84429;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #fff4d8a8;
+  color: #142836;
+  background:
+    repeating-linear-gradient(73deg, #83320b05 0 1px, transparent 1.4px 4px),
+    linear-gradient(152deg, #eee3c7, #fcf7e4 45%, #efe2c1 95%);
+  border-radius: 3px;
+  padding: 17px var(--margin) 14px;
+  box-shadow:
+    2px 4px 12px #03101772,
+    inset 0 0 27px #76443615;
+  display: grid;
+  grid-template-columns: 31% minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  gap: 16px var(--margin);
+}
+#club .club-rule {
+  justify-content: space-between;
+  font:
+    bold 11px/1.3 Arial,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.147em;
+  color: #343f42;
+  padding: 1px 0 10px;
+  border-bottom: 4px double #9674519e;
+  grid-column: 1/-1;
+}
+#clubStatus {
+  color: var(--print);
+  text-align: right;
+}
+#clubIllustration {
+  align-self: center;
+  transform: rotate(-1.4deg);
+  width: 96%;
+  margin: 4px auto 13px;
+}
+#clubArt {
+  display: block;
+  width: 100%;
+  box-shadow: 1px 3px 9px #542b0d59;
+  outline: 1px solid #4a2f202b;
+}
+#club .club-copy {
+  align-self: center;
+}
+#clubTitle {
+  font:
+    500 clamp(32px, 4.22vw, 52px)/1.013 Georgia,
+    serif;
+  letter-spacing: -0.043em;
+}
+#clubStory {
+  font:
+    italic 18px/1.35 Georgia,
+    serif;
+  color: #3a4d4e;
+  margin: 10px 0 15px;
+  max-width: 40ch;
+}
+#clubScenes {
+  list-style: none;
+  padding: 0;
+  font:
+    18px Georgia,
+    serif;
+}
+#clubScenes li {
+  border-top: 1px solid #8b825956;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 0;
+}
+#clubScenes li::before {
+  content: attr(data-n);
+  font: 12px monospace;
+  color: #6e4826;
+  min-width: 21px;
+  letter-spacing: 0.08em;
+}
+#clubScenes span {
+  margin-left: auto;
+  text-align: right;
+  font:
+    bold 10px/1.1 Arial,
+    sans-serif;
+  color: var(--print);
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+}
+#clubScenes [aria-current] {
+  color: var(--print);
+  font-weight: 600;
+}
+#club .club-instructions {
+  grid-column: 1/-1;
+  border-top: 1px solid #6c482766;
+  padding-top: 11px;
+}
+#clubGuide {
+  font:
+    600 14px/1.4 Arial,
+    sans-serif;
+  color: var(--print);
+}
+#clubFoot {
+  font:
+    12px/1.37 Arial,
+    sans-serif;
+  color: #46524c;
+  display: block;
+  margin-top: 4px;
+}
+#club .club-buttons {
+  padding-top: 14px;
+}
+#club .club-buttons #clubPrev,
+#club .club-buttons #clubNext {
+  border-radius: 50%;
+  width: 39px;
+  flex: none;
+  padding: 0;
+}
+#clubCount {
+  font: 13px monospace;
+}
+#clubPrev svg {
+  transform: rotate(-90deg);
+}
+#clubNext svg {
+  transform: rotate(90deg);
+}
+#club #clubAction {
+  background: #ffcf84;
+  color: #102637;
+  padding: 0 20px;
+  border: 1px solid #ffe1a7;
+}
+#club #clubAction:hover,
+#club #clubAction:focus-visible {
+  background: #ffe2ac;
+}
+#clubAction,
+#clubReview {
+  margin-left: auto;
+}
+#clubReview:not([hidden]) + #clubAction {
+  margin-left: 0;
+}
+#club .proof #clubIllustration {
+  width: min(95%, 572px);
+  grid-column: 1/-1;
+  transform: none;
+  margin: 4px auto 6px;
+}
+#club .proof .club-copy {
+  display: none;
+}
+#album #photoWalks {
+  padding: 4px 8px;
+  border: 1px solid #f0bb7566;
+  border-radius: 5px;
+  color: var(--amber);
+  font-size: 12px;
+  display: inline-flex;
+  margin-right: 6px;
+}
+#errand:not(.onroll) .lensIcon,
+#errand.onroll .basketIcon,
+#errand.onroll .boxIcon {
+  display: none;
+}
+#errand.onroll.focused {
+  border-color: #faeac7c7;
+}
+#errand.onroll.focused .wicker {
+  color: #bbf6c3;
+}
+#errand.onroll.focused #errandArrow {
+  display: none;
+}
+#errand.onroll #errandDistance {
+  color: #fed78c;
+}
+#errand.onroll.focused #errandDistance {
+  color: #b0efba;
+}
+#shutterBlink {
+  z-index: 6;
+  position: fixed;
+  inset: 0;
+  background: #0a100f;
+  pointer-events: none;
+  opacity: 0;
+}
+@media (max-width: 660px) {
+  #club {
+    padding: 11px 10px;
+    width: min(100%, 93.5vw);
+  }
+  #club .club-top {
+    gap: 11px;
+    margin-bottom: 9px;
+  }
+  #club .club-top > div {
+    padding-left: 10px;
+  }
+  #club .club-top small {
+    display: none;
+  }
+  #clubName {
+    font-size: 19px;
+  }
+  #club .club-issue {
+    gap: 15px 12px;
+    padding: 11px 14px;
+  }
+  #club .club-rule {
+    font-size: 9px;
+    letter-spacing: 0.093em;
+  }
+  #clubTitle {
+    font-size: clamp(24px, 5.9vw, 36px);
+  }
+  #clubStory {
+    font-size: 15px;
+    margin: 7px 0 9px;
+  }
+  #clubScenes li {
+    gap: 6px;
+    font-size: 15px;
+  }
+  #clubScenes li::before {
+    font-size: 11px;
+    min-width: 16px;
+  }
+  #clubScenes span {
+    font-size: 9px;
+  }
+  #club .club-buttons {
+    gap: 6px;
+    padding-top: 10px;
+  }
+  #club .club-buttons button,
+  #club #clubAction {
+    font-size: 13px;
+    padding: 0 10px;
+  }
+  #clubReview:not([hidden]) ~ #clubAction {
+    padding: 4px 8px;
+  }
+  #club .club-buttons #clubPrev,
+  #club .club-buttons #clubNext {
+    width: 32px;
+    min-height: 32px;
+    height: 32px;
+  }
+  #clubCount {
+    font-size: 11px;
+  }
+}
+@media (max-width: 480px) {
+  #club .club-issue {
+    grid-template-columns: 30% minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr auto;
+    gap: 8px 12px;
+  }
+  #club .proof {
+    grid-template-rows: auto 1fr auto;
+  }
+  #club .club-copy {
+    display: contents;
+  }
+  #club .proof .club-copy {
+    display: none;
+  }
+  #clubIllustration {
+    grid-column: 1;
+    grid-row: 2/4;
+    width: 100%;
+    align-self: center;
+    margin: 5px 0 8px;
+  }
+  #club .proof #clubIllustration {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  #clubTitle {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: end;
+  }
+  #clubStory {
+    grid-column: 2;
+    grid-row: 3;
+    margin: 0 0 4px;
+    font-size: 15px;
+    align-self: start;
+  }
+  #clubScenes {
+    grid-column: 1/-1;
+    grid-row: 4;
+  }
+  #clubTitle {
+    font-size: 28px;
+  }
+  #clubScenes li {
+    padding: 7px 0;
+  }
+  #clubGuide {
+    font-size: 13px;
+  }
+  #club .club-buttons {
+    gap: 5px;
+  }
+  #clubCount {
+    display: none;
+  }
+}
+@media (max-height: 580px) and (min-width: 580px) {
+  #club {
+    padding-top: 9px;
+    padding-bottom: 9px;
+  }
+  #club .club-top {
+    margin-bottom: 7px;
+  }
+  #club .club-top small {
+    display: none;
+  }
+  #clubName {
+    font-size: 19px;
+  }
+  #clubMark {
+    width: 131px;
+  }
+  #club .club-issue {
+    grid-template-columns: 24% 1fr;
+    padding: 10px 17px;
+    gap: 9px 14px;
+  }
+  #clubIllustration {
+    max-width: 146px;
+    margin: 4px auto;
+  }
+  #clubTitle {
+    font-size: 31px;
+  }
+  #clubStory {
+    font-size: 15px;
+    margin: 5px 0 8px;
+    max-width: 53ch;
+  }
+  #clubScenes li {
+    padding: 4px 0;
+    font-size: 15px;
+  }
+  #clubGuide,
+  #clubFoot {
+    font-size: 12px;
+  }
+  #club .club-buttons {
+    padding-top: 7px;
+  }
+  #club .proof #clubIllustration {
+    max-width: 345px;
+  }
+}

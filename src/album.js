@@ -31,7 +31,7 @@ export function nearestPrint(p, d = activePlot(p)) {
   return closest
 }
 
-export function expose(source, spot, time, weather) {
+export function expose(source, spot, time, weather, onPhoto) {
   const image = document.createElement('canvas')
   const k = Math.min(1, 1752 / Math.max(source.width, source.height))
   image.width = Math.max(1, Math.round(k * source.width))
@@ -39,8 +39,12 @@ export function expose(source, spot, time, weather) {
   const g = image.getContext('2d')
   g.imageSmoothingQuality = 'high'
   g.drawImage(source, 0, 0, image.width, image.height)
-  front = (front + 1) % 5
   const photo = { image, title: spot.name, spot, time, weather }
+  onPhoto?.(photo)
+  return hangPrint(photo)
+}
+export function hangPrint(photo) {
+  front = (front + 1) % 5
   shots[front] = photo
   printFrame(U.gallery.value.image, front, photo)
   U.gallery.value.needsUpdate = true

@@ -67,8 +67,17 @@ export const duty = [
     'platform',
     'Dad punched tickets here. I can still hear that little click.',
   ),
+  post(
+    hallPt(counters.annex, 2.973, 0, 0.511),
+    13,
+    'service',
+    'Niko Voss',
+    'lamp',
+    'I shoot from the balcony. When the shutter opens you see the entire court between the hands of the clock.',
+  ),
 ]
 const tips = [
+  ['lucent', 'Lucent puts your pictures up on the wall for you. Ask at the counter for a photo walk.'],
   ['lamp', 'My favourite view is from the top of the stairs. You can watch the whole floor going to work.'],
   ['fountain', 'When the planets stop moving, turn the red wheel on the clock side of the fountain.'],
   ['bakery', 'On the way to work I save ten minutes for a warm pastry. Today I might need fifteen.'],
@@ -92,7 +101,7 @@ for (const [j, d] of regulars.entries()) {
   d.base = bell.top + d.fit[1]
   d.item =
     j < duty.length
-      ? ['provisions', 'newspaper', 'paperback', 'drink', null, 'ticket', 'ticket'][j]
+      ? ['provisions', 'newspaper', 'paperback', 'drink', null, 'ticket', 'ticket', 'device'][j]
       : [
           'newspaper',
           'device',

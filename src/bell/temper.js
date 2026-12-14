@@ -1,3 +1,4 @@
+import { diaphragm } from './lucent/sign.js'
 import { hallField } from './radiance.js'
 import { machineMotion } from './waterworks.js'
 import { turnHands } from './timepiece.js'
@@ -26,6 +27,7 @@ void main(){
   vec3 rolled=articulate(roundNormal);
   ${turnHands}
   ${machineMotion}
+  ${diaphragm}
   mat3 m=mat3(modelMatrix);
   vec3 offset=modelMatrix[3].xyz-eye;
   vec3 delta=m*p+offset;
@@ -159,6 +161,7 @@ vec3 houseLight(vec3 n,inout vec3 ambient){
 export const foundry =
   inputs +
   `
+uniform sampler2D lucent,gallery;
 uniform sampler2D atrium,mirrorMap,letterpress,bark_brown_02,gravel_road,soil;
 uniform bool deckMirror;
 uniform float hallLight;
@@ -227,6 +230,8 @@ void main(){
    c.g=c.g*(.887+.196*mottle);
    rough+=glint*.176+.034*(tex-.5);
    n=safeUnit(n+glint*vec3(.04,.06,.05));
+ }else if(m>=121.&&m<=136.){
+    rough=.254;
  }else if(d<151.){
    vec3 a=abs(faceNormal);
    vec2 uv=a.y>a.x&&a.y>a.z?local.xz:(a.x>a.z?local.zy:local.xy);
@@ -386,6 +391,17 @@ void main(){
    vec3 art=texture2D(letterpress,st).rgb*colourKey.rgb;
    power=art*art*(m==31.?vec3(1.123,1.094,.981):fill+sky*1.185+daylight*tilt+vec3(.031));
    if(m==32.)power+=vec3(.27,.17,.093)*F*fresnel;
+ }
+ if(m>=121.&&m<=123.||m==136.){
+   vec3 art=m==123.?texture2D(gallery,st).rgb:texture2D(lucent,st).rgb;
+   vec3 image=metalImage(reflect(-view,n),.238);
+   vec3 room=vec3(.061)+fill+sky+daylight*tilt;
+   power=art*art*(m==122.?vec3(1.116,1.087,.993):m==123.?.632+.487*room:m==136.?.441+.48*room:room);
+   if(m==136.)power+=image*image*(.091+.308*fresnel);
+   if(m==123.)power+=image*image*(.016+.138*fresnel);
+ }
+ if(m>=124.&&m<=132.){
+   power+=c*c*.431+vec3(.182,.118,.056)*fresnel;
  }
  if(m==7.||m==29.){
    float v=m==29.?.957:1.836;

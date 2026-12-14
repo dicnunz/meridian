@@ -91,6 +91,14 @@ export function gamepad({ p, open, toast, swing, musical }) {
     }
     if (hit(8)) return openPanel('atlas')
     if (hit(9)) return openPanel('settings')
+    if (!$('club').hidden) {
+      if (hit(4) || (dir && hor < 0)) click('clubPrev')
+      if (hit(5) || (dir && hor > 0)) click('clubNext')
+      if (dir && vert) menu.scrollBy({ top: vert * 97, behavior: 'instant' })
+      if (hit(2) && !$('clubReview').hidden) click('clubReview')
+      if (hit(0)) click('clubAction')
+      return
+    }
     if (!$('reading').hidden) {
       if (hit(4) || (dir && hor < 0)) click('readPrev')
       if (hit(5) || (dir && hor > 0)) click('readNext')
@@ -108,6 +116,7 @@ export function gamepad({ p, open, toast, swing, musical }) {
     if (!$('album').hidden) {
       if (hit(4) || (dir && hor < 0)) click('albumPrev')
       if (hit(5) || (dir && hor > 0)) click('albumNext')
+      if (hit(2)) click('photoWalks')
       if (hit(0)) click('albumGo')
       return
     }

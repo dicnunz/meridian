@@ -1,3 +1,4 @@
+import { atLucent } from './lucent/walks.js'
 import { dispatch } from './dispatch.js'
 import { atPerformance } from './song/venue.js'
 import { sample } from './market/taste.js'
@@ -27,5 +28,5 @@ export function action(p) {
       use: () => (turnWheel(p.now) ? 'The orrery starts to turn' : 'The fountain is winding down'),
     }
   }
-  return trade(p) || sample(p) || atPerformance(p) || null
+  return trade(p) || atLucent(p) || sample(p) || atPerformance(p) || null
 }

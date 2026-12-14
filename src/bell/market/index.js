@@ -1,3 +1,4 @@
+import { lucent } from '../lucent/shop.js'
 import { belongings } from './luggage.js'
 import { bundles } from './bundles.js'
 import { instrument } from '../song/upright.js'
@@ -22,6 +23,7 @@ export function market(stock) {
   mariner(packs)
   sittingArea(stock, packs)
   luna(stock, packs)
+  lucent(stock, packs)
   saucer(stock)
   bundles(stock)
   belongings(stock)

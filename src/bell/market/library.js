@@ -4,6 +4,7 @@ import { pin } from '../survey.js'
 export const localSpot = (name, x, z, yaw = 0, pitch = 0, extra = {}) =>
   pin(name, 'Bellwether', x, z, yaw, pitch, { walkup: 1.91, ...extra })
 export const leads = {
+  lucent: localSpot('Lucent Camera Co.', 18.378, -21.231, 1.57, 0.038),
   paper: localSpot('The Daily Arc', -5.892, 26.947, -1.571, -0.17),
   post: localSpot('Parcel desk', -10.545, 26.29, 1.57, -0.135),
   platform: localSpot('Lakeside platform', -18.317, 2.231, -1.571, 0.032, { walkup: 3.38 }),

@@ -1,6 +1,6 @@
 import { onRun, deliveryGuide, post as postRound } from './bell/dispatch.js'
 import { duet } from './bell/song/duet.js'
-let musical
+let musical, photoClub, shotMessage
 import { reading } from './bell/market/reading.js'
 import { action as bellAction, localName as bellName } from './bell/actions.js'
 import { logbook } from './logbook.js'
@@ -29,7 +29,8 @@ import {
   tramTitle,
 } from './zenith.js'
 import { byCar } from './carshare.js'
-import { exhibition, expose, nearestPrint } from './album.js'
+import { society } from './bell/lucent/club.js'
+import { exhibition, expose, nearestPrint, hangPrint } from './album.js'
 import { activePlot, approach, landmarks, nearbyPlot, shopPin } from './cityPlans.js'
 import { tv, remote, setChannel } from './television.js'
 import { addressAt, control as wallSwitch, light, toggleLight, storey, rise } from './residence.js'
@@ -74,7 +75,7 @@ import {
   look,
   start,
 } from './motion.js'
-import { renderer, U } from './render.js'
+import { camera, renderer, U } from './render.js'
 import { setMusic } from './score.js'
 import { audio, bell, snapSwitch, toggle, handleParcel } from './sound.js'
 import { available } from './commute.js'
@@ -166,6 +167,7 @@ function show(id, local = null) {
   menu.showModal()
   if (id === 'garage') showGarage()
   if (id === 'album') showPhotos(local)
+  if (id === 'club') photoClub.show()
   if (id === 'letters') showLetters()
   menu.scrollTop = 0
   if (id === 'atlas') $('destinations').querySelector('.chosen')?.scrollIntoView({ block: 'nearest' })
@@ -186,7 +188,11 @@ export function savePrint(source, angles) {
     spot.yaw = angles.yaw
     spot.pitch = angles.pitch
   }
-  return expose(source, spot, formatTime(settings.hour), climate)
+  shotMessage = null
+  return expose(source, spot, formatTime(settings.hour), climate, (item) => {
+    shotMessage = photoClub?.record(item)
+    if (shotMessage) say(shotMessage)
+  })
 }
 function photo() {
   let a = document.createElement('a')
@@ -194,7 +200,7 @@ function photo() {
   a.download = 'Meridian-' + Date.now() + '.jpg'
   a.click()
   const index = savePrint(game)
-  say('Photograph 0' + index + ' · Lightwell Gallery · I to view')
+  if (!shotMessage) say('Photograph 0' + index + ' · Lightwell Gallery · I to view')
 }
 function travelMode(m) {
   if (p.pod) {
@@ -266,6 +272,21 @@ export let pollPad
 export function input() {
   if (!places.some((q) => q.plot))
     places.push(...landmarks(), ...tramPins, marketPin, ...airPins, trailhead, terminalDoor, balloonPin)
+  photoClub = society({
+    p,
+    camera,
+    U,
+    say,
+    hangPrint,
+    go: (spot) => {
+      target = null
+      visit(spot)
+    },
+  })
+  $('photoWalks').onclick = () => {
+    menu.close()
+    show('club')
+  }
   musical = duet(p, resetInputs)
   pollPad = gamepad({ p, open: show, toast: say, swing, musical })
   derbyKeys(p)
@@ -520,6 +541,10 @@ export function input() {
       $('errand').hidden = true
       return say(postRound(p, 'cancel'))
     }
+    if (photoClub.direction()) {
+      $('errand').hidden = true
+      return photoClub.pause()
+    }
     if (!p.errand) return
     p.errand = null
     $('errand').hidden = true
@@ -533,10 +558,13 @@ export function input() {
   }
   $('elevator').onclick = () => {
     if (p.chimes) return musical.leave()
+    if (!onRun(p) && photoClub.ready()) return savePrint(game)
     const local = bellAction(p)
     if (local) {
       if (local.sound && !audio.on) soundBtn()
       if (local.keys) return musical.join()
+      if (local.club) return show('club')
+      if (local.print != null) return show('album', local.print)
       if (local.page) {
         turnPage(local.page)
         show('reading')
@@ -933,7 +961,7 @@ export function input() {
         if (p.mode === 'bike') $('bikeGauge').click()
         break
       case 'Backspace':
-        if (p.errand || onRun(p)) {
+        if (p.errand || onRun(p) || photoClub.direction()) {
           e.preventDefault()
           $('cancelOrder').click()
         }
@@ -1434,7 +1462,25 @@ function orderHUD() {
     !p.derby
   const node = $('errand')
   const dispatch = deliveryGuide(p)
-  node.hidden = !show && !dispatch
+  const plate = !dispatch && photoClub?.direction()
+  const before = node.classList.contains('onroll')
+  if (before !== !!plate) {
+    node.classList.toggle('onroll', !!plate)
+    const cancel = $('cancelOrder')
+    cancel.setAttribute('aria-label', plate ? 'Pause photo walk' : 'Cancel delivery')
+    cancel.title = cancel.getAttribute('aria-label') + ' (Backspace)'
+  }
+  node.classList.toggle('focused', !!plate?.aligned)
+  node.hidden = !show && !dispatch && !plate
+  if (plate) {
+    node.classList.remove('postal')
+    text('errandFrom', 'Lucent')
+    text('errandName', plate.name)
+    text('errandCount', plate.count + ' / 4')
+    text('errandDistance', ' · ' + (plate.clue || Math.round(plate.d) + ' m'))
+    $('errandArrow').style.transform = 'rotate(' + plate.angle + 'rad)'
+    return
+  }
   if (node.hidden) return
   const q = dispatch || orderDestination(p)
   const label = dispatch ? dispatch.name : q.model ? shopLabel(q.model) + ' · ' + q.title : q.title
@@ -1581,7 +1627,7 @@ export function hud(dt) {
   const plane = p.plane
   const letter = atPost(p)
   const balloon = p.aerostat
-  const local = bellAction(p)
+  const local = !onRun(p) && photoClub?.ready() ? { label: 'Take photo' } : bellAction(p)
   $('elevator').hidden =
     !local &&
     !balloon &&
