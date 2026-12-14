@@ -1,0 +1,135 @@
+{
+  "views": [
+    {
+      "name": "window",
+      "at": [30.46, -25219.45, 2.22, -0.18],
+      "hour": 16.7,
+      "weather": 0
+    },
+    {
+      "name": "morning",
+      "at": [34.65, -25214.84, -1.36, -0.19],
+      "hour": 7.89,
+      "weather": 0
+    },
+    {
+      "name": "garden",
+      "at": [30.46, -25219.45, 2.22, -0.18],
+      "hour": 12.7,
+      "weather": 0
+    },
+    {
+      "name": "books",
+      "at": [30.3, -25218.4, 1.64, -0.213],
+      "hour": 22.67,
+      "weather": 0
+    },
+    {
+      "name": "sofa",
+      "at": [31.04, -25214.48, 0.089, -0.201],
+      "hour": 15.95,
+      "weather": 0
+    },
+    {
+      "name": "doorway",
+      "at": [32.03, -25213.63, 2.91, -0.079],
+      "hour": 14.21,
+      "weather": 0
+    },
+    {
+      "name": "hearth",
+      "at": [32.5, -25214.3, -0.907, -0.26],
+      "hour": 20.7,
+      "weather": 0
+    },
+    {
+      "name": "hay-morning",
+      "at": [42.5, -25253.4, -0.876, -0.155],
+      "hour": 8.72,
+      "weather": 0
+    },
+    {
+      "name": "hay-sun",
+      "at": [37.5, -25256.7, 1.118, 0.04],
+      "hour": 15.851,
+      "weather": 0
+    },
+    {
+      "name": "hay-dark",
+      "at": [37.5, -25256.7, 1.118, 0.04],
+      "hour": 22.457,
+      "weather": 0
+    },
+    {
+      "name": "breakfast",
+      "at": [-22053.12, 29669.78, 0.68, -0.13],
+      "hour": 8.49,
+      "weather": 0
+    },
+    {
+      "name": "street",
+      "at": [-22052.65, 29670.4, 3.158, -0.01],
+      "hour": 16.334,
+      "weather": 0
+    },
+    {
+      "name": "booth-ev",
+      "at": [-22052.65, 29670.4, -1.8, -0.16],
+      "hour": 22.4,
+      "weather": 0
+    },
+    {
+      "name": "restaurant",
+      "at": [-22052.65, 29670.4, -1.8, -0.16],
+      "hour": 14.621,
+      "weather": 0
+    },
+    {
+      "name": "quay-am",
+      "site": 1,
+      "hour": 7.474,
+      "weather": 1
+    },
+    {
+      "name": "quay-noon",
+      "site": 1,
+      "hour": 12.52,
+      "weather": 0
+    },
+    {
+      "name": "quay-storm",
+      "site": 1,
+      "hour": 17.88,
+      "weather": 3
+    },
+    {
+      "name": "quay-sun",
+      "site": 1,
+      "hour": 18.11,
+      "weather": 0
+    },
+    {
+      "name": "quay-night",
+      "site": 1,
+      "hour": 21.62,
+      "weather": 2
+    },
+    {
+      "name": "exterior",
+      "site": 13,
+      "hour": 14.55
+    },
+    {
+      "name": "valley",
+      "site": 0,
+      "hour": 16.18
+    },
+    {
+      "name": "valley-wet",
+      "site": 0,
+      "weather": 3,
+      "hour": 11.3
+    }
+  ],
+  "clock": 31.668
+}

@@ -163,7 +163,7 @@ function construct() {
       common.occluder.value = shade.depthTexture
       firmament.visible = true
       for (let model of selected) model.material = model.userData.normal
-      lens.capture(camera, balanced)
+      lens.capture(camera, balanced, false, false)
     } else renderer.setRenderTarget(null)
     tube(q, time, true)
     renderer.render(scene, camera)

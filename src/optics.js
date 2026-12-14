@@ -1,10 +1,12 @@
+import { gatherLight, printResponse, indirectResolve, opticalResolve } from './photometry.js'
+import { homeZ, smooth } from './land.js'
 import { exposureMeter, darkAdaptation } from './afterdark.js'
 import { photographicPlate } from './negative.js'
 import * as T from 'three'
 import { mobileClouds } from './cloudShell.js'
 import { volumePass } from './cumulus.js'
 
-// Work in the same display-referred space as the hand-authored lighting.
+// Keep the authored light response and preserve over-range highlights.
 // The ground and buildings share the selected depth convention. Recovering
 // perspective distance lets us shade contacts with a size in metres.
 const quad = `
@@ -13,60 +15,8 @@ void main(){
   st=uv;
   gl_Position=vec4(position.xy,0.,1.);
 }`
-const lightPass = `
-varying vec2 st;
-uniform sampler2D colour,depthMap;
-uniform vec2 texel,tanHalf;
-uniform float day,occlusion;
-float linearZ(vec2 xy){
-  return max(.013,decodeZ(texture2D(depthMap,xy).r));
-}
-vec3 point(vec2 xy){
-  // The AO buffer is half size. Its centre falls on full-resolution texel
-  // boundaries. Snap both the depth sample and the reconstructed ray.
-  xy=(floor(xy/texel+.25)+.5)*texel;
-  return vec3((2.*xy-1.)*tanHalf,-1.)*linearZ(xy);
-}
-vec3 derivative(vec3 p,vec2 delta){
-  vec3 up=point(st+delta)-p,down=p-point(st-delta);
-  return abs(up.z)<abs(down.z)?up:down;
-}
-float visibility(){
-  vec3 p=point(st);
-  float d=-p.z;
-  if(d>430. || occlusion<=0.) return 1.;
-  vec3 basis=cross(derivative(p,vec2(texel.x,0.)),derivative(p,vec2(0.,texel.y)));
-  vec3 n=basis*inversesqrt(max(1.e-17,dot(basis,basis)));
-  float radius=clamp(d*.067,.56,5.2);
-  float pixels=clamp(radius/(texel.y*2.*tanHalf.y*d),5.,36.);
-  float angle=6.283185*fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.005837))));
-  vec2 dir=vec2(cos(angle),sin(angle));
-  float total=0.;
-  for(int i=0;i<14;i++){
-    dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
-    float fi=(float(i)+.34)/14.;
-    vec2 offset=dir*(1.6+pixels*fi*fi);
-    vec3 v=point(st+offset*texel)-p;
-    float r2=dot(v,v);
-    float cosine=dot(n,v)*inversesqrt(r2+.00001);
-    float range=1.-smoothstep(.07,1.,r2/(radius*radius*2.25));
-    total+=max(0.,cosine-.078)*range;
-  }
-  float relief=min(.59,total*(2.74/14.));
-  return 1.-relief*(1.-smoothstep(115.,430.,d))*occlusion;
-}
-vec3 bright(vec2 p){
-  vec3 c=texture2D(colour,p).rgb;
-  float strength=max(c.r,max(c.g,c.b));
-  return c*smoothstep(mix(.51,.814,day),mix(.96,1.,day),strength);
-}
-void main(){
-  vec2 d=texel*.74;
-  vec3 b=bright(st+d)+bright(st-d)+bright(st+vec2(-d.x,d.y))+bright(st+vec2(d.x,-d.y));
-  gl_FragColor=vec4(b*.25,visibility());
-}`
-
 const displayPass =
+  'uniform float day;' +
   darkAdaptation +
   `
 varying vec2 st;
@@ -74,8 +24,9 @@ uniform sampler2D colour,light,volumeColor,depthMap;
 uniform vec2 volumeTexel;
 uniform float volume;
 uniform vec2 texel;
-uniform float day,gold,storm,bloom,filterEdge;
+uniform float gold,storm,bloom,filterEdge;
 uniform vec3 spray;
+${printResponse}
 
 // On the balanced tier, interpolate along only the highest-contrast
 // diagonal edges instead of allocating four full-size depth buffers.
@@ -98,19 +49,8 @@ vec3 edgeFilter(vec3 c){
 void main(){
   vec3 c=texture2D(colour,st).rgb;
   if(filterEdge>.5)c=edgeFilter(c);
-  vec2 d=1.79*texel;
-  vec4 centre=texture2D(light,st);
-  vec4 nearLight=.25*(texture2D(light,st+d)+texture2D(light,st-d)+texture2D(light,st+vec2(-d.x,d.y))+texture2D(light,st+vec2(d.x,-d.y)));
-  float contact=.48*centre.a+.52*nearLight.a;
-  vec3 b=centre.rgb*.09+nearLight.rgb*.16;
-  // Smooth a small halo around the brightest surfaces. Split radii keep
-  // the energy local and make distant lights read even in motion.
-  vec2 ray=vec2(1.,0.);
-  for(int i=0;i<12;i++){
-    ray=mat2(-.73737,.67549,-.67549,-.73737)*ray;
-    float r=1.34+1.26*float(i);
-    b+=.0625*texture2D(light,st+ray*texel*r).rgb;
-  }
+  c=microContrast(c);
+  ${indirectResolve}
   if(volume>.0){
     vec2 u=volumeTexel*.799;
     vec4 over=texture2D(volumeColor,st)*.323;
@@ -120,13 +60,7 @@ void main(){
     float mask=smoothstep(3.,76.,eyeDepth);
     c=c*(1.-over.a*mask)+over.rgb*mask;
   }
-  c*=mix(vec3(.975,.993,1.),vec3(1.),contact)*contact;
-  c+=b*(1.-c)*mix(.44,.165,day)*bloom;
-  // Preserve detail on dark platforms, lower contrast through rainy air.
-  c=max(c,vec3(0.));
-  c=lowLight(c);
-  c+=c*(1.-c)*vec3(.09,.087,.063)*(1.-day);
-  c+=c*(1.-c)*(c-.405)*.17*(1.-.54*storm);
+  ${opticalResolve}
   if(spray.y>.008){
     // Condensation in the spray cone. Each bead slowly slides and
     // refracts its own copy of the scene. Clear the middle first.
@@ -169,9 +103,7 @@ void main(){
       }
     }
   }
-  vec2 q=st*(1.-st);
-  float edge=1.-smoothstep(.01,.0625,q.x*q.y);
-  c*=1.-.048*edge;
+  c=stock(c,st);
   float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))))-.5;
   gl_FragColor=vec4(c+grain/285.,1.);
 }`
@@ -185,11 +117,20 @@ const decodeDepth = `
 `
 export function optics(renderer, U, floatDepth = false) {
   const postAA = new URLSearchParams(location.search).has('postaa')
+  const gl = renderer.getContext()
+  const floatColour =
+    !new URLSearchParams(location.search).has('ldr') &&
+    renderer.extensions.has('EXT_color_buffer_float') &&
+    gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES).includes(4) &&
+    (navigator.deviceMemory || 8) >= 4
   const buffer = new T.WebGLRenderTarget(1, 1, {
+    type: floatColour ? T.HalfFloatType : T.UnsignedByteType,
     depthTexture: new T.DepthTexture(1, 1, floatDepth ? T.FloatType : T.UnsignedIntType),
     samples: Math.min(4, renderer.capabilities.maxSamples),
   })
-  const light = new T.WebGLRenderTarget(1, 1, { depthBuffer: false })
+  const light = new T.WebGLRenderTarget(1, 1, { depthBuffer: false, count: 2 })
+  light.textures[0].generateMipmaps = true
+  light.textures[0].minFilter = T.LinearMipmapLinearFilter
   const volume = new T.WebGLRenderTarget(1, 1, { depthBuffer: false })
   const moving = new T.WebGLRenderTarget(1, 1, { depthTexture: new T.DepthTexture(1, 1) })
   const film = new T.Scene()
@@ -216,6 +157,17 @@ export function optics(renderer, U, floatDepth = false) {
     colour: { value: buffer.texture },
     depthMap: { value: buffer.depthTexture },
     light: { value: light.texture },
+    exchange: { value: light.textures[1] },
+    solarDepth: U.shade,
+    sunProjection: U.sunProjection,
+    shafts: { value: 1 },
+    dust: { value: 0 },
+    printWeight: { value: 1 },
+    chromaticity: { value: 0.956 },
+    clarity: { value: 0.304 },
+    indirect: { value: 1 },
+    habitat: { value: 1 },
+    reduced: { value: false },
     occlusion: { value: 0.95 },
     spray: { value: new T.Vector3() },
     bloom: { value: 1 },
@@ -232,7 +184,7 @@ export function optics(renderer, U, floatDepth = false) {
   }
   const mobile = material(mobileClouds)
   const expose = exposureMeter(uniforms, material)
-  const shade = material(lightPass),
+  const shade = material(gatherLight),
     display = material(displayPass),
     atmosphere = material(volumePass)
   const screen = new T.Mesh(new T.PlaneGeometry(2, 2), shade)
@@ -271,7 +223,30 @@ export function optics(renderer, U, floatDepth = false) {
       uniforms.colour.value = buffer.texture
       uniforms.depthMap.value = buffer.depthTexture
     },
-    capture(cam, balanced, inverse = false) {
+    floatColour,
+    exposure: () => expose.meter(),
+    capture(cam, balanced, inverse = false, habitat = true) {
+      uniforms.viewToWorld.value.setFromMatrix4(cam.matrixWorld)
+      uniforms.reduced.value = !!balanced
+      uniforms.habitat.value = habitat ? 1 : 0
+      const eye = U.eye.value
+      function room(x, y, z, a, b, h) {
+        if (Math.abs(eye.y - y - h * 0.5) > h * 0.5 + 1) return 0
+        const edge = Math.min(a - Math.abs(eye.x - x), b - Math.abs(eye.z - z), h + y - eye.y)
+        return smooth(-1, 0.66, edge)
+      }
+      const house = U.focusHouse.value,
+        shop = U.arcade.value,
+        span = U.hallSpan.value
+      uniforms.dust.value = habitat
+        ? Math.max(
+            0.62 * room(house.x, house.y, house.z, 4.6, 6.33, 4.34),
+            0.69 * room(shop.x, shop.y, shop.z, span.x, span.y, shop.w),
+            0.77 * room(32, 135.785, homeZ - 37, 5.4, 4.4, 3.61),
+            0.87 * room(40, 132.1, homeZ - 76, 7.1, 12.2, 10.7),
+            U.airDust?.value || 0,
+          )
+        : 0
       uniforms.inverseZ.value = inverse
       const { width, height } = renderer.domElement
       const samples =

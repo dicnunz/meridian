@@ -26,7 +26,15 @@ const measure = `
     float previous=texture2D(previousMeter,vec2(.5)).r;
     float value=mix(previous,needed,response);
     if(abs(value-previous)<.00196&&abs(needed-previous)>.003)value=previous+.00394*sign(needed-previous);
-    gl_FragColor=vec4(value,mean,light/samples,1.);
+    // Use the log mean in daylight too. Protect small, intense
+    // highlights while giving the eye time to settle inside a room.
+    float gain=clamp(pow(.395/max(mean,.065),.345),.843,1.462);
+    float level=clamp((gain-.75)/.78,0.,1.);
+    float oldGain=texture2D(previousMeter,vec2(.5)).g;
+    float next=mix(oldGain,level,min(1.,response*(level<oldGain?1.87:.852)));
+    if(response>.999)next=level;
+    if(abs(next-oldGain)<.00196&&abs(level-oldGain)>.003)next=oldGain+.00394*sign(level-oldGain);
+    gl_FragColor=vec4(value,next,light/samples,mean);
   }
 `
 export function exposureMeter(uniforms, material) {
@@ -37,15 +45,16 @@ export function exposureMeter(uniforms, material) {
   uniforms.response = { value: 1 }
   uniforms.meter = { value: front.texture }
   uniforms.eyeAdapt = { value: 0 }
+  uniforms.daylightGain = { value: 1 }
   const shade = material(measure),
     position = new T.Vector3(0, -1e6, 0)
   let prior = -1,
     day = -1
-  return (renderer, screen, scene, camera) => {
+  const expose = (renderer, screen, scene, camera) => {
     const eye = uniforms.eye.value,
       t = uniforms.clock.value
     const dt = t - prior
-    if (uniforms.day.value > 0.52 || eye.y < 0) {
+    if (uniforms.habitat.value < 0.5 || eye.y < 0) {
       uniforms.eyeAdapt.value = 0
       prior = -1
       return
@@ -60,8 +69,7 @@ export function exposureMeter(uniforms, material) {
     prior = t
     position.copy(eye)
     uniforms.eyeAdapt.value = 1
-    if (!jump && dt === 0) return
-    uniforms.response.value = jump ? 1 : 1 - Math.exp(-dt * 2.74)
+    uniforms.response.value = jump || dt === 0 ? 1 : 1 - Math.exp(-dt * 2.74)
     uniforms.previousMeter.value = front.texture
     screen.material = shade
     renderer.setRenderTarget(back)
@@ -71,17 +79,20 @@ export function exposureMeter(uniforms, material) {
     back = swap
     uniforms.meter.value = front.texture
   }
+  expose.meter = () => front
+  return expose
 }
 
 export const darkAdaptation = `
 uniform sampler2D meter;
-uniform float eyeAdapt;
+uniform float eyeAdapt,daylightGain;
 vec3 lowLight(vec3 c){
   if(eyeAdapt<.001)return c;
   float amount=texture2D(meter,vec2(.5)).r;
   vec3 shoulder=clamp(1.-c,0.,1.);
   vec3 light=c*(1.+amount*shoulder*shoulder*vec3(.767,.694,.557));
-  return light;
+  float gain=.75+.78*texture2D(meter,vec2(.5)).g;
+  return light*mix(1.,gain,daylightGain*smoothstep(.12,.82,day));
 }
 `
 // Rays that cross the inversion layer see irregular banks of fog from

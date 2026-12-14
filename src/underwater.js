@@ -111,7 +111,7 @@ function construct() {
       uniforms.casting.value = false
       uniforms.shade.value = shadow.depthTexture
       back.visible = true
-      lens.capture(camera, balanced)
+      lens.capture(camera, balanced, false, false)
     }
     particles(p, renderer.domElement.height)
     renderer.render(scene, camera)

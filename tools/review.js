@@ -83,6 +83,12 @@ try {
         }
         const image =
           opts.hud || v.hud ? null : renderer.domElement.toDataURL('image/jpeg', 0.956).split(',')[1]
+        let meter = null
+        if (lens.exposure && settings.scale >= 0.6 && lens.uniforms.eyeAdapt.value > 0) {
+          const reading = new Uint8Array(4)
+          renderer.readRenderTargetPixels(lens.exposure(), 0, 0, 1, 1, reading)
+          meter = Array.from(reading)
+        }
         const stats = {
           name: v.name,
           at: [p.x, p.y, p.z, p.yaw, p.pitch],
@@ -95,6 +101,8 @@ try {
           calls: renderer.info.render.calls,
           geometries: renderer.info.memory.geometries,
           draws: detail,
+          hdr: lens.floatColour,
+          meter,
           error: gl.getError(),
           lost: gl.isContextLost(),
           workshop: check.workshopStats,
