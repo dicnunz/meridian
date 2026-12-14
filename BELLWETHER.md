@@ -41,3 +41,12 @@ Use the Glass Exchange and Palm Court as the local place names. Another town alr
 - Amber lights should be bright enough to read by after dark. The lamps and their reflections mark out the main path to the exit. Retain pools of shadow between them. Bring the acoustic response, weather, rail and PA announcements indoors.
 - Clock and papers carry local time, posters advertise destinations, signs and customers direct visitors to real locations. The arcade has floor-level interactions and upstairs terraces with seats, an open landing and a view over the city.
 - Check actual gameplay as well as stills. The clearest sign that this is working will be a continuous journey from away in the city to the hall, arcade and gallery or a different part of town, with no map jump, interior loading barrier or interrupted sightline.
+
+## Rights of way
+
+The through roads remain part of the 64-by-64 regional network. Between them, 370 surveyed links join 215 intersections and bound 154 building or garden plots plus two circus islands. Existing highways account for 6.106 km of the 42.894 km centreline length. The form of each block comes from walking the half edges clockwise and following the back of the footway through each corner. This keeps the concave parks, diagonal mews, and skewed road mouths as drawn. The same curves drive pavement, traffic and facade setbacks.
+
+- The station is block 88. The civic gardens and the two streetcar approaches occupy the line of blocks through its heart.
+- The waterfront curves continue through a new street on the west shore at +3.625 m. The rail approaches follow an eased embankment, then level off at the station ridge. Beyond the terraces the ground climbs to +58 m on the southeast road.
+- The north and south crescents follow large-radius bends around the ends of the central shopping streets. A pair of circles, Lily Circus and Victory Gardens, break the smaller grid. The eastern quarter has a long diagonal. There is space for a larger park on block 129.
+- Reproduce the internal working drawing with `node tools/boroughMap.js terrain.rgba plan.svg` after a terrain test. Numbers label blocks. The drawing is generated from the simulation graph.

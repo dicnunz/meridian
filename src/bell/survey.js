@@ -29,7 +29,10 @@ export const pin = (name, kind, x, z, yaw, pitch, ext = {}) => ({
 })
 export const exchange = pin('Bellwether', 'The Glass Quarter', 2.41, 26.35, -0.096, 0.119)
 export function inBorough(x, z, pad = 0) {
-  return Math.abs(x - bell.x) < 589 + pad && Math.abs(z - bell.z) < 617 + pad
+  const u = x - bell.x,
+    v = Math.abs(z - bell.z)
+  if (v >= 798 + pad || u > 828 + pad) return false
+  return u >= -848 - pad || (u >= -993 - pad && v < 583 + pad) || (u >= -1388 - pad && v < 453 + pad)
 }
 export function inGarden(x, z, pad = 0) {
   return Math.abs(x - bell.x) < 27 + pad && Math.abs(z - bell.z) < 48 + pad
@@ -49,22 +52,37 @@ export function fillRidge(ar) {
   if (ar.length !== n * n * 4) return false
   const middle = 4 * (oz * n + ox)
   const goal = Math.round((bell.grade + 256) * 64)
-  if (ar[middle] * 256 + ar[middle + 1] === goal && ar[middle + 2] === 0) return false
-  for (let j = -17; j <= 17; j++)
-    for (let i = -17; i <= 17; i++) {
+  const west = middle - 25 * 4
+  const quay = Math.round((3.625 + 256) * 64)
+  if (
+    ar[middle] * 256 + ar[middle + 1] === goal &&
+    ar[middle + 2] === 0 &&
+    ar[west] * 256 + ar[west + 1] === quay
+  )
+    return false
+  // North, east and south retain their old approaches. A railway
+  // terrace leads down from the central ridge to a low western quay.
+  // The two ends flatten over 92 metres to ease the change of slope.
+  const descend = (t) =>
+    t < 0 ? 0 : t < 2 ? (t * t) / 4 : t <= 14 ? t - 1 : t < 16 ? 14 - (16 - t) ** 2 / 4 : 14
+  for (let j = -16; j <= 16; j++)
+    for (let i = -36; i <= 19; i++) {
       const key = 4 * ((oz + j) * n + ox + i)
-      const x = (Math.abs(i) * C) / n,
-        z = (Math.abs(j) * L) / n
-      const sx = Math.max(0, x - 304),
-        sz = Math.max(0, z - 318)
-      const d = Math.hypot(sx, sz)
-      const f = round((d - 154) / 244)
-      if (f >= 1) continue
       const original = ar[key] * 256 + ar[key + 1]
-      const h = Math.round(goal + (original - goal) * f)
+      const v = Math.abs(j)
+      const fadeWest = round((-i - 31) / 5)
+      const fadeEast = round((i - 11) / 7)
+      const limit = 10 - 4 * round((-i - 15) / 10)
+      const cross = round((v - limit) / (16 - limit))
+      const weight = (1 - fadeWest) * (1 - fadeEast) * (1 - cross)
+      if (weight <= 0) continue
+      let datum = goal + ((quay - goal) * descend(-i - 8)) / 14
+      if (i < -27) datum = quay - 64 * [0.0, 6.911, 11.863, 15.294, 17.716][Math.min(4, -i - 27)]
+      const h = Math.round(original + (datum - original) * weight)
       ar[key] = h >> 8
       ar[key + 1] = h & 255
-      ar[key + 2] = Math.round(ar[key + 2] * round((d - 271) / 119))
+      const clear = Math.max((v - 13) / 3, (i - 13) / 4, (-i - 27) / 6)
+      ar[key + 2] = Math.round(ar[key + 2] * round(clear))
     }
   return true
 }

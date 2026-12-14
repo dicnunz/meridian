@@ -1,3 +1,4 @@
+import { inBorough } from './bell/survey.js'
 import { pasture } from './range.js'
 import { X, Z, homeZ, ground, raw, shift, urban, hash, wrap } from './land.js'
 import { nearPark } from './ballpark.js'
@@ -32,6 +33,7 @@ export function layOut() {
         const z = j * Z + 44 * row + (delta - 128) / 16
         const x = i * X + shift(z) + side * (20 + depth / 8)
         if (i === 0 && j === -16 && Math.abs(z - homeZ) < 248) continue
+        if (inBorough(x, z, 23.6)) continue
         if (nearPark(wrap(x), z, 131) || pasture(x, z, 13)) continue
         const h = ground(x, z)
         if (h < 6.1 || h > 363) continue

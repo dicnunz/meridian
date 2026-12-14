@@ -1,3 +1,4 @@
+import { inBorough } from './bell/survey.js'
 import { southApron } from './south.js'
 import { driveDistance, ground, hash, homeZ, mod, shift, urban, X, Z } from './land.js'
 import { entrance } from './parcels.js'
@@ -6,6 +7,7 @@ import { pasture } from './range.js'
 // Roadside builders and collision queries use the same four-metre intervals.
 // Keep pasture gates, lanes, driveways and the gaps by crossings open.
 export function openInterval(a, j, k) {
+  if (inBorough(a, j, 23)) return true
   if (j > 49830 && southApron(a, j + 2, 1.64)) return true
   if (entrance(a, j + 2, 2.36)) return true
   if (k === 1 && driveDistance(a, j) < 2.21) return true

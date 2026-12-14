@@ -86,7 +86,7 @@ const tips = [
   ['sonata', 'There’s room for two in the band. Have a go on the chimes.'],
   ['book', 'The blue one on the top shelf is my sister’s. She wrote the last chapter on the train.'],
   ['paper', 'Seen the front page? That’s the very first passenger on the new line.'],
-  ['platform', 'Go out by the lake on the Garden Line. Sit on the outside of the car.'],
+  ['platform', 'Go out by the lake on the Lakeside Line. Sit on the outside of the car.'],
   ['cart', 'We used to get four oranges each for the whole winter. Would you look at those crates now?'],
   ['post', 'Tell Ivo I’ll do the afternoon round. I left the mail at the numbered drawers.'],
 ].map(([k, line]) => [leads[k], line])
