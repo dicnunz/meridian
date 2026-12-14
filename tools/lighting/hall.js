@@ -1,3 +1,4 @@
+import { exhibit, slice } from '../../src/bell/section/bearing.js'
 import { pendants, stacks, reception } from '../../src/bell/salon.js'
 import { hallPt, counters } from '../../src/bell/market/address.js'
 import { spawnSync } from 'node:child_process'
@@ -72,6 +73,26 @@ function lamps() {
     bulb(22.184, 8.354, 1.136 * k, 0.143, 0.781, warm, 0.389)
   }
   bulb(20.162, 7.597, 0.988, 0.089, 0.409, clear, 0.677)
+  bulb(
+    exhibit[0],
+    exhibit[1] + slice.base,
+    exhibit[2],
+    0.046,
+    0.311,
+    [1, 0.788, 0.499],
+    0.194,
+    [0, 0, 1.533],
+  )
+  bulb(
+    exhibit[0] - 0.5,
+    exhibit[1] + 1.611,
+    exhibit[2],
+    0.15,
+    0.44,
+    [0.617, 0.901, 1.0],
+    0.541,
+    [0, 0, 1.404],
+  )
   return list
 }
 function shadowCopy(data, b, placements) {

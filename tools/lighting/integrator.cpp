@@ -169,7 +169,13 @@ V practicals(V p,V n,int count,uint32_t seed){
         float loc=noise(seed);
         float angle=noise(seed+357)*tau;
         seed=scramble(seed+43);
-        int N=axis2>1 ? count*2: count;
+        // Keep the full shadow penumbra estimate near a fitting. On larger
+        // bakes exchange samples under very small solid angles for extra
+        // hemispherical paths. Keep strip lights and strong lamps longer.
+        float range=6.5f+min(8.f,sqrtf(l.power.x)*1.741f);
+        float span=max(.156f,min(1.f,range/sqrtf(.0001f+dot(near,near))));
+        int nDisk=count>4 ? max(2,int(count*span+.5f)) : count;
+        int N=axis2>1 ? nDisk*2: nDisk;
         float integrate=0;
         for(int k=0;k<N;k++){
             float r=l.r*sqrtf((k+.5f)/N);
