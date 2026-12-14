@@ -1,3 +1,5 @@
+import { duet } from './bell/song/duet.js'
+let musical
 import { reading } from './bell/market/reading.js'
 import { action as bellAction, localName as bellName } from './bell/actions.js'
 import { logbook } from './logbook.js'
@@ -149,6 +151,7 @@ export function resetInputs() {
 }
 let showHelp, showGarage, showPhotos, showLetters
 function show(id, local = null) {
+  musical?.leave()
   if (document.pointerLockElement) document.exitPointerLock()
   resetInputs()
   if (menu.open) {
@@ -262,7 +265,8 @@ export let pollPad
 export function input() {
   if (!places.some((q) => q.plot))
     places.push(...landmarks(), ...tramPins, marketPin, ...airPins, trailhead, terminalDoor, balloonPin)
-  pollPad = gamepad({ p, open: show, toast: say, swing })
+  musical = duet(p, resetInputs)
+  pollPad = gamepad({ p, open: show, toast: say, swing, musical })
   derbyKeys(p)
   installMatch(p)
   showHelp = handbook(places, bindings, icon, show)
@@ -523,8 +527,11 @@ export function input() {
     say(pier.pin.name + ' · Board near the yellow plane')
   }
   $('elevator').onclick = () => {
+    if (p.chimes) return musical.leave()
     const local = bellAction(p)
     if (local) {
+      if (local.sound && !audio.on) soundBtn()
+      if (local.keys) return musical.join()
       if (local.page) {
         turnPage(local.page)
         show('reading')
@@ -839,6 +846,7 @@ export function input() {
   window.addEventListener('keydown', (e) => {
     if ($('studio').open) return
     if (e.metaKey || e.altKey || (e.ctrlKey && e.code !== 'ControlLeft')) return
+    if (musical.type(e)) return
     if (!menu.open && e.code === 'Space' && e.target.tagName === 'BUTTON') e.target.blur()
     if (['KeyM', 'Slash', 'KeyT', 'KeyY', 'KeyI'].includes(e.code) && !e.repeat) {
       e.preventDefault()
@@ -1527,6 +1535,7 @@ function nearby() {
 }
 const metresHUD = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 export function hud(dt) {
+  if (p.chimes) musical?.display()
   orderHUD()
   conversationHUD()
   derbyHUD(p)

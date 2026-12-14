@@ -1,3 +1,4 @@
+import { mechanisms } from './song/performance.js'
 import { fountain } from './jets.js'
 import { pattern } from '../repetition.js'
 import { leaves, frondMask, translucency } from './photosynthesis.js'
@@ -75,6 +76,7 @@ export function exchangeHall(parts) {
   uni('gardenHands', new T.Vector3())
   const spray = fountain(),
     tray = []
+  let keys
   const clear = attributes(
     shader(elevation, glazing, { transparent: true, depthWrite: false, forceSinglePass: true }),
   )
@@ -98,6 +100,7 @@ export function exchangeHall(parts) {
       t.glass ? clear : t.leaf ? green : iron,
       t.glass ? 1.191 : t.leaf ? 0.177 : t.kind === 'paving' ? 0.06 : -0.143,
     )
+    if (t.marks) keys = mechanisms(g, t.marks)
     if (t.portable !== undefined) {
       o.userData.kind = 'hall-' + t.kind
       o.userData.rigidRadius = 0.215
@@ -106,10 +109,11 @@ export function exchangeHall(parts) {
       tray.push([o, t.portable])
       continue
     }
-    if (!repeat) trimBatch(o, t.glass ? 11 : 6, 0.71)
+    if (!repeat && !t.marks) trimBatch(o, t.glass ? 11 : 6, 0.71)
     locate(o, t)
   }
   return (p, clock, fast, settings) => {
+    if (keys) keys(p, clock)
     const plate = p.serving
     for (let [o, key] of tray) {
       const hit = plate && (key === 'dish' ? plate.dish : key === plate.kind ? plate.food : null)

@@ -166,6 +166,7 @@ export function articulated() {
         // small folds. Most of its fill light comes from the open sky.
         key=mix(.892,key,.524+.201*directLight);
       }
+      if(materialTint.w>1.1&&materialTint.w<1.4)key=mix(.89,key,.249);
       if(id==1.&&restPoint.y>.421)key=mix(.889,key,.3);
       float soft=clamp(.665+.162*n.y+.427*directLight,.42,1.25);
       float sheen=pow(1.-clamp(dot(n,view),.0,1.),3.);
@@ -497,7 +498,7 @@ export function residents() {
       obj.userData.face.set(0, 0, 0, 0)
       obj.userData.look.set(0, 0, 0, 0)
     }
-    if (!pose?.terminal) canopies.dress(obj, pose, id, identity, seconds, dist, lod)
+    if (!pose?.terminal && !pose?.indoors) canopies.dress(obj, pose, id, identity, seconds, dist, lod)
     return obj
   }
   function end() {

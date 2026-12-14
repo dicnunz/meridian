@@ -1,3 +1,4 @@
+import { pianoPlayer } from './bell/song/performance.js'
 import { terminalGuests } from './concourse.js'
 import { marketGuests } from './marketLife.js'
 import { resetFocus, walkDelay } from './neighbours.js'
@@ -274,6 +275,7 @@ export function life() {
     })
     cars.end()
     rotor(p, t)
+    pianoPlayer(p, t, people)
     people.end()
   }
 }

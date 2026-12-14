@@ -58,7 +58,7 @@ function adjust(e, dir) {
     e.dispatchEvent(new Event('input'))
   } else if (e.type === 'checkbox') e.click()
 }
-export function gamepad({ p, open, toast, swing }) {
+export function gamepad({ p, open, toast, swing, musical }) {
   let previous = 0,
     identity = '',
     axisRepeat = 0,
@@ -209,6 +209,11 @@ export function gamepad({ p, open, toast, swing }) {
       if (action) axisRepeat = now + (heldDirection === code ? 133 : 386)
       heldDirection = code
       menuStep(hit, action, vert, hor)
+      return
+    }
+    if (p.chimes) {
+      restore()
+      musical.pad(hit)
       return
     }
     heldDirection = 0

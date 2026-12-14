@@ -373,6 +373,7 @@ export function look(dx, dy) {
 }
 export function move(dt) {
   p.now += dt
+  if (p.chimes) return
   const f = clamp(down('KeyW') - down('KeyS') - touch.y - analog.moveY, -1, 1),
     s = clamp(down('KeyD') - down('KeyA') + touch.x + analog.moveX, -1, 1)
   let boost = down('ShiftLeft', 'ShiftRight') || analog.boost,

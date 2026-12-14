@@ -1,3 +1,4 @@
+import { instrument } from '../song/upright.js'
 import { saucer } from './saucer.js'
 import { luna } from './luna.js'
 import { sittingArea } from './sitting.js'
@@ -20,4 +21,5 @@ export function market(stock) {
   sittingArea(stock, packs)
   luna(stock, packs)
   saucer(stock)
+  instrument(stock, packs)
 }

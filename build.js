@@ -75,6 +75,8 @@ for (const token of [
 const shell = template
   .replace('<!--HANDBOOK-->', () => fs.readFileSync('src/handbook.html', 'utf8'))
   .replace('/*HANDBOOK*/', () => fs.readFileSync('src/handbook.css', 'utf8'))
+  .replace('<!--DUET-->', () => fs.readFileSync('src/bell/song/duet.html', 'utf8'))
+  .replace('/*DUET*/', () => fs.readFileSync('src/bell/song/duet.css', 'utf8'))
   .replace('<!--READING-->', () => fs.readFileSync('src/bell/market/reading.html', 'utf8'))
   .replace('/*READING*/', () => fs.readFileSync('src/bell/market/reading.css', 'utf8'))
   .replace('<!--LETTERS-->', () => fs.readFileSync('src/letters.html', 'utf8'))
@@ -114,6 +116,8 @@ const html = shell.replace(
     JSON.stringify(clothes) +
     ';const headData=' +
     JSON.stringify(head) +
+    ';const harpData=' +
+    JSON.stringify(fs.readFileSync('assets/harp.mp3').toString('base64')) +
     ';const scoreData=' +
     JSON.stringify(score) +
     ';' +

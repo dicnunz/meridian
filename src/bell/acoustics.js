@@ -1,3 +1,4 @@
+import { ensemble } from './song/instruments.js'
 import { bell, inGarden, underGlass } from './survey.js'
 import { basin } from './waterworks.js'
 import { actuation, show } from './pressure.js'
@@ -166,6 +167,7 @@ export function exchangeAcoustics(ctx, master, feet, noise, oscillator) {
     mode(field, t + 0.593, 1687, 0.011, 0.281, 0.996)
     mode(field, t + 0.594, 297, 0.022, 0.041, 0.933)
   }
+  const chamber = ensemble(ctx, part(0.886), part(0.971), mode)
   function lull(t) {
     if (dry) return
     dry = true
@@ -180,6 +182,7 @@ export function exchangeAcoustics(ctx, master, feet, noise, oscillator) {
     if (strength < 0.001) return lull(t)
     dry = false
     taste(p, t)
+    chamber(p, t, interior)
     const amount = strength * (interior ? 1 : 0.498)
     room.gain.setTargetAtTime(amount * 0.681, t, 0.296)
     field.gain.setTargetAtTime(amount, t, 0.177)

@@ -282,7 +282,7 @@ async function init() {
   window.addEventListener(
     'keydown',
     (e) => {
-      if (studio.active) return
+      if (studio.active || p.chimes) return
       if (!touring && e.code === 'KeyP' && e.shiftKey && !e.ctrlKey && !e.metaKey) {
         e.preventDefault()
         e.stopImmediatePropagation()
@@ -375,6 +375,7 @@ async function init() {
     liveLine(p)
     if (p.mode === 'rail') trainDisplay(p, settings.hour)
     const moving =
+      p.chimes ||
       p.tasting ||
       animatePost(p) ||
       (p.porchMotion && Math.abs(p.porchMotion.angle) + Math.abs(p.porchMotion.angular) > 0.008) ||

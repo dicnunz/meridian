@@ -8,7 +8,7 @@ export const counters = {
   mariner: [-8.113, 0, -21.077, half - 0.028],
   luna: [22.148, 0, 22.076, -half],
   annex: [22.148, 0, -23.971, -half],
-  sonata: [-9.112, 0, -2.831, half - 0.119],
+  sonata: [-9.112, 0, -2.831, 0.772],
 }
 export function hallPt(fit, x = 0, y = 0, z = 0, yaw = 0) {
   const [u, h, v, t] = fit,

@@ -4,13 +4,13 @@ import { build } from 'esbuild'
 import { chromium } from 'playwright'
 import { launchOptions } from './chromium.js'
 import assert from 'node:assert/strict'
-import { writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 const out = process.argv[2] || 'qa/soundfield'
 mkdirSync(out, { recursive: true })
 const mod = await build({
   stdin: {
     contents:
-      "import {exchangeAcoustics} from './src/bell/acoustics.js';import {turnWheel} from './src/bell/pressure.js';import {bell} from './src/bell/survey.js';window.listen={exchangeAcoustics,turnWheel,bell}",
+      "import {exchangeAcoustics} from './src/bell/acoustics.js';import {turnWheel} from './src/bell/pressure.js';import {bell} from './src/bell/survey.js';import {bank} from './src/bell/song/instruments.js';window.listen={exchangeAcoustics,turnWheel,bell,bank}",
     resolveDir: process.cwd(),
   },
   bundle: true,
@@ -21,6 +21,10 @@ const mod = await build({
 const browser = await chromium.launch(launchOptions())
 try {
   const page = await browser.newPage()
+  await page.evaluate(
+    (data) => (window.harpData = data),
+    readFileSync('assets/harp.mp3').toString('base64'),
+  )
   await page.addScriptTag({ content: mod.outputFiles[0].text })
   const meters = await page.evaluate(async () => {
     const { exchangeAcoustics, turnWheel, bell } = window.listen
@@ -65,6 +69,8 @@ try {
       o.start()
       return { o, g }
     }
+    const keys = await window.listen.bank(ctx)
+    if (!keys || Math.abs(keys.duration - 76) > 0.12) throw Error('missing piano samples')
     const area = exchangeAcoustics(ctx, master, feet, noise, oscillator)
     const snack = { kind: 6, since: 2.22, biteAt: 3.141 }
     for (let i = 0; i < 16 * 30; i++) {
