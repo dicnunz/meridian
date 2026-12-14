@@ -32,6 +32,7 @@ export function locate(o, tag) {
   if (!live && cast) o.userData.fixedShade = 'local'
   const r = tag.radius || (kind === 'apron' ? 92.4 : 68.4)
   const focus = tag.focus
+  const extent = focus ? r + Math.hypot(focus[0], focus[1], focus[2]) : r
   const tiles = tag.repeat
     ? (o.userData.tiles = { boxes: pattern(o.geometry, o.position), far: max })
     : null
@@ -43,7 +44,7 @@ export function locate(o, tag) {
     const d2 = x * x + y * y + z * z,
       m = fast ? quick : max
     if (tiles) tiles.far = m
-    const cap = tiles && m > 0 && m < 100 ? m + r : m
+    const cap = tiles && m > 0 && m < 100 ? m + extent : m
     o.layers.mask = 0
     if (!o.visible || d2 >= cap * cap || d2 < min * min) return
     let active = true
@@ -72,7 +73,8 @@ export function exchangeHall(parts) {
   uni('gardenOrigin', new T.Vector3(bell.x, bell.top, bell.z))
   uni('hallLight', 1)
   uni('gardenHands', new T.Vector3())
-  const spray = fountain()
+  const spray = fountain(),
+    tray = []
   const clear = attributes(
     shader(elevation, glazing, { transparent: true, depthWrite: false, forceSinglePass: true }),
   )
@@ -96,10 +98,27 @@ export function exchangeHall(parts) {
       t.glass ? clear : t.leaf ? green : iron,
       t.glass ? 1.191 : t.leaf ? 0.177 : t.kind === 'paving' ? 0.06 : -0.143,
     )
+    if (t.portable !== undefined) {
+      o.userData.kind = 'hall-' + t.kind
+      o.userData.rigidRadius = 0.215
+      o.userData.noCast = true
+      o.visible = false
+      tray.push([o, t.portable])
+      continue
+    }
     if (!repeat) trimBatch(o, t.glass ? 11 : 6, 0.71)
     locate(o, t)
   }
   return (p, clock, fast, settings) => {
+    const plate = p.serving
+    for (let [o, key] of tray) {
+      const hit = plate && (key === 'dish' ? plate.dish : key === plate.kind ? plate.food : null)
+      o.visible = !!hit
+      if (hit) {
+        o.position.set(hit.x, hit.y, hit.z)
+        o.rotation.y = hit.angle
+      }
+    }
     spray(clock, fast)
     const time = settings.hour,
       tau = Math.PI * 2

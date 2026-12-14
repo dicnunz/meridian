@@ -1,6 +1,7 @@
 // A small library of indexed, smoothly shaded forms. Every vertex belongs to
 // a joint in the body rig, allowing shared meshes and independently posed actors.
 import * as T from 'three'
+import { manus, bindGrip } from './manus.js'
 import { epaulettes } from './steward.js'
 import { expedition } from './gear.js'
 import { sew, outfit as wardrobeFit } from './wardrobe.js'
@@ -126,6 +127,7 @@ export class Figure {
     g.computeVertexNormals()
     bindExpression(g, this.motion)
     sew(g, this.garments)
+    bindGrip(g, this.pinch)
     return g
   }
 }
@@ -482,6 +484,39 @@ function body(B, id, skin, cloth, leg, build, outfit) {
       B.ellipse(0, -0.059, 0, 0.046, 0.038, 0.041, 0x24313a, 4, 16, 8)
       B.ellipse(-side * 0.032, -0.051, 0.02, 0.017, 0.033, 0.018, navy, 4, 12, 6)
       B.ellipse(side * 0.035, -0.038, -0.013, 0.008, 0.017, 0.019, 0x967353, 4, 8, 4)
+      continue
+    }
+    if (outfit?.fineHands && near) {
+      B.joint--
+      // Turn the cuff back into the sleeve and close it around the wrist.
+      B.shell(
+        [
+          [-0.264, 0.044, 0.05],
+          [-0.265, 0.042, 0.047],
+          [-0.264, 0.036, 0.041],
+          [-0.253, 0.033, 0.036],
+          [-0.249, 0.007, 0.007],
+        ],
+        trim,
+        3,
+        28,
+      )
+      B.shell(
+        [
+          [-0.222, 0.035, 0.038],
+          [-0.253, 0.034, 0.037],
+          [-0.267, 0.029, 0.033],
+          [-0.277, 0.023, 0.025],
+          [-0.283, 0.013, 0.015],
+          [-0.285, 0.001, 0.001],
+        ],
+        skin,
+        1.22,
+        22,
+      )
+      B.joint++
+      B.ellipse(0, 0.002, 0.002, 0.0256, 0.025, 0.0318, skin, 1.22, 24, 12)
+      manus(B, side, skin)
       continue
     }
     B.ellipse(0, -0.041, 0.003, 0.031, 0.065, 0.043, skin, 1, B.n, mid ? 7 : 4)

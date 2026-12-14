@@ -22,6 +22,7 @@ export function articulated() {
   if (articulatedMaterial) return articulatedMaterial
   uni('joints', jointMatrix())
   uni('expression', new T.Vector4())
+  uni('grasp', 0)
   uni('fixation', new T.Vector4())
   uni('variation', new T.Vector4())
   articulatedMaterial = shader(
@@ -31,6 +32,7 @@ export function articulated() {
     attribute float joint;
     attribute vec4 alternate;
     uniform mat4 joints[15];
+    uniform float grasp;
     varying vec2 portraitUV;
     varying vec3 outward;
     varying vec3 restPoint;
@@ -43,6 +45,10 @@ export function articulated() {
       portraitUV=uv;
       // Preserve submillimetre detail even at the opposite end of the cylinder.
       vec3 local=joint==2.?changeFace(position,floor(tint.w+.5)):position;
+      if(joint==11.&&tint.w>1.1&&tint.w<1.4&&grasp>.0){
+        local+=lidDelta*.113*grasp;
+        outward=mat3(pose)*mix(normal,smileDelta,grasp);
+      }
       vec3 q=(joints[int(joint+.01)]*vec4(local,1.)).xyz;
       if(tint.w>=15.){
         mat4 second=joints[int(floor(alternate.w))];
@@ -115,6 +121,12 @@ export function articulated() {
           c+=area*(vec3(.052,.006,.003)*exp(-dot(blush,blush))+.038*pores*fade);
         }
         c*=1.+variation.w*.081;
+        if(materialTint.w>1.1&&materialTint.w<1.4){
+          vec2 skin=restPoint.xy+restPoint.z*vec2(.794,.746);
+          float rough=noise(skin*711.)-.5;
+          float warmth=noise(skin*136.)-.5;
+          c+=fade*(vec3(.027,.019,.012)*rough+vec3(.047,.021,.016)*warmth);
+        }
         if(id==1.&&restPoint.y>.34)c*=.815+.059*smoothstep(.446,.509,restPoint.y);
         if(id==9.){
           float shadow=1.-smoothstep(-.036,.036,restPoint.y);
@@ -163,6 +175,10 @@ export function articulated() {
       vec3 room=vec3(.0);
       interiorLight(eye+vPos,c*lighting,.0,key,room);
       vec3 colour=lit(c*lighting+spec+.034*sheen)*key+room;
+      if(materialTint.w>1.1&&materialTint.w<1.4){
+        float front=.31+.33*max(.0,n.y)+.21*max(.0,dot(n,view));
+        colour+=c*vec3(1.061,.956,.881)*front*mix(.321,.832,day);
+      }
       vec3 local=vPos+eye;
       vec3 shop=local-(local.x<0.?vec3(-22052.495,24.114,29670.9):vec3(38278.838,27.959,4670.9));
       if(abs(shop.x)<9.45&&abs(shop.z)<5.49&&abs(shop.y)<5.23){
@@ -205,6 +221,7 @@ export function jointObject(g, mat, kind = 'citizen') {
   const variation = (ob.userData.variation = new T.Vector4())
   ob.onBeforeRender = (renderer, scene, camera, geometry, m) => {
     U.joints.value = ob.userData.joints
+    U.grasp.value = ob.userData.joints.grasp || 0
     if (kind !== 'citizen' && ob.geometry.attributes.lidDelta)
       performanceAt(face, look, ob.userData.number ?? ob.id, U.clock.value)
     U.expression.value = face

@@ -183,9 +183,26 @@ void main(){
     c=q.pigment;
     rough=q.rough;
     wet=q.moisture;
+ }else if(m==16.||m==110.){
+    // Salt glaze. A warm glaze on the high fires and a fine wobble
+    // to the reflections of the window ribs.
+    vec2 a=st*241.;
+    float grit=noise(a);
+    c*=.974+.048*grit;
+    rough=.236+.041*grit;
+    n=safeUnit(n+vec3(.021,.015,-.017)*(grit-.5));
+ }else if(m==109.){
+    vec2 u=st;
+    float a=noise(u*104.),b=noise(u*391.);
+    float salt=1.-smoothstep(.369,1.711,d);
+    c*=.917+.148*a+.197*(b-.5)*salt;
+    c.g*=.91+.19*noise(u*17.16);
+    c+=vec3(.392,.377,.349)*salt*smoothstep(.771,.895,b);
+    rough=.361+.137*a;
+    n=safeUnit(n+salt*(b-.5)*vec3(.247,.139,-.199));
  }else if(m==108.){
    rough=.384;
-   vec2 peel=st+local.zx*.014;
+   vec2 peel=st;
    float tex=noise(peel*88.);
    float mottle=noise(peel*21.);
    float pore=noise(peel*551.);
@@ -310,12 +327,18 @@ void main(){
  if(d<163.){
    power+=F*smith(n,view,safeUnit(view+sun),rough)*daylight;
    if(ground)power+=floorGloss(n,view,rough,wet,fresnel);
-   else if(fitting||timber){
+   else if(fitting||timber||m==16.||m==110.){
      vec3 image=metalImage(reflect(-view,n),rough);
      image*=image;
      vec3 reflectance=mix(f0,vec3(1.),fresnel);
      power+=reflectance*image*(1.54-rough)*(gilded?1.23:.64);
    }
+ }
+ if(m==16.||m==110.){
+   vec3 r=reflect(-view,n);
+   float window=pow(max(.0,dot(r,normalize(vec3(-.317,.61,-.391)))),27.);
+   power+=vec3(.86,.837,.751)*window*.463*(.28+.64*day);
+   power+=(.12+.181*max(.0,n.y))*(.41+.59*day)*c*c;
  }
  if(m==108.){
    // Light transmitted through the waxy peel, then the broad,
@@ -327,6 +350,10 @@ void main(){
    float wrap=.487+.238*n.y+.187*max(.0,dot(n,vec3(.47,.67,-.503)));
    power+=(wrap*(sky*.31+fill*.38+vec3(.267,.224,.117))*c*c);
    power+=shine*mix(vec3(.939,.721,.506),vec3(.86,.977,1.),day);
+ }
+ if(m==109.){
+   float sheen=pow(max(.0,dot(reflect(-view,n),normalize(vec3(-.397,.961,.281)))),14.);
+   power+=(.147+.541*max(.0,n.y))*c*c*vec3(.967,.791,.445)+vec3(1.,.981,.864)*sheen*.223;
  }
  if(m==107.){
    float u=st.y+.01*noise(st*7.137);

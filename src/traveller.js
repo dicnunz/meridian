@@ -1,3 +1,5 @@
+import { tasting } from './bell/market/taste.js'
+import { serve } from './bell/market/serving.js'
 import { stepAround } from './sidestep.js'
 import { smooth } from './land.js'
 import { inDistrict } from './errand.js'
@@ -27,35 +29,40 @@ function pilotPose(actor, p, time) {
   stepAround(actor.userData.joints, q, heading)
 }
 
-const uniform = { jacket: 0xc86230, pants: 0x374146, cap: 0x293839 }
+const uniform = { fineHands: true, jacket: 0xc86230, pants: 0x374146, cap: 0x293839 }
 
 export function traveller() {
-  let actor, arm, body
+  let actor, arm, body, hands
   return (p, time, manual) => {
     if (actor) actor.visible = false
     if (arm) arm.visible = false
     if (body) body.visible = false
+    if (hands) hands.visible = false
     p.loadedBasket = null
+    p.serving = null
+    const eating = tasting(p, time),
+      seated = eating && p.cafeSeat?.spot.court
     const basket = p.mode === 'balloon' && p.aerostat
     if (basket) {
       p.walkRig = null
       p.hiker = null
     }
-    if (manual || (!basket && !canHike(p))) {
+    if (manual || (!basket && !seated && !canHike(p))) {
       if (p.mode !== 'bike') p.walkRig = null
       p.hiker = null
       return
     }
-    const rig = basket ? null : trailCamera(p, camera.fov, camera.aspect, blocked)
+    const rig = basket || seated ? null : trailCamera(p, camera.fov, camera.aspect, blocked)
     const shopping = !basket && p.errand && inDistrict(p)
     const outside = rig || basket?.outside
-    const downward = !outside && p.pitch < -0.365 && p.zoom < 1.43
-    if (!outside && U.fast.value && !shopping && !downward) return
+    const downward = !seated && !outside && p.pitch < -0.365 && p.zoom < 1.43
+    if (!outside && U.fast.value && !shopping && !downward && !eating) return
     if (!actor) {
       actor = jointObject(citizen(12, 2, false, uniform), articulated(), 'traveller')
       actor.userData.rigidRadius = 2.14
     }
-    actor.visible = true
+    actor.userData.joints.grasp = 0
+    actor.visible = !seated
     actor.userData.shadowOnly = !outside
     if (basket) pilotPose(actor, p, time)
     else {
@@ -63,7 +70,27 @@ export function traveller() {
       hikePose(actor.userData.joints, p, time, footing)
       if (time - p.waveAt < 1.78 && time >= p.waveAt)
         wave(actor.userData.joints, 12, (time - p.waveAt) * 1.219)
-      if (shopping) {
+      if (eating) {
+        if (!rig) p.hiker.heading = p.yaw
+        p.serving = serve(actor.userData.joints, p, time, !!rig)
+        if (!rig && !downward) {
+          if (!hands) {
+            const g = actor.geometry.clone(),
+              j = g.attributes.joint,
+              index = g.index.array,
+              keep = []
+            for (let t = 0; t < index.length; t += 3)
+              if (j.getX(index[t]) >= 9) keep.push(index[t], index[t + 1], index[t + 2])
+            g.setIndex(keep)
+            hands = jointObject(g, articulated(), 'serving')
+            hands.userData.noCast = true
+            hands.userData.joints = actor.userData.joints
+          }
+          hands.visible = true
+          hands.position.copy(actor.position)
+          hands.rotation.y = Math.PI - p.hiker.heading
+        }
+      } else if (shopping) {
         if (!rig) p.hiker.heading = p.yaw
         p.loadedBasket = carry(actor.userData.joints, p, time)
         if (!rig && !downward) {
@@ -106,7 +133,7 @@ export function traveller() {
       body.position.copy(actor.position)
       body.quaternion.copy(actor.quaternion)
       const lean = smooth(0.365, 1.519, -p.pitch)
-      const aim = basket ? 0.246 : 0.316 + 0.072 * smooth(2.1, 6.74, p.hiker.speed)
+      const aim = eating ? 0.129 : basket ? 0.246 : 0.316 + 0.072 * smooth(2.1, 6.74, p.hiker.speed)
       let push = lean * aim
       const x = Math.sin(p.yaw),
         z = -Math.cos(p.yaw)

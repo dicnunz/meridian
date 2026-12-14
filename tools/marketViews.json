@@ -322,6 +322,410 @@
       "fov": 63,
       "alt": 8.28,
       "tier": 0.52
+    },
+    {
+      "name": "bakery",
+      "at": [
+        -18391.826454627695,
+        8614.282,
+        1.932,
+        0.116
+      ],
+      "hour": 13.41,
+      "fov": 62
+    },
+    {
+      "name": "pay",
+      "at": [
+        -18389.326454627695,
+        8615.779,
+        1.604,
+        -0.146
+      ],
+      "hour": 14.71
+    },
+    {
+      "name": "dessert",
+      "at": [
+        -18388.835454627693,
+        8613.687,
+        1.573,
+        -0.427
+      ],
+      "fov": 59
+    },
+    {
+      "name": "bun",
+      "at": [
+        -18388.317454627693,
+        8614.931,
+        1.373,
+        -0.721
+      ],
+      "fov": 53
+    },
+    {
+      "name": "tender",
+      "at": [
+        -18385.358454627694,
+        8614.561,
+        1.213,
+        0.033
+      ]
+    },
+    {
+      "name": "vendor",
+      "at": [
+        -18385.488454627695,
+        8617.09,
+        -1.46,
+        -0.139
+      ]
+    },
+    {
+      "name": "luna",
+      "at": [
+        -18390.437454627696,
+        8622.566,
+        0.422,
+        0.028
+      ]
+    },
+    {
+      "name": "bakes",
+      "at": [
+        -18391.056454627695,
+        8615.381,
+        1.866,
+        0.109
+      ],
+      "hour": 20.44
+    },
+    {
+      "name": "fastlane",
+      "at": [
+        -18390.437454627696,
+        8622.566,
+        0.422,
+        0.028
+      ],
+      "tier": 0.544
+    },
+    {
+      "name": "tart",
+      "at": [
+        -18389.452454627695,
+        8614.069,
+        1.485,
+        -0.473
+      ],
+      "clock": 16,
+      "p": {
+        "mode": "walk",
+        "footView": false,
+        "tasting": {
+          "kind": 1,
+          "since": 13,
+          "biteAt": null
+        }
+      }
+    },
+    {
+      "name": "apple",
+      "at": [
+        -18414.410454627694,
+        8601.59,
+        -1.488,
+        -0.642
+      ],
+      "clock": 16,
+      "p": {
+        "mode": "walk",
+        "footView": false,
+        "tasting": {
+          "kind": 6,
+          "since": 13,
+          "biteAt": null
+        }
+      }
+    },
+    {
+      "name": "teacake",
+      "at": [
+        -18405.112454627695,
+        8615.44,
+        -0.045,
+        -0.541
+      ],
+      "clock": 16,
+      "p": {
+        "mode": "walk",
+        "footView": false,
+        "tasting": {
+          "kind": 3,
+          "since": 13,
+          "biteAt": null
+        }
+      }
+    },
+    {
+      "name": "breakfast",
+      "at": [
+        -18405.119454627693,
+        8615.43,
+        -0.174,
+        0.04
+      ],
+      "clock": 16,
+      "p": {
+        "mode": "walk",
+        "footView": false,
+        "tasting": {
+          "kind": 2,
+          "since": 13,
+          "biteAt": null
+        }
+      }
+    },
+    {
+      "name": "lift",
+      "at": [
+        -18405.119454627693,
+        8615.43,
+        -0.174,
+        -0.515
+      ],
+      "clock": 16,
+      "p": {
+        "mode": "walk",
+        "footView": false,
+        "tasting": {
+          "kind": 2,
+          "since": 13,
+          "biteAt": 15.502
+        }
+      }
+    },
+    {
+      "name": "taste",
+      "at": [
+        -18405.119454627693,
+        8615.43,
+        -0.174,
+        -0.512
+      ],
+      "clock": 16,
+      "p": {
+        "mode": "walk",
+        "footView": false,
+        "tasting": {
+          "kind": 2,
+          "since": 13,
+          "biteAt": 15.259
+        }
+      }
+    },
+    {
+      "name": "bite",
+      "at": [
+        -18405.119454627693,
+        8615.43,
+        -0.174,
+        -0.311
+      ],
+      "clock": 16,
+      "p": {
+        "mode": "walk",
+        "footView": false,
+        "tasting": {
+          "kind": 2,
+          "since": 13,
+          "biteAt": 14.92
+        }
+      }
+    },
+    {
+      "name": "eaten",
+      "at": [
+        -18405.119454627693,
+        8615.43,
+        -0.174,
+        -0.611
+      ],
+      "clock": 16,
+      "p": {
+        "mode": "walk",
+        "footView": false,
+        "tasting": {
+          "kind": 2,
+          "since": 13,
+          "biteAt": 14.604
+        }
+      }
+    },
+    {
+      "name": "being",
+      "at": [
+        -18405.119454627693,
+        8615.43,
+        -0.217,
+        -0.164
+      ],
+      "clock": 16,
+      "p": {
+        "mode": "walk",
+        "footView": true,
+        "tasting": {
+          "kind": 1,
+          "since": 13,
+          "biteAt": 15.382
+        }
+      }
+    },
+    {
+      "name": "marmalade",
+      "at": [
+        -18403.959454627693,
+        8611.886,
+        0.143,
+        -0.692
+      ],
+      "clock": 16,
+      "p": {
+        "mode": "walk",
+        "footView": false,
+        "tasting": {
+          "kind": 4,
+          "since": 13,
+          "biteAt": null
+        }
+      },
+      "fov": 46
+    },
+    {
+      "name": "pearl",
+      "at": [
+        -18403.959454627693,
+        8611.886,
+        0.143,
+        -0.692
+      ],
+      "clock": 16,
+      "p": {
+        "mode": "walk",
+        "footView": false,
+        "tasting": {
+          "kind": 5,
+          "since": 13,
+          "biteAt": null
+        }
+      },
+      "fov": 46
+    },
+    {
+      "name": "loaf",
+      "at": [
+        -18403.959454627693,
+        8611.886,
+        0.143,
+        -0.692
+      ],
+      "clock": 16,
+      "p": {
+        "mode": "walk",
+        "footView": false,
+        "tasting": {
+          "kind": 0,
+          "since": 13,
+          "biteAt": null
+        }
+      },
+      "fov": 46
+    },
+    {
+      "name": "reach",
+      "at": [
+        -18406.209454627693,
+        8612.366,
+        0.077,
+        -0.571
+      ],
+      "clock": 16,
+      "p": {
+        "mode": "walk",
+        "footView": false,
+        "tasting": {
+          "kind": 4,
+          "since": 14,
+          "biteAt": 15.649
+        }
+      }
+    },
+    {
+      "name": "hold",
+      "at": [
+        -18406.209454627693,
+        8612.366,
+        0.077,
+        -0.604
+      ],
+      "clock": 16,
+      "p": {
+        "mode": "walk",
+        "footView": false,
+        "tasting": {
+          "kind": 4,
+          "since": 14,
+          "biteAt": 15.394
+        }
+      },
+      "fov": 42
+    },
+    {
+      "name": "hand",
+      "at": [
+        -18406.209454627693,
+        8612.366,
+        0.077,
+        -0.425
+      ],
+      "clock": 16,
+      "p": {
+        "mode": "walk",
+        "footView": false,
+        "tasting": {
+          "kind": 4,
+          "since": 14,
+          "biteAt": 15.081
+        }
+      },
+      "fov": 54
+    },
+    {
+      "name": "sit",
+      "at": [
+        -18413.671454627693,
+        8628.261,
+        1.5707963267948966,
+        -0.301
+      ],
+      "clock": 16,
+      "p": {
+        "mode": "walk",
+        "footView": false,
+        "cafeSeat": {
+          "spot": {
+            "court": true
+          },
+          "t": 1
+        },
+        "tasting": {
+          "kind": 0,
+          "since": 13,
+          "biteAt": null
+        }
+      },
+      "alt": 1.574
     }
   ]
 }

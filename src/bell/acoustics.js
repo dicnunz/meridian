@@ -120,6 +120,52 @@ export function exchangeAcoustics(ctx, master, feet, noise, oscillator) {
     ])
       chime(fountain.bus, now + s, f, 0.516)
   }
+  let held = null,
+    lifted = null
+  function taste(at, now) {
+    const snack = at.tasting
+    if (!snack) return
+    if (held !== snack) {
+      held = snack
+      if (at.now - snack.since < 0.47) {
+        // The foot of the porcelain dish clears the marble counter.
+        for (let [f, span, amp] of [
+          [1109, 0.34, 0.021],
+          [3192, 0.239, 0.009],
+          [5127, 0.186, 0.004],
+          [440, 0.071, 0.038],
+        ]) {
+          mode(field, now + 0.013, f, amp, span, 0.991)
+        }
+      }
+    }
+    if (snack.biteAt == null || lifted === snack || at.now < snack.biteAt + 0.751) return
+    lifted = snack
+    if (at.now - snack.biteAt > 1.38) return
+    const t = now + Math.max(0.002, 1.024 - at.now + snack.biteAt)
+    const fresh = snack.kind >= 4,
+      snap = snack.kind === 6 || snack.kind === 2
+    const { n, b, g } = noise(fresh ? 956 : 2071, snap ? 0.782 : 1.4, 'bandpass', field)
+    b.frequency.setTargetAtTime(466, t + 0.015, 0.091)
+    // A few irregular crackles, followed by the empty dish lifting
+    // free of the fingers.
+    for (let i = 0; i < (snap ? 5 : 3); i++) {
+      const x = t + i * 0.041 + random() * 0.013
+      const amp = (snap ? 0.226 : 0.136) * (1 - i * 0.141)
+      g.gain.setValueAtTime(0.000001, x)
+      g.gain.exponentialRampToValueAtTime(amp, x + 0.002)
+      g.gain.exponentialRampToValueAtTime(0.000001, x + 0.024)
+      mode(field, x, 271 + random() * 768, amp * 0.108, 0.052, 0.721, 0.002)
+    }
+    n.stop(t + 0.321)
+    n.onended = () => {
+      n.disconnect()
+      b.disconnect()
+      g.disconnect()
+    }
+    mode(field, t + 0.593, 1687, 0.011, 0.281, 0.996)
+    mode(field, t + 0.594, 297, 0.022, 0.041, 0.933)
+  }
   function lull(t) {
     if (dry) return
     dry = true
@@ -133,6 +179,7 @@ export function exchangeAcoustics(ctx, master, feet, noise, oscillator) {
     const strength = 1 - smooth(-1.93, 31, k)
     if (strength < 0.001) return lull(t)
     dry = false
+    taste(p, t)
     const amount = strength * (interior ? 1 : 0.498)
     room.gain.setTargetAtTime(amount * 0.681, t, 0.296)
     field.gain.setTargetAtTime(amount, t, 0.177)

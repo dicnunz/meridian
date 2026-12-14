@@ -66,6 +66,7 @@ try {
       return { o, g }
     }
     const area = exchangeAcoustics(ctx, master, feet, noise, oscillator)
+    const snack = { kind: 6, since: 2.22, biteAt: 3.141 }
     for (let i = 0; i < 16 * 30; i++) {
       const t = i / 30
       const p = {
@@ -75,6 +76,7 @@ try {
         z: bell.z - 0.47 - (i > 348 ? 122 : 0),
         yaw: t < 3 ? 0 : t < 6 ? Math.PI : Math.PI * 0.5,
       }
+      if (t >= snack.since && t < 5.1) p.tasting = snack
       if (i === 180) turnWheel(t)
       area(p, t, 0, 1)
     }

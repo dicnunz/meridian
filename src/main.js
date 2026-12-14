@@ -375,6 +375,7 @@ async function init() {
     liveLine(p)
     if (p.mode === 'rail') trainDisplay(p, settings.hour)
     const moving =
+      p.tasting ||
       animatePost(p) ||
       (p.porchMotion && Math.abs(p.porchMotion.angle) + Math.abs(p.porchMotion.angular) > 0.008) ||
       p.talkingUntil > clock ||
@@ -516,7 +517,6 @@ async function init() {
       car(p, settings.hour, clock, slope, settings.weather)
       U.fast.value = fast
       town(p)
-      station(p, clock, fast, settings)
       cabin(p)
       plants(p, fast)
       cattle(p, clock, fast)
@@ -545,6 +545,7 @@ async function init() {
         U.eye.value.set(p.x, p.y + p.bob, p.z)
       }
       explorer(p, clock, manual !== undefined)
+      station(p, clock, fast, settings)
       details.baskets(p, clock, manual !== undefined)
       U.torch.value.set(0, 0, 0, 0)
       rider(p, clock)

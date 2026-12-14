@@ -10,7 +10,9 @@ const geometry =
     ' ',
   )
 const additional =
-  'commute express driver journey packed itinerary lens buoyancy logbook sidestep valve booths'.split(' ')
+  'commute express driver journey packed itinerary lens buoyancy logbook sidestep valve booths tasting'.split(
+    ' ',
+  )
 const browser =
   'play cafe inlet surveycraft guides garage tour riding traveller match nearby lounge listen balcony score roadtrip diving houseTour television arcadeWalk prints local parking reflection crossing hello market seaplaneUI outdoors squall viewfinder portrait regatta ramble nightFlight fauna terminal departures portUI skyline motoring clusterView mail verandaUI balloonUI handbook reader verify independent map gamepad arrival winchAudio startup antipodes lengthwise'.split(
     ' ',

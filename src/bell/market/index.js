@@ -1,3 +1,5 @@
+import { saucer } from './saucer.js'
+import { luna } from './luna.js'
 import { sittingArea } from './sitting.js'
 import { mariner } from './mariner.js'
 import { daily } from './daily.js'
@@ -16,4 +18,6 @@ export function market(stock) {
   daily(packs)
   mariner(packs)
   sittingArea(stock, packs)
+  luna(stock, packs)
+  saucer(stock)
 }
