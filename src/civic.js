@@ -281,7 +281,7 @@ function trafficHeads(B, i, j) {
     }
   })
 }
-export function promenade(B, i, j) {
+export function promenade(B, i, j, bar = B) {
   trafficHeads(B, i, j)
   for (const s of [-1, 1]) wayfinder(B, i, j, s)
   const z = j * Z,
@@ -294,7 +294,7 @@ export function promenade(B, i, j) {
     for (let k of [-3, -2, -1, 1, 2, 3]) {
       const a = x0 + k * 64
       const key = Math.floor(hash(i & 63, j * 11 + k, side * 704) * 1024)
-      if ((port || sol) && side === -1 && k === 1) coffee(B, a, b, 0, port ? 0 : 1)
+      if ((port || sol) && side === -1 && k === 1) coffee(bar, a, b, 0, port ? 0 : 1)
       else if (Math.abs(k) < 2 || key % 4) storefront(B, a, b, side === -1 ? 0 : Math.PI, key)
       let vz = z + k * 56,
         ax = x + shift(vz) + side * 16.8

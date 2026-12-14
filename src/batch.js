@@ -167,6 +167,19 @@ export class Batch {
       this.quad(pts[i], pts[i + 4], pts[j + 4], pts[j], col, m, length, w, beamShade[i], 3)
     }
   }
+  // A named curved patch supplies normals at the four corners of the
+  // previously emitted face. Keep them sparse until the buffer is built.
+  soften(a, b, c, d) {
+    if (!this.profiles) return
+    this.curves ??= new Map()
+    const data = []
+    for (const n of [a, b, c, d]) {
+      const [x, y, z] = n,
+        q = 1 / (Math.hypot(x, y, z) || 1)
+      data.push((this.a * x + this.b * z) * q, y * q, (this.a * z - this.b * x) * q)
+    }
+    this.curves.set(this.p.length / 12 - 1, data)
+  }
   build() {
     if (!this.i.length) return null
     let g = geo({ position: [this.p, 3], uv: [this.st, 2], tint: [this.c, 4] }, this.i)
@@ -187,6 +200,13 @@ export class Batch {
       }
       g.setAttribute('facet', new T.Uint16BufferAttribute(data, 4))
     }
+    if (this.curves) {
+      const normals = new Int8Array(this.p.length)
+      for (const [index, v] of this.curves)
+        for (let j = 0; j < 12; j++) normals[index * 12 + j] = Math.round(v[j] * 127)
+      g.setAttribute('roundNormal', new T.BufferAttribute(normals, 3, true))
+    }
+    if (this.indirect) g.setAttribute('radiosity', new T.BufferAttribute(this.indirect, 2))
     g.userData.bounds = this.bounds
     g.userData.roofs = this.roofs
     return g

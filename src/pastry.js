@@ -66,7 +66,7 @@ export function crockery(B, shop) {
     B.block(u, 0.431, -0.834, 0.43, 0.824, 0.43)
   }
   for (let side of sides) {
-    const rnd = rng(12319 + side + shop.index)
+    const rnd = rng(12319 + side)
     // A mixture of swirled buns and almond cakes on raised walnut trays.
     for (let j = 0; j < 12; j++) {
       const x = side * 3.96 + ((j % 4) - 1.5) * 0.449,

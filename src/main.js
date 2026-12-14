@@ -1,3 +1,4 @@
+import { suspendedDust } from './motes.js'
 import { cascadeCache } from './render.js'
 import { workshopStats } from './workshopClient.js'
 import { openStream } from './streaming.js'
@@ -124,6 +125,7 @@ async function init() {
     rider = riding(),
     matches = courtside(),
     steam = vapor(),
+    fibres = suspendedDust(),
     cattle = stock(),
     deer = woodlandDeer(),
     game = batting(),
@@ -591,6 +593,7 @@ async function init() {
       actors(p, clock)
       matches(p, clock, fast)
       steam(p)
+      fibres(fast)
       ships(p, clock)
       if (p.mode === 'boat')
         U.skiff.value.set(

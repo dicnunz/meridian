@@ -1,3 +1,5 @@
+import { printWork } from './printWork.js'
+import { indoorEnergy } from './irradiance.js'
 import { causeway } from './causeway.js'
 import { soilSampler } from './surfaces.js'
 import { porchLamps } from './doorplate.js'
@@ -199,6 +201,10 @@ export const quickSolid = `
  ${porchLamps}
  ${lantern}
  ${finishes}
+ ${printWork}
+ ${indoorEnergy}
+ varying vec4 profileData;
+ varying vec3 arcNormal;
  ${roofingMaterial}
 ${carriageLamp}
  uniform sampler2D oak_wood_planks,grey_roof_01,asphalt_02,boards,statusBoard,gallery,directory;
@@ -213,7 +219,8 @@ ${carriageLamp}
  vec3 dir=vPos/max(.001,d);
  ${rosette}
  ${pumpSurface}
- if(m>=236.&&m<=240.)c=roofCover(vc.rgb,st,m);
+ if(m>=300.&&m<384.)c=printed(c,st,m);
+ else if(m>=236.&&m<=240.)c=roofCover(vc.rgb,st,m);
  else if(m==5.||m==12.||m==80.){
    c+=.15*(dir.y+.42);
    glow=vec3(.73,.44,.144)*(1.-day);
@@ -271,6 +278,11 @@ ${carriageLamp}
  }else if(d<130.){
    if(m==1.||m==37.)c*=texture2D(oak_wood_planks,st/2.).rgb*vec3(1.43,1.99,3.);
    if(m==2.)c*=texture2D(grey_roof_01,st/3.).r*2.25;
+   if(m==9.){
+     float phase=st.x*24.;
+     float weight=1.-smoothstep(1.3,3.67,fwidth(phase));
+     c*=.846+weight*(.135*cos(phase)+.065*cos(2.*phase+1.));
+   }
    if(m==4.)c*=.78+.134*fract(st.y*5.);
    if(m==16.)c*=.83+.19*step(.07,abs(fract(st.x+.41)-.5));
    if(m==18.){
@@ -279,6 +291,7 @@ ${carriageLamp}
      c*=.86+.27*hash(floor(q));
    }
  }
+ vec3 fixtures=glow;
  if(d<24.){
    vec3 place=eye+vPos;
    glow+=c*gateGlow(place);
@@ -293,5 +306,22 @@ ${carriageLamp}
  float shading=direct(vPos);
  interiorLight(eye+vPos,c,m,shading,glow);
  porchLight(eye+vPos,st,m,c,glow);
- finish(atmos(lit(c)*shading+glow,vPos),1.);
+ vec3 radiance=lit(c)*shading+glow;
+ float room=localSolution();
+ if(room>0.){
+   vec3 n=cross(dFdx(vPos),dFdy(vPos));
+   if(dot(arcNormal,arcNormal)>.031)n=arcNormal;
+   n=normalize(n);
+   if(dot(dir,n)>.0)n=-n;
+   vec3 place=eye+vPos;
+   vec3 pigment=c;
+   if(m==4.&&lightSite.x<.328125) {
+     pigment=mix(vec3(.847,.797,.676),vec3(.263,.36,.321),step(place.y,136.671));
+   }else if(profileData.w>1.5)pigment/=mix(1.,clamp(profileData.z,.44,1.33),.817);
+   float visibility=smoothstep(.54,.997,shading);
+   vec3 daylight=vec3(1.596,1.427,1.142)*max(.0,dot(n,sun))*visibility;
+   vec3 indirectColour=chamberLight(pigment,lit(pigment),daylight,n,-dir,m);
+   radiance=mix(radiance,indirectColour+fixtures,room);
+ }
+ finish(atmos(radiance,vPos),1.);
  }`

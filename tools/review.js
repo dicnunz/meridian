@@ -117,6 +117,20 @@ try {
     if (res.image) writeFileSync(file, Buffer.from(res.image, 'base64'))
     else await page.screenshot({ path: file, quality: 95, timeout: 90000 })
     res.stats.ms = Date.now() - t
+    if (!log.samplers)
+      log.samplers = await page.evaluate(() => {
+        const gl = check.renderer.getContext()
+        const cap = gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS)
+        const programs = check.renderer.info.programs
+          .map((p) =>
+            p
+              .getUniforms()
+              .seq.filter((u) => [gl.SAMPLER_2D, gl.SAMPLER_CUBE, gl.SAMPLER_3D].includes(u.type))
+              .map((u) => u.id),
+          )
+          .sort((a, b) => b.length - a.length)
+        return { cap, largest: programs.slice(0, 5) }
+      })
     log.captures.push(res.stats)
     writeFileSync(out + '/views.json', JSON.stringify(log, null, 2))
     console.log(v.name, res.stats.ms, res.stats.triangles, res.stats.calls)

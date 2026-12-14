@@ -1,3 +1,5 @@
+import { valance, readingRoom, housewares, china } from './homelife.js'
+import { atlas } from './transportUV.js'
 import { glasswater } from './spans.js'
 import { furniture } from './alderWalk.js'
 import { buildRow } from './doorplate.js'
@@ -20,7 +22,7 @@ import { stands } from './stadium.js'
 import { village } from './ballpark.js'
 import { paddock } from './range.js'
 import { openWindow, porch, estateRoom, gate, equipment, loft } from './farm.js'
-import { blocksOf, townSeed, urban, X, Z, ground, homeZ, shift, rng, mod, floor } from './land.js'
+import { blocksOf, townSeed, urban, X, Z, ground, homeZ, shift, mod, floor } from './land.js'
 import { promenade } from './civic.js'
 import { install } from './elevatorShaft.js'
 
@@ -104,8 +106,7 @@ function barn(B, a, b, detail) {
 }
 function room(B, h, col, custom) {
   // Window openings carry the same terrain view as outdoors.
-  const wall = 0xd9cfc0,
-    oak = 0x875937,
+  const oak = 0x875937,
     dark = 0x392f29
   for (let k of [-1, 1]) {
     if (custom) openWindow(B, k, h, col, false)
@@ -113,7 +114,6 @@ function room(B, h, col, custom) {
     B.block(k * 5.4, h / 2, 0, 0.2, h, 9)
     B.box(k * 5.28, 0.13, 0, 0.06, 0.23, 8.8, oak, 1)
     B.box(k * 5.28, 3.2, 0, 0.09, 0.17, 8.8, cream)
-    let b = k * 3.16
     for (let t of [-1, 1]) {
       B.block(t * 3.15, h / 2, k * 4.4, 4.7, h, 0.2)
       let c = t * 3.36
@@ -126,21 +126,7 @@ function room(B, h, col, custom) {
       B.box(c, 0.89, k * 4.38, 2.04, 0.11, 0.37, cream)
       B.box(c, 2.52, k * 4.4, 1.96, 0.13, 0.28, cream)
       for (let s of [-1, 1]) B.box(c + 0.88 * s, 1.69, k * 4.4, 0.12, 1.66, 0.26, cream)
-      if (custom) {
-        B.box(c, 2.72, k * 4.1, 2.62, 0.045, 0.045, dark)
-        for (let j = 0; j < 7; j++)
-          for (let s of [-1, 1])
-            B.box(
-              c + s * (0.92 + j * 0.052),
-              1.62,
-              k * (4.07 + 0.046 * Math.sin(j * 2)),
-              0.086,
-              2.2,
-              0.071,
-              0xe8dbc1,
-              54,
-            )
-      }
+      if (custom) valance(B, c, k)
     }
   }
   B.box(0, h / 2, -4.4, 1.6, h, 0.2, col, 4)
@@ -149,67 +135,33 @@ function room(B, h, col, custom) {
   B.box(0, 3.4, 0, 11, 0.16, 9, 0xe1dcd2)
   B.box(0, 2.5, 4.4, 1.85, 0.12, 0.31, cream)
   for (let k of [-1, 1]) B.box(0.8 * k, 1.26, 4.4, 0.12, 2.53, 0.31, cream)
-  B.box(-0.84, 1.27, 3.58, 0.09, 2.43, 1.52, 0x425753, 4)
+  B.box(-0.84, 1.27, 3.58, 0.09, 2.43, 1.52, 0x425753, custom ? 50 : 4)
   B.box(-0.77, 1.05, 2.99, 0.13, 0.09, 0.085, 0xca963d)
   B.box(-3.54, 0.43, -3.87, 3.36, 0.89, 0.73, oak, 53)
   B.box(-3.54, 0.93, -3.87, 3.39, 0.115, 0.78, cream)
-  B.box(2.75, 0.45, -0.11, 2.4, 0.1, 1.2, oak, 52)
-  for (let t of [-1, 1]) for (let k of [-1, 1]) B.box(2.75 + t, 0.24, -0.11 + k * 0.5, 0.1, 0.46, 0.1, dark)
-  B.box(3, 0.33, 2, 3.71, 0.52, 1.25, 0x5f7060, 54)
-  B.box(3, 0.78, 2.52, 3.71, 0.89, 0.28, 0x5f7060, 54)
+  if (!custom) {
+    B.box(2.75, 0.45, -0.11, 2.4, 0.1, 1.2, oak, 52)
+    for (let t of [-1, 1])
+      for (let k of [-1, 1]) B.box(2.75 + t, 0.24, -0.11 + k * 0.5, 0.1, 0.46, 0.1, dark)
+    B.box(3, 0.33, 2, 3.71, 0.52, 1.25, 0x5f7060, 54)
+    B.box(3, 0.78, 2.52, 3.71, 0.89, 0.28, 0x5f7060, 54)
+  }
   if (!custom)
     for (let i = 0; i < 3; i++) {
       B.box(1.92 + i * 1.08, 0.63, 1.91, 1.04, 0.15, 0.92, 0x86947e)
       B.box(1.92 + i * 1.08, 0.954, 2.31, 1.04, 0.47, 0.19, 0x7a8d72)
     }
-  for (let k of [-1, 1]) B.box(3 + 1.71 * k, 0.61, 1.97, 0.29, 0.75, 1.27, 0x64755e, 54)
-  B.box(0, 1.85, -4.27, 1.41, 1.32, 0.12, oak)
-  B.box(0, 1.85, -4.17, 1.23, 1.1, 0.05, 0x68888f, 11)
+  if (!custom) {
+    for (let k of [-1, 1]) B.box(3 + 1.71 * k, 0.61, 1.97, 0.29, 0.75, 1.27, 0x64755e, 54)
+    B.box(0, 1.85, -4.27, 1.41, 1.32, 0.12, oak)
+    B.box(0, 1.85, -4.17, 1.23, 1.1, 0.05, 0x68888f, 11)
+  }
   B.tube(0, 2.74, 0, 0.28, 0.37, cream, 7, 18, 0.18)
   B.tube(0, 3.11, 0, 0.021, 0.28, dark)
   if (!custom) return
   estateRoom(B)
-  let seed = rng(19)
-  const palette = [0x5b7b7b, 0x703932, 0xd2b273, 0xd6c5a4, 0x314453, 0x664e3a, 0x909a90, 0x23353b]
-  // Reading corner with a low vase, bound books and an inlaid rug.
-  for (let j = 0; j < 5; j++)
-    B.box(
-      2.88,
-      0.069 + j * 0.003,
-      0.06,
-      4.36 - j * 0.17,
-      0.007,
-      3.57 - j * 0.17,
-      [0x411f1e, 0xb47a45, 0x582d24, 0xc8a268, 0x894234][j],
-      j === 4 ? 56 : 54,
-    )
-  for (let i = 0; i < 41; i++) {
-    B.box(0.83 + i * 0.102, 0.075, -1.77, 0.032, 0.012, 0.15, cream)
-    B.box(0.83 + i * 0.102, 0.075, 1.88, 0.032, 0.012, 0.15, cream)
-  }
-  B.box(2.33, 0.521, -0.17, 0.44, 0.037, 0.55, 0x54666d)
-  B.box(2.3, 0.55, -0.14, 0.37, 0.028, 0.49, cream)
-  B.tube(3.43, 0.51, -0.19, 0.099, 0.22, 0xb9864d, 0, 15, 0.13)
-  B.tube(3.43, 0.734, -0.19, 0.118, 0.004, 0x483123)
-  for (let x of [4.98]) {
-    B.box(x, 1.31, -2.37, 0.54, 2.61, 2.64, oak, 1)
-    for (let j = 0; j < 6; j++) {
-      B.box(x - 0.28, 0.16 + j * 0.39, -2.37, 0.22, 0.086, 2.68, dark, 1)
-      for (let i = 0; i < 27; i++) {
-        let H = 0.18 + seed() * 0.16
-        if (seed() < 0.12) continue
-        B.box(
-          x - 0.34,
-          0.203 + j * 0.39 + H / 2,
-          -3.56 + i * 0.091,
-          0.18,
-          H,
-          0.08,
-          palette[Math.floor(seed() * 8)],
-        )
-      }
-    }
-  }
+  readingRoom(B)
+  housewares(B)
   B.box(-2.27, 0.071, 0.17, 3.72, 0.012, 2.9, 0x677477, 56)
   B.box(-2.27, 0.82, 0.17, 1.39, 0.12, 2.05, 0x764837, 52)
   for (let s of [-1, 1])
@@ -235,16 +187,12 @@ function room(B, h, col, custom) {
       for (let a of [-1, 1])
         for (let b of [-1, 1])
           B.box(-2.27 + s * 0.97 + a * 0.2, 0.27, 0.17 + k * 0.56 + b * 0.2, 0.046, 0.49, 0.046, dark)
-      B.tube(-2.27 + s * 0.4, 0.889, 0.17 + k * 0.56, 0.177, 0.027, cream)
-      B.tube(-2.27 + s * 0.38, 0.89, 0.17 + k * 0.26, 0.063, 0.113, 0x9fa6a1)
+      china(B, -2.27 + s * 0.416, 0.885, 0.17 + k * 0.557, s)
     }
   for (let k = 0; k < 6; k++) {
     B.box(-4.92 + k * 0.55, 0.49, -3.48, 0.52, 0.71, 0.052, 0x936745, 53)
     B.box(-4.92 + k * 0.55, 0.75, -3.44, 0.21, 0.027, 0.035, dark)
   }
-  B.box(-3.19, 1.0, -3.87, 0.76, 0.05, 0.43, 0x758080)
-  B.tube(-3.19, 1.02, -4.14, 0.023, 0.27, roof)
-  B.box(-3.19, 1.28, -4.04, 0.04, 0.04, 0.21, roof)
 }
 
 function house(B, a, b, rnd, detail, open = false, plot = null) {
@@ -375,7 +323,7 @@ function solstice(B, x, z) {
     B.box(0, h - 6, 0, 206, 0.81, 16, 0xffae57, 7)
   }
 }
-export function settlement(i, j, level) {
+export function settlement(i, j, level, layout = atlas) {
   const blocks = new Map(),
     yards = []
   let B = new Batch(level === 2),
@@ -396,7 +344,7 @@ export function settlement(i, j, level) {
   if (mod(i, 64) == 0 && j === -16) {
     const barnSite = new Batch(level === 2)
     barn(barnSite, x + 40, homeZ - 76, level === 2)
-    yards.push([barnSite.build(), null, 'barn'])
+    if (level !== 2) yards.push([barnSite.build(), null, 'barn'])
     if (level === 2) {
       const drive = new Batch(level === 2),
         shed = new Batch(level === 2)
@@ -417,6 +365,8 @@ export function settlement(i, j, level) {
         [-4.54, 8.76, 2.04, 0.94, 0.763],
       ])
         shed.block(x, h * 0.5, z, w, h, d)
+      layout('barn', [x + 40, ground(x + 40, homeZ - 76) + 0.58, homeZ - 76], [barnSite, shed])
+      yards.push([barnSite.build(), null, 'barn'])
       yards.push([drive.build(), null, 'gate'], [shed.build(), null, 'tools'])
     }
     for (let [u, v] of [
@@ -431,12 +381,15 @@ export function settlement(i, j, level) {
       let pick = () => (seed++ % 2 ? style : color)
       house(homestead, x + u, homeZ + v, pick, level === 2, true)
       if (level === 2) house(shell, x + u, homeZ + v, pick, false, true)
+      if (level === 2 && Math.abs(x) < 1)
+        layout('farm', [x + u, ground(x + u, homeZ + v) + 0.45, homeZ + v], [homestead])
       yards.push([homestead.build(), shell.build(), 'farm'])
     }
   }
   if (urban(i, j)) {
     if (level === 2) {
-      promenade(B, i, j)
+      const bar = new Batch(true)
+      promenade(B, i, j, bar)
       if (i === -15 && j === 19) {
         const shelter = new Batch(level === 2),
           cases = new Batch(level === 2)
@@ -457,8 +410,10 @@ export function settlement(i, j, level) {
         if (Math.abs(cafe.x - x) > X * 0.5 || Math.abs(cafe.z - z) > Z * 0.5) continue
         let room = new Batch(level === 2)
         crockery(room, cafe)
+        layout('cafe', [cafe.x, cafe.floor, cafe.z], [bar, room])
         yards.push([room.build(), null, 'cafe'])
       }
+      if (bar.i.length) yards.push([bar.build(), null, 'coffeeHouse'])
     }
     const facades = new Map()
     for (const lot of blocksOf(i, j, r)) {

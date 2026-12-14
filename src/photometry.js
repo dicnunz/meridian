@@ -32,7 +32,7 @@ float sunPath(vec3 p,float jitter){
  float phase=.32+.46*facing+.82*pow(facing,7.)+1.3*pow(facing,37.);
  float low=1.-smoothstep(.057,.58,ray.y);
  float depth=min(span,mix(64.,21.,dust));
- float strength=mix(.00029+.00054*gold+.00058*storm,.0138,dust);
+ float strength=mix(.00027+.00056*gold+.0006*storm,.0236,dust);
  strength*=day*(1.-.81*storm)*phase*shafts;
  strength*=mix(.68,1.,low);
  if(strength*depth<.00293)return .0;
@@ -176,7 +176,10 @@ export const opticalResolve = `
   c*=mix(vec3(.917,.951,1.),vec3(1.),contact)*contact;
   c=sqrt(c*c+incoming*diffuse*.156);
   float path=transfer.a*transfer.a;
-  c=mix(c,vec3(1.115,1.039,.914)-vec3(.0,.162,.253)*gold,path);
+  vec3 scatter=vec3(1.114,1.036,.917)-vec3(.0,.132,.233)*gold;
+  // Scattered light is additive in radiance. The same optical depth
+  // attenuates the surface behind the beam.
+  c=sqrt(mix(c*c,scatter*scatter,path));
   vec3 bloomTint=mix(vec3(1.,.954,.839),vec3(1.,.995,.972),day);
   c=sqrt(c*c+b*bloomTint*mix(.367,.325,day)*bloom);
   c=lowLight(c);

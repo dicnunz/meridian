@@ -1,3 +1,4 @@
+import { lounge, inlay } from './homelife.js'
 import { postOffset, gateAngle } from './post.js'
 import { ground, homeZ, shift, rng } from './land.js'
 
@@ -13,61 +14,6 @@ const black = 0x24252a,
   cream = 0xd7c196
 const signs = [-1, 1]
 const tau = 2 * Math.PI
-
-// Curved edges and the piping on the seats are swept around a rounded
-// rectangle. The narrower layers roll the upholstery beneath its frame.
-function cushion(B, x, y, z, w, h, d, r, c, m = 54) {
-  const edge = (i, g) => {
-    const corner = Math.floor(i / 5)
-    const a = (corner * Math.PI) / 2 + ((i % 5) * Math.PI) / 8
-    const dx = corner === 0 || corner === 3 ? 1 : -1,
-      dz = corner < 2 ? 1 : -1
-    return [
-      x + dx * (w / 2 - r) + Math.cos(a) * r * g[0],
-      y + h * g[1],
-      z + dz * (d / 2 - r) + Math.sin(a) * r * g[0],
-    ]
-  }
-  const layers = [
-    [0.44, -0.5],
-    [0.87, -0.38],
-    [1, 0],
-    [0.89, 0.34],
-    [0.56, 0.46],
-  ]
-  for (let i = 0; i < 20; i++) {
-    let j = (i + 1) % 20
-    for (let a = 0; a < layers.length - 1; a++) {
-      let g = layers[a],
-        t = layers[a + 1]
-      const A = edge(i, g),
-        D = edge(j, g)
-      B.quad(
-        A,
-        D,
-        edge(j, t),
-        edge(i, t),
-        c,
-        m,
-        Math.hypot(A[0] - D[0], A[2] - D[2]),
-        h * (t[1] - g[1]),
-        0.71 + a * 0.11,
-      )
-    }
-    for (let s of signs) {
-      const g = layers[s < 0 ? 0 : 4],
-        p = [x, y + h * 0.528 * s, z]
-      const a = edge(i, g),
-        b = edge(j, g)
-      B.quad(a, b, p, p, c, m, 0.5, d / 2, s < 0 ? 0.62 : 1.11)
-      const k = B.st.length - 8
-      for (let [f, u] of [a, b, p, p].entries()) {
-        B.st[k + f * 2] = u[0] - x
-        B.st[k + f * 2 + 1] = u[2] - z
-      }
-    }
-  }
-}
 
 function rotated(B, x, y, z, angle, action) {
   const center = [B.x, B.y, B.z, Math.atan2(B.b, B.a)]
@@ -352,7 +298,8 @@ function range(B) {
       H = [0.418, 0.267, 0.356, 0.395][j]
     B.tube(a, 0.984, -3.97, 0.091, H, [0x485f42, 0x79583d, 0x976337, 0xd9c8aa][j], 0, 9)
     B.tube(a, 0.984 + H, -3.97, 0.097, 0.048, copper, 0, 10)
-    B.box(a, 0.994 + H * 0.5, -3.889, 0.119, 0.111, 0.018, ivory)
+    B.box(a, 0.994 + H * 0.5, -3.889, 0.129, 0.141, 0.018, ivory)
+    inlay(B, 0, ivory, 304 + j)
   }
   // The cupboard is clear of the kitchen window.
   B.box(-4.792, 2.141, -4.057, 0.842, 1.364, 0.45, wood, 53)
@@ -384,16 +331,7 @@ export function estateRoom(B) {
       if (k === -1) B.box(t * 0.566, 0.854, k * 4.276, 1.126, 0.083, 0.068, ivory)
     }
   }
-  for (let i = 0; i < 3; i++) {
-    cushion(B, 1.92 + i * 1.08, 0.639, 1.931, 1.067, 0.193, 0.951, 0.106, 0x87947c)
-    cushion(B, 1.92 + i * 1.08, 0.963, 2.292, 1.071, 0.497, 0.222, 0.106, 0x7f8e74)
-  }
-  for (let k of signs) {
-    cushion(B, 3 + k * 1.692, 0.991, 1.969, 0.316, 0.107, 1.261, 0.112, 0x6e775d)
-    rotated(B, 3 + k * 1.431, 0.964, 2.022, -k * 0.231, () => {
-      cushion(B, 0, 0, 0, 0.496, 0.482, 0.252, 0.117, k > 0 ? 0xc57944 : 0xe6c598, k > 0 ? 56 : 55)
-    })
-  }
+  lounge(B)
   pendant(B, -2.275, 0.177, 2.216, 0.361)
   B.tube(4.27, 0.08, -1.087, 0.24, 0.057, zinc, 0, 12)
   B.tube(4.27, 0.133, -1.087, 0.025, 1.529, copper, 0, 10)
@@ -406,7 +344,7 @@ export function estateRoom(B) {
     for (let k of signs) {
       const x = -2.27 + k * 0.416,
         z = 0.17 + s * 0.557
-      B.tube(x, 0.916, z, 0.133, 0.005, 0xd2c9ac, 0, 14)
+
       for (let i of signs) {
         const a = z + i * 0.211
         B.box(x, 0.896, a, 0.263, 0.009, 0.019, zinc)
@@ -416,18 +354,6 @@ export function estateRoom(B) {
     }
   }
   B.box(3.466, 0.509, -0.188, 0.386, 0.017, 0.352, pine, 53)
-  for (let i = 0; i < 10; i++) {
-    let a = (i / 10) * tau,
-      b = ((i + 1) / 10) * tau
-    B.beam(
-      [3.532 + 0.086 * Math.sin(a), 0.627 + 0.079 * Math.cos(a), -0.19],
-      [3.532 + 0.086 * Math.sin(b), 0.627 + 0.079 * Math.cos(b), -0.19],
-      0.021,
-      cream,
-    )
-  }
-  B.box(2.311, 0.577, -0.141, 0.464, 0.026, 0.591, 0x3c6260, 57)
-  B.box(2.257, 0.591, -0.159, 0.181, 0.009, 0.043, cream)
   // Logs and a shallow ember bed sit in front of the brick chimney.
   B.quad(
     [-4.219, 0.173, 0.612],

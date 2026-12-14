@@ -1,3 +1,5 @@
+import { printWork } from './printWork.js'
+import { energyVertex, indoorEnergy } from './irradiance.js'
 import { finishVertex, surfaceLighting } from './materialResponse.js'
 import { bridges } from './spans.js'
 import { causeway } from './causeway.js'
@@ -33,17 +35,19 @@ import { quickSolid } from './economy.js'
 import { settlement } from './settlement.js'
 export { Batch } from './batch.js'
 uni('finishWeight', 1)
+uni('indirectWeight', 1)
 export function solid() {
   return shader(
     `
  ${doorSlide}
  ${finishVertex}
+ ${energyVertex}
  ${swingVertex}
  attribute vec4 tint,threshold;
  varying vec4 vc,entryFrame;
  varying vec2 st;
  void main(){
-   readProfile();vc=tint;st=uv;
+   readProfile();lightChart();vc=tint;st=uv;
    vec3 world=(modelMatrix*vec4(position,1.)).xyz;
    float before=world.z;
    slideDoor(world,vc);
@@ -78,6 +82,8 @@ export function solid() {
  ${marketLamps}
  ${clearCoat}
  ${finishes}
+ ${printWork}
+ ${indoorEnergy}
  ${surfaceLighting}
  ${roofingMaterial}
  ${carriageLamp}
@@ -96,6 +102,14 @@ export function solid() {
  float m=floor(vc.a+.5);
  vec3 emission=vec3(0.);
  if(m>=50.&&m<=65.)c=surface(c,st,m);
+ if(m>=300.&&m<384.)c=printed(c,st,m);
+ if(m==385.){
+   float r=length(st);
+   float a=noise(6.*st),s=noise(st*131.);
+   c=mix(vec3(.23,.067,.018),vec3(.581,.284,.127),.31*a+.62*smoothstep(.68,.993,r+.137*a));
+   float ring=smoothstep(.909,.984,r+.068*(s-.5));
+   c+=vec3(.737,.507,.39)*ring*step(.43,s);
+ }
  if(m>=236.&&m<=240.)c=roofCover(vc.rgb,st,m);
  ${rosette}
  ${pumpSurface}
@@ -321,6 +335,7 @@ export function solid() {
  float shadow=sunlight;
  vec3 place=eye+vPos;
  ${lamp}
+ vec3 sources=emission;
  vec3 cafe=place-(place.x<0.?vec3(-22052.495,24.114,29670.9):vec3(38278.838,27.959,4670.9));
  if(abs(cafe.x)<9.45&&abs(cafe.z)<5.49&&cafe.y>-.08&&cafe.y<5.4){
    vec3 table=vec3(abs(cafe.x)-7.39,cafe.y-2.44,mod(cafe.z-.81+1.235,2.47)-1.235);
@@ -350,11 +365,18 @@ export function solid() {
  porchLight(place,st,m,c,emission);
  emission+=stallLight(place,c);
  if(m<5.||m==9.||m==14.||m==18.)emission+=streetBounce(c)*.66;
- finish(atmos(architecturalLight(c,st,m,sunlight,shadow)+emission,vPos),1.);
+ float weight=profileData.w<.5||!responds(m)?.0:localSolution();
+ vec3 surfaceValue=architecturalLight(c,st,m,sunlight,shadow,weight);
+ finish(atmos(surfaceValue+mix(emission,sources,weight),vPos),1.);
  }`,
     {
       simple: quickSolid,
-      defaultAttributeValues: { threshold: [0, 0, 0, 0], facet: [0, 0, 4096, 0] },
+      defaultAttributeValues: {
+        threshold: [0, 0, 0, 0],
+        facet: [0, 0, 4096, 0],
+        radiosity: [0, 0],
+        roundNormal: [0, 0, 0],
+      },
       mask: 'varying vec4 vc;void main(){if(vc.w==69.)discard;gl_FragColor=vec4(1.);}',
     },
   )
@@ -535,7 +557,10 @@ export function architecture() {
             if (!g) continue
             const ob = mesh(g, tag === 'trailInk' ? ink() : mat, 0)
             if (level >= 1)
-              trimBatch(ob, /^(stalls|counters|farm|barn|cafe|frontage|garden|gate)$/.test(tag) ? 3.8 : 16)
+              trimBatch(
+                ob,
+                /^(stalls|counters|farm|barn|cafe|coffeeHouse|frontage|garden|gate)$/.test(tag) ? 3.8 : 16,
+              )
             ob.userData.kind = 'buildings' + level
             if (far)
               Object.assign(ob.userData, { near: g, far, fastNear: 64, highNear: 218, kind: 'cottages' })

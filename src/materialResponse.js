@@ -2,13 +2,17 @@
 // are in metres and survive it being streamed in smaller view batches.
 export const finishVertex = `
 attribute vec4 facet;
+attribute vec3 roundNormal;
 varying vec4 profileData;
+varying vec3 arcNormal;
 void readProfile(){
+  arcNormal=mat3(modelMatrix)*roundNormal;
   profileData=vec4(facet.xy*(1./1024.),facet.z*(1./4096.),facet.w);
 }
 `
 export const surfaceLighting = `
 varying vec4 profileData;
+varying vec3 arcNormal;
 uniform float finishWeight;
 vec3 normaliseSafe(vec3 a){
   return a*inversesqrt(max(1.e-22,dot(a,a)));
@@ -28,11 +32,11 @@ float sheenTerm(vec3 n,vec3 v,vec3 l,float roughness){
   return min(1.29,.117*alpha*fresnel*visibility/max(.0000001,base*base));
 }
 bool responds(float m){
-  return m<5.||m==8.||m==9.||m==10.||m==14.||m==15.||m==18.||
+  return (m>=300.&&m<386.)||m<5.||m==8.||m==9.||m==10.||m==11.||m==13.||m==14.||m==15.||m==18.||
     (m>=50.&&m<=65.)||m==69.||m==76.||m==79.||m==82.||
     (m>=236.&&m<=240.)||m==86.||m==90.||m==91.;
 }
-vec3 architecturalLight(vec3 pigment,vec2 uv,float material,float sunlight,float shade){
+vec3 architecturalLight(vec3 pigment,vec2 uv,float material,float sunlight,float shade,float indirectBlend){
   vec3 original=lit(pigment)*shade;
   if(finishWeight<.001 || profileData.w<.5 || !responds(material))return original;
   float far=length(vPos);
@@ -41,13 +45,18 @@ vec3 architecturalLight(vec3 pigment,vec2 uv,float material,float sunlight,float
   vec3 face=normaliseSafe(cross(dx,dy));
   if(dot(face,view)<0.)face=-face;
   vec3 normal=face;
+  if(dot(arcNormal,arcNormal)>.03){
+    vec3 curved=normaliseSafe(arcNormal);
+    normal=dot(curved,view)<-.04?-curved:curved;
+  }
   float form=floor(profileData.w+.5);
   vec2 size=profileData.xy;
   float paint=material==.0||material==14.?1.:.0;
   bool metallic=material==9.||material==65.||material==79.||material==15.;
   bool timber=material==1.||material==3.||material==4.||(material>=50.&&material<54.);
-  bool satin=material==57.||material==54.||material==55.||material==56.;
+  bool satin=(material>=316.&&material<=319.)||material==300.||material==57.||material==54.||material==55.||material==56.;
   float rough=metallic?.356:timber?(material==51.?.438:.586):satin?.53:.732;
+  if(material==384.||material==385.)rough=.268;
   if(paint>.5)rough=mix(.448,.79,smoothstep(.13,1.52,min(size.x,size.y)));
   float grain=.5;
   float wear=0.;
@@ -112,7 +121,12 @@ vec3 architecturalLight(vec3 pigment,vec2 uv,float material,float sunlight,float
   vec3 overcast=vec3(.836+.159*normal.y);
   vec3 radiance=mix(overcast,shape,key);
   float geometry=clamp(shade/max(.18,sunlight),.12,1.236);
-  vec3 diffuse=lit(albedo)*radiance*geometry;
+  vec3 base=lit(albedo);
+  vec3 diffuse=base*radiance*geometry;
+  if(indirectBlend>.0){
+    vec3 local=chamberLight(albedo,base,sunlightColour,normal,view,material);
+    diffuse=mix(diffuse,local,indirectBlend);
+  }
   vec3 outLight=diffuse;
   if(close>.0){
     float rim=1.-min(1.,abs(dot(normal,view)));
@@ -125,7 +139,13 @@ vec3 architecturalLight(vec3 pigment,vec2 uv,float material,float sunlight,float
       vec3 probe=lightProbe(ray,rough*5.51);
       environment=mix(environment,probe,.68*(1.-smoothstep(15.,32.,far)));
     }
-    shine+=environment*reflectivity*(.28+.72*day);
+    shine+=environment*reflectivity*(.28+.72*day)*(1.-.612*indirectBlend);
+    if(material==384.||material==385.){
+      float rimGloss=pow(1.-max(.0,dot(normal,view)),3.);
+      vec3 window=vec3(.784,.937,1.17)*smoothstep(-.4,.51,ray.y)*day;
+      float hotspot=pow(clamp(dot(ray,normalize(vec3(.38,.81,-.44))),.0,1.),21.);
+      shine+=window*(.106+.42*rimGloss)+vec3(.89,.573,.254)*hotspot;
+    }
     if(satin)shine+=albedo*(.159*pow(rim,3.)*(.38+.62*day));
     outLight=sqrt(diffuse*diffuse+shine*shine*close*geometry);
   }

@@ -1,0 +1,323 @@
+{
+  "clock": 17.44,
+  "hour": 15.67,
+  "views": [
+    {
+      "name": "arrival",
+      "site": 0
+    },
+    {
+      "name": "house",
+      "at": [
+        32.04,
+        -25205.2,
+        0.03,
+        0.078
+      ]
+    },
+    {
+      "name": "kitchen",
+      "at": [
+        30.3,
+        -25218.4,
+        1.64,
+        -0.213
+      ]
+    },
+    {
+      "name": "woven",
+      "at": [
+        31.93,
+        -25217.12,
+        2.196,
+        -0.429
+      ],
+      "p": {
+        "y": 137.03
+      },
+      "fov": 58
+    },
+    {
+      "name": "cup",
+      "at": [
+        34.74,
+        -25217.85,
+        2.309,
+        -0.864
+      ],
+      "p": {
+        "y": 137.19
+      },
+      "fov": 41
+    },
+    {
+      "name": "china",
+      "at": [
+        31.32,
+        -25217.17,
+        -1.46,
+        -0.472
+      ],
+      "hour": 17.02
+    },
+    {
+      "name": "morning",
+      "at": [
+        34.65,
+        -25214.84,
+        -1.36,
+        -0.19
+      ],
+      "hour": 7.89
+    },
+    {
+      "name": "books",
+      "at": [
+        30.3,
+        -25218.4,
+        1.64,
+        -0.213
+      ],
+      "hour": 22.67
+    },
+    {
+      "name": "doorway",
+      "at": [
+        32.03,
+        -25213.63,
+        2.91,
+        -0.079
+      ],
+      "hour": 14.21,
+      "weather": 0
+    },
+    {
+      "name": "hay-morning",
+      "at": [
+        42.5,
+        -25253.4,
+        -0.876,
+        -0.155
+      ],
+      "hour": 8.72,
+      "weather": 0
+    },
+    {
+      "name": "hay",
+      "at": [
+        40,
+        -25245.78,
+        0.078,
+        0.019
+      ],
+      "hour": 15.63
+    },
+    {
+      "name": "hay-dark",
+      "at": [
+        37.5,
+        -25256.7,
+        1.118,
+        0.04
+      ],
+      "hour": 22.457,
+      "weather": 0
+    },
+    {
+      "name": "booth",
+      "at": [
+        -22052.65,
+        29670.4,
+        -1.8,
+        -0.16
+      ]
+    },
+    {
+      "name": "aurora",
+      "site": 1,
+      "hour": 14.2
+    },
+    {
+      "name": "aerial",
+      "site": 1,
+      "mode": "fly",
+      "p": {
+        "x": -22324,
+        "y": 301,
+        "z": 29931,
+        "yaw": 0.85,
+        "pitch": -0.67
+      }
+    },
+    {
+      "name": "forest",
+      "site": 4
+    },
+    {
+      "name": "kitchen-balanced",
+      "at": [
+        30.3,
+        -25218.4,
+        1.64,
+        -0.213
+      ],
+      "tier": 0.82
+    },
+    {
+      "name": "kitchen-quick",
+      "at": [
+        30.3,
+        -25218.4,
+        1.64,
+        -0.213
+      ],
+      "tier": 0.54
+    },
+    {
+      "name": "hay-morning-balanced",
+      "at": [
+        42.5,
+        -25253.4,
+        -0.876,
+        -0.155
+      ],
+      "hour": 8.72,
+      "weather": 0,
+      "tier": 0.82
+    },
+    {
+      "name": "hay-morning-quick",
+      "at": [
+        42.5,
+        -25253.4,
+        -0.876,
+        -0.155
+      ],
+      "hour": 8.72,
+      "weather": 0,
+      "tier": 0.54
+    },
+    {
+      "name": "booth-balanced",
+      "at": [
+        -22052.65,
+        29670.4,
+        -1.8,
+        -0.16
+      ],
+      "tier": 0.82
+    },
+    {
+      "name": "booth-quick",
+      "at": [
+        -22052.65,
+        29670.4,
+        -1.8,
+        -0.16
+      ],
+      "tier": 0.54
+    },
+    {
+      "name": "kitchen-clear",
+      "at": [
+        30.3,
+        -25218.4,
+        1.64,
+        -0.213
+      ],
+      "tier": 1,
+      "uniforms": {
+        "motePower": 0,
+        "lightRadius": 0
+      },
+      "lens": {
+        "shafts": 0
+      }
+    },
+    {
+      "name": "kitchen-bare",
+      "at": [
+        30.3,
+        -25218.4,
+        1.64,
+        -0.213
+      ],
+      "tier": 1,
+      "uniforms": {
+        "indirectWeight": 0
+      }
+    },
+    {
+      "name": "kitchen-reset",
+      "at": [
+        30.3,
+        -25218.4,
+        1.64,
+        -0.213
+      ],
+      "tier": 1,
+      "uniforms": {
+        "indirectWeight": 1,
+        "motePower": 1,
+        "lightRadius": 0.00574
+      },
+      "lens": {
+        "shafts": 1
+      }
+    },
+    {
+      "name": "hay-morning-clear",
+      "at": [
+        42.5,
+        -25253.4,
+        -0.876,
+        -0.155
+      ],
+      "hour": 8.72,
+      "weather": 0,
+      "tier": 1,
+      "uniforms": {
+        "motePower": 0,
+        "lightRadius": 0
+      },
+      "lens": {
+        "shafts": 0
+      }
+    },
+    {
+      "name": "hay-morning-bare",
+      "at": [
+        42.5,
+        -25253.4,
+        -0.876,
+        -0.155
+      ],
+      "hour": 8.72,
+      "weather": 0,
+      "tier": 1,
+      "uniforms": {
+        "indirectWeight": 0
+      }
+    },
+    {
+      "name": "hay-morning-reset",
+      "at": [
+        42.5,
+        -25253.4,
+        -0.876,
+        -0.155
+      ],
+      "hour": 8.72,
+      "weather": 0,
+      "tier": 1,
+      "uniforms": {
+        "indirectWeight": 1,
+        "motePower": 1,
+        "lightRadius": 0.00574
+      },
+      "lens": {
+        "shafts": 1
+      }
+    }
+  ]
+}

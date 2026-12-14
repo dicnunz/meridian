@@ -1,3 +1,4 @@
+import { softLight } from './penumbra.js'
 import { viewInstances } from './viewInstances.js'
 import { depthBuffer, sunCache } from './sunCache.js'
 import { heightLimits, lattice, fieldSelection } from './lattice.js'
@@ -180,7 +181,7 @@ export async function textures() {
         tx.anisotropy = 1
         tx.premultiplyAlpha = true
       }
-      if (n === 'hangar.webp') {
+      if (n === 'hangar.webp' || n === 'indirect.webp') {
         tx.anisotropy = 1
         tx.generateMipmaps = false
         tx.minFilter = T.LinearFilter
@@ -285,6 +286,7 @@ float noise(vec2 p){
 const shadow = depthBuffer(1536)
 export const cascadeCache = sunCache(renderer, scene, camera, U, shadow)
 const detailMap = depthBuffer(1152)
+uni('lightRadius', 0.00574)
 uni('closeShadows', !new URLSearchParams(location.search).has('singleShadow'))
 const rightLight = new T.Vector3(),
   upLight = new T.Vector3()
@@ -615,6 +617,7 @@ float filteredSun(sampler2D map,vec3 q,float size,float bias,vec2 slope){
  }
  return o;
 }
+${softLight}
 ${shadowMotion}
 float direct(vec3 p){
  if(casting)return 1.;
@@ -630,7 +633,7 @@ float direct(vec3 p){
  float blend=hasDetail?smoothstep(.358,.495,max(abs(nearPoint.x),abs(nearPoint.y))):1.;
  if(blend>0.)o=filteredSun(shade,q,1536.,.00012,slope);
  if(blend<1.){
-   float fine=filteredSun(detailShade,vec3(nearPoint+.5,light.z*.5+.5),1152.,.000016,slope*.09375);
+   float fine=closeSun(vec3(nearPoint+.5,light.z*.5+.5),slope*.09375);
    o=mix(fine,o,blend);
  }
  return mix(1.,.506+.494*o,(1.-fade)*(.6+.4*day)*(1.-storm*.76));
