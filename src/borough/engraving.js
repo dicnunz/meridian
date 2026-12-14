@@ -1,3 +1,4 @@
+import { printDial } from './dawn/sunPrint.js'
 import { CanvasTexture } from 'three'
 import { remap } from '../bell/iron.js'
 import { S } from './patina.js'
@@ -89,6 +90,7 @@ export function cityGraphics() {
   const graph = graphics(a.getContext('2d', { alpha: false }))
   graph.rect(0, 0, 2048, 2048, '#1b272b')
   directory(graph)
+  printDial(graph)
   const texture = new CanvasTexture(a)
   texture.anisotropy = 8
   texture.name = 'City engravings'

@@ -385,7 +385,7 @@ export function input() {
     }
     if (p.scope) {
       pointScope(p, (p.scope.index + 1) % opticsTargets.length, settings.fov)
-      say(p.scope.rail ? p.scope.label : opticsTargets[p.scope.index])
+      say(p.scope.label || opticsTargets[p.scope.index])
       return
     }
     if (p.mode === 'bike') {
@@ -567,7 +567,7 @@ export function input() {
     if (p.yard) return tabletop.leave()
     if (p.chimes) return musical.leave()
     if (!onRun(p) && photoClub.ready()) return savePrint(game)
-    const local = bellAction(p)
+    const local = bellAction(p, settings)
     if (local) {
       if (local.sound && !audio.on) soundBtn()
       if (local.cycle) return rideBike(local.cycle)
@@ -1658,7 +1658,7 @@ export function hud(dt) {
   const plane = p.plane
   const letter = atPost(p)
   const balloon = p.aerostat
-  const local = !onRun(p) && photoClub?.ready() ? { label: 'Take photo' } : bellAction(p)
+  const local = !onRun(p) && photoClub?.ready() ? { label: 'Take photo' } : bellAction(p, settings)
   $('elevator').hidden =
     !local &&
     !balloon &&
@@ -1739,7 +1739,16 @@ export function hud(dt) {
   else if (farm) text('liftlabel', towing ? 'Park' : 'Drive tractor')
   else if (boat || launchable) text('liftlabel', boat ? 'Return to pier' : 'Launch skiff')
   else if (p.scope || telescope(p) !== undefined)
-    text('liftlabel', p.scope ? 'Step away' : p.deck?.railside ? 'Watch trains' : 'Telescope')
+    text(
+      'liftlabel',
+      p.scope
+        ? 'Step away'
+        : p.deck?.railside
+          ? 'Watch trains'
+          : p.deck?.observatory
+            ? 'Field glass'
+            : 'Telescope',
+    )
   else if (view?.observatory)
     text(
       'liftlabel',
@@ -2013,9 +2022,11 @@ export function hud(dt) {
   if (p.scope)
     text(
       'focal',
-      p.scope.rail
-        ? p.scope.label
-        : opticsTargets[p.scope.index] + '    /    ' + (settings.fov / p.zoom).toFixed(1) + '°',
+      p.scope.dawn
+        ? p.scope.label + '   /   ' + p.scope.range + ' m'
+        : p.scope.rail
+          ? p.scope.label
+          : opticsTargets[p.scope.index] + '    /    ' + (settings.fov / p.zoom).toFixed(1) + '°',
     )
   document.body.classList.toggle('scope', !!p.scope)
   $('bikeGauge').hidden = !cycling

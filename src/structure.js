@@ -122,8 +122,11 @@ export function structure() {
   const spacing = C / 256
   let cell = null
   function localRail(p) {
-    const x0 = Math.floor(p.x / spacing)
-    let key = x0 * 256
+    // Under the high glass slide the detailed guideway to the
+    // watched section. There is no change to the unassisted view.
+    const watching = p.scope?.tracking === 'train'
+    const x0 = Math.floor((watching ? p.scope.railAim : p.x) / spacing)
+    let key = x0 * 256 + (watching ? 100000 : 0)
     for (let k = 0; k < rings.length; k++) {
       const dist = Math.abs(p.z - rings[k])
       if (dist <= 4700 && p.y <= 5700) key += (dist < 1600 ? 2 : 1) * 4 ** k
@@ -150,6 +153,7 @@ export function structure() {
           variants[variant].push(obj)
         }
         obj.visible = true
+        obj.userData.fastLimit = watching ? 9300 : 540
         obj.position.set((j + 0.5) * spacing, 1030, z)
         // The global frustum pass reads centres in survey coordinates.
         obj.geometry.boundingSphere.center.copy(base.boundingSphere.center).add(obj.position)
@@ -195,9 +199,10 @@ export function structure() {
     showLounge(false)
     for (const { obj, lead, shell, k, z } of trains) {
       const aboard = p.mode === 'rail' && p.rail.dir === k && rings[p.rail.line] === z
-      const x = aboard ? p.x + wrap(p.rail.head - p.x) : headAt(p.x, k, t)
+      const target = p.scope?.tracking === 'train' && k === -1 && rings[2] === z
+      const x = aboard ? p.x + wrap(p.rail.head - p.x) : target ? p.scope.railHead : headAt(p.x, k, t)
       const distance = Math.hypot(x - p.x, z - p.z, 1052 - p.y)
-      obj.visible = distance < 2080
+      obj.visible = distance < 2080 || target
       shell.visible = !obj.visible && distance < 13700
       lead.visible = obj.visible && !aboard
       for (let car of [lead, obj]) {

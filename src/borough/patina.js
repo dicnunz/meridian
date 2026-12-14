@@ -40,6 +40,10 @@ export const S = Object.freeze({
   marble: 116,
   porcelain: 117,
   plaza: 118,
+  optic: 119,
+  vine: 120,
+  bloom: 121,
+  lotus: 122,
 })
 
 export const civicVaryings = `
@@ -71,6 +75,12 @@ void main(){
       float drift=sin(4.19*at.x+3.14*at.z+detail.z*13.+clock*2.41);
       at.x+=drift*(.027+.036*storm)*smoothstep(.51,1.01,at.y);
    }
+   if(tint.w==120.||tint.w==121.){
+      float f=clock*2.82+siting.x*1.072+siting.z*.962;
+      float q=(.021+storm*.047)*smoothstep(.023,.71,abs(at.y));
+      at.x+=q*(sin(f)+.361*cos(2.47*f+at.x*2.5));
+      at.z+=q*.572*cos(f*.802+clock*1.31);
+   }
    if(tint.w==91.){
       float breeze=1.+.91*storm;
       float swell=sin(at.y*4.28+siting.x*.351+siting.z*1.2+clock*2.62);
@@ -100,6 +110,8 @@ void main(){
 export const enamelSampling = `
 ${lux}
 uniform sampler2D streetAtlas,letterpress,cityAtlas;
+uniform sampler2D terraceLight;
+uniform float gardenHeight;
 uniform vec3 liftReadout;
 vec3 namePlate(float id,vec2 u) {
    vec2 base=vec2(mod(id,4.)*512.,floor(id*.25)*128.);
@@ -254,6 +266,43 @@ void main(){
      base*=.957+.121*fleck;
      spec=.167;
    }
+   if(m==120.||m==121.){
+      float thin=.073*fleck+.367*choice.y+.154*noise(27.*plot.xz+plot.y*14.);
+      base*=.698+thin;
+      float inner=clamp(-dot(N,sun),0.,1.);
+      if(m==121.){
+        float f=choice.x;
+        vec3 pigment=f<.167?vec3(1.,.97,.82):f<.34?vec3(.883,.32,.359):f<.51?vec3(.85,.654,1.):f<.66?vec3(.525,.481,.934):f<.81?vec3(1.,.623,.134):vec3(1.,.433,.656);
+        base*=pigment*1.113;
+        emission=base*(.107+.176*day*inner);
+      } else {
+         float vein=1.-smoothstep(.0,.059,abs(coords.x-.5));
+         base*=.877+.089*vein+.13*coords.y;
+         emission=base*vec3(.937,1.036,.636)*(.216*inner*day+.057*dark);
+      }
+      spec=.037+.085*storm;
+   }
+   if(m==122.){
+     float w=.56+.44*coords.x;
+     base*=1.02+.126*fleck;
+     emission+=base*(.247+.144*w+.058*day);
+     spec=.179;
+   }
+   if(m==119.){
+      vec2 q=tex-.5;
+      float r=length(q);
+      vec3 b=mix(vec3(.026,.084,.112),vec3(.042,.429,.353),smoothstep(.07,.46,r));
+      b+=vec3(.376,.231,.711)*smoothstep(.412,.49,r);
+      b*=1.-.87*smoothstep(.45,.502,r);
+      float pupil=1.-smoothstep(.079,.109,length(q+vec2(.096,.074)));
+      b=mix(b,vec3(.015,.032,.042),pupil);
+      vec2 w=q-vec2(.165,.211)*I.y;
+      float sparkle=1.-smoothstep(.016,.069,length(w-vec2(-.145,.235)));
+      base=b;
+      emission+=vec3(.629,.891,1.135)*sparkle*(.316+.617*day);
+      spec=.571;
+      baseHue=vec3(.722,.849,.916);
+   }
    if(m==118.){
       vec2 p=plot.xz*vec2(1.097,1.772);
       p.x+=.5*mod(floor(p.y),2.);
@@ -264,7 +313,27 @@ void main(){
       float w=(.024*noise(p*1.241)+.087*noise(p*8.42)+.061*hash(floor(p))+.077*fleck);
       float joint=fall*(.41*lip-.067*exp(-181.*abs(f-.012)));
       base*=.846+w-joint;
-      spec=.038+.091*storm;
+      vec2 q=plot.xz-vec2(191.628,-44.549);
+      float r=length(q);
+      float border=max(.005,fwidth(r));
+      if(r<3.893){
+        float f=abs(fract(atan(q.x,q.y)*3.8197186+.5)-.5);
+        float rays=(1.-smoothstep(.008,.021+.067*border,f))*fall;
+        float band=abs(r-3.418);
+        float edge=abs(r-3.668);
+        float ring=max(1.-smoothstep(.183,.183+border,band),1.-smoothstep(.013,.013+border,edge));
+        float middle=1.-smoothstep(2.581,2.581+border,r);
+        base=mix(base,vec3(.161,.284,.251)*(.883+.231*w),ring);
+        base*=1.-.132*middle;
+        float gleam=max(1.-smoothstep(.014,.014+border,abs(band-.127)),rays*step(1.27,r)*step(r,3.54));
+        float tooth=1.-smoothstep(.016,.036,abs(1.71*(r-2.54)+f*.53));
+        float gilt=max(max(gleam,tooth),1.-smoothstep(.011,.011+border,abs(r-2.291)));
+        base=mix(base,vec3(.779,.529,.264)*(.952+.112*fleck),gilt);
+        emission=base*.289*gilt*dark;
+      }
+      float damp=storm*(.517+.56*noise(plot.xz*.718));
+      base*=1.-.28*damp;
+      spec=.045+.138*damp;
    }
    if(m==12.){
       vec2 p=tex*vec2(5.752,4.261);
@@ -353,7 +422,18 @@ void main(){
    if(m==4.||m==8.||m==14.)base*=.936+.115*noise(plot.xz*1.172+plot.y*.213)+fleck*.259;
    float diffuse=.319+.238*brow+.581*incidence;
    vec3 c=lit(base*diffuse)*shade+emission;
-   if(day<.86)c+=lampColour(districtLight(plot.xz),base,.611);
+   float terraceY=plot.y-gardenHeight;
+   if(terraceY>-.496&&terraceY<8.32&&abs(plot.x-196.)<22.&&abs(plot.z+44.)<21.8){
+      vec4 g=texture2D(terraceLight,(plot.xz-vec2(174.,-66.))*(1./44.));
+      float h=max(.0,terraceY);
+      float contact=g.r*exp(-h*6.436)+.549*g.g*exp(-h*1.354);
+      float shadeFloor=1.-.673*min(1.,contact);
+      vec3 amber=vec3(1.119,.731,.339)*g.b;
+      vec3 blue=vec3(.194,.678,.77)*g.a;
+      float dwn=smoothstep(0.,.74,day);
+      vec3 local=(.773*amber+blue)*(.084+.916*dark);
+      c=(c-emission)*shadeFloor+emission+local*(base*.947+.032)*(.432+.617*shadeFloor)*(1.-smoothstep(1.71,5.41,h));
+   }else if(day<.86)c+=lampColour(districtLight(plot.xz),base,.611);
    if(spec>.027&&d<219.){
       vec3 r=reflect(I,N);
       float flash=pow(max(0.,dot(sun,r)),39.+116.*spec);

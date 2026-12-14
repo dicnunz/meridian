@@ -177,4 +177,22 @@ export function directory(ctx) {
     serif('Observation Lift', 256, 157, 60, paper, 437)
     caps('THROUGH  THE  PASSAGE', 253, 209, 19, jade, 412, 4.4)
   })
+
+  sheet(20, leaf, () => {
+    face(leaf)
+    caps('DAWN GARDEN', 258, 72, 23, brass, 403, 6.14)
+    serif('Nine Springs', 257, 157, 75, paper, 441)
+    caps('TURN FOR MUSIC', 256, 209, 21, brass, 386, 5.71)
+  })
+  sheet(21, coal, () => {
+    face(coal)
+    for (let i = 0; i < 3; i++)
+      poly(
+        Array.from({ length: 80 }, (_, j) => [44 + 5.31 * j, 63 + i * 8.5 + 5 * sin(j * 0.407 + i * 0.19)]),
+        i === 1 ? paper : jade,
+        3,
+      )
+    serif('Koi', 256, 162, 82, paper, 393, 3.5)
+    caps('PRESS FOR FEED', 256, 209, 22, brass, 388, 6.3)
+  })
 }

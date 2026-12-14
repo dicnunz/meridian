@@ -340,7 +340,7 @@ export function ambience(time, weather, day) {
   signals(p, t)
   doorSound(p, t)
   porchSound(p, t)
-  if (!halls && (p.lift || (p.sheltered && p.mode === 'walk')))
+  if (!halls && (p.lift || p.deck?.observatory || (p.sheltered && p.mode === 'walk')))
     halls = spaces(ctx, master, noise, oscillator)
   if (halls) halls(p, t)
   const tractor = p.mode === 'tractor'
@@ -550,7 +550,7 @@ export function ambience(time, weather, day) {
         {
           groundType: p.wet
             ? 'water'
-            : p.deck?.railside || orbital || inGarden(p.x, p.z, 10)
+            : p.deck?.railside || p.deck?.observatory || orbital || inGarden(p.x, p.z, 10)
               ? 'tile'
               : 'wood',
           wet: 0,

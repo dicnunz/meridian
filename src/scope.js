@@ -1,3 +1,4 @@
+import { eyepiece, setView, lookOut } from './borough/dawn/panorama.js'
 import { watch, lookout, liveLine } from './boardwalk.js'
 import { gallery } from './decks.js'
 import { R, clamp } from './land.js'
@@ -6,6 +7,7 @@ import * as T from 'three'
 export const opticsTargets = ['The rings', 'Atmosphere', 'Titan']
 export function telescope(p) {
   if (p.deck?.railside) return lookout(p)
+  if (p.deck?.observatory) return eyepiece(p)
   if (p.deck !== gallery || p.lift || p.mode !== 'walk') return
   const x = (p.x - gallery.x) / gallery.scale,
     z = p.z - gallery.z
@@ -13,6 +15,7 @@ export function telescope(p) {
 }
 export function pointScope(p, index, fov) {
   if (!p.scope) return
+  if (p.scope.dawn) return setView(p, index, fov)
   if (p.scope.rail) {
     p.scope.index = index % 2
     liveLine(p)
@@ -43,6 +46,10 @@ export function useScope(p, fov) {
   }
   const mount = telescope(p)
   if (mount === undefined) return false
+  if (p.deck?.observatory) {
+    lookOut(p, mount, fov)
+    return true
+  }
   if (p.deck?.railside) {
     watch(p, mount)
     return true

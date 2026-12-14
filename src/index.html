@@ -90,6 +90,23 @@
         inset: 0;
         background: radial-gradient(ellipse 75% 82%, transparent 47%, #06101e44 71%, #030b13cf);
       }
+      #ocular::before {
+        content:'';
+        position:absolute;
+        inset: 50% auto auto 50%;
+        transform: translate(-50%,-50%);
+        width: clamp(66px,15vmin,144px);
+        height: clamp(66px,15vmin,144px);
+        opacity:.8;
+        background:
+          linear-gradient(#f8edd899,#f8edd899) left center/29% 1px,
+          linear-gradient(#f8edd899,#f8edd899) right center/29% 1px,
+          linear-gradient(#f8edd899,#f8edd899) center top/1px 29%,
+          linear-gradient(#f8edd899,#f8edd899) center bottom/1px 29%,
+          radial-gradient(circle at center,#ead9a8 0 1px,#27221688 1px 2px,transparent 2px);
+        background-repeat:no-repeat;
+        filter:drop-shadow(0 1px 1px #0009);
+      }
       #focal {
         position: absolute;
         left: 50%;
@@ -121,6 +138,7 @@
         }
         .scope #focal {
           top: 19%;
+          font-size: clamp(8px, 2.3vw,11px);
         }
       }
       #grain {

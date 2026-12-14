@@ -1,3 +1,4 @@
+import { poolAudio } from './borough/dawn/poolAudio.js'
 import { activePlot } from './cityPlans.js'
 import { clamp, smooth } from './land.js'
 
@@ -18,6 +19,8 @@ export function spaces(ctx, master, noise, oscillator) {
   const drive = oscillator(73, 0, 'sine', car),
     bearing = oscillator(197, 0, 'sine', car)
   let lastLift = null,
+    mark = 0,
+    detent = 0,
     lastDoor = 0,
     lastHall = null,
     next = 0,
@@ -53,8 +56,26 @@ export function spaces(ctx, master, noise, oscillator) {
     rustle(master, t, 212, 0.154, 0.016, 0.296, 0.766)
     rustle(master, t + 0.053, 1140, 0.047, 0.183, 0.799, 0.51)
   }
+  let pond
   return (p, t) => {
+    if (!pond && p.deck?.observatory && !p.lift) pond = poolAudio(ctx, master, noise, note, rustle)
+    if (pond) pond(p, t)
     const adjust = (param, a, d = 0.155) => param.setTargetAtTime(a, t, d)
+    if (p.deck?.observatory) {
+      const wind = p.sunNotch || 0,
+        tick = p.sunClick || 0
+      if (wind !== mark && p.sunSweep) {
+        note(master, t, 424, 0.039, 0.477, 0.859)
+        note(master, t + 0.047, 685, 0.032, 0.35, 1.02)
+        rustle(master, t + 0.025, 1124, 0.06, 0.018, 0.431, 0.57)
+      }
+      if (tick !== detent && p.sunSweep) {
+        note(master, t, 843 + (tick % 2) * 411, 0.024, 0.073, 0.564)
+        rustle(master, t + 0.009, 2255, 0.037, 0.002, 0.094, 0.59)
+      }
+      mark = wind
+      detent = tick
+    }
     const lift = p.lift
     if (lift) {
       if (lastLift !== lift) {

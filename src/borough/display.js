@@ -123,8 +123,8 @@ export function placeCity(parts) {
   publicPlaces(kit)
   const daybreak = fitDawn(collection, signs, cover)
   plantStands(cover.trees)
-  return function cityStep(p, clock, fast) {
-    daybreak(p, clock)
+  return function cityStep(p, clock, fast, settings) {
+    daybreak(p, clock, settings)
     signs.step(p, clock)
     plate.update()
   }

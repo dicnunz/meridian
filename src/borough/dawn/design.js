@@ -1,3 +1,4 @@
+import { plantPlan } from './grove.js'
 import { bell } from '../../bell/survey.js'
 import { interior, parallel } from '../surveyor.js'
 import { clearance } from '../space.js'
@@ -47,7 +48,7 @@ export function prepareDawn(stock) {
   const avoid = clearance(4, 0.429)
   const h = tower.top + crownFloor
   Object.assign(dawn, { ready: true, top: h, bottom: tower.base, mast, ring: limits, tower, avoid })
-  avoid.circle(mast, h, 4.016, 11)
+  plantPlan(dawn)
   for (let [x, z] of scopeBases) avoid.circle([x, z], h, 0.368, 1.91)
   avoid.circle(dial, h, 1.358, 2.361)
   return dawn

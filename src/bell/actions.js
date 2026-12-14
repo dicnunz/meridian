@@ -1,3 +1,5 @@
+import { springAction } from '../borough/dawn/reeds.js'
+import { sunReader } from '../borough/dawn/hours.js'
 import { streetAction } from '../borough/cornershop.js'
 import { crossingAction } from '../borough/walkCall.js'
 import { streetName } from '../borough/addresses.js'
@@ -23,8 +25,9 @@ export function localName(p) {
   }
   return streetName(p)
 }
-export function action(p) {
+export function action(p, settings) {
   if (!inBorough(p.x, p.z)) return null
+  if (p.deck?.observatory && !p.tasting) return sunReader(p, settings) || springAction(p)
   const sending = dispatch(p)
   if (sending && !p.tasting) return sending
   if (p.tasting) return sample(p) || null

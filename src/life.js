@@ -1,3 +1,4 @@
+import { gardenGuests } from './borough/dawn/company.js'
 import { boulevard } from './borough/fleet.js'
 import { inTraffic } from './borough/driving.js'
 import { packBags } from './bell/baggage.js'
@@ -268,6 +269,7 @@ export function life(cast) {
     }
     U.terminalGuests.value = terminalGuests(p, t, people, U.terminalFeet.value, walkDelay)
     tramPassengers(p, t, people)
+    if (p.y > 121 && p.y < 276) gardenGuests(p, t, people)
     if (p.y > 968 && p.y < 1144) terraceGuests(p, t, people, terraces)
     if (p.mode === 'rail') passengers(p, t, people, p.x + wrap(p.rail.head - p.x), coachHeight)
     gulls(p, t, U.fast.value)

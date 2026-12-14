@@ -1,8 +1,17 @@
+import { springs } from './springs.js'
+import { courtyard } from './courtyard.js'
+import { flagstones } from './coping.js'
+import { plinth, hoursHand, shadowHand } from './armillary.js'
+import { bezel, shadeAngle } from './hours.js'
+import { fieldGlass } from './glass.js'
+import { repeat } from '../repeat.js'
+import { placement } from '../placements.js'
+import { unit } from '../roadside.js'
 import { Batch } from '../../batch.js'
-import { U } from '../../render.js'
+import { U, uni } from '../../render.js'
 import { streets } from '../space.js'
 import { piece, glaze } from '../piece.js'
-import { dawn, shaft, prepareDawn } from './design.js'
+import { dawn, shaft, scopeBases, dial, prepareDawn } from './design.js'
 import { slide, carriage } from './cabin.js'
 import { rails, landing, passage } from './framework.js'
 import { terrace } from './parapet.js'
@@ -11,6 +20,8 @@ const both = [-1, 1]
 const { abs, round, min, max, PI } = Math
 export function fitDawn(collection, signs, cover) {
   prepareDawn(collection.stock)
+  uni('terraceLight', flagstones())
+  uni('gardenHeight', dawn.top)
   const [x, z] = shaft,
     { bottom, top } = dawn
   function install(maker, at, name, full, quick, live = false, cast = true) {
@@ -27,6 +38,23 @@ export function fitDawn(collection, signs, cover) {
   install((b) => rails(b, 1), [x, bottom, z], 'framework', 329, 148)
   install(passage, [161.984, bottom, z, -PI / 2], 'passage', 238, 116)
   install(terrace, [0, top, 0], 'rail', 569, 271)
+  const mounts = scopeBases.map(([x, z, a]) => placement(x, top, z, -a))
+  repeat(
+    mounts,
+    unit(fieldGlass, [
+      [2, 9.25, 4.2, 5.1, 0],
+      [1, 49, 32, 27, 9.2],
+      [0, 151, 62, 85, 33],
+    ]),
+    signs.paint,
+    'fieldGlass',
+  )
+  const winds = courtyard(signs, cover, install)
+  const water = springs(install)
+  const instrument = [dial[0], top, dial[1]]
+  install(plinth, instrument, 'sun-clock', 102, 53)
+  const hand = install(hoursHand, instrument, 'crown', 46, 28, true)
+  const pointer = install(shadowHand, instrument, 'shade', 32, 18, true)
   const cabin = install(carriage, [x, bottom, z], 'car', 221, 109, true)
   const leaves = []
   for (let s of both) {
@@ -49,7 +77,11 @@ export function fitDawn(collection, signs, cover) {
     signs.field.glow(x - 2.19, bottom + 2.644, z + 1.732 * s, 0.776)
   }
   streets.block([x, z], bottom - 0.628, 4.146, top + 4.98 - bottom, 4.977)
-  return function updateExpress(p, t) {
+  return function updateExpress(p, t, settings) {
+    winds(p, t)
+    water(p, t)
+    hand(...instrument, bezel(settings.hour))
+    pointer(...instrument, shadeAngle(settings.hour))
     const live = p.deck === dawn && p.lift
     const up = live ? live.up : p.deck === dawn
     const age = live ? live.age : dawn.span

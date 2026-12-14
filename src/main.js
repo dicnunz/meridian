@@ -1,3 +1,5 @@
+import { advanceSun } from './borough/dawn/hours.js'
+import { panorama } from './borough/dawn/panorama.js'
 import { prepareCity } from './borough/contract.js'
 import { placeCity } from './borough/display.js'
 import { fittingRoom } from './cast.js'
@@ -379,10 +381,12 @@ async function init() {
         if (i === Math.min(7, n - 1)) for (let code of released) keys.delete(code)
       }
       clock += elapsed
-      settings.hour = mod(settings.hour + (settings.cycle * elapsed) / 3600, 24)
+      if (!advanceSun(p, settings, elapsed))
+        settings.hour = mod(settings.hour + (settings.cycle * elapsed) / 3600, 24)
     }
     p.now = clock
     liveLine(p)
+    panorama(p)
     if (p.mode === 'rail') trainDisplay(p, settings.hour)
     const moving =
       (p.courier && clock - p.courier.at < 0.8) ||
@@ -400,6 +404,8 @@ async function init() {
       p.dive ||
       p.pod ||
       p.scope?.rail ||
+      p.scope?.tracking ||
+      p.sunSweep ||
       (p.deck?.railside && !p.lift && p.z - p.deck.z > 30) ||
       (inLab(p) && clock - radio.time < 4.85) ||
       keys.size ||
