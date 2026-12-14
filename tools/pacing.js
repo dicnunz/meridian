@@ -41,7 +41,7 @@ try {
   let data = { name: 'cpu-only', seconds: +seconds, tier, runs: {} }
   for (const code of select.split(',')) {
     const res = await page.evaluate(
-      ({ seconds, code, tier }) => {
+      async ({ seconds, code, tier }) => {
         const { settings, places, visit, p, mode, frame, keys, scene } = check
         const [site, kind, sprint] = {
           walk: [0, 'walk', true],
@@ -80,6 +80,8 @@ try {
         if (kind !== 'rail') keys.add('KeyW')
         if (window.frameCosts) window.frameCosts = Object.create(null)
         for (let i = 0; i < 60 * seconds; i++) {
+          // Allow worker transfers and garbage collection between samples.
+          if (i % 8 === 0) await new Promise(requestAnimationFrame)
           window.frameNumber = i
           const t = performance.now()
           frame(t0 + ((i + 1) * 1000) / 60)
@@ -93,6 +95,12 @@ try {
           last = [p.x, p.y, p.z]
         }
         keys.clear()
+        const pendingAtStop = check.workshopStats?.pending
+        let settleFrames = 0
+        while (check.workshopStats?.pending > 0 && settleFrames < 180) {
+          await new Promise(requestAnimationFrame)
+          frame(t0 + seconds * 1000 + ++settleFrames * 0.001)
+        }
         const sorted = [...samples].sort((a, b) => a - b)
         const pc = (q) => +sorted[Math.floor(q * (sorted.length - 1))].toFixed(2)
         return {
@@ -112,6 +120,9 @@ try {
           over16: samples.filter((n) => n > 16.667).length,
           over33: samples.filter((n) => n > 33.333).length,
           heap: Math.round(performance.memory.usedJSHeapSize / 1048576),
+          workshop: check.workshopStats,
+          pendingAtStop,
+          settleFrames,
           costs: window.frameCosts,
           outliers,
           samples: samples.map((x) => +x.toFixed(2)),
@@ -121,6 +132,7 @@ try {
     )
     const { outliers, samples, costs, ...summary } = res
     console.log(code, summary)
+    assert(!res.workshop?.failure && !res.workshop?.pending, JSON.stringify(res.workshop))
     assert(!errors.length, errors.join('\n'))
     assert(res.travel >= 0 && res.end.every(Number.isFinite))
     data.runs[code] = res

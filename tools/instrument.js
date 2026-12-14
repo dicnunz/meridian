@@ -44,7 +44,13 @@ export function instrument() {
           )
         })
         if (file === 'main') {
-        src = prelude + '\n' + src.replace('  await textures()', "  if(new URLSearchParams(location.search).has('calc')){renderer.render=()=>{};renderer.setRenderTarget=()=>{}}\n  await textures()")
+          src =
+            prelude +
+            '\n' +
+            src.replace(
+              '  await textures()',
+              "  if(new URLSearchParams(location.search).has('calc')){renderer.render=()=>{};renderer.setRenderTarget=()=>{}}\n  await textures()",
+            )
         }
         return { contents: src, loader: 'js' }
       })

@@ -1,0 +1,36 @@
+import { BufferAttribute, BufferGeometry, Vector3, Sphere } from 'three'
+
+// Only send the draw buffers, compact survey bounds and LOD metadata
+// across the thread boundary. No shared array buffers or isolation headers.
+export function loadCargo(parts) {
+  const transfer = []
+  let bytes = 0
+  function attribute(a) {
+    const view = a.array
+    transfer.push(view.buffer)
+    bytes += view.byteLength
+    return [view, a.itemSize, a.normalized]
+  }
+  function store(g) {
+    if (!g) return null
+    if (!g.boundingSphere) g.computeBoundingSphere()
+    const { center, radius } = g.boundingSphere
+    const attrs = Object.entries(g.attributes).map(([key, value]) => [key, attribute(value)])
+    return [attrs, attribute(g.index), g.userData, [center.x, center.y, center.z, radius]]
+  }
+  const shipment = parts.map(([near, far, tag]) => [store(near), store(far), tag])
+  return { shipment, transfer, bytes }
+}
+export function unloadCargo(shipment) {
+  function read(data) {
+    if (!data) return null
+    const [attrs, indices, metadata, bound] = data
+    const g = new BufferGeometry()
+    for (const [key, v] of attrs) g.setAttribute(key, new BufferAttribute(...v))
+    g.setIndex(new BufferAttribute(...indices))
+    g.userData = metadata
+    g.boundingSphere = new Sphere(new Vector3(bound[0], bound[1], bound[2]), bound[3])
+    return g
+  }
+  return shipment.map(([near, far, tag]) => [read(near), read(far), tag])
+}

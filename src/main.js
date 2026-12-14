@@ -1,3 +1,4 @@
+import { workshopStats } from './workshopClient.js'
 import { openStream } from './streaming.js'
 import { seaWalls } from './catwalks.js'
 import { resetFocus } from './neighbours.js'
@@ -605,6 +606,7 @@ async function init() {
   }
   if (test)
     window.check = {
+      workshopStats,
       duration,
       orderDestination,
       tv,

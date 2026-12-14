@@ -1,0 +1,157 @@
+{
+  "hour": 15.67,
+  "clock": 17.44,
+  "views": [
+    {
+      "name": "arrival",
+      "site": 0
+    },
+    {
+      "name": "up",
+      "site": 0,
+      "p": {
+        "pitch": 0.44,
+        "yaw": 0.224
+      }
+    },
+    {
+      "name": "ridge",
+      "site": 0,
+      "hour": 17.79
+    },
+    {
+      "name": "farm",
+      "at": [
+        5,
+        -25182,
+        0.71,
+        -0.08
+      ]
+    },
+    {
+      "name": "house",
+      "at": [
+        32.04,
+        -25205.2,
+        0.03,
+        0.078
+      ]
+    },
+    {
+      "name": "kitchen",
+      "at": [
+        30.3,
+        -25218.4,
+        1.64,
+        -0.213
+      ]
+    },
+    {
+      "name": "barn",
+      "at": [
+        40,
+        -25236,
+        0.01,
+        0.076
+      ]
+    },
+    {
+      "name": "hay",
+      "at": [
+        38,
+        -25248,
+        0.22,
+        -0.042
+      ]
+    },
+    {
+      "name": "night",
+      "site": 0,
+      "hour": 21.3
+    },
+    {
+      "name": "aurora",
+      "site": 1,
+      "hour": 14.2
+    },
+    {
+      "name": "aurora-gold",
+      "site": 1,
+      "hour": 17.7
+    },
+    {
+      "name": "wet",
+      "site": 1,
+      "hour": 20.14,
+      "weather": 3
+    },
+    {
+      "name": "aerial",
+      "site": 1,
+      "mode": "fly",
+      "p": {
+        "x": -22324,
+        "y": 301,
+        "z": 29931,
+        "yaw": 0.85,
+        "pitch": -0.67
+      }
+    },
+    {
+      "name": "front",
+      "at": [
+        -22052.65,
+        29688.5,
+        0,
+        0.07
+      ]
+    },
+    {
+      "name": "booth",
+      "at": [
+        -22052.65,
+        29670.4,
+        -1.8,
+        -0.16
+      ]
+    },
+    {
+      "name": "market",
+      "site": 28,
+      "hour": 16.87
+    },
+    {
+      "name": "solstice",
+      "site": 5
+    },
+    {
+      "name": "rail",
+      "site": 1,
+      "mode": "rail"
+    },
+    {
+      "name": "bridge",
+      "site": 2
+    },
+    {
+      "name": "forest",
+      "site": 4
+    },
+    {
+      "name": "wheat",
+      "site": 8
+    },
+    {
+      "name": "rim",
+      "site": 7
+    },
+    {
+      "name": "cloud",
+      "site": 6
+    },
+    {
+      "name": "falls",
+      "site": 12
+    }
+  ]
+}

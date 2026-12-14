@@ -1,3 +1,4 @@
+import { heightLimits, lattice, fieldSelection } from './lattice.js'
 import { reliefMap, library } from './archive.js'
 import { forView, shadowBounds } from './cluster.js'
 import { staticLighting, shadowMotion } from './rollingShade.js'
@@ -770,10 +771,11 @@ export function terrain() {
   reserve.magFilter = reserve.minFilter = T.LinearFilter
   reserve.needsUpdate = true
   uni('reserveTile', reserve)
-  fine = makeGrid(50, 2)
+  const levels = heightLimits(U.height.value.image.data)
+  fine = makeGrid(50, 2, levels)
   // Keep a two-metre first ring on compact renderers so that the
   // roadside, lake surface and ground plants share one root height.
-  coarse = makeGrid(16, 2, true)
+  coarse = makeGrid(16, 2, levels, true)
   // Extra 1 m lattice on the narrow ledge. The two-metre margins
   // extend under the world grid and turn down to form a closed skirt.
   const vertices = [],
@@ -792,21 +794,9 @@ export function terrain() {
   local.userData.reduced = coarse.material.economy
   local.userData.spring = true
 }
-function makeGrid(n, min, compact = false) {
-  const pts = [],
-    indices = []
-  for (let s = min; s < 138000 / n; s *= 2) {
-    let start = pts.length / 3
-    for (let j = -n; j <= n; j++)
-      for (let i = -n; i <= n; i++) {
-        pts.push(i * s, s, j * s)
-        if (i === n || j === n || (s > min && i >= -n / 2 && j >= -n / 2 && i < n / 2 && j < n / 2))
-          continue
-        let a = start + (j + n) * (n * 2 + 1) + i + n,
-          b = a + n * 2 + 1
-        indices.push(a, b, a + 1, a + 1, b, b + 1)
-      }
-  }
+uni('landCull', true)
+function makeGrid(n, min, levels, compact = false) {
+  const { pts, indices, tiles } = lattice(n, min)
   let g = geo({ position: [pts, 3] }, indices)
   const vertex = `
  ${waterSurface}
@@ -881,7 +871,7 @@ function makeGrid(n, min, compact = false) {
  // Reconstruct the survey coordinates only where maps need them.
  uvw-=eye.xz;
  }`
-  return mesh(
+  const field = mesh(
     g,
     shader(
       vertex,
@@ -1187,6 +1177,10 @@ function makeGrid(n, min, compact = false) {
     ),
     -5,
   )
+  const select = fieldSelection(g, tiles, levels)
+  field.onBeforeRender = () => select(U.eye.value, frustum, U.landCull.value)
+  field.userData.kind = 'surface'
+  return field
 }
 export function sky() {
   uni('stencil', stencil())

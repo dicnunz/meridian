@@ -1,4 +1,4 @@
-import { homeZ, clamp } from './land.js'
+import { homeZ, clamp, ground } from './land.js'
 
 // Metres from the western post. Different vertical scales allow wash
 // cloths, towels and sheets to share a single constraint solver.
@@ -189,4 +189,31 @@ export function flutter(a, out, offset, t, storm, blend) {
     out[offset++] = y1 + (xyz[at + 1] - y1) * blend
     out[offset++] = z1 + (xyz[at + 2] - z1) * blend
   }
+}
+
+export function pegs(B) {
+  const { x, z, width } = line
+  B.origin(x, ground(x, z), z)
+  const zinc = 0x636964,
+    oak = 0x8b6143
+  for (let end of [0, width]) {
+    B.tube(end, -0.28, 0, 0.099, 2.751, oak, 50, 9, 0.081)
+    B.tube(end, 0.0, 0, 0.132, 0.183, 0x726e65, 64, 10)
+    B.tube(end, 2.421, 0, 0.094, 0.066, zinc, 14, 11, 0.086)
+    B.tube(end, 2.482, 0, 0.089, 0.074, 0x454549, 14, 11, 0.016)
+    B.block(end, 0.994, 0, 0.204, 2.653, 0.204)
+    for (let i of [-1, 1]) B.tube(end, 2.248 + 0.037 * i, 0, 0.095, 0.021, zinc, 14, 9)
+  }
+  const step = width / 20
+  for (let i = 0; i < 20; i++)
+    B.beam([step * i, sag(step * i), 0], [step * (i + 1), sag(step * (i + 1)), 0], 0.014, 0xc3b59c)
+  for (let [start, w, , , , kind] of linen) {
+    for (let f of w > 2 ? [0, 0.5, 1] : [0, 1]) {
+      const a = start + f * w,
+        y = sag(a)
+      B.box(a, y + 0.021, 0, 0.032, 0.101, 0.026, kind === 1 ? 0x9a4241 : 0xcea776, 1)
+      B.box(a, y + 0.026, 0, 0.034, 0.019, 0.033, zinc)
+    }
+  }
+  B.origin(0, 0, 0)
 }

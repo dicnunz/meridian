@@ -1,7 +1,16 @@
 import { survey, archive } from './tools/encode.js'
 import { build } from 'esbuild'
 import fs from 'node:fs'
+const workshop = await build({
+  entryPoints: ['src/workshop.js'],
+  bundle: true,
+  write: false,
+  minify: true,
+  legalComments: 'inline',
+  target: 'es2020',
+})
 const res = await build({
+  define: { WORKSHOP_SOURCE: JSON.stringify(workshop.outputFiles[0].text) },
   plugins: process.env.MERIDIAN_PROFILE ? [(await import('./tools/instrument.js')).instrument()] : [],
   entryPoints: ['src/main.js'],
   bundle: true,
