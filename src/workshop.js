@@ -1,3 +1,4 @@
+import { roadworks } from './borough/works.js'
 import { wardrobeList } from './cast.js'
 import { stationMeshes } from './bell/model.js'
 import { prepare } from './preparation.js'
@@ -34,7 +35,9 @@ self.onmessage = ({ data }) => {
       ? wardrobeList()
       : data.landmark === 'station'
         ? stationMeshes()
-        : settlement(i, j, level)
+        : data.landmark === 'streets'
+          ? roadworks(data.profile)
+          : settlement(i, j, level)
     const { shipment, transfer, bytes } = loadCargo(parts)
     self.postMessage({ id, shipment, bytes, elapsed: performance.now() - t }, transfer)
   } catch (error) {

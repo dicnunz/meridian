@@ -1,3 +1,5 @@
+import { prepareCity } from './borough/contract.js'
+import { placeCity } from './borough/display.js'
 import { fittingRoom } from './cast.js'
 import { construct } from './bell/client.js'
 import { exchangeHall } from './bell/station.js'
@@ -103,7 +105,11 @@ async function init() {
     $('loadmsg').textContent = label
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
   }
-  const [workshop, cast] = await Promise.all([construct(), fittingRoom(), textures()])
+  const [workshop, cast, baseCity] = await Promise.all([
+    construct(),
+    fittingRoom(),
+    textures().then(prepareCity),
+  ])
   await showStage('Building the landscape')
   signs()
   terrain()
@@ -120,6 +126,7 @@ async function init() {
     groundCover = undergrowth(),
     town = architecture(),
     station = exchangeHall(workshop),
+    streets = placeCity(baseCity),
     letterBox = ruralPost(),
     details = decorations(),
     fieldwork = farming(),
@@ -557,10 +564,19 @@ async function init() {
       }
       explorer(p, clock, manual !== undefined)
       station(p, clock, fast, settings)
+      streets(p, clock, fast, settings)
       details.baskets(p, clock, manual !== undefined)
       U.torch.value.set(0, 0, 0, 0)
       rider(p, clock)
-      if (settings.lamp && !p.yard && manual === undefined && p.mode === 'walk' && !p.scope && !p.derby && !p.match) {
+      if (
+        settings.lamp &&
+        !p.yard &&
+        manual === undefined &&
+        p.mode === 'walk' &&
+        !p.scope &&
+        !p.derby &&
+        !p.match
+      ) {
         const sin = Math.sin(p.yaw),
           cos = Math.cos(p.yaw)
         const pitch = clamp(p.pitch - 0.073, -1.55, 1.55)

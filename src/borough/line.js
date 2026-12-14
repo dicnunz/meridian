@@ -83,7 +83,8 @@ export const tramStreet = (x, z) => x > bell.rail - 3.11 && x < bell.rail + 3.11
 export const hourglass = (t) => t * t * (3 - 2 * t)
 export const cobble = 0.082
 export const walkRise = 0.164
-export function railRise(z) {
+export function railRise(z, x = bell.rail) {
+  if (x < -80) return cobble
   return cobble + (bell.top - bell.grade - cobble) * hourglass(clamp((80 - Math.abs(z)) / 12))
 }
 // Whole-journey distance budget by metre, then two sweeps: a braking

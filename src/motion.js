@@ -1,3 +1,4 @@
+import { arrive } from './borough/lanes.js'
 import { gardenLevel } from './bell/survey.js'
 import { gardenBlocked } from './bell/clearance.js'
 import { rock } from './veranda.js'
@@ -264,17 +265,19 @@ export function mode(name) {
   if (p.mode === 'rail' && name === 'fly') return trackTrain(p)
   p.rail = null
   if (name === 'drive') {
-    let a = lane(p.x, p.z),
-      b = p.z - Z * Math.round(p.z / Z)
-    if (Math.abs(a) < Math.abs(b) || Math.abs(p.z) > 49000) {
-      p.x -= a
-      p.yaw = Math.cos(p.yaw) > 0 ? 0 : Math.PI
-      p.x += 2 * Math.cos(p.yaw)
-      p.yaw -= Math.atan((shift(p.z + 2) - shift(p.z - 2)) / 4)
-    } else {
-      p.z -= b
-      p.yaw = Math.sin(p.yaw) > 0 ? Math.PI / 2 : -Math.PI / 2
-      p.z += 2 * Math.sin(p.yaw)
+    if (!arrive(p)) {
+      let a = lane(p.x, p.z),
+        b = p.z - Z * Math.round(p.z / Z)
+      if (Math.abs(a) < Math.abs(b) || Math.abs(p.z) > 49000) {
+        p.x -= a
+        p.yaw = Math.cos(p.yaw) > 0 ? 0 : Math.PI
+        p.x += 2 * Math.cos(p.yaw)
+        p.yaw -= Math.atan((shift(p.z + 2) - shift(p.z - 2)) / 4)
+      } else {
+        p.z -= b
+        p.yaw = Math.sin(p.yaw) > 0 ? Math.PI / 2 : -Math.PI / 2
+        p.z += 2 * Math.sin(p.yaw)
+      }
     }
     p.heading = p.yaw
     p.pitch = p.driveCam === 3 ? -0.148 : -0.046

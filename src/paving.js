@@ -1,3 +1,4 @@
+import { inBorough } from './bell/survey.js'
 import * as T from 'three'
 import { ground, shift, X, Z, urban } from './land.js'
 
@@ -17,6 +18,10 @@ export function mirrorStreet(eye, storm) {
   const { x, y, z } = eye
   const lane = x - shift(z)
   const cross = Math.min(Math.abs(lane - X * Math.round(lane / X)), Math.abs(z - Z * Math.round(z / Z)))
+  if (inBorough(x, z)) {
+    const h = ground(x, z) + 0.082
+    return h > 3.31 && y > h + 0.171 && y < h + 9.4 ? h : 0
+  }
   if (cross > 34) {
     const i = Math.round(lane / X),
       j = Math.round(z / Z)

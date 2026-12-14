@@ -1,3 +1,4 @@
+import { districts } from './borough/feet.js'
 import { fillRidge, gardenPaving, inBorough } from './bell/survey.js'
 import { aerodrome, onLawn, boardingHeight } from './fairground.js'
 import { south, southApron } from './south.js'
@@ -117,7 +118,7 @@ export function raw(x, z) {
   return mix(mix(H(i, j), H(i + 1, j), u - i), mix(H(i, j + 1), H(i + 1, j + 1), u - i), v - j)
 }
 export function floor(x, z) {
-  let t = gardenPaving(x, z, ground(x, z))
+  let t = districts(x, z, gardenPaving(x, z, ground(x, z)))
   if (Math.abs(z - aerodrome.z) < 3.08) t += boardingHeight(wrap(x), z)
   if (
     z > 49842 &&

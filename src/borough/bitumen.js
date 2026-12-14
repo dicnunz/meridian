@@ -1,0 +1,146 @@
+import { reflections } from '../paving.js'
+import { lettering } from './paint.js'
+import { ironwork, sidewalk, stationSetts } from './masonry.js'
+
+export const streetProjection = `
+void streetscape(vec3 delta){
+  float a=delta.x/R,si=sin(a*.5),rad=R-eye.y-delta.y;
+  vPos=vec3(rad*sin(a),delta.y+2.*rad*si*si,delta.z);
+  gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.);
+  depth=1.+gl_Position.w;
+  if(casting){ gl_Position=vec4(shadowLoc(vPos),1.);depth=1.;return; }
+  placeDepth();
+}
+`
+const input = `
+centroid varying vec4 district;
+centroid varying vec2 st,local;
+`
+export const roadVertex =
+  streetProjection +
+  input +
+  `
+attribute vec4 civil;
+void main(){
+  district=civil*vec4(1.,1./256.,1./64.,1.);
+  st=uv;
+  local=position.xz;
+  vec3 delta=(modelMatrix[3].xyz-eye)+position;
+  streetscape(delta);
+}
+`
+export const roadSurface =
+  input +
+  `
+uniform sampler2D asphalt_02,grass_ground,gravel_road,mirrorMap;
+uniform vec2 pixels;
+${reflections}
+${lettering}
+${sidewalk}
+${ironwork}
+${stationSetts}
+void main(){
+  float d=length(vPos);
+  float type=floor(district.x+.5);
+  bool roadway=type<9.;
+  bool tar=type<8.;
+  vec2 u=st,p=local;
+  float w=district.y;
+  float len=district.z,flags=floor(district.w+.5);
+  float gutter=max(.0,w-abs(u.y));
+  if(type==10.)u.y=clamp(u.y,.0,w);
+  vec2 a=max(fwidth(u),vec2(.0017));
+  vec3 dx=dFdx(vPos),dy=dFdy(vPos);
+  vec3 N=normalize(cross(dx,dy));
+  vec3 I=vPos/max(d,.0001);
+  if(mirroring&&wetMirror>.5&&N.y<-.21)discard;
+  if(dot(I,N)>.0)N=-N;
+  if(d>435.){
+    vec3 base=roadway?vec3(.248,.247,.259):type==10.?vec3(.571,.556,.512):vec3(.378,.358,.319);
+    float sunN=clamp(dot(N,sun),.0,1.);
+    finish(atmos(lit(base*(.58+.628*sunN)),vPos),1.);
+    return;
+  }
+  float shade=direct(vPos);
+  vec3 stone=texture2D(asphalt_02,p*.169).rgb;
+  float roadGrain=stone.g-.352;
+  float rough=.0;
+  float large=noise(p*.063+6.627);
+  if(d<143.){
+    rough=.69*roadGrain+.639*(texture2D(gravel_road,p*.281).g-.346)+.074*(noise(p*5.312)-.5);
+    rough*=1.-smoothstep(77.,143.,d);
+  }
+  vec3 c;
+  if(roadway){
+    float flatness=noise(p*.217);
+    c=(stone*vec3(.482,.483,.52)+vec3(.089,.091,.093))*(.843+.144*large+.167*flatness);
+    if(tar){
+      float x=abs(u.y);
+      bool rail=type==5.,wide=type==4.;
+      bool circle=type==6.;
+      float lane=rail?6.329:wide?2.414:circle?1.651:type==3.?2.109:type==7.?2.027:1.834;
+      float inner=abs(x-lane);
+      if(rail||wide)inner=min(inner,abs(x-(rail?9.859:5.786)));
+      float wear=abs(inner-.822-.096*(flatness-.5));
+      float rubber=1.-smoothstep(.07,.471,wear);
+      float off=min(u.x,len-u.x);
+      float brake=exp(-.121*abs(off-6.31));
+      float edge=1.-smoothstep(.251,1.71,gutter);
+      c*=1.-(.12+.101*brake+.046*large)*rubber+.071*edge;
+      float median=type==5.?1.-smoothstep(4.111,4.246,x):0.;
+      if(flags>=16.)median*=1.-smoothstep(-53.,-40.,p.x);
+      c=mix(c,vec3(.463,.418,.372)*(.877+.162*large+.511*rough),median);
+      if(d<151.){
+        vec2 q=u+vec2(noise(u*.312),flatness)*.153;
+        float crack=repeatLine(q.y+.031*noise(p*3.124),.017,3.71,a.y);
+        float expansion=repeatLine(q.x,.028,12.67,a.x);
+        c*=1.-(.42*crack+.344*expansion)*smoothstep(.282,.63,flatness);
+        float grit=.84*rough+.091*(noise(p*1.62)-.5);
+        c+=vec3(.011,.01,.009)*grit;
+        float slab=1.-smoothstep(.285-a.y*.5,.305+a.y*.5,gutter);
+        vec3 stone=vec3(.485,.47,.448)*(.871+.13*flatness+rough-.251*repeatLine(u.x,.018,.907,a.x));
+        c=mix(c,stone,slab);
+        c*=1.-.39*exp(-6.1*gutter)-.191*paintLine(gutter-.318,.015,a.y);
+        c=sewer(c,vec2(u.x+.77*sign(u.y),gutter),a,rough,d);
+        c=manhole(c,vec2(mod(u.x+3.817,41.57)-20.78,u.y-lane-.341),a,rough,d);
+      }
+      float pits=smoothstep(.52,.924,.74-noise(p*1.4)+abs(rough)*2.953);
+      c=cityPaint(c,u,a,type,w,len,flags,d,pits,flatness);
+    }else{
+      c*=.95+.074*large;
+      c=manhole(c,u-vec2(1.81,1.264),a,rough,d);
+    }
+  }else if(type==10.)c=footpath(u,a,w,len/255.,rough,large,d);
+  else if(type==11.||type==12.){
+      float seam=repeatLine(u.x,.022,1.072,a.x);
+      c=vec3(.52,.508,.471)*(.703+rough+.151*large-.311*seam+.32*exp(-17.*abs(u.y)));
+  }else c=sett(u,a,rough,large,type,flags,d);
+  float sunN=clamp(dot(N,sun),.0,1.);
+  float view=clamp(-dot(I,N),.0,1.);
+  float fresnel=pow(1.-view,4.);
+  float wet=smoothstep(.31,.89,storm);
+  if(type==14.){
+    vec3 r=reflect(I,N);
+    c=mix(c,air(r)*vec3(.997,.942,.91),.172+.621*fresnel);
+    c+=pow(max(.0,dot(r,sun)),58.)*.481*day;
+  }else{
+    float shallow=(roadway?.738:.359)*wet;
+    c*=1.-shallow*.354;
+    c+=vec3(.154,.186,.212)*fresnel*(.26+shallow);
+    float spec=pow(max(.0,dot(reflect(I,N),sun)),mix(29.,85.,wet));
+    c+=spec*vec3(.113,.097,.089)*day*(1.-storm*.8);
+  }
+  if(d>316.){
+    vec3 base=roadway?vec3(.248,.247,.259):type==10.?vec3(.571,.556,.512):vec3(.378,.358,.319);
+    c=mix(c,base,smoothstep(316.,435.,d));
+  }
+  c=max(c,vec3(.007));
+  if(autoCount>0&&d<71.)c*=roadContact(vPos.xz);
+  c=lit(c*(.58+.628*sunN))*shade;
+  c+=passingLights(vPos);
+  #ifndef ECONOMY
+  if(wetMirror>.0&&!mirroring&&N.y>.711&&type!=14.)
+     c=wetPaving(c,p,I,N,tar?clamp(4.538-gutter,0.,4.538):type==8.?1.714:5.316,1.,d,rough,vPos.y+eye.y);
+  #endif
+  finish(atmos(c,vPos),1.);
+}`

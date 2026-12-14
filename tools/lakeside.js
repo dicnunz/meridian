@@ -23,7 +23,7 @@ function level(s) {
   const {
     p: [x, z],
   } = atRail(s)
-  return ground(bell.x + x, bell.z + z) + railRise(z)
+  return ground(bell.x + x, bell.z + z) + railRise(z, x)
 }
 let peak = 0,
   misalignment = 0
