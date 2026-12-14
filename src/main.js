@@ -389,6 +389,7 @@ async function init() {
     panorama(p)
     if (p.mode === 'rail') trainDisplay(p, settings.hour)
     const moving =
+      p.shopUntil > clock ||
       (p.courier && clock - p.courier.at < 0.8) ||
       (p.delivery && clock - p.delivery.at < 0.8) ||
       p.chimes ||

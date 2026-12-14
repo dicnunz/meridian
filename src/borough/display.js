@@ -91,7 +91,7 @@ export function placeCity(parts) {
         collection.stairs = g.userData.stairs
         delete g.userData.stairs
         for (let block of collection.blocks) skin(block)
-        for (let b of collection.stock) streets.prism(b.ring, b.low - 0.483, b.top)
+        for (let b of collection.stock) b.solid = streets.prism(b.ring, b.low - 0.483, b.top)
         // Heights came from the same footprint set in the worker.
         receiveExposure(collection.stock, illumination)
         streetside(collection.stock, horizon, signs.field)

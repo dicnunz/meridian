@@ -1,3 +1,4 @@
+import { storeAction, insideShop } from '../borough/stores/visit.js'
 import { springAction } from '../borough/dawn/reeds.js'
 import { sunReader } from '../borough/dawn/hours.js'
 import { streetAction } from '../borough/cornershop.js'
@@ -23,7 +24,7 @@ export function localName(p) {
     if (p.x - bell.x < -15.1) return 'Lakeside Line'
     return 'Palm Court'
   }
-  return streetName(p)
+  return insideShop(p)?.v.name || streetName(p)
 }
 export function action(p, settings) {
   if (!inBorough(p.x, p.z)) return null
@@ -39,6 +40,7 @@ export function action(p, settings) {
     }
   }
   return (
+    storeAction(p, settings) ||
     crossingAction(p) ||
     streetAction(p) ||
     trade(p) ||

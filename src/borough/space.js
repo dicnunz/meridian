@@ -7,6 +7,14 @@ export function clearance(pitch = 10, pad = 1.63) {
   const bin = (x) => floor(x / pitch)
   const at = (i, j) => i + 4096 * j
   const cells = new Map()
+  // One shop is open to the player at a time. All neighbouring prisms
+  // and the rails along either side still take part in the same query.
+  let suite = null,
+    mayEnter = null
+  function doorway(shape, test) {
+    suite = shape
+    mayEnter = test
+  }
   const boxes = []
   function register(q) {
     const [x, y, z, w, h, d, a = 1, b = 0] = q
@@ -87,10 +95,11 @@ export function clearance(pitch = 10, pad = 1.63) {
           dz = z - b[2]
         for (let i = 0; i < s.length; i += 3) if (dx * s[i] + dz * s[i + 1] > s[i + 2] + r) continue test
       }
+      if (b === suite && mayEnter(x, y, z, r)) continue
       return b
     }
   }
-  return { cells, boxes, register, circle, block, prism, hit }
+  return { cells, boxes, register, circle, block, prism, hit, doorway }
 }
 export const streets = clearance()
 export function streetBlocked(x, y, z, r) {

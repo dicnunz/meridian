@@ -1,3 +1,4 @@
+import { trading, approachAssist, avoidLintel } from './borough/stores/visit.js'
 import { stepMotion } from './stepMotion.js'
 import { atObservatory } from './borough/dawn/design.js'
 import { arriveByAir } from './borough/dawn/express.js'
@@ -171,6 +172,8 @@ export function settle() {
   return p.y !== actual
 }
 export function landAt(x, z, ang = 0, pitch = 0.04, alt = 0) {
+  trading()?.shut()
+  p.shopUntil = 0
   returnToBay(p)
   endMatch(p)
   leaveScope(p)
@@ -261,6 +264,8 @@ export function mode(name) {
   if ((p.deck === gallery || p.deck === south) && name === 'fly') p.y += p.lift ? 12 : 25
   if (p.deck?.atrium && name === 'fly') p.y = Math.max(p.deck.roof + 8, p.y + 10)
   if (name === 'fly' && p.mode === 'walk') {
+    const suite = trading()?.current
+    if (suite?.inside) p.y = Math.max(p.y, suite.r.v.block.top + 13)
     const hall = activePlot(p)
     if (hall) p.y = Math.max(p.y, hall.roof + 12)
   }
@@ -529,6 +534,14 @@ export function move(dt) {
     grounded = p.vy === 0
   let x = wrap(p.x + vx * dt * factor),
     z = clamp(p.z + vz * dt, -49992, 49992)
+  const store = !drive && !fly && !p.deck && trading()?.current
+  if (store) {
+    const guide = approachAssist(store.r, p, x - p.x, z - p.z, dt)
+    if (guide) {
+      x = p.x + guide[0]
+      z = p.z + guide[1]
+    }
+  }
   let r = drive ? 1 : 0.28
   if (p.deck ? onDeck(p.deck, x, p.z) : fly || p.cruise || !blocked(x, p.y, p.z, r)) p.x = x
   else if (drive) p.v *= 0.1
@@ -562,6 +575,7 @@ export function move(dt) {
       p.vy = 0
     }
   }
+  if (store && p.vy > 0) avoidLintel(store.r, p)
   if (!fly && !drive) advanceHiker(p, fromX, fromZ, dt)
   p.dist += Math.abs(p.v) * dt
   if (!fly && !drive) {
