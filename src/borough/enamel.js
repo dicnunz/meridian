@@ -346,6 +346,31 @@ export function makeLegends() {
     text(i ? 'Tilia × europaea' : 'Platanus × acerifolia', 128, 102, 20, cream, 'italic', 207, 'Georgia')
     g.restore()
   }
+  const labels = [
+    [night, 'THE GARDEN TRUST', 'P U B L I C   S E A T I N G', '#efbf6b'],
+    ['#f1ebd7', 'COLLECTIONS', '07 · 11 · 16 · 20', night],
+    ['#1d5966', 'RIDE', 'C Y C L E   S H A R E', '#e8f6ee'],
+    ['#1b4438', 'RECYCLE', 'G L A S S    /    T I N', cream],
+    ['#172f53', 'P    2 h', 'M A X I M U M', cream],
+    ['#f2d681', 'MERIDIAN', 'P O S T', '#7a2221'],
+  ]
+  for (let [i, [bg, title, legend, c]] of labels.entries()) {
+    tile(26 + i, bg)
+    g.scale(1, 2)
+    border(11, 7, 234, 114, 6, c, 2.5)
+    text(
+      title,
+      128,
+      68,
+      i === 2 || i === 4 ? 61 : 43,
+      c,
+      '700',
+      211,
+      i === 0 || i === 5 ? 'Georgia' : 'Arial',
+    )
+    text(legend, 128, 102, 24, c, '600', 201)
+    g.restore()
+  }
   const atlas = new CanvasTexture(cvs)
   atlas.anisotropy = 4
   atlas.name = 'Bellwether street enamel'

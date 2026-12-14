@@ -148,12 +148,14 @@ export function roadside() {
   uni('publicLight', map)
   uni('townLamp', lamps)
   uni('townCount', 0)
+  uni('rentedCycle', 0)
   let live = false
   return {
     survey,
     paint,
     field,
     step(p, t) {
+      U.rentedCycle.value = p.bike?.dock ?? 0
       const focus = U.eye.value
       let nearby =
         focus.y < 580 && Math.abs(focus.z - bell.z) < 1416 && Math.abs(focus.x - bell.x + 187) < 1580

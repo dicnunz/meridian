@@ -1,3 +1,5 @@
+import { publicPlaces } from './cornershop.js'
+import { installStreetKit } from './furnish.js'
 import { plantStands, avenueTrees } from './avenueTrees.js'
 import { roadside } from './roadside.js'
 import { U, mesh, cascadeCache, shader } from '../render.js'
@@ -60,6 +62,8 @@ export function placeCity(parts) {
   for (let [g, , t] of parts) if (t.surface === 'street') localMesh(g, asphalt, t)
   const signs = roadside()
   const cover = avenueTrees(signs)
+  const kit = installStreetKit(signs, cover)
+  publicPlaces(kit)
   plantStands(cover.trees)
   return function cityStep(p, clock, fast) {
     signs.step(p, clock)

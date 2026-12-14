@@ -1,3 +1,4 @@
+import { streetKit } from '../src/borough/easement.js'
 import { treeWalk } from '../src/borough/planting.js'
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
@@ -35,6 +36,8 @@ console.log(
   canopy.markers.length,
   'markers',
 )
+const furniture = streetKit((x, z, h) => districts(x + bell.x, z + bell.z, h), solid, null, canopy)
+console.log(Object.fromEntries(Object.entries(furniture.rows).map(([k, v]) => [k, v.length])))
 let failures = [],
   count = 0,
   maxError = 0

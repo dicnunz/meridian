@@ -1,3 +1,4 @@
+import { streetAction } from '../borough/cornershop.js'
 import { crossingAction } from '../borough/walkCall.js'
 import { streetName } from '../borough/addresses.js'
 import { barrel } from './section/bearing.js'
@@ -35,6 +36,7 @@ export function action(p) {
   }
   return (
     crossingAction(p) ||
+    streetAction(p) ||
     trade(p) ||
     atLucent(p) ||
     atReadingDesk(p) ||

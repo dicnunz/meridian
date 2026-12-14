@@ -18,6 +18,16 @@ export const S = Object.freeze({
   foundry: 94,
   species: 95,
   request: 96,
+  trust: 97,
+  collection: 98,
+  cycle: 99,
+  waste: 100,
+  park: 101,
+  box: 102,
+  glaze: 103,
+  frost: 104,
+  petals: 105,
+  coat: 106,
 })
 
 export const civicVaryings = `
@@ -32,12 +42,19 @@ export const outdoorVertex =
   `
 attribute vec4 tint,facet,siting,stretch,detail;
 attribute vec3 roundNormal;
+uniform float rentedCycle;
+
 uniform sampler2D trafficPhase;
 void main(){
    float sn=sin(siting.w),cs=cos(siting.w);
    mat2 turn=mat2(cs,-sn,sn,cs);
    vec3 at=position*stretch.xyz;
-   if(stretch.w==-1.)at.y+=dot(at.xz,detail.xy);
+   if(stretch.w==-2. && rentedCycle==detail.w){gl_Position=vec4(2.,2.,2.,1.);return;}
+   if(stretch.w==-1.||stretch.w==-2.)at.y+=dot(at.xz,detail.xy);
+   if(tint.w==38.||tint.w==105.){
+      float drift=sin(4.19*at.x+3.14*at.z+detail.z*13.+clock*2.41);
+      at.x+=drift*(.027+.036*storm)*smoothstep(.51,1.01,at.y);
+   }
    if(tint.w==91.){
       float breeze=1.+.91*storm;
       float swell=sin(at.y*4.28+siting.x*.351+siting.z*1.2+clock*2.62);
@@ -62,7 +79,7 @@ void main(){
 `
 export const enamelSampling = `
 ${lux}
-uniform sampler2D streetAtlas;
+uniform sampler2D streetAtlas,letterpress;
 vec3 namePlate(float id,vec2 u) {
    vec2 base=vec2(mod(id,4.)*512.,floor(id*.25)*128.);
    vec2 coord=(base+vec2(7.)+vec2(498.,114.)*vec2(u.x,1.-u.y))*(1./2048.);
@@ -161,6 +178,26 @@ void main(){
       if(copper)baseHue=vec3(1.,.757,.423);
       spec=(m==18.? .379:copper?.334:.141)+.079*storm;
    }
+   if(m==97.||m==98.||m==99.||m==100.||m==101.||m==102.){base=signTile(m-71.,coords);spec=.081;}
+   if(m==31.||m==32.){base=texture2D(letterpress,tex).rgb*brush.rgb;spec=.065;}
+   if(m==103.||m==106.){
+      float shift=choice.z;
+      vec3 paint=m==106.?mix(vec3(.072,.191,.273),vec3(.069,.475,.449),shift):
+         (shift<.21?vec3(.159,.328,.413):shift<.52?vec3(.657,.151,.062):shift<.84?vec3(.797,.382,.085):vec3(.109,.331,.279));
+      spec=.251;
+      base=paint*base*1.163;
+   }
+   if(m==104.){
+      base=vec3(.129,.182,.145);spec=.22;
+      vec2 u=(coords-vec2(.5,.153))*vec2(2.061,1.401);
+      float r=length(u), a=atan(u.x,u.y);
+      float arc=(1.-smoothstep(.006,.042,abs(r-.817)))*step(abs(a),1.18);
+      float dashes=(1.-smoothstep(.01,.067,abs(fract(a*5.729+.5)-.5)))*step(abs(a),1.18)*step(.714,r)*step(r,.82);
+      float line=(1.-smoothstep(.011,.052,abs(u.x*cos(choice.z*2.-1.)-u.y*sin(choice.z*2.-1.))))*step(r,.761);
+      base+=(arc+dashes)*vec3(.724,.938,.63)+line*vec3(.967,.262,.058);
+   }
+   if(m==105.)base*=choice.z<.34?vec3(1.05,.479,.547):choice.z<.61?vec3(.866,.774,1.03):vec3(1.0,.834,.491);
+   if(m==33.)base*=.795+.493*noise(tex*196.);
    if(m==95.){base=signTile(24.+mod(choice.w,4.),coords);spec=.129;}
    if(m>=88.&&m<=94.){
       if(m==88.||m==89.)base=namePlate(m==88.?choice.x:choice.y,coords);
@@ -182,7 +219,13 @@ void main(){
       emission=base*(m==42.?1.1:.967*dark)*vec3(1.583,1.24,.779);
       spec=.271;
    }
-   if(m==13.)base*=.887+.155*noise(tex*vec2(59.,.71))+.094*fleck;
+   if(m==13.){
+      vec2 grain=tex*vec2(2.23,57.27);
+      grain.y+=1.92*noise(grain*vec2(.27,.095));
+      float strand=noise(grain)+.439*noise(grain*vec2(2.91,3.74));
+      base*=.874+.179*strand+.094*fleck;
+      spec=.071+.081*storm;
+   }
    if(m==4.||m==8.||m==14.)base*=.936+.115*noise(plot.xz*1.172+plot.y*.213)+fleck*.259;
    float diffuse=.319+.238*brow+.581*incidence;
    vec3 c=lit(base*diffuse)*shade+emission;

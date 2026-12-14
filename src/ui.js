@@ -1,3 +1,4 @@
+import { startRental } from './borough/wheels.js'
 import { inBorough } from './bell/survey.js'
 import { onRun, deliveryGuide, post as postRound } from './bell/dispatch.js'
 import { switches } from './bell/yard/play.js'
@@ -504,14 +505,14 @@ export function input() {
     if (p.dive) say(diveHint())
   }
   $('diving').onclick = diveTrip
-  function rideBike() {
+  function rideBike(rack = null) {
     if (menu.open) menu.close()
     if (p.mode === 'bike') {
       leaveCycle(p)
       say('Back on foot')
       return
     }
-    if (!mountCycle(p, blocked)) {
+    if (!(rack?.type === 'rack' ? startRental(p, rack, blocked) : mountCycle(p, blocked))) {
       say(canHike(p) ? 'Find open ground for the bicycle' : 'Walk onto dry ground to ride')
       return
     }
@@ -569,6 +570,7 @@ export function input() {
     const local = bellAction(p)
     if (local) {
       if (local.sound && !audio.on) soundBtn()
+      if (local.cycle) return rideBike(local.cycle)
       if (local.yard) return tabletop.join()
       if (local.keys) return musical.join()
       if (local.club) return show('club')
@@ -1494,7 +1496,7 @@ function orderHUD() {
   const q = dispatch || orderDestination(p)
   const label = dispatch ? dispatch.name : q.model ? shopLabel(q.model) + ' · ' + q.title : q.title
   node.classList.toggle('postal', !!dispatch)
-  text('errandFrom', dispatch ? 'Daily Arc' : 'Orbit café')
+  text('errandFrom', dispatch ? dispatch.sender || 'Daily Arc' : 'Orbit café')
   text('errandName', label)
   text('errandCount', dispatch ? dispatch.count + ' / ' + dispatch.pieces : p.errand.count + ' / 3')
   text('errandDistance', ' · ' + Math.round(q.d) + ' m')

@@ -1,3 +1,4 @@
+import { takeMail, pavementGuide } from '../borough/letterRoute.js'
 import { bell } from './survey.js'
 import { atCounter, counters } from './market/address.js'
 import { inMarket } from './market/visit.js'
@@ -73,7 +74,7 @@ export function atDesk(p) {
 }
 export function assignment(p) {
   if (!p.courier) return
-  return rounds[p.courier.route]
+  return p.courier.satchel || rounds[p.courier.route]
 }
 export function packageStop(p) {
   return assignment(p)?.stops[p.courier.leg]
@@ -93,9 +94,10 @@ export function onRun(p) {
 }
 export function post(p, mode = 'begin') {
   if (mode === 'cancel') {
+    const street = !!p.courier?.satchel
     p.courier = null
     p.delivery = null
-    return 'Parcels returned to the desk'
+    return street ? 'Letters returned to collection' : 'Parcels returned to the desk'
   }
   if (!p.courier) {
     const route = record(p).runs % rounds.length
@@ -134,12 +136,15 @@ export function dispatch(p) {
   const item = packageStop(p)
   if (!item) {
     if (atDesk(p)) return { label: 'Take a round', use: () => post(p) }
-    return
+    return takeMail(p, record(p).runs)
   }
   const [x, h, z] = item.spot
   const d = Math.hypot(p.x - bell.x - x, p.z - bell.z - z)
   if (d < (item.range ?? 1.738) && Math.abs(p.y - bell.top - h - 1.72) < 1.078)
-    return { label: 'Deliver parcel', use: () => post(p, 'hand') }
+    return {
+      label: p.courier.satchel ? 'Post ' + item.label.toLowerCase() : 'Deliver parcel',
+      use: () => post(p, 'hand'),
+    }
 }
 export function deliveryGuide(p) {
   if (!onRun(p)) return
@@ -154,7 +159,10 @@ export function deliveryGuide(p) {
   job.x = p.x
   job.z = p.z
   job.last = p.now
-  const q = waypoint(p, item.spot, item)
+  const q =
+    (job.satchel && (p.mode === 'walk' || p.mode === 'bike') && pavementGuide(p, item)) ||
+    waypoint(p, item.spot, item)
+  if (job.satchel) q.sender = job.satchel.name
   q.name = item.name
   q.pieces = assignment(p).stops.length
   q.count = job.leg
