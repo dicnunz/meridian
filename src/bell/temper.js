@@ -1,3 +1,4 @@
+import { hallField } from './radiance.js'
 import { machineMotion } from './waterworks.js'
 import { turnHands } from './timepiece.js'
 import { stonework } from './stone.js'
@@ -139,6 +140,14 @@ vec3 houseLight(vec3 n,inout vec3 ambient){
    vec3 localLight=2.41*texture2D(atrium,site-vec2(.0,.5)).rgb;
    ambient=directSky*directSky*.73+vec3(.022,.031,.04);
    bulb=localLight*localLight*.916+vec3(.014,.011,.008);
+ }else if(local.y<14.03){
+   float zone=probeWeight(local);
+   if(zone>.0001){
+      vec3 ceiling;
+      vec3 irradiance=probeSample(local,n,ceiling);
+      ambient=mix(ambient,.854*ceiling+vec3(.048,.062,.076),zone*.911);
+      bulb=mix(bulb,irradiance*.987+vec3(.034,.027,.014),zone*.886);
+   }
  }
  return bulb;
 }
@@ -152,6 +161,7 @@ uniform float hallLight;
 uniform vec4 waterClock;
 ` +
   stonework +
+  hallField +
   lobes +
   `
 void main(){

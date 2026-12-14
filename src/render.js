@@ -1,3 +1,4 @@
+import { lightVolume } from './bell/radiance.js'
 import { bell, inGarden } from './bell/survey.js'
 import { softLight } from './penumbra.js'
 import { viewInstances } from './viewInstances.js'
@@ -137,6 +138,10 @@ export async function textures() {
       let im = new Image()
       im.src = url
       await im.decode()
+      if (n === 'hallField.webp') {
+        uni('hallField', lightVolume(im))
+        return
+      }
       let tx = new T.Texture(im)
       if (n === 'cumulus.png') {
         const canvas = document.createElement('canvas')

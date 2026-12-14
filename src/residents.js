@@ -1,3 +1,4 @@
+import { roomPortrait } from './bell/radiance.js'
 import { contacts } from './bell/contacts.js'
 import { chorus, ensembleShader } from './chorus.js'
 import { agentUniform } from './steward.js'
@@ -28,6 +29,7 @@ export function articulated() {
   uni('fixation', new T.Vector4())
   uni('variation', new T.Vector4())
   const colour =
+    roomPortrait +
     indoorLight +
     cornea +
     marketLamps +
@@ -116,6 +118,7 @@ export function articulated() {
         gloss=.024;
       }
       float key=direct(vPos);
+      float initialKey=key;
       if(id==9.||id==8.||(id>=10.&&id<14.)||(id==1.&&restPoint.y>.442))key=mix(.92,key,.243);
       if(id==15.||id==16.||id==17.){
         // Smooth out the changing slope of the shadow receiver across
@@ -152,6 +155,7 @@ export function articulated() {
         colour=c*vec3(1.079,1.031,.953)*overhead+spec*.381+.074*sheen;
       }
       if(aboard>.5)colour+=vec3(.851,.691,.422)*c*(.157+.652*(1.-day))*(.84+.231*n.y);
+      colour=portraitLight(local-gardenOrigin,c,n,colour,directLight,initialKey,sheen);
       colour+=passingLights(vPos)*.22+stallLight(local,c);
       finish(atmos(colour,vPos),1.);
     }`

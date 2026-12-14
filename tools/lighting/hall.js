@@ -1,3 +1,5 @@
+import { hallPt, counters } from '../../src/bell/market/address.js'
+import { spawnSync } from 'node:child_process'
 import { building, charts, glassSheet } from '../../src/bell/model.js'
 import { writeScene } from './compile.js'
 import { pack } from './pack.js'
@@ -25,6 +27,39 @@ function lamps() {
     for (let x of [17.92, 24.28]) bulb(x, 5.428, j, 0.178, 1.85, clear, 0.819, [0, 0, 2.31])
   }
   for (let k of [-1, 1]) for (let x of [10.561, 14.301]) bulb(x, 1.577, 32.014 * k, 0.192, 0.998, warm)
+  const localBulb = (k, x, y, z, ...light) => {
+    const [u, h, v] = hallPt(counters[k], x, y, z)
+    bulb(u, h, v, ...light)
+  }
+  for (let k of [-1, 1]) {
+    localBulb('orchard', k * 1.051, 2.363, 0.801, 0.104, 1.576, pearl, 0.461)
+    localBulb('daily', k * 1.723, 2.54, 1.432, 0.14, 1.341, pearl, 0.462)
+    localBulb('daily', k * 0.986, 2.18, 0.257, 0.102, 0.635, clear, 0.711)
+    localBulb('mariner', k * 1.586, 2.379, 1.306, 0.109, 1.233, pearl, 0.419)
+    localBulb('mariner', k * 1.586, 2.379, -1.306, 0.109, 1.113, pearl, 0.523)
+    localBulb('sonata', k * 0.578, 1.352, 0.433, 0.093, 0.256, pearl, 0.482)
+    for (let z of [-2.689, 1.814]) {
+      for (let i = 0; i < 3; i++) {
+        localBulb('luna', k * (0.68 + 1.291 * i), 2.878 + 0.053 * (i % 2), z, 0.178, 1.09, pearl, 0.614)
+      }
+    }
+    for (let z of [-1.461, 1.811]) localBulb('luna', k * 3.853, 3.084, z, 0.181, 1.163, pearl, 0.683)
+  }
+  localBulb('daily', 0, 2.524, 1.397, 0.086, 0.74, amber, 0.162, [0.0, 0.0, 1.5])
+  localBulb('mariner', 0, 2.673, 0.053, 0.149, 1.851, pearl, 0.619)
+  localBulb('mariner', -0.527, 1.349, 0.941, 0.111, 0.312, clear, 0.699)
+  for (let i = 0; i < 8; i++) {
+    let a = i * Math.PI * 0.25
+    bulb(
+      8.061 + Math.sin(a) * 2.175,
+      0.814,
+      -0.279 + Math.cos(a) * 2.175,
+      0.145,
+      0.787,
+      [0.617, 0.91, 1.04],
+      0.124,
+    )
+  }
   return list
 }
 function shadowCopy(data, b, placements) {
@@ -85,5 +120,29 @@ export function hallSurvey(dir, survey = false) {
 if (process.argv[1]?.endsWith('/lighting/hall.js')) {
   const [method = '', dir = 'qa/glass', asset = 'assets/atrium.webp'] = process.argv.slice(2)
   if (method === 'pack') pack(dir, asset, { glass: glassSheet })
-  else hallSurvey(dir, method !== 'bake')
+  else if (method === 'volume') {
+    const result = spawnSync('ffmpeg', [
+      '-y',
+      '-v',
+      'error',
+      '-f',
+      'rawvideo',
+      '-pixel_format',
+      'rgb24',
+      '-video_size',
+      '1280x680',
+      '-i',
+      join(dir, 'lights.rgb'),
+      '-frames:v',
+      '1',
+      '-vcodec',
+      'libwebp',
+      '-compression_level',
+      '6',
+      '-quality',
+      '97',
+      process.argv[4] || 'assets/hallField.webp',
+    ])
+    if (result.status !== 0) throw Error(result.stderr)
+  } else hallSurvey(dir, method !== 'bake')
 }

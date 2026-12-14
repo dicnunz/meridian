@@ -334,6 +334,7 @@ void store(const string& file,const Image& pixels){
     fclose(fd);
     printf("%lld samples. Mean sky %.4f practical %.4f. Peaks %.4f %.4f\n",n,sky/n,lamp/n,peak1,peak2);
 }
+#include "probes.hpp"
 int main(int argc,char**argv){
     if(argc<3){
         fprintf(stderr,"Input.bin Output.rgb [direct samples] [indirect] [bounces] [lamp]\n");
@@ -357,6 +358,14 @@ int main(int argc,char**argv){
     double begin=omp_get_wtime();
     assemble();
     printf("%s %d x %d. %zu faces %zu emitters. %d threads\n",argv[1],width,height,polys.size(),lights.size(),omp_get_max_threads());
+    if(direct==0 && argc>7) {
+        Image field=readSheet(argv[2]);
+        probeField(argv[7],field,argc>8?atoi(argv[8]):384,emitterSamples);
+        rtcReleaseScene(scene);
+        rtcReleaseDevice(device);
+        printf("Read precomputed surface solution. Field took %.3fs\n",omp_get_wtime()-begin);
+        return 0;
+    }
     Image directField(width*height),field(width*height),next(width*height);
     for(int pass=0;pass<=passes;pass++){
         double start=omp_get_wtime();
@@ -369,6 +378,7 @@ int main(int argc,char**argv){
         printf("Pass %d  %d directions  %.2fs\n",pass,count,omp_get_wtime()-start);
     }
     store(argv[2],field);
+    if(argc>7)probeField(argv[7],field,argc>8?atoi(argv[8]):500,emitterSamples);
     rtcReleaseScene(scene);
     rtcReleaseDevice(device);
     printf("Finished %s after %.3fs\n",argv[2],omp_get_wtime()-begin);
