@@ -1,3 +1,4 @@
+import { registerProp } from './baggage.js'
 import { openConcourse } from './footTraffic.js'
 import { openPaths } from './routing.js'
 import { mechanisms } from './song/performance.js'
@@ -93,10 +94,20 @@ export function exchangeHall(parts) {
     const repeat = t.repeat
     // Generic vertex attributes are shared state, even across VAOs.
     // An instanced draw can leave a disabled attribute indeterminate.
-    if (!repeat && !t.leaf) g.setAttribute('fit', blankPlacement)
+    if (!t.leaf && !t.prop) g.setAttribute('orientation', blankPlacement)
+    if (!repeat && !t.leaf && !t.prop) g.setAttribute('fit', blankPlacement)
     if (!g.attributes.radiosity && !t.leaf) g.setAttribute('radiosity', blankUV)
     if (!g.attributes.roundNormal) g.setAttribute('roundNormal', blankNormal)
     if (g.userData.bounds?.length) precinct.register(relocate(g.userData.bounds, repeat))
+    if (t.prop) {
+      const prop = mesh(registerProp(t.prop, g), iron, 0.832)
+      prop.position.set(bell.x, bell.top, bell.z)
+      prop.userData.kind = 'hall-' + t.kind
+      prop.userData.bays = (eye, fast) => {
+        prop.layers.mask = prop.geometry.instanceCount ? (fast ? 1 : U.hasDetail.value ? 7 : 3) : 0
+      }
+      continue
+    }
     const o = mesh(
       repeat ? multiply(g, repeat) : g,
       t.glass ? clear : t.leaf ? green : iron,

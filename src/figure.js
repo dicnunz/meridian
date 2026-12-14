@@ -486,7 +486,7 @@ function body(B, id, skin, cloth, leg, build, outfit) {
       B.ellipse(side * 0.035, -0.038, -0.013, 0.008, 0.017, 0.019, 0x967353, 4, 8, 4)
       continue
     }
-    if (outfit?.fineHands && near) {
+    if ((outfit?.fineHands || !outfit) && near) {
       B.joint--
       // Turn the cuff back into the sleeve and close it around the wrist.
       B.shell(

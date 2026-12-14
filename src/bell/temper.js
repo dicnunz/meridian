@@ -7,7 +7,7 @@ import { stonework } from './stone.js'
 // habitat is bent around the walking observer. No six-digit world sums
 // on coins, bevels, brass lettering and the hands of a watch.
 export const elevation = `
-attribute vec4 tint,facet,fit;
+attribute vec4 tint,facet,fit,orientation;
 attribute vec3 roundNormal;
 attribute vec2 radiosity;
 varying vec4 colourKey,face;
@@ -16,10 +16,14 @@ varying vec3 local,curve;
 uniform vec3 gardenOrigin,gardenHands;
 uniform vec4 waterClock;
 vec3 swivel(vec3 p,vec2 t){return vec3(p.x*t.x+p.z*t.y,p.y,p.z*t.x-p.x*t.y);}
+vec3 articulate(vec3 p){
+  vec3 q=orientation.xyz;
+  return p+2.*cross(q,cross(q,p)+orientation.w*p);
+}
 void main(){
   vec2 t=vec2(cos(fit.w),sin(fit.w));
-  vec3 p=swivel(position,t)+fit.xyz;
-  vec3 rolled=roundNormal;
+  vec3 p=swivel(articulate(position),t)+fit.xyz;
+  vec3 rolled=articulate(roundNormal);
   ${turnHands}
   ${machineMotion}
   mat3 m=mat3(modelMatrix);

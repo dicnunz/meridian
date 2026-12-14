@@ -1,3 +1,4 @@
+import { belongings } from './luggage.js'
 import { bundles } from './bundles.js'
 import { instrument } from '../song/upright.js'
 import { saucer } from './saucer.js'
@@ -23,5 +24,6 @@ export function market(stock) {
   luna(stock, packs)
   saucer(stock)
   bundles(stock)
+  belongings(stock)
   instrument(stock, packs)
 }

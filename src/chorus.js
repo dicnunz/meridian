@@ -11,7 +11,25 @@ import {
   DynamicDrawUsage,
 } from 'three'
 
+export const fingerCurl = `
+// Treat the two distal phalanges as a circular arc. Palms, thumbs,
+// wrist weights and shirt cuffs stay in the hand bind frame.
+void graspItem(inout vec3 p,inout vec3 n,float node,float kind,float grip){
+  if(kind!=17.||p.y>-.073||grip==.0)return;
+  float side=sign(grip);
+  if(node!=(grip>.0?11.:14.))return;
+  float start=.077;
+  float lengthwise=max(.0,-p.y-start);
+  float u=lengthwise/.044;
+  float k=abs(grip)*(1.-smoothstep(.038,.068,p.x*side)*(1.-smoothstep(.077,.099,-p.y)));
+  float c=cos(u),s=sin(u);
+  float rad=clamp(.044-p.x*side+.247*lengthwise,.029,.064);
+  vec2 curled=vec2(side*(.046-rad*c),-start-rad*s);
+  p.xy=mix(p.xy,curled,k);
+  n.xy=mix(n.xy,mat2(c,side*s,-side*s,c)*n.xy,k);
+}`
 export const ensembleShader = `
+${fingerCurl}
 attribute vec4 tint,alternate;
 attribute float joint;
 uniform highp sampler2D movement;
@@ -27,8 +45,11 @@ void main(){
   int slot=int(joint+.5)>>4;
   int j=int(joint+.5)&15;
   mat4 limb=bone(slot,j);
-  vec3 p=(limb*vec4(position,1.)).xyz;
-  vec3 n=mat3(limb)*normal;
+  vec4 centrePose=fetchAt(slot,60);
+  vec3 v=position,jointNormal=normal;
+  graspItem(v,jointNormal,float(j),tint.w,centrePose.w);
+  vec3 p=(limb*vec4(v,1.)).xyz;
+  vec3 n=mat3(limb)*jointNormal;
   if(tint.w>=15.){
     mat4 other=bone(slot,int(floor(alternate.w)));
     p=mix(p,(other*vec4(alternate.xyz,1.)).xyz,fract(alternate.w));
@@ -40,7 +61,7 @@ void main(){
     p=mix(p,(collar*vec4(position+vec3(.0,.56,.022),1.)).xyz,w);
     n=mix(n,mat3(collar)*normal,w);
   }
-  vec3 centre=fetchAt(slot,60).xyz;
+  vec3 centre=centrePose.xyz;
   vec4 t=fetchAt(slot,61);
   mat3 rot=mat3(t.x,.0,-t.y,.0,t.z,.0,t.y,.0,t.x);
   restPoint=position;
@@ -150,20 +171,24 @@ export function chorus(capacity = sections) {
     }
     info.total++
     next.stamp = stamp
+    next.subject = actor
+    touched++
+    return true
+  }
+  function upload(next, actor) {
     const slot = next.slot,
       offset = slot * 256
     for (let j = 0; j < 15; j++) actor.userData.joints[j].toArray(data, offset + j * 16)
     actor.position.toArray(data, offset + 240)
+    data[offset + 243] = actor.userData.joints.grasp || 0
     const w = actor.scale.x
     data[offset + 244] = Math.cos(actor.rotation.y) * w
     data[offset + 245] = Math.sin(actor.rotation.y) * w
     data[offset + 246] = actor.scale.y
     actor.userData.variation.toArray(data, offset + 248)
-    next.subject = actor
-    touched++
-    return true
   }
   function close() {
+    if (touched) for (let row of rows) if (row.stamp === stamp) upload(row, row.subject)
     const current = touched
     if (touched) palette.needsUpdate = true
     touched = 0

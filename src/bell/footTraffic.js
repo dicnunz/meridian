@@ -1,3 +1,4 @@
+import { equip, passengerItem } from './baggage.js'
 import { commute, anchor } from './promenade.js'
 import { bell, stair, climb, inGarden } from './survey.js'
 import { bench } from './song/venue.js'
@@ -89,6 +90,27 @@ export const regulars = duty.concat(
 )
 for (const [j, d] of regulars.entries()) {
   d.base = bell.top + d.fit[1]
+  d.item =
+    j < duty.length
+      ? ['provisions', 'newspaper', 'paperback', 'drink', null, 'ticket', 'ticket'][j]
+      : [
+          'newspaper',
+          'device',
+          'paperback',
+          null,
+          'device',
+          'drink',
+          null,
+          'newspaper',
+          'paperback',
+          'ticket',
+          'drink',
+          'device',
+          null,
+          'paperback',
+          'newspaper',
+          'drink',
+        ][j - duty.length]
   d.shop = 413052 + j
   d.indoors = true
 }
@@ -130,6 +152,7 @@ export function stationGuests(p, t, people, fast) {
     if (fast && index % 3 === 2) continue
     const pose = (a.pose ??= {
       shop: 413100 + index,
+      item: passengerItem(k, index),
       walk: true,
       pause: true,
       seed,
@@ -139,10 +162,22 @@ export function stationGuests(p, t, people, fast) {
     })
     pose.base = bell.top + a.h
     pose.look = 0.092 * a.wait * Math.sin(t * 1.72 + index)
-    people.place(p, bell.x + a.x, bell.z + a.z, t + index * 13.421, id, a.bearing, a.pace, pose)
+    const person = people.place(
+      p,
+      bell.x + a.x,
+      bell.z + a.z,
+      t + index * 13.421,
+      id,
+      a.bearing,
+      a.pace,
+      pose,
+    )
+    equip(person, pose.item, t + index * 13.421, a.pace, a.wait, false, false, p, fast)
   }
   for (let d of regulars) {
     const [x, , z, yaw] = d.fit
-    people.place(p, bell.x + x, bell.z + z, t + d.id * 2.859, d.id, yaw, 0, d)
+    const person = people.place(p, bell.x + x, bell.z + z, t + d.id * 2.859, d.id, yaw, 0, d)
+    const staff = d.role === 'maker' || d.role === 'vendor' || d.role === 'service'
+    equip(person, d.item, t + d.id * 2.859, 0, 1, !staff, staff, p, fast)
   }
 }

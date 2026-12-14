@@ -1,6 +1,6 @@
 import { roomPortrait } from './bell/radiance.js'
 import { contacts } from './bell/contacts.js'
-import { chorus, ensembleShader } from './chorus.js'
+import { chorus, ensembleShader, fingerCurl } from './chorus.js'
 import { agentUniform } from './steward.js'
 import * as T from 'three'
 import { umbrellas } from './umbrellas.js'
@@ -164,6 +164,7 @@ export function articulated() {
   articulatedMaterial = shader(
     `
     ${motionShader}
+    ${fingerCurl}
     attribute vec4 tint;
     attribute float joint;
     attribute vec4 alternate;
@@ -181,6 +182,11 @@ export function articulated() {
       portraitUV=uv;
       // Preserve submillimetre detail even at the opposite end of the cylinder.
       vec3 local=joint==2.?changeFace(position,floor(tint.w+.5)):position;
+      if(tint.w==17.&&grasp!=.0){
+        vec3 heldNormal=normal;
+        graspItem(local,heldNormal,joint,tint.w,grasp);
+        outward=mat3(pose)*heldNormal;
+      }
       if(joint==11.&&tint.w>1.1&&tint.w<1.4&&grasp>.0&&dot(smileDelta,smileDelta)>.5){
         local+=lidDelta*.113*grasp;
         outward=mat3(pose)*mix(normal,smileDelta,grasp);
@@ -473,6 +479,7 @@ export function residents(forms = new Map()) {
     obj.visible = true
     obj.geometry = g
     obj.userData.number = id
+    obj.userData.joints.grasp = 0
     const identity = subjectKey(number, pose)
     obj.userData.variation.set(
       hash(identity, 23, 111) * 2 - 1,
