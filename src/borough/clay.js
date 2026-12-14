@@ -14,16 +14,27 @@ export const elevationVertex =
   io +
   `
 attribute vec4 paint,returns,pitch;
+uniform vec4 openShop;
 void main(){
    plot=position;
    if(!casting){
       brick=vec4(paint.rgb,floor(paint.w*255.+.5));
       glaze=returns;
       repeatSize=pitch.xy/256.;
-      salon=mod(pitch.w,16.);
-      metre=vec4(uv,plot.y-pitch.z/128.,(pitch.w-salon)/16384.);
+      float w=pitch.w;
+      vec2 st=uv;
+      if(w<.0){
+         w=-1.-w;
+         vec2 diff=plot.xz-openShop.xy;
+         if(abs(dot(diff,diff)-openShop.z)<.0011&&openShop.w>plot.y){
+            st.y+=(openShop.w-plot.y)/repeatSize.y;
+            plot.y=openShop.w;
+         }
+      }
+      salon=mod(w,16.);
+      metre=vec4(st,plot.y-pitch.z/128.,(w-salon)/16384.);
    }
-   vec3 delta=(modelMatrix[3].xyz-eye)+position;
+   vec3 delta=(modelMatrix[3].xyz-eye)+plot;
    streetscape(delta);
 }
 `

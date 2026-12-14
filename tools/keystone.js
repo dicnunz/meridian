@@ -7,6 +7,7 @@ import { skin } from '../src/borough/bond.js'
 import { loadCargo, unloadCargo } from '../src/cargo.js'
 import { readDeeds } from '../src/borough/titles.js'
 import { receiveExposure } from '../src/borough/enclosure.js'
+import { entranceDimensions } from '../src/borough/shops/approach.js'
 import { orders } from '../src/borough/orders.js'
 import { cityShell, setbacks } from '../src/borough/builders.js'
 setHeightMap(readFileSync(process.argv[2]))
@@ -55,6 +56,41 @@ for (let b of stock) {
     if (q.entrance >= 0) doors++
   }
 }
+// Test the actual transferred mesh. Each negative code identifies one
+// lifting jamb vertex. No shop may open a neighbouring span by mistake.
+const wall = delivery[0][0].attributes
+const shape = []
+for (let i = 0; i < wall.pitch.count; i++)
+  if (wall.pitch.getW(i) < 0) {
+    const x = wall.position.getX(i),
+      z = wall.position.getZ(i)
+    assert.equal(wall.uv.getY(i), 0)
+    shape.push([x, z, i])
+  }
+const pairOf = new Set()
+let gap = 0,
+  doorsOpened = 0
+for (let b of stock)
+  if (b.facade.market) {
+    const e = entranceDimensions(b)
+    let n = 0
+    const centre = [Math.fround(e.x), Math.fround(e.z)]
+    const radius2 = Math.fround((e.width * 0.496) ** 2)
+    for (let [x, z, id] of shape) {
+      const residual = Math.abs((x - centre[0]) ** 2 + (z - centre[1]) ** 2 - radius2)
+      if (residual >= 0.0011) continue
+      gap = Math.max(gap, residual)
+      assert(Math.abs((x - e.x) * e.s + (z - e.z) * e.c) < 0.0005)
+      assert(!pairOf.has(id))
+      pairOf.add(id)
+      n++
+    }
+    assert.equal(n, 2)
+    doorsOpened++
+  }
+assert.equal(doorsOpened, 939)
+assert.equal(pairOf.size, shape.length)
+console.log({ doorsOpened, vertices: shape.length, gap })
 let triangles = 0,
   vertices = 0,
   bad = 0,

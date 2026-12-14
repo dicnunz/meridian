@@ -1,4 +1,4 @@
-import { prepareStairs } from './shops/approach.js'
+import { prepareStairs, entranceDimensions } from './shops/approach.js'
 import { shutters } from './trades.js'
 import { mirrorSurvey } from './mirrors.js'
 import { surround } from './pilasters.js'
@@ -24,18 +24,31 @@ function wall(B, b, q) {
   B.key = round(q.seed * 255)
   B.stamp(S.plinth, tint(trim, 0.787), paint)
   B.span(a, q.b, lower, base, 0, w, -(base - lower), 0, [k[0], k[1], k[1], k[0]])
-  const shop = (m, i, j) => {
+  const shop = (m, i, j, leaf = false) => {
     if (j <= i) return
     const end = lerp(q.b, a, j / n),
       start = lerp(q.b, a, i / n)
     B.stamp(m, ground, trim, shopWidth, b.lobby)
     B.span(end, start, base, y, i, j, 0, 1, k)
+    if (leaf) {
+      // Only mark the two bottom vertices on the inner span. Lift this
+      // edge to the underside of the fixed lintel when the shop opens.
+      // The pitch sign survives vertex compaction and needs no new data.
+      for (let n = B.n - 4; n < B.n - 2; n++) B.rate[4 * n + 3] = -1 - B.rate[4 * n + 3]
+    }
   }
   B.shop = shutters(b, q)
   if (entrance === -1) shop(counter, 0, n)
   else {
     shop(counter, 0, entrance)
-    shop(q.door, entrance, entrance + 1)
+    if (q.market) {
+      const e = entranceDimensions(b)
+      const half = (e.width * 0.496) / q.shopWidth
+      const u = entrance + 0.5
+      shop(q.door, entrance, u - half)
+      shop(q.door, u - half, u + half, true)
+      shop(q.door, u + half, entrance + 1)
+    } else shop(q.door, entrance, entrance + 1)
     shop(counter, entrance + 1, n)
   }
   B.shop = 0

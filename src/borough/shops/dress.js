@@ -1,5 +1,5 @@
 import { porchLamp, pillarLamp, addLights } from './brackets.js'
-import { Vector2 } from 'three'
+import { Vector2, Vector4 } from 'three'
 import { carveDoors, reveal, pairs, flats, single, shutter, leafGlass, lobbyGlass } from './joinery.js'
 import { approaches } from './approach.js'
 import { assembleSteps, baluster, rail, slab } from './treads.js'
@@ -39,6 +39,7 @@ const portals = [
   [0, 119, 55, 51, 24],
 ]
 export function fitShops(collection, lighting) {
+  uni('openShop', new Vector4(0, 0, -1, 0))
   uni('doorAngle', new Vector2(-1, 0))
   const paint = shader(paintingVertex, paintingSurface, { mask: castSolid })
   const ground = shops(collection.stock, lighting.field)
