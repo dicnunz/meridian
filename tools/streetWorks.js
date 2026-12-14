@@ -1,3 +1,4 @@
+import { treeWalk } from '../src/borough/planting.js'
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { setHeightMap, floor } from '../src/land.js'
@@ -24,6 +25,15 @@ let plan = streetPlan((x, z, h) => districts(bell.x + x, bell.z + z, h), solid, 
 console.log(
   Object.fromEntries(Object.entries(plan.batches).map(([k, v]) => [k, v.length])),
   plan.lamps.length,
+)
+const canopy = treeWalk((x, z, h) => districts(x + bell.x, z + bell.z, h), solid, plan)
+console.log(
+  canopy.trees.length,
+  'trees',
+  canopy.guards.length,
+  'tree guards',
+  canopy.markers.length,
+  'markers',
 )
 let failures = [],
   count = 0,

@@ -41,7 +41,7 @@ export function repeat(rows, tiers, material, kind, options = {}) {
     )
   const layout = layoutRows(rows, scope, options.span)
   const out = []
-  let start = [0, 0, 0, 0]
+  let start = options.start || [0, 0, 0, 0]
   for (let [g, full, quick = full, shade = 0, move = shade, m = material] of tiers) {
     const near = start,
       far = [full, quick, shade, move]

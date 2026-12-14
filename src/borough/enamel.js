@@ -93,6 +93,7 @@ export function makeLegends() {
   function tile(i, fill) {
     g.save()
     g.translate((i % 8) * 256, 1152 + Math.floor(i / 8) * 256)
+    if (i >= 24) g.scale(1, 0.5)
     rect(0, 0, 256, 256, fill)
   }
   const white = '#ffffff',
@@ -335,6 +336,16 @@ export function makeLegends() {
   text('CIVIC LIGHT', 128, 202, 43, green, '700', 204)
   text('1886', 128, 229, 20, green)
   g.restore()
+  for (let i = 0; i < 2; i++) {
+    tile(24 + i, green)
+    border(12, 13, 232, 230, 14, cream, 4)
+    // The last row holds landscape plates in a 2:1 frame.
+    g.scale(1, 2)
+    text('C I T Y   F O R E S T R Y', 128, 33, 17, '#e6c589', '600', 188)
+    text(i ? 'Common linden' : 'London plane', 128, 73, 36, cream, '600', 205, 'Georgia')
+    text(i ? 'Tilia × europaea' : 'Platanus × acerifolia', 128, 102, 20, cream, 'italic', 207, 'Georgia')
+    g.restore()
+  }
   const atlas = new CanvasTexture(cvs)
   atlas.anisotropy = 4
   atlas.name = 'Bellwether street enamel'

@@ -16,6 +16,7 @@ export const S = Object.freeze({
   push: 92,
   tram: 93,
   foundry: 94,
+  species: 95,
 })
 
 export const civicVaryings = `
@@ -35,6 +36,7 @@ void main(){
    float sn=sin(siting.w),cs=cos(siting.w);
    mat2 turn=mat2(cs,-sn,sn,cs);
    vec3 at=position*stretch.xyz;
+   if(stretch.w==-1.)at.y+=dot(at.xz,detail.xy);
    if(tint.w==91.){
       float breeze=1.+.91*storm;
       float swell=sin(at.y*4.28+siting.x*.351+siting.z*1.2+clock*2.62);
@@ -68,6 +70,7 @@ vec3 namePlate(float id,vec2 u) {
 vec3 signTile(float id,vec2 u) {
    vec2 base=vec2(mod(id,8.)*256.,1152.+floor(id*.125)*256.);
    vec2 coord=(base+vec2(7.)+242.*vec2(u.x,1.-u.y))*(1./2048.);
+   if(id>=24.)coord.y=(1920.+(coord.y*2048.-1920.)*.5)/2048.;
    return texture2D(streetAtlas,vec2(coord.x,1.-coord.y)).rgb;
 }
 vec3 lamps(float m,vec2 uv,vec3 n,vec3 I,float d){
@@ -151,6 +154,7 @@ void main(){
       if(copper)baseHue=vec3(1.,.757,.423);
       spec=(m==18.? .379:copper?.334:.141)+.079*storm;
    }
+   if(m==95.){base=signTile(24.+mod(choice.w,4.),coords);spec=.129;}
    if(m>=88.&&m<=94.){
       if(m==88.||m==89.)base=namePlate(m==88.?choice.x:choice.y,coords);
       else{

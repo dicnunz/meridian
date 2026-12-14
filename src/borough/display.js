@@ -1,3 +1,4 @@
+import { plantStands, avenueTrees } from './avenueTrees.js'
 import { roadside } from './roadside.js'
 import { U, mesh, cascadeCache, shader } from '../render.js'
 import { shadowBounds } from '../cluster.js'
@@ -58,6 +59,8 @@ export function placeCity(parts) {
   const asphalt = shader(roadVertex, roadSurface)
   for (let [g, , t] of parts) if (t.surface === 'street') localMesh(g, asphalt, t)
   const signs = roadside()
+  const cover = avenueTrees(signs)
+  plantStands(cover.trees)
   return function cityStep(p, clock, fast) {
     signs.step(p, clock)
   }
