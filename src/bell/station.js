@@ -1,3 +1,4 @@
+import { cabinet, insideVertex, insideSurface } from './section/material.js'
 import { setupPieces, updatePieces } from './yard/display.js'
 import { registerProp } from './baggage.js'
 import { openConcourse } from './footTraffic.js'
@@ -85,6 +86,8 @@ export function exchangeHall(parts) {
     shader(elevation, glazing, { transparent: true, depthWrite: false, forceSinglePass: true }),
   )
   const green = shader(leaves, translucency, { mask: frondMask, alphaToCoverage: true })
+  const drum = shader(insideVertex, insideSurface)
+  const locator = cabinet(uni, T)
   const iron = attributes(shader(elevation, foundry, { mask: screen }))
   const n = Math.max(...parts.map((a) => a[0].attributes.position.count))
   const blank = (k) => new T.BufferAttribute(new Int8Array(n * k), k)
@@ -124,7 +127,7 @@ export function exchangeHall(parts) {
     }
     const o = mesh(
       repeat ? multiply(g, repeat) : g,
-      t.glass ? clear : t.leaf ? green : iron,
+      t.cartography ? drum : t.glass ? clear : t.leaf ? green : iron,
       t.glass ? 1.191 : t.leaf ? 0.177 : t.kind === 'paving' ? 0.06 : -0.143,
     )
     if (t.marks) keys = mechanisms(g, t.marks)
@@ -142,6 +145,7 @@ export function exchangeHall(parts) {
   openPaths(parts[0][2].nav)
   openConcourse(parts[0][2].journeys)
   return (p, clock, fast, settings) => {
+    if (Math.abs(p.x - bell.x) < 100 && Math.abs(p.z - bell.z) < 100) locator(clock)
     updatePieces(p, clock, fast)
     if (keys) keys(p, clock)
     const plate = p.serving

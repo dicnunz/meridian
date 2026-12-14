@@ -1,3 +1,4 @@
+import { sectionModel } from '../section/case.js'
 import { yardModel } from '../yard/works.js'
 import { lounge } from './lounge.js'
 import { lucent } from '../lucent/shop.js'
@@ -28,6 +29,7 @@ export function market(stock) {
   lucent(stock, packs)
   lounge(stock, packs)
   yardModel(stock, packs)
+  sectionModel(stock, packs)
   saucer(stock)
   bundles(stock)
   belongings(stock)

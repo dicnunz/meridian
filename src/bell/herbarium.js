@@ -558,6 +558,7 @@ export function herbarium(stock) {
   const small = stock('duff', { max: 87, quick: 0, cast: false, local: 28 })
   tephra(G, B, small)
   balcony(V, B)
+  conservatory(V, B)
 }
 
 function smallBed(B, G, x, z, w, d, r) {
@@ -653,6 +654,72 @@ function smallBed(B, G, x, z, w, d, r) {
         )
       }
       B.tube(...p, 0.012, 0.009, 0xf48717, M.fruit, 5)
+    }
+  }
+}
+
+// Suspend the trailing foliage above the gallery circulation strip.
+// Each weathering iron bracket returns to the thick window pier.
+function conservatory(G, B) {
+  const r = rolls(773991)
+  for (let k = -6; k <= 6; k++) {
+    if (Math.abs(k) === 2) continue
+    const z = k * 6,
+      x = 25.442,
+      y = 9.351 + 0.162 * r.alt()
+    const w = r.pick([0x9a4d36, 0x986847, 0x7c5640, 0x356358])
+    B.box(26.691, 10.227, z, 0.121, 0.844, 0.243, C.rail, M.iron)
+    B.box(25.936, 10.529, z, 1.612, 0.071, 0.076, C.iron, M.iron)
+    B.beam([26.692, 9.926, z], [25.712, 10.509, z], 0.041, C.rail, M.iron)
+    jewel(B, 25.138, 10.521, z, 0.059, 0.071, C.brass, M.brass, 8, 4)
+    B.tube(x, y + 0.931, z, 0.023, 10.523 - y - 0.931, C.copper, M.brass, 6)
+    turned(
+      B,
+      x,
+      y - 0.274,
+      z,
+      [
+        [0.071, 0],
+        [0.244, 0.033],
+        [0.384, 0.131],
+        [0.407, 0.227],
+        [0.424, 0.252],
+        [0.425, 0.312],
+        [0.331, 0.321],
+      ],
+      w,
+      M.ceramic,
+      12,
+    )
+    B.tube(x, y - 0.022, z, 0.434, 0.031, C.brass, M.brass, 12)
+    B.tube(x, y + 0.006, z, 0.362, 0.019, 0x382d20, M.dirt, 12)
+    for (let i = 0; i < 3; i++) {
+      let d = (i * tau) / 3 + 0.365
+      let pt = [x + sin(d) * 0.427, y + 0.019, z + cos(d) * 0.427]
+      B.beam(pt, [x, y + 0.942, z], 0.014, C.copper, M.brass)
+      jewel(B, ...pt, 0.034, 0.038, C.brass, M.brass, 6, 3)
+    }
+    shrub(G, 'heart', x, y, z, 0.542, r, 8)
+    shrub(G, 'fern', x, y, z, 0.823, r, 15)
+    annuals(G, x, y + 0.082, z, r, 9, k % 2 === 0 ? 0xff7c32 : 0xffb841)
+    for (let i = 0; i < 16; i++) {
+      const a = i * 2.39996 + 0.58 * r()
+      const o = offset([x, y + 0.096, z], dir(a), 0.259 + r() * 0.093)
+      frond(
+        G,
+        'ivy',
+        o,
+        a,
+        0.341 + r() * 0.28,
+        -0.36 - r() ** 2 * 0.729,
+        0.339,
+        r,
+        0.844 + r() * 0.322,
+        r.pick(greens),
+        0.951,
+        4,
+        2,
+      )
     }
   }
 }

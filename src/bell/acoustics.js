@@ -1,3 +1,4 @@
+import { barrel, exhibit } from './section/bearing.js'
 import { concourseVoices } from './walla.js'
 import { musicBox } from './yard/whistle.js'
 import { ensemble } from './song/instruments.js'
@@ -171,6 +172,28 @@ export function exchangeAcoustics(ctx, master, feet, noise, oscillator) {
   }
   const voices = concourseVoices(ctx, part, field, noise, mode, random)
   const toy = musicBox(part(0.913), mode, noise, random)
+  const turning = part(0.831)
+  let setting = barrel.pose(0).serial
+  function ratchet(p, t) {
+    if (Math.abs(p.x - bell.x - exhibit[0]) > 11 || Math.abs(p.z - bell.z - exhibit[2]) > 12) return
+    const { serial, i } = barrel.pose(p.now)
+    const distance = turning.position(p, exhibit[0], exhibit[2], exhibit[1] + 1.338, t, 4.331, 0.896)
+    if (setting === serial) return
+    setting = serial
+    if (distance > 5.483) return
+    // A single ratchet engages as the brass chart slides around its
+    // cradle. Motor harmonics fall out of unison near the next stop.
+    mode(turning.bus, t + 0.012, 417, 0.061, 0.169, 0.729)
+    mode(turning.bus, t + 0.021, 1234, 0.032, 0.137, 1.18)
+    for (let j = 0; j < 18; j++) {
+      const a = Math.acos(1 - (2 * (j + 0.5)) / 18) / Math.PI
+      const at = t + 1.241 * a
+      mode(turning.bus, at, 398 + 118 * Math.sin(a * Math.PI), 0.019, 0.048, 0.873, 0.001)
+      mode(turning.bus, at + 0.005, 2361, 0.007, 0.057, 1.051, 0.002)
+    }
+    mode(turning.bus, t + 1.264, 293, 0.046, 0.236, 0.756)
+    mode(turning.bus, t + 1.284, [880, 659.25, 739.99, 493.88][i % 4], 0.021, 0.61, 0.998)
+  }
   const chamber = ensemble(ctx, part(0.886), part(0.971), mode)
   function lull(t) {
     if (dry) return
@@ -186,6 +209,7 @@ export function exchangeAcoustics(ctx, master, feet, noise, oscillator) {
     if (strength < 0.001) return lull(t)
     dry = false
     toy(p, t)
+    ratchet(p, t)
     taste(p, t)
     chamber(p, t, interior)
     voices(p, t, day)

@@ -1,3 +1,4 @@
+import { surveyStops, exhibit } from '../src/bell/section/bearing.js'
 // Play the real three-dimensional table, exercise pointer projection after
 // reorientation, and test the fully solved route and progress on reload.
 import { chromium } from 'playwright'
@@ -178,6 +179,22 @@ try {
   assert.equal(await text('yardTotal'), '2 / 16')
   await tap('yardExit')
   assert(!(await frame()).playing)
+  await page.evaluate(
+    ({ bell, exhibit }) => {
+      check.landAt(bell.x + 20.617, bell.z + exhibit[2], Math.PI * 0.5, -0.121)
+      check.p.y = bell.top + bell.gallery + 1.72
+    },
+    { bell, exhibit },
+  )
+  for (let i = 0; i < surveyStops.length; i++) {
+    assert.equal((await frame(1.611)).action, 'Locate ' + surveyStops[(i + 1) % surveyStops.length].name)
+    const measured = await page.evaluate(() => check.U.locator.value.toArray())
+    assert.equal(measured[3], i)
+    if (i === 1 || i === 3 || i === 5 || i === 7) await snap('exhibit' + i)
+    if (i % 2) await tap('elevator')
+    else await press('x')
+  }
+  assert.equal((await frame(1.572)).action, 'Locate ' + surveyStops[1].name)
   assert.deepEqual(report.errors, [])
   assert.deepEqual(report.failures, [])
   console.log(
