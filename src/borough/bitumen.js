@@ -1,3 +1,4 @@
+import { courts } from './pavers.js'
 import { reflections } from '../paving.js'
 import { lettering } from './paint.js'
 import { ironwork, sidewalk, stationSetts } from './masonry.js'
@@ -39,6 +40,7 @@ ${lettering}
 ${sidewalk}
 ${ironwork}
 ${stationSetts}
+${courts}
 void main(){
   float d=length(vPos);
   float type=floor(district.x+.5);
@@ -56,7 +58,7 @@ void main(){
   if(mirroring&&wetMirror>.5&&N.y<-.21)discard;
   if(dot(I,N)>.0)N=-N;
   if(d>435.){
-    vec3 base=roadway?vec3(.248,.247,.259):type==10.?vec3(.571,.556,.512):vec3(.378,.358,.319);
+    vec3 base=parcelColour(type);
     float sunN=clamp(dot(N,sun),.0,1.);
     finish(atmos(lit(base*(.58+.628*sunN)),vPos),1.);
     return;
@@ -114,7 +116,8 @@ void main(){
   else if(type==11.||type==12.){
       float seam=repeatLine(u.x,.022,1.072,a.x);
       c=vec3(.52,.508,.471)*(.703+rough+.151*large-.311*seam+.32*exp(-17.*abs(u.y)));
-  }else c=sett(u,a,rough,large,type,flags,d);
+  }else if(type>=18.)c=buildingPlot(p,a,large,rough,type,flags,d);
+  else c=sett(u,a,rough,large,type,flags,d);
   float sunN=clamp(dot(N,sun),.0,1.);
   float view=clamp(-dot(I,N),.0,1.);
   float fresnel=pow(1.-view,4.);
@@ -131,7 +134,7 @@ void main(){
     c+=spec*vec3(.113,.097,.089)*day*(1.-storm*.8);
   }
   if(d>316.){
-    vec3 base=roadway?vec3(.248,.247,.259):type==10.?vec3(.571,.556,.512):vec3(.378,.358,.319);
+    vec3 base=parcelColour(type);
     c=mix(c,base,smoothstep(316.,435.,d));
   }
   c=max(c,vec3(.007));
@@ -139,7 +142,7 @@ void main(){
   c=lit(c*(.58+.628*sunN))*shade;
   c+=passingLights(vPos);
   #ifndef ECONOMY
-  if(wetMirror>.0&&!mirroring&&N.y>.711&&type!=14.)
+  if(wetMirror>.0&&!mirroring&&N.y>.711&&type!=14.&&type!=19.&&type!=15.)
      c=wetPaving(c,p,I,N,tar?clamp(4.538-gutter,0.,4.538):type==8.?1.714:5.316,1.,d,rough,vPos.y+eye.y);
   #endif
   finish(atmos(c,vPos),1.);

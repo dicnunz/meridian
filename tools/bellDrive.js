@@ -41,7 +41,6 @@ try {
           const { x, z } = p
           move(1 / 72)
           max = Math.max(max, Math.hypot(x - p.x, z - p.z))
-          p.now += 1 / 72
         }
         if (key) keys.delete(key)
         frame(performance.now(), undefined, p.now)

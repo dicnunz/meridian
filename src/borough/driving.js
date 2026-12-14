@@ -100,16 +100,22 @@ export function engage(p) {
   const anchor = pose(car, 1)
   const offset = sub([p.x - bell.x, p.z - bell.z], anchor.p),
     adjust = delta(p.heading - yaw(anchor.v))
-  p.cruise = { urban: { car, offset, adjust, time: p.now || 0, start: car.travel }, wait: false }
+  p.cruise = {
+    urban: { car, offset, adjust, time: p.now || 0, start: car.travel },
+    wait: false,
+    road: car.run.link.edge.name,
+  }
   p.v = car.speed
   world.bind(car)
-  return 'City cruise · ' + car.run.link.edge.name + ' · Steer to take over'
+  return 'City cruise · Steer to take over'
 }
 export function roadTrip(p, dt) {
   const c = p.cruise,
     u = c.urban,
     d = u.car
-  const clock = (u.time = max(p.now || 0, u.time) + dt)
+  // move() has already advanced p.now. Advancing from that time
+  // again would rewind the traffic clock at the end of every frame.
+  const clock = (u.time = max(p.now || 0, u.time + dt))
   const f = carDistrict().sync(clock, null, d)
   const active = pose(d, f)
   const blend = 1 - hourglass(clamp((active.travel - u.start) / (8.53 + dist(u.offset, [0, 0]) * 1.94)))

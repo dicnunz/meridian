@@ -36,8 +36,9 @@ for (let [x, z, a] of [
     wait = 0
   for (let i = 0; i < 12000; i++) {
     let old = { ...p }
-    Object.assign(p, roadTrip(p, 0.0125))
     p.now += 0.0125
+    Object.assign(p, roadTrip(p, 0.0125))
+    assert(Math.abs(p.cruise.urban.time - p.now) < 1e-6)
     if (i % 3 === 0) observe(p, p.now)
     let d = dist([old.x, old.z], [p.x, p.z])
     move += d

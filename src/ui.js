@@ -1,3 +1,4 @@
+import { inBorough } from './bell/survey.js'
 import { onRun, deliveryGuide, post as postRound } from './bell/dispatch.js'
 import { switches } from './bell/yard/play.js'
 import { duet } from './bell/song/duet.js'
@@ -1611,7 +1612,13 @@ export function hud(dt) {
   horizon($('horizon'), guide)
   pin()
   const { i, j, home, airDock, onLawn, label } = nearby()
-  text('sector', guide ? guide.height : 'Sector ' + String.fromCharCode(65 + i) + ' ' + pad(j + 1))
+  const cityLabel = label !== 'Bellwether' && p.y < 221 && inBorough(p.x, p.z)
+  text(
+    'sector',
+    guide
+      ? guide.height
+      : (cityLabel ? 'Bellwether · ' : 'Sector ') + String.fromCharCode(65 + i) + ' ' + pad(j + 1),
+  )
   text('place', label)
   const order = offering(p)
   const refreshment = seating(p),

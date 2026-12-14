@@ -1,3 +1,4 @@
+import { streetName } from '../borough/addresses.js'
 import { barrel } from './section/bearing.js'
 import { nearYard } from './yard/track.js'
 import { atDesk as atReadingDesk } from './salon.js'
@@ -17,7 +18,7 @@ export function localName(p) {
     if (p.x - bell.x < -15.1) return 'Lakeside Line'
     return 'Palm Court'
   }
-  return 'Bellwether'
+  return streetName(p)
 }
 export function action(p) {
   if (!inBorough(p.x, p.z)) return null
