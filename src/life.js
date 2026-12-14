@@ -19,34 +19,8 @@ import { coachwork, motion, environment } from './motor.js'
 import { residents } from './residents.js'
 import { X, Z, wrap, ground, shift, hash, floor, homeZ, smooth } from './land.js'
 import { Batch, solid, urban } from './objects.js'
-import { mesh, scene, camera, U } from './render.js'
+import { mesh, camera, U } from './render.js'
 import { cityLights } from './lighting.js'
-// Small batches of moving geometry reuse GPU buffers between frames.
-function dynamic(mat) {
-  let object
-  return (g) => {
-    if (!g) {
-      if (object) object.visible = false
-      return
-    }
-    if (!object || object.geometry.index.count !== g.index.count) {
-      if (object) {
-        scene.remove(object)
-        object.geometry.dispose()
-      }
-      object = mesh(g, mat, 1)
-      object.layers.enable(1)
-      object.userData.always = true
-    } else {
-      object.visible = true
-      for (let [k, a] of Object.entries(g.attributes)) {
-        let dest = object.geometry.attributes[k]
-        dest.array.set(a.array)
-        dest.needsUpdate = true
-      }
-    }
-  }
-}
 // A shared geometry at each level of detail. Moving traffic reuses a pair
 // of meshes per vehicle slot, with a separate pass for the tinted windows.
 function motorPool(mat) {
@@ -135,9 +109,14 @@ function motorPool(mat) {
   }
   return { place, end }
 }
-function windmill(B, x, z, time) {
-  let Y = ground(x, z)
-  B.origin(x, Y, z, 0.22)
+// A world-space tower and a rigid rotating assembly. Only the hub transform
+// changes in flight, so the blades stay on the GPU and cast moving shadows.
+function windmill(mat) {
+  const x = -44,
+    z = homeZ - 85,
+    y = ground(x, z)
+  let B = new Batch()
+  B.origin(x, y, z, 0.22)
   let metal = 0x696c67
   for (let i of [-1, 1])
     for (let j of [-1, 1]) {
@@ -154,9 +133,13 @@ function windmill(B, x, z, time) {
   B.beam([0, 12.58, 0], [0, 14.63, 0], 0.36, metal)
   B.box(0, 14.45, 0, 0.55, 0.57, 2.6, metal)
   B.box(0, 14.5, -2.73, 0.084, 1.8, 2.65, 0x9e3b29)
+  const tower = mesh(B.build(), mat, 1)
+  tower.layers.enable(1)
+  Object.assign(tower.userData, { kind: 'turbine', fixedShade: 'local' })
+  B = new Batch()
   for (let i = 0; i < 18; i++) {
-    let t = (i * Math.PI) / 9 + time * 0.49
-    let at = (r, q) => [Math.sin(t + q) * r, 14.48 + Math.cos(t + q) * r, 1.44 + q]
+    const t = (i * Math.PI) / 9
+    let at = (r, q) => [Math.sin(t + q) * r, Math.cos(t + q) * r, q]
     B.beam(at(0, 0), at(3.16, 0), 0.045, metal)
     B.beam(at(1.57, 0), at(1.57, Math.PI / 9), 0.052, metal)
     B.quad(
@@ -168,9 +151,19 @@ function windmill(B, x, z, time) {
       0,
       1,
       1,
-      0.8 + Math.sin(t) * 0.31,
+      0.876 + Math.sin(t * 13) * 0.056,
     )
     B.quad(at(3.16, -0.097), at(3.34, -0.1), at(3.34, 0.13), at(3.16, 0.13), 0xb4452d)
+  }
+  B.tube(0, -0.085, 0.021, 0.1, 0.17, metal, 0, 12)
+  const wheel = mesh(B.build(), mat, 1)
+  wheel.position.set(x + Math.sin(0.22) * 1.44, y + 14.48, z + Math.cos(0.22) * 1.44)
+  wheel.layers.enable(1)
+  Object.assign(wheel.userData, { kind: 'rotor', rigidRadius: 3.57 })
+  return (p, t) => {
+    const active = Math.abs(wrap(p.x - x)) < 1000 && Math.abs(p.z - z) < 1000
+    tower.visible = wheel.visible = active
+    if (active) wheel.rotation.set(0, 0.22, -t * 0.49, 'YXZ')
   }
 }
 export function life() {
@@ -179,14 +172,13 @@ export function life() {
     cars = motorPool(coachwork()),
     lights = cityLights(),
     spray = wheelSpray(),
-    rotor = dynamic(mat),
+    rotor = windmill(mat),
     people = residents(),
     gulls = birds()
   return (p, t) => {
     let a = Math.round((p.x - shift(p.z)) / X),
       b = Math.round(p.z / Z)
     resetFocus(p)
-    const W = new Batch()
     lights.start()
     spray.begin()
     p.pass = null
@@ -266,7 +258,6 @@ export function life() {
                 })
             }
       }
-      if (Math.hypot(wrap(p.x + 44), p.z - homeZ + 85) < 1000) windmill(W, -44, homeZ - 85, t)
     }
     U.terminalGuests.value = terminalGuests(p, t, people, U.terminalFeet.value, walkDelay)
     tramPassengers(p, t, people)
@@ -282,7 +273,7 @@ export function life() {
       }
     })
     cars.end()
-    rotor(W.build())
+    rotor(p, t)
     people.end()
   }
 }

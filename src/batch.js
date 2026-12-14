@@ -1,4 +1,5 @@
 import * as T from 'three'
+const beamShade = [0.95, 0.71, 1.14, 0.67]
 // Most houses follow the cardinal grid. For a diagonal footprint, retain
 // the plan angle so that an open door stays open in the collision mesh.
 function bounds(x, y, z, w, h, d, a, b) {
@@ -53,10 +54,33 @@ export class Batch {
     let A = (col >> 16) & 255,
       B = (col >> 8) & 255,
       D = col & 255
-    for (let q of [a, b, c, d]) {
-      this.p.push(...this.point(...q))
-      this.c.push((A * shade) / 255, (B * shade) / 255, (D * shade) / 255, m)
-    }
+    // Avoid the intermediate arrays and spread calls for the common
+    // rigid frame. The ring builder has a curved point transform.
+    if (this.point === Batch.prototype.point) {
+      const co = this.a,
+        si = this.b,
+        x = this.x,
+        y = this.y,
+        z = this.z
+      this.p.push(
+        x + a[0] * co + a[2] * si,
+        y + a[1],
+        z + a[2] * co - a[0] * si,
+        x + b[0] * co + b[2] * si,
+        y + b[1],
+        z + b[2] * co - b[0] * si,
+        x + c[0] * co + c[2] * si,
+        y + c[1],
+        z + c[2] * co - c[0] * si,
+        x + d[0] * co + d[2] * si,
+        y + d[1],
+        z + d[2] * co - d[0] * si,
+      )
+    } else for (const q of [a, b, c, d]) this.p.push(...this.point(...q))
+    A = (A * shade) / 255
+    B = (B * shade) / 255
+    D = (D * shade) / 255
+    this.c.push(A, B, D, m, A, B, D, m, A, B, D, m, A, B, D, m)
     this.st.push(0, 0, u, 0, u, v, 0, v)
     this.i.push(j, j + 1, j + 2, j, j + 2, j + 3)
   }
@@ -103,32 +127,38 @@ export class Batch {
     }
   }
   beam(a, b, w, col, m = 0) {
-    let A = new T.Vector3(...a),
-      B = new T.Vector3(...b),
-      d = B.clone().sub(A).normalize(),
-      p = new T.Vector3(0, 1, 0)
-    if (Math.abs(d.y) > 0.97) p.set(0, 0, 1)
-    let u = d
-        .clone()
-        .cross(p)
-        .normalize()
-        .multiplyScalar(w / 2),
-      v = d.clone().cross(u)
-    const point = (o, i) =>
-      o.clone().addScaledVector(u, [1, 1, -1, -1][i]).addScaledVector(v, [1, -1, -1, 1][i]).toArray()
+    const dx = b[0] - a[0],
+      dy = b[1] - a[1],
+      dz = b[2] - a[2]
+    const length = Math.sqrt(dx * dx + dy * dy + dz * dz)
+    const inv = 1 / (length || 1),
+      x = dx * inv,
+      y = dy * inv,
+      z = dz * inv
+    const axial = Math.abs(y) > 0.97
+    const scale = (w * 0.5) / (Math.sqrt(x * x + (axial ? y * y : z * z)) || 1)
+    const ux = (axial ? y : -z) * scale,
+      uy = axial ? -x * scale : 0,
+      uz = axial ? 0 : x * scale
+    const vx = y * uz - z * uy,
+      vy = z * ux - x * uz,
+      vz = x * uy - y * ux
+    const pts = (this.beamPoints ??= Array.from({ length: 8 }, () => [0, 0, 0]))
     for (let i = 0; i < 4; i++) {
-      let j = (i + 1) % 4
-      this.quad(
-        point(A, i),
-        point(B, i),
-        point(B, j),
-        point(A, j),
-        col,
-        m,
-        A.distanceTo(B),
-        w,
-        [0.95, 0.71, 1.14, 0.67][i],
-      )
+      const su = i < 2 ? 1 : -1,
+        sv = i === 0 || i === 3 ? 1 : -1
+      const u = pts[i],
+        v = pts[i + 4]
+      u[0] = a[0] + su * ux + sv * vx
+      u[1] = a[1] + su * uy + sv * vy
+      u[2] = a[2] + su * uz + sv * vz
+      v[0] = b[0] + su * ux + sv * vx
+      v[1] = b[1] + su * uy + sv * vy
+      v[2] = b[2] + su * uz + sv * vz
+    }
+    for (let i = 0; i < 4; i++) {
+      const j = (i + 1) & 3
+      this.quad(pts[i], pts[i + 4], pts[j + 4], pts[j], col, m, length, w, beamShade[i])
     }
   }
   build() {

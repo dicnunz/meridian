@@ -1,3 +1,4 @@
+import { openStream } from './streaming.js'
 import { seaWalls } from './catwalks.js'
 import { resetFocus } from './neighbours.js'
 import { orderDestination } from './errand.js'
@@ -432,6 +433,11 @@ async function init() {
     holding = false
     lastDraw = t
     resize()
+    openStream(
+      p,
+      manual !== undefined || freeze !== undefined || paused(),
+      (settings.scale === 'auto' ? scale : +settings.scale) < 0.6,
+    )
     world(manual)
     hud(avg)
     ambience(clock, settings.weather, U.day.value)
@@ -442,6 +448,7 @@ async function init() {
     if (!test) requestAnimationFrame(frame)
   }
   function world(manual, aim) {
+    if (aim) openStream(p, true)
     let elev = Math.cos(((settings.hour - 12.5) * Math.PI) / 12)
     U.day.value = smooth(-0.24, 0.29, elev)
     U.gold.value = 1 - smooth(0, 0.99, elev)

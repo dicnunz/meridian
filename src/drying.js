@@ -1,6 +1,6 @@
 import { geo, mesh, shader } from './render.js'
-import { ground } from './land.js'
-import { line, linen, sag, hanging, airDry, resetWash } from './linen.js'
+import { ground, smooth } from './land.js'
+import { line, linen, sag, hanging, airDry, resetWash, flutter } from './linen.js'
 
 export function pegs(B) {
   const { x, z, width } = line
@@ -87,6 +87,7 @@ export function laundry() {
   let sheet,
     pieces,
     last = NaN,
+    lastSolve = NaN,
     time = 0,
     remaining = 0
   function prepare() {
@@ -118,15 +119,22 @@ export function laundry() {
     }
     if (!sheet) prepare()
     sheet.visible = true
-    if (clock === last) return
-    const skipped = clock - last,
+    if (clock === last && Number.isFinite(lastSolve)) return
+    last = clock
+    const blend = 1 - smooth(14, 28, d)
+    const skipped = clock - lastSolve,
       dt = 1 / 64
-    if (!(skipped >= 0 && skipped <= 0.57)) {
-      time = clock - 0.234375
-      remaining = 0.234375
+    if (blend <= 0) {
+      remaining = 0
+      lastSolve = NaN
+    } else if (!(skipped >= 0 && skipped <= 0.57)) {
+      // A teleport can enter the near range in one step. A normal approach
+      // has many frames of overlap for the fabric to settle under gravity.
+      remaining = blend > 0.5 ? 0.1875 : dt
+      time = clock - remaining
       for (let a of pieces) resetWash(a)
     } else remaining += skipped
-    last = clock
+    if (blend > 0) lastSolve = clock
     const body = p.mode === 'walk' && d < 6.831 ? { x: p.x - x, y: p.y - y, z: p.z - z } : null
     while (remaining >= dt) {
       time += dt
@@ -137,7 +145,8 @@ export function laundry() {
       attr = g.attributes.position
     let offset = 0
     for (let a of pieces) {
-      attr.array.set(a.xyz, offset)
+      if (blend < 1) flutter(a, attr.array, offset, clock, storm, blend)
+      else attr.array.set(a.xyz, offset)
       offset += a.xyz.length
     }
     attr.needsUpdate = true

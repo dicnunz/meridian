@@ -1,3 +1,4 @@
+import { roomToBuild, charge, fullView } from './streaming.js'
 import { bendStems } from './footfall.js'
 import { parkTrees } from './commons.js'
 import { belt } from './fields.js'
@@ -28,54 +29,73 @@ import {
 import { shader, mesh, geo, scene } from './render.js'
 export function stream(size, range, generate, mat, order, casts = true) {
   let chunks = new Map(),
-    last = ''
+    previousX = NaN,
+    previousZ = NaN,
+    previousLimit = -1,
+    queue = [],
+    cursor = 0
+  const trees = size === C / 512
+  const span = Math.ceil(51000 / size) * 2 + 3
+  const label = 'grid' + size.toFixed(0)
+  function build(job) {
+    const { i, j, id } = job
+    const g = generate(i * size, j * size, size, rng((hash(trees ? mod(i, 512) : i, j, 592) * 1e8) | 0))
+    const ob = g ? mesh(g, mat, order) : null
+    if (ob && casts) ob.layers.enable(1)
+    if (ob && g.userData.trees) ob.userData.fixedShade = 'local'
+    if (ob) ob.userData.kind = label
+    chunks.set(id, ob)
+  }
   const step = (p, fast = false) => {
-    let ix = Math.floor(p.x / size),
+    const ix = Math.floor(p.x / size),
       iz = Math.floor(p.z / size)
-    // Shorten detail radius at speed. The distant elevation mesh stays continuous.
     const speed = Math.abs(p.v)
+    const altitude = p.y - Math.max(0, ground(p.x, p.z))
     let limit = range
     if (order === 3) limit = speed > 100 ? 0 : speed > 18 ? 1 : range
     else if (order === 1 && speed > 135) limit = 3
-    if (fast) {
-      if (order === 3) limit = Math.min(limit, 1)
-      if (order === 1) limit = Math.min(limit, 3)
-      if (order === 0) limit = Math.min(limit, 2)
-    }
-    let key = [
-      ix,
-      iz,
-      p.y - Math.max(0, ground(p.x, p.z)) > size * range || (order === 3 && speed > 220),
-      limit,
-    ]
-    if (last == key.toString()) return
-    last = key.toString()
-    const next = new Map()
-    if (!key[2])
+    if (fast) limit = Math.min(limit, order === 3 ? 1 : order === 1 ? 3 : 2)
+    if (altitude > size * range || (order === 3 && speed > 220)) limit = -1
+    if (ix !== previousX || iz !== previousZ || limit !== previousLimit) {
+      // Re-sort only when entering a new tile. Dispose stale requests as
+      // well as stale meshes so fast flight never accumulates backlogs.
+      const next = new Map()
+      queue.length = 0
+      cursor = 0
       for (let i = ix - limit; i <= ix + limit; i++)
         for (let j = iz - limit; j <= iz + limit; j++) {
-          let id = i + ',' + j,
+          const id = i * span + j,
             ob = chunks.get(id)
-          if (ob === undefined) {
-            let g = generate(
-              i * size,
-              j * size,
-              size,
-              rng((hash(size === C / 512 ? mod(i, 512) : i, j, 592) * 1e8) | 0),
-            )
-            ob = g ? mesh(g, mat, order) : null
-            if (ob && casts) ob.layers.enable(1)
-            if (ob && g.userData.trees) ob.userData.fixedShade = 'local'
-            if (ob) ob.userData.kind = 'grid' + size.toFixed(0)
+          if (ob !== undefined) next.set(id, ob)
+          else {
+            const a = i + 0.5 - p.x / size,
+              b = j + 0.5 - p.z / size
+            const near = Math.max(Math.abs(a), Math.abs(b)) - 0.5
+            const required = trees ? near * size < 54 : order === 3 ? near * size < 5 : near * size < 92
+            queue.push({ i, j, id, d: a * a + b * b + (required ? 0 : 500), required })
           }
-          next.set(id, ob)
         }
-    for (let [id, obj] of chunks)
-      if (!next.has(id) && obj) {
-        scene.remove(obj)
-        obj.geometry.dispose()
-      }
-    chunks = next
+      for (const [id, obj] of chunks)
+        if (obj && !next.has(id)) {
+          scene.remove(obj)
+          obj.geometry.dispose()
+        }
+      chunks = next
+      queue.sort((a, b) => a.d - b.d)
+      previousX = ix
+      previousZ = iz
+      previousLimit = limit
+    }
+    if (cursor === queue.length) return
+    const immediate = fullView()
+    while (cursor < queue.length) {
+      const job = queue[cursor]
+      if (!immediate && !job.required && !roomToBuild()) break
+      const t = performance.now()
+      build(job)
+      cursor++
+      charge(t)
+    }
   }
   step.all = () => chunks
   return step
@@ -307,14 +327,15 @@ export function meadow() {
   let material = shader(
     bendStems +
       `
+ attribute float tip;
  attribute vec3 tint;
  varying vec3 vc;
  void main(){
  vec3 p=position;
  float gust=sin(p.x*.71+clock*1.81+p.z*.19)*.052+.022*cos(clock*3.+p.x*2.);
- p.x+=uv.y*(.054+gust);
+ p.x+=tip*(.054+gust);
  brushAside(p,0.);
- vc=foliage(tint*(.48+uv.y*.67),p);
+ vc=foliage(tint*(.48+tip*.67),p);
  project(p);
  }`,
     `
@@ -322,28 +343,39 @@ export function meadow() {
  void main(){finish(atmos(lit(vc)*min(direct(vPos),linenShade(vPos)),vPos),1.);}
  `,
   )
+  // One scratch buffer per producer. Transfer only the occupied part
+  // once per tile. Blades are independent triangles and need no index.
+  const stride = 10
+  const data = new Float32Array(810 * 8 * 3 * stride)
   return stream(
     12,
     3,
     (x, z, s, rnd) => {
-      let pts = [],
-        uv = [],
-        indices = [],
-        tint = [],
-        rooted = []
-      let root
+      let j = 0,
+        rx,
+        ry,
+        rz
+      let lo = Infinity,
+        hi = -Infinity
+      function vertex(a, h, b, tip, col) {
+        data[j++] = a
+        data[j++] = h
+        data[j++] = b
+        data[j++] = tip
+        data[j++] = col[0]
+        data[j++] = col[1]
+        data[j++] = col[2]
+        data[j++] = rx
+        data[j++] = ry
+        data[j++] = rz
+      }
       function blade(a, b, h, size, w, lean, color) {
-        let angle = rnd() * 6.28,
+        const angle = rnd() * 6.28,
           u = Math.cos(angle) * w,
-          v = Math.sin(angle) * w,
-          i = pts.length / 3
-        pts.push(a - u, h, b - v, a + u, h, b + v, a + lean, h + size, b + 0.08)
-        uv.push(0, 0, 1, 0, 0.5, 1)
-        for (let n = 0; n < 3; n++) {
-          tint.push(...color)
-          rooted.push(...root)
-        }
-        indices.push(i, i + 1, i + 2)
+          v = Math.sin(angle) * w
+        vertex(a - u, h, b - v, 0, color)
+        vertex(a + u, h, b + v, 0, color)
+        vertex(a + lean, h + size, b + 0.08, 1, color)
       }
       for (let i = 0; i < 810; i++) {
         let a = x + rnd() * s,
@@ -352,7 +384,11 @@ export function meadow() {
           road = Math.min(Math.abs(lane(a, b)), Math.abs(b - Z * Math.round(b / Z)))
         if (h < 1.46 || h > 390 || developed(a, b) || road < 5.7 + rnd() * 0.65) continue
         const cover = smooth(0.43, 0.692, woods(a, b))
-        root = [a + 0.111, h - 0.045, b + 0.101]
+        rx = a + 0.111
+        ry = h - 0.045
+        rz = b + 0.101
+        lo = Math.min(lo, h)
+        hi = Math.max(hi, h)
         let patch = Math.sin(a * 0.66) + Math.cos(b * 0.43) + Math.sin(a * 2 + b)
         let dry = ((0.52 + patch * 0.14) * rnd() + 0.12) * (1 - 0.326 * cover)
         let size = (0.24 + patch * 0.04 + rnd() * 0.33) * smooth(5.7, 8.2, road) * (0.78 + 0.5 * dry)
@@ -378,9 +414,18 @@ export function meadow() {
             blade(a + rnd() * 0.04, b + 0.064, h + g - 0.019, 0.024, 0.019, 0.036, flower)
         }
       }
-      return pts.length
-        ? geo({ position: [pts, 3], uv: [uv, 2], tint: [tint, 3], rooted: [rooted, 3] }, indices)
-        : null
+      if (!j) return null
+      const buffer = new THREE.InterleavedBuffer(data.slice(0, j), stride)
+      const g = new THREE.BufferGeometry()
+      g.setAttribute('position', new THREE.InterleavedBufferAttribute(buffer, 3, 0))
+      g.setAttribute('tip', new THREE.InterleavedBufferAttribute(buffer, 1, 3))
+      g.setAttribute('tint', new THREE.InterleavedBufferAttribute(buffer, 3, 4))
+      g.setAttribute('rooted', new THREE.InterleavedBufferAttribute(buffer, 3, 7))
+      g.boundingSphere = new THREE.Sphere(
+        new THREE.Vector3(x + s * 0.5, (lo + hi) * 0.5, z + s * 0.5),
+        Math.hypot(s * 0.708 + 0.7, (hi - lo) * 0.5 + 1),
+      )
+      return g
     },
     material,
     3,

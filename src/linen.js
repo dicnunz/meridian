@@ -79,15 +79,15 @@ function solve(a, reverse) {
   const end = springs.length
   for (let j = 0; j < end; j += 4) {
     const k = reverse ? end - j - 4 : j
-    const u = springs[k],
-      v = springs[k + 1]
+    const u = springs[k] | 0,
+      v = springs[k + 1] | 0
     const x = xyz[u] - xyz[v],
       y = xyz[u + 1] - xyz[v + 1],
       z = xyz[u + 2] - xyz[v + 2]
     const d = Math.sqrt(x * x + y * y + z * z)
     const t = (springs[k + 3] * (d - springs[k + 2])) / Math.max(0.0001, d)
-    const a0 = anchors[u / 3],
-      a1 = anchors[v / 3]
+    const a0 = anchors[(u / 3) | 0],
+      a1 = anchors[(v / 3) | 0]
     const p = a0 ? 0 : a1 ? t : t * 0.5,
       q = a1 ? 0 : a0 ? t : t * 0.5
     xyz[u] -= p * x
@@ -101,8 +101,8 @@ function solve(a, reverse) {
 function fasten(a) {
   const { xyz, tethers } = a
   for (let i = 0; i < tethers.length; i += 3) {
-    const k = tethers[i],
-      j = tethers[i + 1],
+    const k = tethers[i] | 0,
+      j = tethers[i + 1] | 0,
       limit = tethers[i + 2]
     const x = xyz[j] - xyz[k],
       y = xyz[j + 1] - xyz[k + 1],
@@ -161,5 +161,32 @@ export function airDry(a, dt, time, storm, body) {
         xyz[k + 2] += z * scale
       }
     }
+  }
+}
+
+// At a distance each cloth spans only a few dozen pixels. Retain the
+// creases of its resting shape, pinned edge, and the phases of both gusts.
+// Interpolate toward the constraint solution before it can be touched.
+export function flutter(a, out, offset, t, storm, blend) {
+  const { height, x, xyz, flat, anchors, uv } = a
+  const phase = t * 1.971 - 0.668 * x
+  const gust =
+    (0.875 + storm * 0.82) * (0.34 + 0.136 * Math.sin(phase) + 0.112 * Math.cos(t * 3.123 - 0.19 * x))
+  const lean = 0.066 + 0.13 * Math.sin(phase - 0.58)
+  const wave = t * 7.58 - x * 3.42
+  for (let k = 0; k < anchors.length; k++) {
+    const at = k * 3
+    const u = uv[k * 2],
+      v = uv[k * 2 + 1]
+    const flutter = Math.sin(wave + 7.3 * u - v * 3.92)
+    const depth = height * v
+    const shift = gust + flutter * 0.052 * v
+    const side = lean * (0.64 + 0.53 * gust)
+    const x1 = flat[at] + depth * side
+    const y1 = flat[at + 1] + depth * (0.49 * shift * shift - 0.032)
+    const z1 = flat[at + 2] + depth * (shift - 0.31)
+    out[offset++] = x1 + (xyz[at] - x1) * blend
+    out[offset++] = y1 + (xyz[at + 1] - y1) * blend
+    out[offset++] = z1 + (xyz[at + 2] - z1) * blend
   }
 }

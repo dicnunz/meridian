@@ -2,6 +2,7 @@ import { survey, archive } from './tools/encode.js'
 import { build } from 'esbuild'
 import fs from 'node:fs'
 const res = await build({
+  plugins: process.env.MERIDIAN_PROFILE ? [(await import('./tools/instrument.js')).instrument()] : [],
   entryPoints: ['src/main.js'],
   bundle: true,
   write: false,
