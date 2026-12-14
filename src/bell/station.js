@@ -1,3 +1,4 @@
+import { openPaths } from './routing.js'
 import { mechanisms } from './song/performance.js'
 import { fountain } from './jets.js'
 import { pattern } from '../repetition.js'
@@ -112,15 +113,19 @@ export function exchangeHall(parts) {
     if (!repeat && !t.marks) trimBatch(o, t.glass ? 11 : 6, 0.71)
     locate(o, t)
   }
+  openPaths(parts[0][2].nav)
   return (p, clock, fast, settings) => {
     if (keys) keys(p, clock)
     const plate = p.serving
     for (let [o, key] of tray) {
-      const hit = plate && (key === 'dish' ? plate.dish : key === plate.kind ? plate.food : null)
+      const hit =
+        p.parcels?.[key] ||
+        (plate && (key === 'dish' ? plate.dish : key === plate.kind ? plate.food : null))
       o.visible = !!hit
       if (hit) {
         o.position.set(hit.x, hit.y, hit.z)
         o.rotation.y = hit.angle
+        o.scale.setScalar(hit.scale ?? 1)
       }
     }
     spray(clock, fast)

@@ -1,3 +1,4 @@
+import { navigation } from './paths.js'
 import { Slab } from './slab.js'
 import { market } from './market/index.js'
 import { waterworks } from './waterworks.js'
@@ -63,5 +64,7 @@ export function stationMeshes() {
   const list = building(true).filter((row) => row.b.i.length)
   for (const row of list) row.b.seal()
   charts(list)
-  return list.filter((a) => a.b.i.length).map(({ b, tag }) => [b.build(), null, tag])
+  const parts = list.filter((a) => a.b.i.length).map(({ b, tag }) => [b.build(), null, tag])
+  parts[0][2].nav = navigation(parts)
+  return parts
 }

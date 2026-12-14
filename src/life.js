@@ -167,14 +167,14 @@ function windmill(mat) {
     if (active) wheel.rotation.set(0, 0.22, -t * 0.49, 'YXZ')
   }
 }
-export function life() {
+export function life(cast) {
   const mat = solid(),
     traffic = neighbourhood(),
     cars = motorPool(coachwork()),
     lights = cityLights(),
     spray = wheelSpray(),
     rotor = windmill(mat),
-    people = residents(),
+    people = residents(cast),
     gulls = birds()
   return (p, t) => {
     let a = Math.round((p.x - shift(p.z)) / X),

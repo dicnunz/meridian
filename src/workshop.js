@@ -1,3 +1,4 @@
+import { wardrobeList } from './cast.js'
 import { stationMeshes } from './bell/model.js'
 import { prepare } from './preparation.js'
 import { setHeightMap } from './land.js'
@@ -24,7 +25,16 @@ self.onmessage = ({ data }) => {
   const { id, i, j, level } = data
   try {
     const t = performance.now()
-    const parts = data.landmark === 'station' ? stationMeshes() : settlement(i, j, level)
+    const tailoring = data.landmark === 'residents'
+    if (tailoring) {
+      globalThis.wardrobeData = data.wardrobeData
+      globalThis.headData = data.headData
+    }
+    const parts = tailoring
+      ? wardrobeList()
+      : data.landmark === 'station'
+        ? stationMeshes()
+        : settlement(i, j, level)
     const { shipment, transfer, bytes } = loadCargo(parts)
     self.postMessage({ id, shipment, bytes, elapsed: performance.now() - t }, transfer)
   } catch (error) {

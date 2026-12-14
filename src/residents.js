@@ -45,7 +45,7 @@ export function articulated() {
       portraitUV=uv;
       // Preserve submillimetre detail even at the opposite end of the cylinder.
       vec3 local=joint==2.?changeFace(position,floor(tint.w+.5)):position;
-      if(joint==11.&&tint.w>1.1&&tint.w<1.4&&grasp>.0){
+      if(joint==11.&&tint.w>1.1&&tint.w<1.4&&grasp>.0&&dot(smileDelta,smileDelta)>.5){
         local+=lidDelta*.113*grasp;
         outward=mat3(pose)*mix(normal,smileDelta,grasp);
       }
@@ -402,9 +402,8 @@ export function hospitality(m, id, t, glance, role, scale, passenger = false) {
     )
   }
 }
-export function residents() {
+export function residents(forms = new Map()) {
   const pool = [],
-    forms = new Map(),
     canopies = umbrellas()
   const mat = articulated()
   let index = 0

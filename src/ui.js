@@ -1,3 +1,4 @@
+import { onRun, deliveryGuide, post as postRound } from './bell/dispatch.js'
 import { duet } from './bell/song/duet.js'
 let musical
 import { reading } from './bell/market/reading.js'
@@ -515,6 +516,10 @@ export function input() {
     }
   }
   $('cancelOrder').onclick = () => {
+    if (onRun(p)) {
+      $('errand').hidden = true
+      return say(postRound(p, 'cancel'))
+    }
     if (!p.errand) return
     p.errand = null
     $('errand').hidden = true
@@ -928,7 +933,7 @@ export function input() {
         if (p.mode === 'bike') $('bikeGauge').click()
         break
       case 'Backspace':
-        if (p.errand) {
+        if (p.errand || onRun(p)) {
           e.preventDefault()
           $('cancelOrder').click()
         }
@@ -1428,12 +1433,15 @@ function orderHUD() {
     !p.match &&
     !p.derby
   const node = $('errand')
-  node.hidden = !show
-  if (!show) return
-  const q = orderDestination(p)
-  const label = q.model ? shopLabel(q.model) + ' · ' + q.title : q.title
+  const dispatch = deliveryGuide(p)
+  node.hidden = !show && !dispatch
+  if (node.hidden) return
+  const q = dispatch || orderDestination(p)
+  const label = dispatch ? dispatch.name : q.model ? shopLabel(q.model) + ' · ' + q.title : q.title
+  node.classList.toggle('postal', !!dispatch)
+  text('errandFrom', dispatch ? 'Daily Arc' : 'Orbit café')
   text('errandName', label)
-  text('errandCount', p.errand.count + ' / 3')
+  text('errandCount', dispatch ? dispatch.count + ' / ' + dispatch.pieces : p.errand.count + ' / 3')
   text('errandDistance', ' · ' + Math.round(q.d) + ' m')
   $('errandArrow').style.transform = 'rotate(' + q.angle + 'rad)'
 }

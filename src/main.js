@@ -1,3 +1,4 @@
+import { fittingRoom } from './cast.js'
 import { construct } from './bell/client.js'
 import { exchangeHall } from './bell/station.js'
 import { hallAir, underGlass } from './bell/survey.js'
@@ -100,7 +101,7 @@ async function init() {
     $('loadmsg').textContent = label
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
   }
-  const [workshop] = await Promise.all([construct(), textures()])
+  const [workshop, cast] = await Promise.all([construct(), fittingRoom(), textures()])
   await showStage('Building the landscape')
   signs()
   terrain()
@@ -124,8 +125,8 @@ async function init() {
     aerial = receiving(),
     dry = laundry(),
     insects = insectLife(),
-    actors = life(),
-    explorer = traveller(),
+    actors = life(cast),
+    explorer = traveller(cast.get('traveller')),
     rider = riding(),
     matches = courtside(),
     steam = vapor(),
@@ -375,6 +376,8 @@ async function init() {
     liveLine(p)
     if (p.mode === 'rail') trainDisplay(p, settings.hour)
     const moving =
+      (p.courier && clock - p.courier.at < 0.8) ||
+      (p.delivery && clock - p.delivery.at < 0.8) ||
       p.chimes ||
       p.tasting ||
       animatePost(p) ||
@@ -625,6 +628,7 @@ async function init() {
   }
   if (test)
     window.check = {
+      castReady: cast.has('traveller') ? cast.size : 0,
       cascadeStats: cascadeCache.stats,
       workshopStats,
       duration,

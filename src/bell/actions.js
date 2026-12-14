@@ -1,3 +1,4 @@
+import { dispatch } from './dispatch.js'
 import { atPerformance } from './song/venue.js'
 import { sample } from './market/taste.js'
 import { trade } from './market/visit.js'
@@ -16,6 +17,8 @@ export function localName(p) {
 }
 export function action(p) {
   if (!inBorough(p.x, p.z)) return null
+  const sending = dispatch(p)
+  if (sending && !p.tasting) return sending
   if (p.tasting) return sample(p) || null
   if (byWheel(p)) {
     const open = actuation(p.now).active

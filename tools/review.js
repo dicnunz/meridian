@@ -40,7 +40,8 @@ try {
   )
   assert(await page.evaluate(() => !!window.ready), errors.join('\n'))
   log.load = Date.now() - start
-  console.log('ready', log.load)
+  log.models = await page.evaluate(() => check.castReady || 0)
+  console.log('ready', log.load, 'wardrobe', log.models)
   for (const v of views) {
     const t = Date.now()
     const res = await page.evaluate(

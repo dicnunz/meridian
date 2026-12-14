@@ -377,6 +377,9 @@
         width: 26px;
         height: 26px;
       }
+      #errand:not(.postal) .boxIcon, #errand.postal .basketIcon {
+        display:none;
+      }
       #errand small {
         display: block;
         letter-spacing: 1.65px;
@@ -3410,11 +3413,14 @@
       </div>
       <button id="bearing" aria-label="Clear bearing" hidden></button>
       <div id="errand" hidden>
-        <svg aria-hidden="true" class="wicker" viewBox="0 0 24 24">
+        <svg aria-hidden="true" class="wicker basketIcon" viewBox="0 0 24 24">
           <path d="M2 10h20M3 10l2 11h14l2-11M6 10l5-7M18 10l-5-7M8 14l.6 3M12 14v3m4-3-.6 3" />
         </svg>
+        <svg aria-hidden="true" class="wicker boxIcon" viewBox="0 0 24 24">
+          <path d="m3 7 9-5 9 5v10l-9 5-9-5V7Zm0 0 9 5 9-5m-9 5v10M8 4.4l9 5v4"/>
+        </svg>
         <div>
-          <small>Orbit café &nbsp; <b id="errandCount"></b></small>
+          <small><span id="errandFrom">Orbit café</span> &nbsp; <b id="errandCount"></b></small>
           <div class="locator">
             <span id="errandArrow"
               ><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20V4M5 11l7-7 7 7" /></svg

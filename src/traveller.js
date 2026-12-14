@@ -1,3 +1,4 @@
+import { carrying, messenger } from './bell/parcelPose.js'
 import { tasting } from './bell/market/taste.js'
 import { serve } from './bell/market/serving.js'
 import { stepAround } from './sidestep.js'
@@ -6,7 +7,7 @@ import { inDistrict } from './errand.js'
 import { carry } from './basket.js'
 import { wave } from './hello.js'
 import { canHike, hikePose, trailCamera } from './hiking.js'
-import { citizen } from './figure.js'
+import { garment } from './cast.js'
 import { articulated, jointObject } from './residents.js'
 import { blocked, footing } from './motion.js'
 import { camera, U } from './render.js'
@@ -29,9 +30,7 @@ function pilotPose(actor, p, time) {
   stepAround(actor.userData.joints, q, heading)
 }
 
-const uniform = { fineHands: true, jacket: 0xc86230, pants: 0x374146, cap: 0x293839 }
-
-export function traveller() {
+export function traveller(bodyShape) {
   let actor, arm, body, hands
   return (p, time, manual) => {
     if (actor) actor.visible = false
@@ -39,7 +38,7 @@ export function traveller() {
     if (body) body.visible = false
     if (hands) hands.visible = false
     p.loadedBasket = null
-    p.serving = null
+    p.serving = p.parcels = null
     const eating = tasting(p, time),
       seated = eating && p.cafeSeat?.spot.court
     const basket = p.mode === 'balloon' && p.aerostat
@@ -54,11 +53,12 @@ export function traveller() {
     }
     const rig = basket || seated ? null : trailCamera(p, camera.fov, camera.aspect, blocked)
     const shopping = !basket && p.errand && inDistrict(p)
+    const post = !eating && !shopping && !basket && carrying(p, time)
     const outside = rig || basket?.outside
     const downward = !seated && !outside && p.pitch < -0.365 && p.zoom < 1.43
-    if (!outside && U.fast.value && !shopping && !downward && !eating) return
+    if (!outside && U.fast.value && !shopping && !downward && !eating && !post) return
     if (!actor) {
-      actor = jointObject(citizen(12, 2, false, uniform), articulated(), 'traveller')
+      actor = jointObject(bodyShape ?? garment('traveller'), articulated(), 'traveller')
       actor.userData.rigidRadius = 2.14
     }
     actor.userData.joints.grasp = 0
@@ -70,9 +70,10 @@ export function traveller() {
       hikePose(actor.userData.joints, p, time, footing)
       if (time - p.waveAt < 1.78 && time >= p.waveAt)
         wave(actor.userData.joints, 12, (time - p.waveAt) * 1.219)
-      if (eating) {
+      if (eating || post) {
         if (!rig) p.hiker.heading = p.yaw
-        p.serving = serve(actor.userData.joints, p, time, !!rig)
+        if (post) p.parcels = messenger(actor.userData.joints, p, time, !!rig)
+        else p.serving = serve(actor.userData.joints, p, time, !!rig)
         if (!rig && !downward) {
           if (!hands) {
             const g = actor.geometry.clone(),
@@ -133,7 +134,7 @@ export function traveller() {
       body.position.copy(actor.position)
       body.quaternion.copy(actor.quaternion)
       const lean = smooth(0.365, 1.519, -p.pitch)
-      const aim = eating ? 0.129 : basket ? 0.246 : 0.316 + 0.072 * smooth(2.1, 6.74, p.hiker.speed)
+      const aim = eating || post ? 0.129 : basket ? 0.246 : 0.316 + 0.072 * smooth(2.1, 6.74, p.hiker.speed)
       let push = lean * aim
       const x = Math.sin(p.yaw),
         z = -Math.cos(p.yaw)

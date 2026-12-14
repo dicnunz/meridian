@@ -1,3 +1,4 @@
+import { bundles } from './bundles.js'
 import { instrument } from '../song/upright.js'
 import { saucer } from './saucer.js'
 import { luna } from './luna.js'
@@ -21,5 +22,6 @@ export function market(stock) {
   sittingArea(stock, packs)
   luna(stock, packs)
   saucer(stock)
+  bundles(stock)
   instrument(stock, packs)
 }
