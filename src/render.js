@@ -178,7 +178,7 @@ export async function textures() {
             : Math.min(renderer.capabilities.getMaxAnisotropy(), 4)
       }
       if (n === 'biomes.jpg') tx.wrapT = T.ClampToEdgeWrapping
-      if (n === 'prairie.webp') {
+      if (n === 'prairie.webp' || n === 'hothouse.webp') {
         tx.anisotropy = 1
         tx.premultiplyAlpha = true
       }
@@ -535,7 +535,10 @@ export function draw(fast = false, balanced = false, driver = null) {
     // and the filtered edge of the horizon, for the water shader.
     const clearAlpha = renderer.getClearAlpha()
     if (!terminal && !wetRoad && !atrium) renderer.setClearAlpha(0)
+    if (atrium && U.instanceCull.value) instanceView.select(frustum, U.eye.value, 0)
     renderer.render(scene, camera)
+    instanceView.restore()
+    if (atrium) U.wetMirror.value = 0
     renderer.setClearAlpha(clearAlpha)
     restoreScene(eye, camera)
     showCabin()
@@ -787,7 +790,7 @@ export function trimBatch(ob, span = 14, padding = 1.96, deck = null) {
         ? cascadeCache.bounds
         : shadowBounds(U.sun.value, U.lightGrid.value, U.detailCast.value, U.fast.value)
       : frustum
-    parts.select(U.eye.value, volume, ob.matrixWorld)
+    parts.select(U.eye.value, volume, ob.matrixWorld, ob.userData.reach)
   }
   return ob
 }

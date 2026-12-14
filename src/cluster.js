@@ -118,7 +118,7 @@ export function forView(g, span, padding, deck = null) {
     for (let group of list) group.on = true
     update(all.length)
   }
-  function select(eye, frustum, model) {
+  function select(eye, frustum, model, reach = 0) {
     const m = model.elements
     const axial = deck === 'axis',
       cs = axial ? Math.cos(eye.x / R) : 0,
@@ -148,7 +148,9 @@ export function forView(g, span, padding, deck = null) {
         sphere.center.set(cs * x + sn * y, cs * y - sn * x + R - eye.y, z)
         sphere.radius = group.radius + padding
       }
-      const on = frustum.intersectsSphere(sphere)
+      const on =
+        (!reach || sphere.center.lengthSq() < (reach + sphere.radius) ** 2) &&
+        frustum.intersectsSphere(sphere)
       if (on !== group.on) {
         changed = true
         group.on = on

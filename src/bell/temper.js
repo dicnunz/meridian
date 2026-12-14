@@ -142,7 +142,7 @@ vec3 houseLight(vec3 n,inout vec3 ambient){
 export const foundry =
   inputs +
   `
-uniform sampler2D atrium,mirrorMap,letterpress;
+uniform sampler2D atrium,mirrorMap,letterpress,bark_brown_02,gravel_road,soil;
 uniform bool deckMirror;
 uniform float hallLight;
 ` +
@@ -230,6 +230,29 @@ void main(){
     float foot=1.-smoothstep(.0,.773,local.y);
     c*=1.-.261*foot;
    }
+ }
+ if(m==47.){
+   float bark=texture2D(bark_brown_02,st*.717).g;
+   c*=.342+1.881*bark;
+ }else if(m==37.||m==38.){
+   rough=.461;
+   c*=1.084;
+ }else if(m==33.){
+   vec2 us=local.xz*.941;
+   vec2 spot=(vec2(1.,2.)+fract(us)*.95+.025)*.25;
+   vec3 ground=textureGrad(soil,spot,dFdx(us)*.2375,dFdy(us)*.2375).rgb;
+   float grit=texture2D(gravel_road,us*1.07).r;
+   c*=max(vec3(.11),ground*3.81+vec3((grit-.484)*1.615));
+ }else if(m==49.){
+   c*=.71+.876*texture2D(gravel_road,local.xz*2.176).r;
+ }else if(m==21.){
+   vec2 til=st*vec2(14.,17.);
+   vec2 edge=abs(fract(til)-.5);
+   float patina=hash(floor(til));
+   c*=.691+patina*.474;
+   vec2 mortar=smoothstep(.438-fwidth(til)*.38,.475+fwidth(til)*.59,edge);
+   c=mix(c,vec3(.61,.633,.48),max(mortar.x,mortar.y)*.69);
+   rough=.311;
  }
  float facing=clamp(dot(n,view),.0,1.);
  float fresnel=pow(1.-facing,4.);

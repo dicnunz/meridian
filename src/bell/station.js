@@ -1,3 +1,5 @@
+import { pattern } from '../repetition.js'
+import { leaves, frondMask, translucency } from './photosynthesis.js'
 import * as T from 'three'
 import { shader, mesh, trimBatch, U, uni } from '../render.js'
 import { bell } from './survey.js'
@@ -25,8 +27,12 @@ export function locate(o, tag) {
   const { cast = true, max = 344, min = 0, quick = max, live = false, kind } = tag
   o.position.set(bell.x, bell.top, bell.z)
   o.userData.kind = 'hall-' + kind
+  o.userData.reach = tag.local || 0
   if (!live && cast) o.userData.fixedShade = 'local'
-  const r = tag.radius || 68.4
+  const r = tag.radius || (kind === 'apron' ? 92.4 : 68.4)
+  const tiles = tag.repeat
+    ? (o.userData.tiles = { boxes: pattern(o.geometry, o.position), far: max })
+    : null
   o.userData.bays = (eye, fast, planes, sphere) => {
     const at = o.position,
       x = at.x - eye.x,
@@ -34,8 +40,10 @@ export function locate(o, tag) {
       z = at.z - eye.z
     const d2 = x * x + y * y + z * z,
       m = fast ? quick : max
+    if (tiles) tiles.far = m
+    const cap = tiles && m > 0 && m < 100 ? m + r : m
     o.layers.mask = 0
-    if (!o.visible || d2 >= m * m || d2 < min * min) return
+    if (!o.visible || d2 >= cap * cap || d2 < min * min) return
     sphere.center.set(x * 0.997, y + (x * x) / 30000, z)
     sphere.radius = r + 3.5
     if (planes.intersectsSphere(sphere)) o.layers.enable(0)
@@ -57,6 +65,7 @@ export function exchangeHall(parts) {
   const clear = attributes(
     shader(elevation, glazing, { transparent: true, depthWrite: false, forceSinglePass: true }),
   )
+  const green = shader(leaves, translucency, { mask: frondMask, alphaToCoverage: true })
   const iron = attributes(shader(elevation, foundry, { mask: screen }))
   for (const [g, far, t] of parts) {
     const repeat = t.repeat
@@ -71,8 +80,8 @@ export function exchangeHall(parts) {
     if (g.userData.bounds?.length) precinct.register(relocate(g.userData.bounds, repeat))
     const o = mesh(
       repeat ? multiply(g, repeat) : g,
-      t.glass ? clear : iron,
-      t.glass ? 1.191 : t.kind === 'paving' ? 0.06 : -0.143,
+      t.glass ? clear : t.leaf ? green : iron,
+      t.glass ? 1.191 : t.leaf ? 0.177 : t.kind === 'paving' ? 0.06 : -0.143,
     )
     if (!repeat) trimBatch(o, t.glass ? 11 : 6, 0.71)
     locate(o, t)

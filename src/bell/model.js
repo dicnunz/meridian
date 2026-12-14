@@ -1,3 +1,5 @@
+import { planting } from './beds.js'
+import { herbarium } from './herbarium.js'
 import { wayfinding } from './wayfinding.js'
 import { timepieceModel } from './timepiece.js'
 import { Batch } from '../batch.js'
@@ -24,6 +26,8 @@ export function building() {
   walk(stock, stone, frame)
   timepieceModel(stock)
   wayfinding(stock)
+  planting(stock)
+  herbarium(stock)
   return rows
 }
 export function charts(items, survey = false) {

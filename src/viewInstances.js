@@ -1,3 +1,4 @@
+import { visibleRepeat } from './repetition.js'
 import { InstancedBufferGeometry, Sphere, DynamicDrawUsage } from 'three'
 import { R } from './land.js'
 
@@ -12,8 +13,8 @@ const byKind = {
   'floor-far': ['rooted', 'form', 1.2, 0.53],
   'floor-close': ['rooted', 'form', 1.2, 0.58],
 }
-function clipper(src, kind) {
-  const [key, size, mult, pad] = byKind[kind]
+function clipper(src, kind, tiles) {
+  const [key, size, mult, pad] = tiles ? ['fit', null, 1, 0] : byKind[kind]
   const root = src.attributes[key]
   if (!root) return null
   const scale = size ? src.attributes[size] : root
@@ -56,6 +57,12 @@ function clipper(src, kind) {
     let num = 0,
       changed = version !== root.version
     for (let i = 0, k = 0; i < count; i++, k += step) {
+      if (tiles) {
+        if (!visibleRepeat(planes, eye, tiles.boxes, i, tiles.far)) continue
+        if (indices[num] !== i) changed = true
+        indices[num++] = i
+        continue
+      }
       const factor = Math.abs(factors[4 * i + at])
       const y = coords[k + 1] + yShift * factor
       const a = (coords[k] - eye.x) / R
@@ -96,10 +103,11 @@ export function viewInstances(scene) {
     select(planes, eye, layer) {
       const cache = layer === 0 ? camera : light
       for (const ob of scene.children) {
-        if (!ob.visible || !ob.layers.isEnabled(layer) || !byKind[ob.userData.kind]) continue
+        if (!ob.visible || !ob.layers.isEnabled(layer) || (!byKind[ob.userData.kind] && !ob.userData.tiles))
+          continue
         const g = ob.geometry
         if (!g.isInstancedBufferGeometry || !g.instanceCount) continue
-        if (!cache.has(g)) cache.set(g, clipper(g, ob.userData.kind))
+        if (!cache.has(g)) cache.set(g, clipper(g, ob.userData.kind, ob.userData.tiles))
         const select = cache.get(g)
         if (!select) continue
         const next = select(planes, eye)

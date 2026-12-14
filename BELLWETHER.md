@@ -30,3 +30,14 @@ A continuous streetcar running north through the west aisle of Bellwether Centra
 8. Exchange Square on the approach from the south
 
 Use this order for newsstands, hand-painted maps, illuminated platform boards, onboard information and captions. The station is a real-world coordinate on the curved surface, not a separately loaded room.
+
+## Exchange program
+
+Use the Glass Exchange and Palm Court as the local place names. Another town already has a café called The Winter Garden. The hall is both a city gathering place and a functioning transport terminal.
+
+- Two shared walking lanes at x ±2.6. Keep the centre at x 0 passable at all times. Cross at the central clock, z 0. Open the view beyond both portals. Leave diagonal sightlines to the western streetcar.
+- The eastern fountain at x 8.061, z 0 fills the gap in the garden. Free west side at x −8 opposite the fountain for a street performance. Seating, papers, baggage, displays, umbrella stands and plant labels as accents.
+- Four shops at different scales. A small handcart with produce in the main nave, a book stall, an island newspaper and information kiosk and a patisserie arcade facing the covered street.
+- Amber lights should be bright enough to read by after dark. The lamps and their reflections mark out the main path to the exit. Retain pools of shadow between them. Bring the acoustic response, weather, rail and PA announcements indoors.
+- Clock and papers carry local time, posters advertise destinations, signs and customers direct visitors to real locations. The arcade has floor-level interactions and upstairs terraces with seats, an open landing and a view over the city.
+- Check actual gameplay as well as stills. The clearest sign that this is working will be a continuous journey from away in the city to the hall, arcade and gallery or a different part of town, with no map jump, interior loading barrier or interrupted sightline.
