@@ -1,3 +1,4 @@
+import { serveVisitors } from './borough/stores/people.js'
 import { gardenGuests } from './borough/dawn/company.js'
 import { boulevard } from './borough/fleet.js'
 import { inTraffic } from './borough/driving.js'
@@ -287,6 +288,7 @@ export function life(cast) {
     cars.end()
     rotor(p, t)
     stationGuests(p, t, people, U.fast.value)
+    serveVisitors(p, t, people)
     pianoPlayer(p, t, people)
     packBags()
     people.end()

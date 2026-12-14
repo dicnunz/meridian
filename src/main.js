@@ -1,3 +1,4 @@
+import { trading } from './borough/stores/visit.js'
 import { advanceSun } from './borough/dawn/hours.js'
 import { panorama } from './borough/dawn/panorama.js'
 import { prepareCity } from './borough/contract.js'
@@ -658,6 +659,7 @@ async function init() {
   }
   if (test)
     window.check = {
+      trading,
       castReady: cast.has('traveller') ? cast.size : 0,
       cascadeStats: cascadeCache.stats,
       workshopStats,

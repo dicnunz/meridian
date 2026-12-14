@@ -142,6 +142,16 @@ export function shopService(market, city, stage = {}) {
         shut()
       } else {
         const f = focus
+        if (r.failed) {
+          shut()
+          return
+        }
+        if (stage.ready && !stage.ready(r)) {
+          f.seen = clock
+          f.hold = clock + 1.104
+          p.shopUntil = clock + f.length + 0.153
+          return
+        }
         if (inside && !f.inside) stage.arrive?.(r, p, clock)
         if (!inside && f.inside) {
           f.hold = clock + 0.42

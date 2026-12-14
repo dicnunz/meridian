@@ -1,3 +1,4 @@
+import { openBusinesses } from './stores/open.js'
 import { fitShops } from './shops/dress.js'
 import { windowSurvey } from './mirrors.js'
 import { fitDawn } from './dawn/install.js'
@@ -124,6 +125,7 @@ export function placeCity(parts) {
     if (planes.intersectsSphere(sphere)) outline.layers.enable(0)
   }
   const market = fitShops(collection, signs)
+  const stores = openBusinesses(market)
   const cover = avenueTrees(signs)
   const kit = installStreetKit(signs, cover)
   cover.trees.push(...roofTrees)
@@ -132,6 +134,7 @@ export function placeCity(parts) {
   windowSurvey(uni, mirrors, cover.trees)
   plantStands(cover.trees)
   return function cityStep(p, clock, fast, settings) {
+    stores(p,clock)
     daybreak(p, clock, settings)
     signs.step(p, clock)
     plate.update()

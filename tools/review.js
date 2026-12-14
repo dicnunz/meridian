@@ -45,7 +45,7 @@ try {
   for (const v of views) {
     const t = Date.now()
     const res = await page.evaluate(
-      ({ v, opts, tier }) => {
+      async ({ v, opts, tier }) => {
         const { renderer, settings, visit, places, landAt, p, frame, U, camera, scene, lens, mode } = check
         document.getElementById('hud').hidden = !(opts.hud || v.hud)
         if (v.site !== undefined) visit(places[v.site])
@@ -71,6 +71,15 @@ try {
         for (let [key, val] of Object.entries(v.lens || {})) lens.uniforms[key].value = val
         const gl = renderer.getContext()
         const time = v.clock ?? opts.clock ?? 16.317
+        if (v.shop) {
+          const seller = check.trading()
+          const r = seller.enter(seller.address(v.shop), p, time)
+          await r.preparing
+          const current = seller.current
+          const t = v.openness ?? 1
+          current.value = t
+          current.angle = t * t * (3 - 2 * t)
+        }
         const rounds = v.steps || opts.steps || 1
         for (let k = 1; k <= rounds; k++) frame(performance.now(), v.tour, time - (rounds - k) * 0.052)
         const detail = {}
@@ -107,12 +116,15 @@ try {
           error: gl.getError(),
           lost: gl.isContextLost(),
           workshop: check.workshopStats,
+          commerce: check.trading?.()?.details(),
         }
         return { image, stats }
       },
       { v, opts: { ...opts, views: null }, tier },
     )
     assert(!errors.length, errors.join('\n'))
+    if (v.shop && v.openness !== 0)
+      assert.ok(res.stats.draws['shop-shop'] > 1000, v.name + ' interior culled unexpectedly')
     assert(!res.stats.error && !res.stats.lost, JSON.stringify(res.stats))
     const file = out + '/' + v.name + '.jpg'
     if (res.image) writeFileSync(file, Buffer.from(res.image, 'base64'))

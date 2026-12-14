@@ -1,3 +1,4 @@
+import { fabricate } from './borough/stores/fabricate.js'
 import { roadworks } from './borough/works.js'
 import { wardrobeList } from './cast.js'
 import { stationMeshes } from './bell/model.js'
@@ -25,6 +26,11 @@ self.onmessage = ({ data }) => {
   }
   const { id, i, j, level } = data
   try {
+    if (data.landmark === 'store') {
+      const { packet, transfer } = fabricate(data.manifest)
+      self.postMessage({ id, packet }, transfer)
+      return
+    }
     const t = performance.now()
     const tailoring = data.landmark === 'residents'
     if (tailoring) {

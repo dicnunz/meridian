@@ -36,6 +36,8 @@ export function articulated() {
     tailoring +
     `
     uniform float aboard;
+    uniform highp sampler3D shopLight;
+    uniform vec4 shopOrigin,shopSpace,shopAz;
     uniform sampler2D complexion,locks;
     varying vec2 portraitUV;
     varying vec3 outward,restPoint;
@@ -157,6 +159,21 @@ export function articulated() {
       if(aboard>.5)colour+=vec3(.851,.691,.422)*c*(.157+.652*(1.-day))*(.84+.231*n.y);
       colour=portraitLight(local-gardenOrigin,c,n,colour,directLight,initialKey,sheen);
       colour+=passingLights(vPos)*.22+stallLight(local,c);
+      if(shopOrigin.w>.5){
+        vec3 q=local-shopOrigin.xyz;
+        q.xz=mat2(shopAz.x,shopAz.y,-shopAz.y,shopAz.x)*q.xz;
+        vec3 pos=vec3(q.x/shopSpace.x+.5,q.y/shopSpace.y,-q.z/shopSpace.z);
+        if(all(greaterThan(pos,vec3(.0)))&&all(lessThan(pos,vec3(1.)))){
+           vec4 fall=texture(shopLight,pos);
+           vec3 front=vec3(shopAz.y,.0,shopAz.x);
+           float keyFace=max(.0,dot(n,front));
+           float daylight=fall.b*(.425+.477*keyFace);
+           float amber=(.43+.32*fall.g)*(.92+.362*n.y+.281*keyFace);
+           vec3 store=c*(vec3(1.064,.938,.786)*amber+lit(vec3(.923,1.,1.072))*daylight);
+           store+=.174*spec+.021*sheen+colour*.137;
+           colour=mix(colour,store,smoothstep(.0,.18,-q.z)*(1.-.211*fall.r));
+        }
+      }
       finish(atmos(colour,vPos),1.);
     }`
   const mask = `varying vec2 portraitUV; varying vec4 materialTint; uniform sampler2D locks;
