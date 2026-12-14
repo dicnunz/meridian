@@ -1,0 +1,24 @@
+import { byWheel, actuation, turnWheel } from './pressure.js'
+import { bell, inBorough, inGarden } from './survey.js'
+
+export function localName(p) {
+  if (!inBorough(p.x, p.z) || p.y > bell.top + 179) return null
+  if (inGarden(p.x, p.z)) {
+    if (p.y > bell.top + 22) return 'Bellwether Central'
+    if (p.x - bell.x > 10.01 && p.y > bell.top + 5.87) return 'Upper Gallery'
+    if (p.x - bell.x < -15.1) return 'Lakeside Line'
+    return 'Palm Court'
+  }
+  return 'Bellwether'
+}
+export function action(p) {
+  if (!inBorough(p.x, p.z)) return null
+  if (byWheel(p)) {
+    const open = actuation(p.now).active
+    return {
+      label: open ? 'Close valve' : 'Wind fountain',
+      use: () => (turnWheel(p.now) ? 'The orrery starts to turn' : 'The fountain is winding down'),
+    }
+  }
+  return null
+}

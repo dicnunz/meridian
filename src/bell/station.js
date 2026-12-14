@@ -1,3 +1,4 @@
+import { fountain } from './jets.js'
 import { pattern } from '../repetition.js'
 import { leaves, frondMask, translucency } from './photosynthesis.js'
 import * as T from 'three'
@@ -62,6 +63,7 @@ export function exchangeHall(parts) {
   uni('gardenOrigin', new T.Vector3(bell.x, bell.top, bell.z))
   uni('hallLight', 1)
   uni('gardenHands', new T.Vector3())
+  const spray = fountain()
   const clear = attributes(
     shader(elevation, glazing, { transparent: true, depthWrite: false, forceSinglePass: true }),
   )
@@ -87,6 +89,7 @@ export function exchangeHall(parts) {
     locate(o, t)
   }
   return (p, clock, fast, settings) => {
+    spray(clock, fast)
     const time = settings.hour,
       tau = Math.PI * 2
     const running = settings.cycle ? time * 3600 : clock

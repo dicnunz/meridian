@@ -241,7 +241,7 @@ function letterpress(prints) {
   )
   station(
     'garden',
-    'T H E    W I N T E R    G A R D E N',
+    'P A L M     C O U R T',
     'C I T Y   O F   B E L L W E T H E R    /   E S T .   0 3 4',
     blue,
     cream,
@@ -365,7 +365,7 @@ function letterpress(prints) {
     }
     caption(
       'Citrus Fair',
-      'The winter garden   •   Open all day',
+      'Palm Court    •    Open all day',
       'M A R K E T   S A T U R D A Y',
       cream,
       claret,

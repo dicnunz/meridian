@@ -1,0 +1,191 @@
+import { bell, inGarden, underGlass } from './survey.js'
+import { basin } from './waterworks.js'
+import { actuation, show } from './pressure.js'
+import { clamp, smooth } from '../land.js'
+
+// Distance and bearing use station metres. Separate sends let a sound stay
+// attached to a moving object while its first reflections fill the room.
+export function exchangeAcoustics(ctx, master, feet, noise, oscillator) {
+  const gain = (value = 0) => {
+    let g = ctx.createGain()
+    g.gain.value = value
+    return g
+  }
+  const room = gain(),
+    field = gain(0.71),
+    send = gain(0.36)
+  field.connect(master)
+  field.connect(send)
+  feet.connect(room)
+  send.connect(room)
+  // The big skew in the wood-lined gallery softens one side of the hall.
+  // A few decorrelated return paths are light enough for phone speakers.
+  for (let [travel, feedback, cutoff, pan, level] of [
+    [18.7, 0.219, 4900, 0.39, 0.316],
+    [26.1, 0.219, 5400, -0.61, 0.262],
+    [43.9, 0.349, 3480, 0.693, 0.137],
+    [53.1, 0.391, 3210, -0.668, 0.149],
+    [85.9, 0.434, 2700, 0.094, 0.121],
+  ]) {
+    const delay = ctx.createDelay(0.3),
+      lp = ctx.createBiquadFilter()
+    const recirculate = gain(feedback),
+      out = gain(level),
+      side = ctx.createStereoPanner()
+    delay.delayTime.value = travel / 343
+    lp.type = 'lowpass'
+    lp.frequency.value = cutoff
+    lp.Q.value = 0.44
+    side.pan.value = pan
+    room.connect(delay).connect(lp).connect(recirculate).connect(delay)
+    lp.connect(out).connect(side).connect(master)
+  }
+  const part = (width = 1) => {
+    const bus = gain(),
+      stereo = ctx.createStereoPanner()
+    bus.connect(stereo).connect(field)
+    const position = (p, u, v, h, t, range, vol) => {
+      const dx = u + bell.x - p.x,
+        dz = v + bell.z - p.z,
+        dy = h + bell.top - p.y
+      const distance = Math.hypot(dx, dy, dz)
+      const side = (Math.cos(p.yaw) * dx + Math.sin(p.yaw) * dz) / Math.max(distance, 0.21)
+      stereo.pan.setTargetAtTime(clamp(side * width, -0.974, 0.974), t, 0.079)
+      const facing = (Math.sin(p.yaw) * dx - Math.cos(p.yaw) * dz) / Math.max(distance, 0.21)
+      bus.gain.setTargetAtTime(
+        (vol * (0.847 + 0.152 * facing)) / (1 + (distance / range) ** 1.46),
+        t,
+        0.119,
+      )
+      return distance
+    }
+    return { bus, position }
+  }
+  const fountain = part(0.82),
+    clock = part(0.611),
+    hall = part(0.233)
+  const falling = noise(940, 1.412, 'bandpass', fountain.bus)
+  const spray = noise(4800, 1.43, 'bandpass', fountain.bus)
+  const pool = noise(324, 2.311, 'bandpass', fountain.bus)
+  const pump = oscillator(86, 0, 'triangle', fountain.bus)
+  const air = noise(192, 0.911, 'bandpass', hall.bus)
+  const glass = noise(3617, 1.27, 'bandpass', hall.bus)
+  let next = 0,
+    design = show.cycles,
+    previousTime = -1,
+    dry = true,
+    beat = 0,
+    phase = -1
+  let seed = 838272
+  function random() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) | 0
+    return (seed >>> 0) / 4294967296
+  }
+  function mode(dest, t, f, a, s, ratio = 1, rise = 0.0032) {
+    let { o, g } = oscillator(f, 0, 'sine', dest)
+    g.gain.setValueAtTime(0.000001, t)
+    g.gain.exponentialRampToValueAtTime(Math.max(0.000011, a), t + rise)
+    g.gain.exponentialRampToValueAtTime(0.000001, t + s)
+    o.frequency.setValueAtTime(f, t)
+    if (ratio !== 1) o.frequency.exponentialRampToValueAtTime(f * ratio, t + s * 0.481)
+    o.stop(t + s + 0.017)
+    o.onended = () => {
+      o.disconnect()
+      g.disconnect()
+    }
+  }
+  function chime(dest, t, f, intensity) {
+    // Strike partials drift apart as the metal settles.
+    for (let [m, l, span] of [
+      [1, 0.104, 4.18],
+      [1.003, 0.026, 3.57],
+      [2.01, 0.051, 2.39],
+      [2.427, 0.035, 1.196],
+      [3.113, 0.021, 0.891],
+      [4.74, 0.019, 0.411],
+    ])
+      mode(dest, t, f * m, l * intensity, span, 0.9994, 0.011)
+  }
+  function wind(now) {
+    for (let i = 0; i < 11; i++) {
+      const t = now + 0.031 + i * 0.051 + i * i * 0.00213
+      mode(fountain.bus, t, 2184 * (1 + 0.04 * random()), 0.041, 0.048, 1.032)
+      mode(fountain.bus, t, 427 + 23 * random(), 0.036, 0.091, 0.834)
+    }
+    for (let [s, f] of [
+      [0.19, 493.883],
+      [0.766, 739.989],
+      [1.354, 659.255],
+      [2.307, 987.767],
+    ])
+      chime(fountain.bus, now + s, f, 0.516)
+  }
+  function lull(t) {
+    if (dry) return
+    dry = true
+    field.gain.setTargetAtTime(0, t, 0.17)
+    room.gain.setTargetAtTime(0, t, 0.24)
+  }
+  return (p, t, weather, day) => {
+    if (!inGarden(p.x, p.z, 59) || p.y > bell.top + 47 || p.dive || p.pod) return lull(t)
+    const interior = underGlass(p)
+    const k = Math.max(Math.abs(p.x - bell.x) - 27, Math.abs(p.z - bell.z) - 48, p.y - bell.top - 23)
+    const strength = 1 - smooth(-1.93, 31, k)
+    if (strength < 0.001) return lull(t)
+    dry = false
+    const amount = strength * (interior ? 1 : 0.498)
+    room.gain.setTargetAtTime(amount * 0.681, t, 0.296)
+    field.gain.setTargetAtTime(amount, t, 0.177)
+    const distance = fountain.position(p, basin.x, basin.z, 1.141, t, 8.47, 0.954)
+    clock.position(p, 0, 0, 8.661, t, 14.12, 0.794)
+    hall.position(p, 0, 0, 10.1, t, 51, 0.67)
+    const active = actuation(p.now)
+    const drive = active.pressure
+    const target = (source, v) => source.g.gain.setTargetAtTime(v, t, 0.213)
+    target(falling, (0.121 + drive * 0.104) * (0.894 + 0.1 * Math.sin(t * 0.754)))
+    target(spray, (0.058 + drive * 0.066) * (0.884 + 0.143 * Math.sin(t * 0.8663)))
+    target(pool, 0.147 + 0.212 * drive)
+    target(pump, 0.007 + 0.012 * drive)
+    target(air, 0.083 + 0.042 * day)
+    target(glass, weather === 2 || weather === 3 ? 0.045 : 0.0048)
+    spray.b.frequency.setTargetAtTime(4687 + 416 * Math.sin(t * 0.471) + 1101 * drive, t, 0.183)
+    pump.o.frequency.setTargetAtTime(88 + 5.732 * drive, t, 0.221)
+    if (design !== show.cycles) {
+      if (distance < 27 && active.t < 1.56) wind(t + 0.019)
+      design = show.cycles
+    }
+    if (distance < 25) {
+      if (next < t) next = t + 0.03
+      while (next < t + 0.193) {
+        let f = 741 + random() ** 2 * 2876
+        mode(
+          fountain.bus,
+          next,
+          f,
+          0.0048 + random() * 0.0091,
+          0.039 + random() * 0.056,
+          1.085 + random() * 0.115,
+          0.002,
+        )
+        next += 0.051 + (random() * 0.188) / (1 + drive)
+      }
+    }
+    // The escapement stays on the same second as the lower dial.
+    const tick = Math.floor(p.now)
+    if (tick !== phase) {
+      let odd = tick % 2 === 0
+      mode(clock.bus, t + 0.013, odd ? 2217 : 1806, 0.009, 0.052, 1.051)
+      mode(clock.bus, t + 0.011, odd ? 764 : 583, 0.012, 0.131, 0.997)
+      phase = tick
+    }
+    if (
+      previousTime >= 0 &&
+      Math.floor(previousTime / 180) !== Math.floor(p.now / 180) &&
+      p.now - previousTime < 0.35
+    ) {
+      chime(clock.bus, t + 0.023, 329.628, 0.56)
+      chime(clock.bus, t + 0.739, 493.883, 0.48)
+    }
+    previousTime = p.now
+  }
+}

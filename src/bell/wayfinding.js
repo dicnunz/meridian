@@ -176,7 +176,7 @@ function gable(B, G) {
   )
   jewel(B, 0, 29.939, 0, 0.121, 0.157, C.brass, M.brass, 10, 5)
   pivot(B, 0, 0, 0, PI, () => {
-    framePrint(B, 0, 8.841, 0.518, 13.639, 1.653, 'garden', false, C.iron, 0.126, 0.237)
+    framePrint(B, 0, 8.841, 0.518, 13.639, 1.653, 'garden', true, C.iron, 0.126, 0.237)
   })
   porteCochere(B, G)
 }

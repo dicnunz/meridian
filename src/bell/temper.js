@@ -1,3 +1,4 @@
+import { machineMotion } from './waterworks.js'
 import { turnHands } from './timepiece.js'
 import { stonework } from './stone.js'
 
@@ -12,11 +13,14 @@ varying vec4 colourKey,face;
 varying vec2 st,site;
 varying vec3 local,curve;
 uniform vec3 gardenOrigin,gardenHands;
+uniform vec4 waterClock;
 vec3 swivel(vec3 p,vec2 t){return vec3(p.x*t.x+p.z*t.y,p.y,p.z*t.x-p.x*t.y);}
 void main(){
   vec2 t=vec2(cos(fit.w),sin(fit.w));
   vec3 p=swivel(position,t)+fit.xyz;
+  vec3 rolled=roundNormal;
   ${turnHands}
+  ${machineMotion}
   mat3 m=mat3(modelMatrix);
   vec3 offset=modelMatrix[3].xyz-eye;
   vec3 delta=m*p+offset;
@@ -26,7 +30,7 @@ void main(){
   face=vec4(facet.xy/1024.,facet.z/4096.,facet.w);
   float a=delta.x/R,si=sin(.5*a),rad=R-(eye.y+delta.y);
   vPos=vec3(rad*sin(a),delta.y+2.*rad*si*si,delta.z);
-  curve=m*swivel(roundNormal,t);
+  curve=m*swivel(rolled,t);
   gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.);
   depth=1.+gl_Position.w;
   if(casting){ gl_Position=vec4(shadowLoc(vPos),1.);depth=1.;return; }
@@ -145,6 +149,7 @@ export const foundry =
 uniform sampler2D atrium,mirrorMap,letterpress,bark_brown_02,gravel_road,soil;
 uniform bool deckMirror;
 uniform float hallLight;
+uniform vec4 waterClock;
 ` +
   stonework +
   lobes +
@@ -165,8 +170,8 @@ void main(){
  vec3 c=colourKey.rgb;
  float f=floor(face.w+.5);
  if(f>=2.)c/=max(.4,face.z);
- bool fitting=m==1.||m==2.||m==3.||m==18.||m==22.||m==39.;
- bool gilded=m==2.||m==3.||m==39.;
+ bool fitting=m==1.||m==2.||m==3.||m==18.||m==22.||m==39.||m==105.||m==106.;
+ bool gilded=m==2.||m==3.||m==39.||m==105.||m==106.;
  bool timber=m==13.||m==19.;
  bool ground=m==9.||m==24.;
  float rough=gilded?.288:fitting?.389:timber?.626:.723;
@@ -285,6 +290,13 @@ void main(){
      vec3 reflectance=mix(f0,vec3(1.),fresnel);
      power+=reflectance*image*(1.54-rough)*(gilded?1.23:.64);
    }
+ }
+ if(m==107.){
+   float u=st.y+.01*noise(st*7.137);
+   float waves=.5+.5*sin(92.*u+11.*noise(st*11.)); 
+   vec3 band=mix(vec3(1.07,.61,.29),vec3(1.17,.936,.592),.39+.489*waves);
+   float seam=.849+.161*smoothstep(.0,.041,abs(fract(11.*u)-.5));
+   power=band*band*(.489+.481*facing+.089*abs(n.y)+.31*waterClock.x)*seam;
  }
  if(m==25.){
    vec3 dial=texture2D(letterpress,st*vec2(1./3.,-.5)+vec2(.0,1.)).rgb;

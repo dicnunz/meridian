@@ -1,3 +1,4 @@
+import { bell, inGarden } from './bell/survey.js'
 // The same stance phase drives the shoe, its impression and the sound.
 // Coordinates are metres in the chart. Convert to view-relative metres
 // only on upload, so the sole pattern remains stable at either end cap.
@@ -31,6 +32,10 @@ export function erasePrints() {
 }
 export const traceLength = () => footprints.length
 export function treadAt(p, x, z) {
+  if (inGarden(x, z, 14)) {
+    if (p.y > bell.top + 7.659 && x - bell.x > 10.017 && Math.abs(z - bell.z) < 42) return 'wood'
+    return 'tile'
+  }
   const h = ground(x, z)
   const rx = abs(lane(x, z)),
     rz = abs(z - round(z / Z) * Z)

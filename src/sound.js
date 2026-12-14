@@ -1,3 +1,6 @@
+import { exchangeAcoustics } from './bell/acoustics.js'
+import { inGarden } from './bell/survey.js'
+let footBus, arcade
 import { balloonAudio } from './capstan.js'
 import { launchSound } from './launchSound.js'
 import { hoofbeats } from './deerSound.js'
@@ -105,7 +108,9 @@ export function toggle() {
       for (let j = 0; j < ch.length; j++) ch[j] = Math.random() * 2 - 1
     }
     stereo = houseMusic(ctx, master, bursts)
-    footsteps = shoeSound(ctx, master)
+    footBus = ctx.createGain()
+    footBus.connect(master)
+    footsteps = shoeSound(ctx, footBus)
     signals = labAudio(ctx, master)
     wind = noise(580, 0.48, 'lowpass')
     rain = noise(3300, 0.6, 'bandpass')
@@ -327,6 +332,8 @@ export function ambience(time, weather, day) {
   if (hangar) hangar(p, t)
   if (!radial && p.plane) radial = airMotor(ctx, master, oscillator, noise)
   if (radial) radial(p, t)
+  if (!arcade && inGarden(p.x, p.z, 57)) arcade = exchangeAcoustics(ctx, master, footBus, noise, oscillator)
+  if (arcade) arcade(p, t, weather, day)
   stereo(p, t)
   signals(p, t)
   doorSound(p, t)
@@ -539,7 +546,11 @@ export function ambience(time, weather, day) {
       footsteps(
         t,
         {
-          groundType: p.wet ? 'water' : p.deck?.railside || orbital ? 'tile' : 'wood',
+          groundType: p.wet
+            ? 'water'
+            : p.deck?.railside || orbital || inGarden(p.x, p.z, 10)
+              ? 'tile'
+              : 'wood',
           wet: 0,
           speed: s,
           impulse: clamp(0.41 + s / 11),

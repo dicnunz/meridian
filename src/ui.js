@@ -1,3 +1,4 @@
+import { action as bellAction, localName as bellName } from './bell/actions.js'
 import { logbook } from './logbook.js'
 import { handbook } from './handbook.js'
 import { correspondence } from './postcards.js'
@@ -512,6 +513,12 @@ export function input() {
     say(pier.pin.name + ' · Board near the yellow plane')
   }
   $('elevator').onclick = () => {
+    const local = bellAction(p)
+    if (local) {
+      const message = local.use()
+      if (message) say(message)
+      return
+    }
     if (departure(p)) {
       departSouth(p)
       return say(
@@ -1477,6 +1484,8 @@ function nearby() {
         : p.y < -52
           ? 'Deep water'
           : pier?.name || name
+    const neighborhood = bellName(p)
+    if (neighborhood) return neighborhood
     if (insideLaunch(p)) return south.name
     if (p.pod) {
       const gate = p.pod.gate
@@ -1540,7 +1549,9 @@ export function hud(dt) {
   const plane = p.plane
   const letter = atPost(p)
   const balloon = p.aerostat
+  const local = bellAction(p)
   $('elevator').hidden =
+    !local &&
     !balloon &&
     !onLawn &&
     !letter &&
@@ -1567,7 +1578,8 @@ export function hud(dt) {
     !plate &&
     !refreshment &&
     !sign
-  if (departure(p)) text('liftlabel', 'Launch')
+  if (local) text('liftlabel', local.label)
+  else if (departure(p)) text('liftlabel', 'Launch')
   else if (p.pod?.terminal) text('liftlabel', p.pod.gate ? 'Return' : 'Dock')
   else if (view === south && refreshment) text('liftlabel', p.cafeSeat ? 'Stand up' : 'Sit')
   else if (view === south)

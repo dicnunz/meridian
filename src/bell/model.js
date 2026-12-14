@@ -1,3 +1,4 @@
+import { waterworks } from './waterworks.js'
 import { planting } from './beds.js'
 import { herbarium } from './herbarium.js'
 import { wayfinding } from './wayfinding.js'
@@ -28,6 +29,7 @@ export function building() {
   wayfinding(stock)
   planting(stock)
   herbarium(stock)
+  waterworks(stock)
   return rows
 }
 export function charts(items, survey = false) {
