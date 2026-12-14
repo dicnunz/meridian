@@ -34,6 +34,17 @@ void main(){
   local=m*p+(modelMatrix[3].xyz-gardenOrigin);
   colourKey=vec4(tint.rgb/255.,tint.a);st=uv;
   site=vec2(radiosity.x,8192.-radiosity.y)/8192.;
+  // The model trains use orientation.w for the electrical state
+  // of each turntable. A zero quaternion axis keeps the pieces level.
+  if(which>=138.&&which<=143.){
+    float tag=orientation.w;
+    bool live=mod(tag,2.)>.5;
+    if(which==138.)colourKey.rgb=live?vec3(.25,.958,.846):vec3(.653,.423,.176);
+    if(which==139.)colourKey.rgb=live?vec3(.641,1.,.914):vec3(.976,.811,.533);
+    if(which==140.)colourKey.rgb=tag>3.5?vec3(1.,.404,.139):tag>1.5?vec3(.978,.798,.407):live?vec3(.223,.753,.614):colourKey.rgb;
+    if(which==141.)colourKey.rgb=live?vec3(.563,1.,.516):vec3(1.,.185,.079);
+    if(which==142.)colourKey.rgb=live?vec3(.349,1.,.714):vec3(1.,.794,.168);
+  }
   face=vec4(facet.xy/1024.,facet.z/4096.,facet.w);
   float a=delta.x/R,si=sin(.5*a),rad=R-(eye.y+delta.y);
   vPos=vec3(rad*sin(a),delta.y+2.*rad*si*si,delta.z);
@@ -359,6 +370,19 @@ void main(){
  vec3 sky=ambient*(.023+.977*day)*(1.-storm*.217);
  sky+=vec3(.03,.053,.112)*(1.-day)+stormPulse.w*vec3(.396,.506,.919);
  vec3 fill=bulbs*(1.38-1.041*day+.218*storm)*hallLight;
+ // The small lamps along the model railway are closer to the
+ // scenery than the volume's cell spacing. Integrate them here.
+ vec3 trim=local-vec3(24.717,7.388,12.061);
+ if(dot(trim,trim)<8.664){
+   vec3 warm=vec3(.0);
+   for(int i=0;i<4;i++){
+     vec3 v=vec3(.0,.0,(i%2==0?1.:-1.)*(i<2?.661:1.711))-trim;
+     float r2=dot(v,v)+.021;
+     float weight=max(0.,dot(n,v)*inversesqrt(r2));
+     warm+=vec3(1.,.697,.313)*weight*(1.-smoothstep(.21,2.1,r2))*.094/r2;
+   }
+   fill+=warm*(.97-.434*day);
+ }
  if(torch.w>.0){
    vec3 diff=lit(vec3(1.))-mix(vec3(.125,.18,.29),vec3(1.04,1.,.94)+gold*vec3(.11,.005,-.13),day)*(1.-.34*storm);
    fill+=max(vec3(.0),diff)*(.318+.916*facing);
@@ -428,6 +452,10 @@ void main(){
  }
  if(m>=124.&&m<=132.){
    power+=c*c*.431+vec3(.182,.118,.056)*fresnel;
+ }
+ if(m>=138.&&m<=143.){
+   float intensity=m==141.?1.872:m==142.?1.681:m==140.?.881:m==138.?.941:.527;
+   power+=colourKey.rgb*colourKey.rgb*intensity;
  }
  if(m==7.||m==29.){
    float v=m==29.?.957:1.836;

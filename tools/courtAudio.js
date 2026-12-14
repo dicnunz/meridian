@@ -20,6 +20,7 @@ try {
       contents: `
    import {exchangeAcoustics} from './src/bell/acoustics.js'
    import {bell} from './src/bell/survey.js'
+   import {yard} from './src/bell/yard/keeper.js'
    import {bank} from './src/bell/song/instruments.js'
    import {loudspeaker,heel} from './src/bell/walla.js'
    import {turnWheel} from './src/bell/pressure.js'
@@ -36,6 +37,11 @@ try {
        p.now=t+4
        if(t===5)turnWheel(p.now)
        if(t===19)p.photoCount=1
+       if(t>=24&&t<28){
+         yard.active=true
+         yard.update(p.now)
+         if(t===24||t===24.2)yard.turn(t===24?6:9)
+       }else yard.active=false
        for(let i=0;i<persons.length;i++){
          persons[i].z=2+(t*.99+i*1.01)%6
          heel(persons[i],t+i*5.31,4+i)
@@ -60,6 +66,7 @@ try {
       [21.2, 6.24, -2.413],
       [18.12, 0, -23.44],
       [18.643, 0, 21.111],
+      [21.86, 6.24, 12.067],
       [125, 0, 109],
     ]
     const hz = 24000

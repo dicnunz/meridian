@@ -1,6 +1,7 @@
 import { onRun, deliveryGuide, post as postRound } from './bell/dispatch.js'
+import { switches } from './bell/yard/play.js'
 import { duet } from './bell/song/duet.js'
-let musical, photoClub, shotMessage
+let musical, tabletop, photoClub, shotMessage
 import { reading } from './bell/market/reading.js'
 import { action as bellAction, localName as bellName } from './bell/actions.js'
 import { logbook } from './logbook.js'
@@ -153,6 +154,7 @@ export function resetInputs() {
 }
 let showHelp, showGarage, showPhotos, showLetters
 function show(id, local = null) {
+  tabletop?.exit()
   musical?.leave()
   if (document.pointerLockElement) document.exitPointerLock()
   resetInputs()
@@ -288,8 +290,9 @@ export function input() {
     menu.close()
     show('club')
   }
+  tabletop = switches(p, camera, U, resetInputs)
   musical = duet(p, resetInputs)
-  pollPad = gamepad({ p, open: show, toast: say, swing, musical })
+  pollPad = gamepad({ p, open: show, toast: say, swing, musical, tabletop })
   derbyKeys(p)
   installMatch(p)
   showHelp = handbook(places, bindings, icon, show)
@@ -558,11 +561,13 @@ export function input() {
     say(pier.pin.name + ' · Board near the yellow plane')
   }
   $('elevator').onclick = () => {
+    if (p.yard) return tabletop.leave()
     if (p.chimes) return musical.leave()
     if (!onRun(p) && photoClub.ready()) return savePrint(game)
     const local = bellAction(p)
     if (local) {
       if (local.sound && !audio.on) soundBtn()
+      if (local.yard) return tabletop.join()
       if (local.keys) return musical.join()
       if (local.club) return show('club')
       if (local.print != null) return show('album', local.print)
@@ -880,6 +885,7 @@ export function input() {
   window.addEventListener('keydown', (e) => {
     if ($('studio').open) return
     if (e.metaKey || e.altKey || (e.ctrlKey && e.code !== 'ControlLeft')) return
+    if (tabletop.type(e)) return
     if (musical.type(e)) return
     if (!menu.open && e.code === 'Space' && e.target.tagName === 'BUTTON') e.target.blur()
     if (['KeyM', 'Slash', 'KeyT', 'KeyY', 'KeyI'].includes(e.code) && !e.repeat) {
@@ -1590,6 +1596,10 @@ function nearby() {
 }
 const metresHUD = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 export function hud(dt) {
+  if (tabletop?.open()) {
+    tabletop.display()
+    if (p.yard) return
+  }
   if (p.chimes) musical?.display()
   orderHUD()
   conversationHUD()

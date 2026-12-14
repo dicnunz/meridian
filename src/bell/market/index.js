@@ -1,3 +1,4 @@
+import { yardModel } from '../yard/works.js'
 import { lounge } from './lounge.js'
 import { lucent } from '../lucent/shop.js'
 import { belongings } from './luggage.js'
@@ -26,6 +27,7 @@ export function market(stock) {
   luna(stock, packs)
   lucent(stock, packs)
   lounge(stock, packs)
+  yardModel(stock, packs)
   saucer(stock)
   bundles(stock)
   belongings(stock)

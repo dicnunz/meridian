@@ -81,6 +81,8 @@ import { cascade } from './cascade.js'
 import { outcrop } from './gorge.js'
 import { ambience } from './sound.js'
 import { signs, trainDisplay } from './lettering.js'
+import { gameTick } from './bell/yard/play.js'
+import { modelCamera } from './bell/yard/perspective.js'
 import { elevator } from './lookout.js'
 import { stormLevel } from './swell.js'
 import { harbour } from './harbour.js'
@@ -283,7 +285,7 @@ async function init() {
   window.addEventListener(
     'keydown',
     (e) => {
-      if (studio.active || p.chimes) return
+      if (studio.active || p.chimes || p.yard) return
       if (!touring && e.code === 'KeyP' && e.shiftKey && !e.ctrlKey && !e.metaKey) {
         e.preventDefault()
         e.stopImmediatePropagation()
@@ -379,6 +381,7 @@ async function init() {
       (p.courier && clock - p.courier.at < 0.8) ||
       (p.delivery && clock - p.delivery.at < 0.8) ||
       p.chimes ||
+      p.yard ||
       p.tasting ||
       animatePost(p) ||
       (p.porchMotion && Math.abs(p.porchMotion.angle) + Math.abs(p.porchMotion.angular) > 0.008) ||
@@ -548,12 +551,16 @@ async function init() {
         plants(p, fast)
         U.eye.value.set(p.x, p.y + p.bob, p.z)
       }
+      if (p.yard) {
+        gameTick(p)
+        modelCamera(p, U.eye.value, camera, innerWidth, innerHeight)
+      }
       explorer(p, clock, manual !== undefined)
       station(p, clock, fast, settings)
       details.baskets(p, clock, manual !== undefined)
       U.torch.value.set(0, 0, 0, 0)
       rider(p, clock)
-      if (settings.lamp && manual === undefined && p.mode === 'walk' && !p.scope && !p.derby && !p.match) {
+      if (settings.lamp && !p.yard && manual === undefined && p.mode === 'walk' && !p.scope && !p.derby && !p.match) {
         const sin = Math.sin(p.yaw),
           cos = Math.cos(p.yaw)
         const pitch = clamp(p.pitch - 0.073, -1.55, 1.55)

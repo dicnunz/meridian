@@ -1,4 +1,5 @@
 import { concourseVoices } from './walla.js'
+import { musicBox } from './yard/whistle.js'
 import { ensemble } from './song/instruments.js'
 import { bell, inGarden, underGlass } from './survey.js'
 import { basin } from './waterworks.js'
@@ -169,6 +170,7 @@ export function exchangeAcoustics(ctx, master, feet, noise, oscillator) {
     mode(field, t + 0.594, 297, 0.022, 0.041, 0.933)
   }
   const voices = concourseVoices(ctx, part, field, noise, mode, random)
+  const toy = musicBox(part(0.913), mode, noise, random)
   const chamber = ensemble(ctx, part(0.886), part(0.971), mode)
   function lull(t) {
     if (dry) return
@@ -183,6 +185,7 @@ export function exchangeAcoustics(ctx, master, feet, noise, oscillator) {
     const strength = 1 - smooth(-1.93, 31, k)
     if (strength < 0.001) return lull(t)
     dry = false
+    toy(p, t)
     taste(p, t)
     chamber(p, t, interior)
     voices(p, t, day)

@@ -1,3 +1,4 @@
+import { nearYard } from './yard/track.js'
 import { atDesk as atReadingDesk } from './salon.js'
 import { atLucent } from './lucent/walks.js'
 import { dispatch } from './dispatch.js'
@@ -29,5 +30,5 @@ export function action(p) {
       use: () => (turnWheel(p.now) ? 'The orrery starts to turn' : 'The fountain is winding down'),
     }
   }
-  return trade(p) || atLucent(p) || atReadingDesk(p) || sample(p) || atPerformance(p) || null
+  return trade(p) || atLucent(p) || atReadingDesk(p) || nearYard(p) || sample(p) || atPerformance(p) || null
 }

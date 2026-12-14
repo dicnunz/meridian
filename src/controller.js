@@ -58,7 +58,7 @@ function adjust(e, dir) {
     e.dispatchEvent(new Event('input'))
   } else if (e.type === 'checkbox') e.click()
 }
-export function gamepad({ p, open, toast, swing, musical }) {
+export function gamepad({ p, open, toast, swing, musical, tabletop }) {
   let previous = 0,
     identity = '',
     axisRepeat = 0,
@@ -218,6 +218,24 @@ export function gamepad({ p, open, toast, swing, musical }) {
       if (action) axisRepeat = now + (heldDirection === code ? 133 : 386)
       heldDirection = code
       menuStep(hit, action, vert, hor)
+      return
+    }
+    if (p.yard) {
+      restore()
+      const axis =
+        Math.max(Math.abs(lx), Math.abs(ly)) < 0.462
+          ? 0
+          : Math.abs(lx) > Math.abs(ly)
+            ? lx > 0
+              ? 15
+              : 14
+            : ly > 0
+              ? 13
+              : 12
+      const action = axis && (heldDirection !== axis || now >= axisRepeat)
+      if (action) axisRepeat = now + (heldDirection === axis ? 168 : 371)
+      heldDirection = axis
+      tabletop.pad((k) => hit(k) || (action && k === axis))
       return
     }
     if (p.chimes) {

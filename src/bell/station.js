@@ -1,3 +1,4 @@
+import { setupPieces, updatePieces } from './yard/display.js'
 import { registerProp } from './baggage.js'
 import { openConcourse } from './footTraffic.js'
 import { openPaths } from './routing.js'
@@ -94,11 +95,24 @@ export function exchangeHall(parts) {
     const repeat = t.repeat
     // Generic vertex attributes are shared state, even across VAOs.
     // An instanced draw can leave a disabled attribute indeterminate.
-    if (!t.leaf && !t.prop) g.setAttribute('orientation', blankPlacement)
-    if (!repeat && !t.leaf && !t.prop) g.setAttribute('fit', blankPlacement)
+    if (!t.leaf && !t.prop && !t.trainset) g.setAttribute('orientation', blankPlacement)
+    if (!repeat && !t.leaf && !t.prop && !t.trainset) g.setAttribute('fit', blankPlacement)
     if (!g.attributes.radiosity && !t.leaf) g.setAttribute('radiosity', blankUV)
     if (!g.attributes.roundNormal) g.setAttribute('roundNormal', blankNormal)
     if (g.userData.bounds?.length) precinct.register(relocate(g.userData.bounds, repeat))
+    if (t.trainset) {
+      const o = mesh(setupPieces(t.trainset, g), iron, 0.189)
+      o.position.set(bell.x, bell.top, bell.z)
+      o.userData.kind = 'hall-' + t.kind
+      o.userData.bays = (eye, fast, planes, sphere) => {
+        o.layers.mask = 0
+        if (!o.geometry.instanceCount) return
+        sphere.center.set(bell.x + 23.782 - eye.x, bell.top + 7.23 - eye.y, bell.z + 12.061 - eye.z)
+        sphere.radius = 2.754
+        if (planes.intersectsSphere(sphere)) o.layers.enable(0)
+      }
+      continue
+    }
     if (t.prop) {
       const prop = mesh(registerProp(t.prop, g), iron, 0.832)
       prop.position.set(bell.x, bell.top, bell.z)
@@ -128,6 +142,7 @@ export function exchangeHall(parts) {
   openPaths(parts[0][2].nav)
   openConcourse(parts[0][2].journeys)
   return (p, clock, fast, settings) => {
+    updatePieces(p, clock, fast)
     if (keys) keys(p, clock)
     const plate = p.serving
     for (let [o, key] of tray) {

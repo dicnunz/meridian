@@ -1,0 +1,20 @@
+<section id="yard" aria-label="Model railway" hidden>
+ <div class="yard-top">
+  <button id="yardPrev" aria-label="Previous layout"><i data-i="up"></i></button>
+  <div id="yardTitle"><span>Model railway <b id="yardN"></b></span><strong id="yardName"></strong></div>
+  <button id="yardNext" aria-label="Next layout"><i data-i="up"></i></button>
+  <div id="yardTimes"><span>Turns <b id="yardTurns">0</b></span><span id="yardGold">Gold <b id="yardPar"></b></span><span class="medals">Solved <b id="yardTotal"></b></span></div>
+  <button id="yardExit" title="Leave table (X)" aria-label="Leave model railway"><i data-i="close"></i></button>
+ </div>
+ <div id="yardGrid" role="group" aria-label="Turn tracks"></div>
+ <div class="yard-lower">
+  <div id="yardClue" role="status" aria-live="polite"></div>
+  <div class="yard-control">
+    <button id="yardUndo" title="Undo (Z)">Undo</button>
+    <button id="yardReset" title="Restart (R)">Reset</button>
+    <button id="yardHint" title="Hint (H)">Hint</button>
+    <button id="yardLeft" title="Turn left (Q)" aria-label="Turn left">↺</button>
+    <button id="yardTurn" title="Turn selected piece (Space)"><span id="yardMark" aria-hidden="true">↻</span><b id="yardTurnText">Turn</b></button>
+  </div>
+ </div>
+</section>
