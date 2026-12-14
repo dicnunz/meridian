@@ -91,7 +91,7 @@ export function shelves(B, T, x, y, z, w, n, r, offset = 0, inline = true) {
   }
 }
 // Bronze anglepoise lamp with a rolled green shade.
-function libraryLamp(T, x, y, z) {
+export function libraryLamp(T, x, y, z) {
   turned(
     T,
     x,

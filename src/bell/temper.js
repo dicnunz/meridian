@@ -208,6 +208,32 @@ void main(){
     c*=.974+.048*grit;
     rough=.236+.041*grit;
     n=safeUnit(n+vec3(.021,.015,-.017)*(grit-.5));
+ }else if(m==137.){
+   // A cut wool runner. Edge guard bands, a broken meander, two
+   // coloured diamonds and cut pile with distance filtered threads.
+   vec2 size=face.xy;
+   float a=abs(st.x-.5*size.x);
+   float edge=min(.5*size.x-a,min(st.y,size.y-st.y));
+   float w=max(.001,.837*max(fwidth(st.x),fwidth(st.y)));
+   vec2 til=vec2(st.x-.5*size.x,st.y+.2);
+   vec2 cell=abs(fract(til/.761+.5)-.5)*.761;
+   float flower=cell.x+cell.y;
+   float offset=fract(st.y/.377)*.377;
+   float unroll=abs(offset-.1885)+abs(edge-.203);
+   float motif=min(abs(flower-.259),abs(flower-.167));
+   float leaf=1.-smoothstep(.079-w,.082+w,flower);
+   float stripe=min(abs(edge-.354),abs(edge-.047));
+   float hem=min(abs(unroll-.114),stripe);
+   vec3 amber=vec3(.843,.637,.361),navy=vec3(.156,.205,.213);
+   vec3 core=mix(c,navy,.724*(1.-smoothstep(.23-w,.24+w,flower)));
+   core=mix(core,amber,.684*(1.-smoothstep(.012-w,.017+w,motif))+.43*leaf);
+   vec3 band=mix(navy,c,.219+.773*smoothstep(.289-w,.316+w,edge));
+   band=mix(band,amber,.921*(1.-smoothstep(.017-w,.026+w,hem)));
+   c=mix(band,core,smoothstep(.35-w,.39+w,edge));
+   float warp=sin(781.*st.x)+sin(704.*st.y);
+   float thread=noise(til*421.);
+   c*=.801+.271*noise(til*16.)+(.057*warp+.36*thread-.164)*(1.-smoothstep(.001,.009,w));
+   rough=.878;
  }else if(m==109.){
     vec2 u=st;
     float a=noise(u*104.),b=noise(u*391.);

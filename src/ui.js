@@ -188,6 +188,7 @@ export function savePrint(source, angles) {
     spot.yaw = angles.yaw
     spot.pitch = angles.pitch
   }
+  p.photoCount = (p.photoCount || 0) + 1
   shotMessage = null
   return expose(source, spot, formatTime(settings.hour), climate, (item) => {
     shotMessage = photoClub?.record(item)

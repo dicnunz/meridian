@@ -1,3 +1,4 @@
+import { pendants, stacks, reception } from '../../src/bell/salon.js'
 import { hallPt, counters } from '../../src/bell/market/address.js'
 import { spawnSync } from 'node:child_process'
 import { building, charts, glassSheet } from '../../src/bell/model.js'
@@ -60,6 +61,17 @@ function lamps() {
       0.124,
     )
   }
+  for (let [x, h, z] of pendants) bulb(x, h - 0.069, z, 0.231, 4.713, pearl, 0.667)
+  for (let j = -2; j <= 2; j++) {
+    localBulb('annex', j * 2.057, 3.084, -0.448, 0.186, 1.571, pearl, 0.421)
+    localBulb('annex', j * 1.587, 2.449, -1.893, 0.07, 0.18, clear, 0.817)
+  }
+  for (let k of [-1, 1]) {
+    for (let j = -1; j <= 1; j++)
+      localBulb('annex', k * 3.264 + j * 1.141, 2.371, 1.801, 0.096, 0.684, clear, 0.556)
+    bulb(22.184, 8.354, 1.136 * k, 0.143, 0.781, warm, 0.389)
+  }
+  bulb(20.162, 7.597, 0.988, 0.089, 0.409, clear, 0.677)
   return list
 }
 function shadowCopy(data, b, placements) {

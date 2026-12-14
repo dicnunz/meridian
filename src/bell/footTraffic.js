@@ -1,3 +1,5 @@
+import { heel } from './walla.js'
+import { reception } from './salon.js'
 import { equip, passengerItem } from './baggage.js'
 import { commute, anchor } from './promenade.js'
 import { bell, stair, climb, inGarden } from './survey.js'
@@ -52,7 +54,7 @@ export const duty = [
     'We’ve got the new batch out. Try the corner piece, it has the most sugar.',
   ),
   post(
-    [20.526, bell.gallery, 0.033, -half],
+    reception,
     8,
     'vendor',
     'Jo',
@@ -169,6 +171,7 @@ export function stationGuests(p, t, people, fast) {
       steered: true,
       local: index % 3 ? undefined : tips[(k + index) % tips.length],
     })
+    heel(a, t + index * 13.421, id)
     pose.base = bell.top + a.h
     pose.look = 0.092 * a.wait * Math.sin(t * 1.72 + index)
     const person = people.place(
