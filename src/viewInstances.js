@@ -7,6 +7,7 @@ import { R } from './land.js'
 // Each view shares the immutable index and vertex arrays of the source.
 const sphere = new Sphere()
 const byKind = {
+  fleet: ['positioning', null, 1, 0.61],
   bird: ['anchor', null, 1.64, 0.41],
   objects: ['place', null, 1.19, 0.39],
   sapling: ['plant', null, 1.05, 0.37],

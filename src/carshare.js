@@ -1,12 +1,17 @@
-import { X, Z, shift, lane, wrap, hash, ground, blocksOf, urban } from './land.js'
+import { inBorough } from './bell/survey.js'
+import { curbFleet } from './borough/parking.js'
+import { X, Z, shift, lane, wrap, hash, ground, floor, blocksOf, urban } from './land.js'
 
 const sides = [-1, 1],
   records = new Map()
 const half = Math.PI * 0.5
 const clear = Symbol('in use')
 const relocated = new Map()
+export function atKerb(car) {
+  return !relocated.has(car.id)
+}
 export function registered(id, x, z, heading, colour) {
-  const y = ground(x, z)
+  const y = inBorough(x, z) ? floor(x, z) : ground(x, z)
   return { id, x, z, y, heading, colour, s: Math.sin(heading), c: Math.cos(heading) }
 }
 
@@ -55,6 +60,7 @@ export function streetFleet(i, j) {
 }
 
 export function inDistrict(x, z) {
+  if (inBorough(x, z, 167)) return curbFleet()
   const j = Math.round(z / Z)
   if (Math.abs(j) > 31 || Math.abs(z - j * Z) > 537) return []
   const along = x - shift(z),
@@ -102,6 +108,7 @@ export function byCar(p) {
   if (
     p.mode !== 'walk' ||
     p.deck ||
+    p.streetcar ||
     p.wet ||
     p.cafeSeat ||
     p.climb ||
@@ -178,17 +185,18 @@ export function unload(p, blocked) {
   if (Math.abs(p.v) > 1.251 || p.cruise) return 'Brake to park'
   const x = p.x,
     z = p.z,
-    y = ground(x, z)
+    y = inBorough(x, z) ? floor(x, z) : ground(x, z)
   const angle = p.heading,
     s = Math.sin(angle),
     c = Math.cos(angle)
   if (Math.abs(lane(x, z)) < 7.81 || Math.abs(z - Z * Math.round(z / Z)) < 7.21)
     return 'Pull clear of the main road'
-  if (y < 4.55 || Math.abs(p.y - y - 1.53) > 0.715) return 'Find a flat spot on dry land'
+  if (y < (inBorough(x, z) ? 2.52 : 4.55) || Math.abs(p.y - y - 1.53) > 0.715)
+    return 'Find a flat spot on dry land'
   function spot(u, v) {
     const a = wrap(x + u * c + v * s),
       b = z + u * s - v * c
-    return [a, b, ground(a, b)]
+    return [a, b, inBorough(a, b) ? floor(a, b) : ground(a, b)]
   }
   for (let u of [-0.848, 0, 0.848])
     for (let v of [-2.12, -1.144, 0, 1.144, 2.12]) {
@@ -236,6 +244,7 @@ export function parkedCars(p, cars, fast, contact) {
   const range = fast ? 64 : 118
   if (Math.abs(p.y - ground(p.x, p.z)) > range + 27) return
   for (const car of closeCars(p.x, p.z, range)) {
+    if (car.city) continue
     let dx = wrap(car.x - p.x),
       dz = car.z - p.z
     const dist = Math.hypot(dx, dz, car.y - p.y)
@@ -272,6 +281,7 @@ export function curbside(x, z, rx, rz) {
       if (Math.abs(j * Z - z) > rz + 430 || Math.abs(i * X - x) > rx + 515) continue
       for (const d of streetFleet(i, j)) if (!relocated.has(d.id)) add(d)
     }
+  if (inBorough(x, z, Math.max(rx, rz))) for (const d of curbFleet()) if (!relocated.has(d.id)) add(d)
   for (const d of relocated.values()) if (d !== clear) add(d)
   return result
 }

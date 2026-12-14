@@ -6,15 +6,15 @@ import { spawnSync } from 'node:child_process'
 import { surveyImage } from './encode.js'
 
 const geometry =
-  'check loop water traffic tiller gait range derby quality birds coach falls orbit hull parcels streets commons powertrain follow hiking cycling route passing tennis swing ruts linen garden grip pedals kestrel viaduct diveSurvey homes towers arcades visitors clearance carshare zenith neighbours stalls deliveries seaplane corridor footprints tempest helm alder woodland attitude deer glades excursion terminalWalk concourse rollingShade serviceBays cluster sward archive veranda doorplates districtLights forestWarp sundial winch spans lattice workshop cascade screens preparation facets energy glassQuarter loungeSeats repetition rounds lightmeter yard reliefExhibit boroughNet lakeside civicWay turns'.split(
+  'check loop water traffic tiller gait range derby quality birds coach falls orbit hull parcels streets commons powertrain follow hiking cycling route passing tennis swing ruts linen garden grip pedals kestrel viaduct diveSurvey homes towers arcades visitors clearance carshare zenith neighbours stalls deliveries seaplane corridor footprints tempest helm alder woodland attitude deer glades excursion terminalWalk concourse rollingShade serviceBays cluster sward archive veranda doorplates districtLights forestWarp sundial winch spans lattice workshop cascade screens preparation facets energy glassQuarter loungeSeats repetition rounds lightmeter yard reliefExhibit boroughNet lakeside civicWay turns boroughParking'.split(
     ' ',
   )
 const additional =
-  'commute express driver journey packed itinerary lens buoyancy logbook sidestep valve booths tasting concert wardrobe concourseFlow chorus handwork'.split(
+  'commute express driver journey packed itinerary lens buoyancy logbook sidestep valve booths tasting concert wardrobe concourseFlow chorus handwork cityCruise cityFlow'.split(
     ' ',
   )
 const browser =
-  'play cafe inlet surveycraft guides garage tour riding traveller match nearby lounge listen balcony score roadtrip diving houseTour television arcadeWalk prints local parking reflection crossing hello market seaplaneUI outdoors squall viewfinder portrait regatta ramble nightFlight fauna terminal departures portUI skyline motoring clusterView mail verandaUI balloonUI handbook reader duet roundTrip darkroom yardUI verify independent map gamepad arrival winchAudio courtAudio startup antipodes lengthwise'.split(
+  'play cafe inlet surveycraft guides garage tour riding traveller match nearby lounge listen balcony score roadtrip diving houseTour television arcadeWalk prints local parking reflection crossing hello market seaplaneUI outdoors squall viewfinder portrait regatta ramble nightFlight fauna terminal departures portUI skyline motoring clusterView mail verandaUI balloonUI handbook reader duet roundTrip darkroom yardUI bellDrive verify independent map gamepad arrival winchAudio courtAudio startup antipodes lengthwise'.split(
     ' ',
   )
 const world = [...geometry, ...additional]
@@ -53,7 +53,11 @@ for (const name of tests) {
   } else if (group === 'browser' && !main) {
     const dir = path.join(output, name)
     args.push(root, ['play', 'map'].includes(name) ? path.relative('qa', dir) : dir)
-    if (['guides', 'tour', 'arcadeWalk', 'prints', 'local', 'parking', 'reflection'].includes(name))
+    if (
+      ['guides', 'tour', 'arcadeWalk', 'prints', 'local', 'parking', 'reflection', 'bellDrive'].includes(
+        name,
+      )
+    )
       args.push(survey)
     if (name === 'startup') args.push('--local')
   }

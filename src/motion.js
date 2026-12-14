@@ -1,4 +1,4 @@
-import { arrive } from './borough/lanes.js'
+import { pullUp, engage, roadTrip } from './borough/driving.js'
 import { gardenLevel } from './bell/survey.js'
 import { gardenBlocked } from './bell/clearance.js'
 import { rock } from './veranda.js'
@@ -265,7 +265,7 @@ export function mode(name) {
   if (p.mode === 'rail' && name === 'fly') return trackTrain(p)
   p.rail = null
   if (name === 'drive') {
-    if (!arrive(p)) {
+    if (!pullUp(p)) {
       let a = lane(p.x, p.z),
         b = p.z - Z * Math.round(p.z / Z)
       if (Math.abs(a) < Math.abs(b) || Math.abs(p.z) > 49000) {
@@ -335,6 +335,8 @@ export function cruise() {
     p.cruise = { angle: p.yaw }
     return
   }
+  const joined = engage(p)
+  if (joined) return joined
   // Lock to one road family and preserve a continuous heading through each junction.
   let along = Math.abs(Math.cos(p.heading)) > 0.707
   let dir = Math.sign(along ? -Math.cos(p.heading) : Math.sin(p.heading))
@@ -438,9 +440,10 @@ export function move(dt) {
       speed = p.v
     const profile = chassis[p.model]
     let steer = 0
-    const guided = p.cruise?.guide
+    const city = p.cruise?.urban
+    const guided = city || p.cruise?.guide
     if (guided) {
-      const next = driveTrip(p, boost, dt)
+      const next = city ? roadTrip(p, dt) : driveTrip(p, boost, dt)
       const turn = Math.atan2(Math.sin(next.heading - before), Math.cos(next.heading - before))
       p.heading += turn
       p.yaw += turn

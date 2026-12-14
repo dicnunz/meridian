@@ -50,12 +50,29 @@ export function environment(p, range) {
 }
 const moving = `
     attribute vec4 tint;
-    uniform vec3 drive;
-    uniform float steering;
+    #ifdef PLATOON
+      attribute vec4 positioning,spindle,controls,tone;
+      varying vec4 enamel;
+      varying vec3 drive;
+      varying float indicator;
+      vec3 swivel(vec3 p){
+        vec3 a=spindle.xyz;
+        return p+2.*cross(a,cross(a,p)+spindle.w*p);
+      }
+    #else
+      uniform vec3 drive;
+      uniform float steering;
+    #endif
     varying vec4 vc;
     varying vec2 st;
     varying vec3 local,worldN;
     void main(){
+      #ifdef PLATOON
+        enamel=vec4(tone.rgb,mod(tone.w,32.));
+        indicator=floor(tone.w/32.)-1.;
+        drive=controls.xyz;
+        float steering=controls.w;
+      #endif
       vc=tint;st=uv;
       vec3 q=position;
       vec3 n=normal;
@@ -72,8 +89,13 @@ const moving = `
         }
       }
       local=q;
-      worldN=mat3(modelMatrix)*n;
-      vec3 rel=modelMatrix[3].xyz-eye+mat3(modelMatrix)*q;
+      #ifdef PLATOON
+        worldN=swivel(n);
+        vec3 rel=positioning.xyz-eye+swivel(q);
+      #else
+        worldN=mat3(modelMatrix)*n;
+        vec3 rel=modelMatrix[3].xyz-eye+mat3(modelMatrix)*q;
+      #endif
       float a=rel.x/R,r=R-eye.y-rel.y,h=sin(.5*a);
       vPos=vec3(r*sin(a),rel.y+2.*r*h*h,rel.z);
       gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.);
@@ -88,9 +110,15 @@ const coating =
     varying vec4 vc;
     varying vec2 st;
     varying vec3 local,worldN;
-    uniform vec3 drive;
-    uniform vec4 enamel;
-    uniform float indicator;
+    #ifdef PLATOON
+      varying vec3 drive;
+      varying vec4 enamel;
+      varying float indicator;
+    #else
+      uniform vec3 drive;
+      uniform vec4 enamel;
+      uniform float indicator;
+    #endif
     uniform sampler2D registry;
     uniform highp samplerCube streetCube;
     uniform vec4 around;
@@ -198,6 +226,10 @@ const coating =
       finish(atmos(colour,vPos),alpha);
     }
   `
+export function trafficSkin() {
+  const code = '#define PLATOON\n'
+  return shader(code + moving, code + coating, { mask: 'void main(){gl_FragColor=vec4(1.);}' })
+}
 export function coachwork() {
   uni('drive', new T.Vector3(1, 0, 0))
   uni('steering', 0)

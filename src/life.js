@@ -1,3 +1,5 @@
+import { boulevard } from './borough/fleet.js'
+import { inTraffic } from './borough/driving.js'
 import { packBags } from './bell/baggage.js'
 import { stationGuests } from './bell/footTraffic.js'
 import { pianoPlayer } from './bell/song/performance.js'
@@ -175,6 +177,7 @@ export function life(cast) {
     cars = motorPool(coachwork()),
     lights = cityLights(),
     spray = wheelSpray(),
+    sideStreets = boulevard(cars, lights, spray),
     rotor = windmill(mat),
     people = residents(cast),
     gulls = birds()
@@ -204,10 +207,11 @@ export function life(cast) {
         p.steer * 0.376,
         -p.roll * 0.64,
       )
-      body.userData.indicator = blink(p.cruise?.guide, t)
+      body.userData.indicator = p.cruise?.urban ? p.cruise.direction : blink(p.cruise?.guide, t)
       lights.vehicle(focus, body, angle, p.model, d, p.braking)
       spray.vehicle(p.x, floor(p.x, p.z), p.z, angle, p.v, d)
     }
+    sideStreets(p, t)
     if (p.y - ground(p.x, p.z) < 500) {
       visitors(p, t, people)
       traffic(p, t, ({ x, z, angle, brake, seed, d: travel, speed }, axis, dir, i, j, d) => {
@@ -267,7 +271,10 @@ export function life(cast) {
     if (p.y > 968 && p.y < 1144) terraceGuests(p, t, people, terraces)
     if (p.mode === 'rail') passengers(p, t, people, p.x + wrap(p.rail.head - p.x), coachHeight)
     gulls(p, t, U.fast.value)
-    environment(p, p.street ? Math.hypot(p.x - a * X - shift(p.z), p.z - b * Z) : Infinity)
+    environment(
+      p,
+      inTraffic(p) ? 0 : p.street ? Math.hypot(p.x - a * X - shift(p.z), p.z - b * Z) : Infinity,
+    )
     lights.end(p, a, b)
     spray.end()
     parkedCars(p, cars, U.fast.value, (d, x) => {

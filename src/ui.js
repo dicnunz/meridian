@@ -425,7 +425,8 @@ export function input() {
       say(seat(p))
       return
     }
-    cruise()
+    const note = cruise()
+    if (typeof note === 'string') return say(note)
     if (p.aerostat)
       return say(
         p.aerostat.auto === 1
