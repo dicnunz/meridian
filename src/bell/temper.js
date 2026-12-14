@@ -1,3 +1,4 @@
+import { handover } from './veil.js'
 import { diaphragm } from './lucent/sign.js'
 import { hallField } from './radiance.js'
 import { machineMotion } from './waterworks.js'
@@ -63,6 +64,8 @@ void main(){
   gl_FragColor=vec4(0.);
 }`
 const inputs = `
+${handover}
+
 varying vec4 colourKey,face;
 varying vec2 st,site;
 varying vec3 local,curve;
@@ -76,6 +79,7 @@ export const glazing =
   `
 void main(){
  if(mirroring&&local.y<.038)discard;
+ if(conservatory(eye-gardenOrigin)<.0)discard;
  vec3 incident=safeUnit(vPos);
  float d=length(vPos);
  vec3 normal=safeUnit(cross(dFdx(vPos),dFdy(vPos)));
@@ -185,6 +189,7 @@ uniform vec4 waterClock;
 void main(){
  float m=floor(colourKey.w+.5);
  if(mirroring&&(local.y<.019||m==9.||m==24.))discard;
+ if(m!=24.&&conservatory(eye-gardenOrigin)<.0)discard;
  float d=max(.0001,length(vPos));
  vec3 view=-vPos/d;
  vec3 dx=dFdx(vPos),dy=dFdy(vPos);

@@ -1,8 +1,17 @@
+import { transition } from '../bell/veil.js'
+import { canopyModel } from './exchange.js'
+import { shadowPlate } from './shadowPlate.js'
+import { FrontSide } from 'three'
+import { readDeeds } from './titles.js'
+import { skin } from './bond.js'
+import { streets } from './space.js'
+import { streetside, receiveExposure } from './enclosure.js'
+import { elevationSurface, elevationVertex, exchangeSurface } from './clay.js'
 import { publicPlaces } from './cornershop.js'
 import { installStreetKit } from './furnish.js'
 import { plantStands, avenueTrees } from './avenueTrees.js'
 import { roadside } from './roadside.js'
-import { U, mesh, cascadeCache, shader } from '../render.js'
+import { U, mesh, cascadeCache, shader, renderer } from '../render.js'
 import { shadowBounds } from '../cluster.js'
 import { bell } from '../bell/survey.js'
 import { registerGround, tiles } from './feet.js'
@@ -61,11 +70,51 @@ export function placeCity(parts) {
   const asphalt = shader(roadVertex, roadSurface)
   for (let [g, , t] of parts) if (t.surface === 'street') localMesh(g, asphalt, t)
   const signs = roadside()
+  const plate = shadowPlate(renderer, U)
+  const brick = shader(elevationVertex, elevationSurface, {
+    side: FrontSide,
+    mask: 'void main(){gl_FragColor=vec4(.0);}',
+  })
+  let collection
+  for (let [g, , t] of parts)
+    if (t.surface === 'town') {
+      if (t.kind === 'walls') plate.add(g)
+      localMesh(g, brick, t)
+      if (t.kind === 'walls') {
+        const { deeds, horizon, illumination } = g.userData
+        collection = readDeeds(deeds)
+        for (let block of collection.blocks) skin(block)
+        for (let b of collection.stock) streets.prism(b.ring, b.low - 0.483, b.top)
+        // Heights came from the same footprint set in the worker.
+        receiveExposure(collection.stock, illumination)
+        streetside(collection.stock, horizon, signs.field)
+        delete g.userData.horizon
+        delete g.userData.illumination
+        delete g.userData.deeds
+      }
+    }
+  const trainGlass = canopyModel()
+  plate.add(trainGlass)
+  const outline = mesh(trainGlass, shader(elevationVertex, exchangeSurface, { side: FrontSide }), 0.035)
+  outline.position.set(bell.x, 0, bell.z)
+  outline.userData.kind = 'hall-silhouette'
+  outline.userData.bays = (eye, fast, planes, sphere) => {
+    const x = bell.x - eye.x,
+      z = bell.z - eye.z,
+      y = bell.top - eye.y
+    const r = x * x + y * y + z * z
+    outline.layers.mask = 0
+    if (r < transition(fast)[0] ** 2 || r > (fast ? 7350 : 15358) ** 2) return
+    sphere.center.set(14948 * Math.sin(x / 15000), y + 13 + 29896 * Math.sin(x / 30000) ** 2, z)
+    sphere.radius = 61.32
+    if (planes.intersectsSphere(sphere)) outline.layers.enable(0)
+  }
   const cover = avenueTrees(signs)
   const kit = installStreetKit(signs, cover)
   publicPlaces(kit)
   plantStands(cover.trees)
   return function cityStep(p, clock, fast) {
     signs.step(p, clock)
+    plate.update()
   }
 }

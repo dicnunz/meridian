@@ -266,3 +266,26 @@ let current
 export function registry() {
   return current || (current = titles())
 }
+
+// Keep only the lot and a small numeric plan on the transfer boundary.
+// Rebuild local coordinate frames without a second siting search.
+export function deeds(blocks) {
+  return blocks.map((block) => [
+    block.f.index,
+    block.buildings.map((b) => [b.ring, b.type, b.facade.i, b.street, b.id, b.bend]),
+  ])
+}
+export function readDeeds(list, city = cityNetwork()) {
+  const lots = new Map(city.lots.map((f) => [f.index, f]))
+  const blocks = [],
+    stock = []
+  for (let [id, items] of list) {
+    const f = lots.get(id),
+      plan = charter(f)
+    const block = { f, plan, buildings: [] }
+    for (let args of items) stock.push(building(block, ...args))
+    blocks.push(block)
+  }
+  current = { blocks, stock }
+  return current
+}

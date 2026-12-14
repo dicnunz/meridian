@@ -1,0 +1,228 @@
+import { handover } from '../bell/veil.js'
+import { lux } from './gleam.js'
+import { streetProjection } from './bitumen.js'
+import { cityGlass } from './windowLight.js'
+const io = `
+centroid varying vec4 metre;
+centroid varying vec3 plot;
+flat varying vec4 brick,glaze;
+flat varying vec2 repeatSize;
+`
+export const elevationVertex =
+  streetProjection +
+  io +
+  `
+attribute vec4 paint,returns,pitch;
+void main(){
+   plot=position;
+   if(!casting){
+      brick=vec4(paint.rgb,floor(paint.w*255.+.5));
+      glaze=returns;
+      repeatSize=pitch.xy/256.;
+      metre=vec4(uv,plot.y-pitch.z/128.,pitch.w/16384.);
+   }
+   vec3 delta=(modelMatrix[3].xyz-eye)+position;
+   streetscape(delta);
+}
+`
+export const elevationSurface =
+  io +
+  lux +
+  cityGlass +
+  `
+uniform sampler2D mullion,mouldings,grey_roof_01,asphalt_02;
+vec2 orderUV(vec2 at,vec2 base){
+   return base+vec2(.03125,.03125)*vec2(.125,.166666667)+fract(at)*vec2(.1171875,.15625);
+}
+vec3 courses(float m,vec2 at,float range,vec3 albedo,inout float spec){
+
+   if(m==50.||m==55.||m==53.){
+      float u=at.x*(m==50.?2.17:m==55.?6.18:.873);
+      float x=.5-abs(fract(u)-.5);
+      float seam=(1.-smoothstep(.013,.041,x))*(1.-smoothstep(.226,.746,fwidth(u)));
+      albedo*=.951+.136*hash(vec2(floor(u),glaze.w))-.328*seam;
+      albedo+=.096*seam;
+      spec=m==55.?.023:.302;
+   }else if(m==51.){
+      albedo*=texture2D(grey_roof_01,at*.278).r*2.454;
+      spec=.134;
+   }else if(m==52.||m==57.){
+      vec2 e=.5-abs(fract(at*.227)-.5);
+      float seam=1.-smoothstep(.001,.012,min(e.x,e.y));
+      albedo*=(.946-.318*seam+.108*hash(floor(at*.227)))*texture2D(asphalt_02,at*.129).g*2.629;
+   }else if(m==48.||m==49.){
+      vec2 t=at*vec2(.891,2.6);
+      t.x+=.5*mod(floor(t.y),2.);
+      vec2 e=.5-abs(fract(t)-.5);
+      float v=min(e.x*1.11,e.y*.394);
+      float near=1.-smoothstep(36.,123.,range);
+      float seam=1.-smoothstep(.001,.017,v);
+      albedo*=.891+.128*hash(floor(t))-.315*seam*near;
+      albedo+=.042*near*exp(-121.*abs(v-.024));
+   }
+   return albedo;
+}
+void main(){
+  float d=length(vPos);
+  vec3 N=normalize(cross(dFdx(vPos),dFdy(vPos)));
+  vec3 I=vPos/max(.0001,d);
+  if(dot(N,I)>.0)N=-N;
+  vec2 at=metre.xy;
+  float above=metre.z,visibleSky=clamp(metre.w,.0,1.);
+  float m=brick.w;
+  float facing=clamp(-dot(N,I),.0,1.);
+  vec3 surface=N;
+  float spec=.016;
+  float inner=.0;
+  vec3 base=brick.rgb;
+  vec2 dU=dFdx(at),dV=dFdy(at);
+  vec3 right=normalize(vec3(N.z,.0,-N.x)+vec3(.000001,.0,.0));
+  float dark=1.-smoothstep(.086,.771,day);
+  float wet=smoothstep(.311,.917,storm);
+  vec2 key=vec2(glaze.w,fract(glaze.w*71.37))*521.;
+  vec2 panelD=at;
+  if(m<48.){
+     vec2 chart=vec2(mod(m,8.)*.125,(5.-floor(m*.125))*.166666667);
+     vec2 cell=orderUV(at,chart);
+     vec2 dx=dU*vec2(.1171875,.15625),dy=dV*vec2(.1171875,.15625);
+     float pixel=max(length(dx),length(dy));
+     float cap=min(1.,.01172/max(.00001,pixel));
+     dx*=cap;dy*=cap;
+     vec2 relief=vec2(.0);
+     #ifndef ECONOMY
+     if(d<177.){
+        vec3 data=textureGrad(mouldings,cell,dx,dy).rgb;
+        if(d<31.){
+           vec2 slope=vec2(dot(I,right),I.y)/repeatSize;
+           float closeUp=1.-smoothstep(16.,31.,d);
+           vec2 offset=clamp(slope*closeUp/max(.378,facing),vec2(-.26),vec2(.26));
+           float depth=(data.b-.5)*.47619;
+           vec2 scroll=at-offset*depth;
+           vec2 tmp=orderUV(scroll,chart);
+           vec3 other=textureGrad(mouldings,tmp,dx,dy).rgb;
+           depth=mix(depth,(other.b-.5)*.47619,.51);
+           panelD=at-depth*offset;
+           cell=orderUV(panelD,chart);
+           data=textureGrad(mouldings,cell,dx,dy).rgb;
+        }
+        relief=(data.rg*2.-1.)*(1.-smoothstep(71.,177.,d));
+        surface=normalize(N*sqrt(max(.123,1.-dot(relief,relief)))+right*relief.x+vec3(.0,relief.y,.0));
+     }
+     #endif
+     vec3 weights=textureGrad(mullion,cell,dx,dy).rgb;
+     inner=weights.b;
+     base=(weights.r*brick.rgb+weights.g*glaze.rgb)*1.30208;
+     spec=.028+.089*weights.g;
+     if(d>847.){
+       float fade=smoothstep(847.,2251.,d);
+       base=mix(base,brick.rgb*.782,fade);
+       inner=mix(inner,.207,fade);
+     }
+  }else if(m==54.||m==56.){
+     vec2 led=at*vec2(1.25,1.03);
+     vec2 border=.5-abs(fract(led)-.5);
+     float aperture=smoothstep(.009,.077,min(border.x,border.y));
+     panelD=led;
+     inner=.838*aperture;
+     base*=1.-inner;
+     spec=.114;
+  }else if(d<413.)base=courses(m,at,d,base,spec);
+  if(d<128.){
+    vec2 p=m<48.?at*repeatSize:at;
+    vec2 site=p+key;
+    float a=texture2D(asphalt_02,site*vec2(.318,.321)).g-.348;
+    float chalk=texture2D(asphalt_02,site*vec2(1.129,1.49)).r-.364;
+    float tear=noise(p*vec2(5.371,.361)+key);
+    float near=1.-smoothstep(61.,128.,d);
+    float dirt=exp(-1.121*max(.0,above+.194*tear));
+    float waterline=1.-smoothstep(.038,.316,abs(above-.012-.044*a));
+    float tint=.561*a+.241*chalk+.131*(tear-.49)-(.298*dirt+.317*waterline)*(1.-.821*chalk);
+    base*=1.+tint*near;
+  }
+  float nl=max(.0,dot(surface,sun));
+  float incident=clamp(dot(N,sun)*5.,.0,1.);
+  float shade=streetShade(plot,N,d);
+  float ao=clamp(.63+.37*visibleSky+.125*N.y,.297,1.);
+  float e=.401*ao+.115*visibleSky+.104*N.y;
+  // Diffuse bounce remains under a deep eave. Only the directional
+  // term disappears with the sun. Keep silhouettes legible at dusk.
+  float directWeight=clamp((shade-.506)/.494,.0,1.);
+  float gain=e*(.922+.078*directWeight)+.751*nl*incident*directWeight;
+  vec3 scale=mix(vec3(.917,.951,1.023),vec3(1.,.969,.917),smoothstep(-.146,.741,dot(N,sun)));
+  vec3 face=lit(base*scale)*gain;
+  float shine=pow(clamp(dot(reflect(I,surface),sun),.0,1.),min(133.,39.+spec*293.));
+  face+=shine*(spec+wet*.167)*day*incident*shade*shade*(1.-storm*.746);
+  if(d<588.&&above<19.){
+     vec4 field=districtLight(plot.xz);
+     face+=lampColour(field,base,1.143*exp(-.144*max(.0,above)));
+     face+=passingLights(vPos)*base*.741;
+  }
+  if(inner>.014){
+     float shop=step(31.5,m)*step(m,47.5);
+     float bright=(m==12.||m==15.||m==25.||m==26.||m==43.)?1.:.0;
+     if(d<587.){
+        face+=inner*roomLight(plot,panelD,key,repeatSize,I,N,right,d,visibleSky,shop,bright,shade);
+     }else{
+        float lights=step(.641,hash(floor(panelD)+key))*(1.-smoothstep(689.,2366.,d));
+        face+=inner*(lit(vec3(.263,.318,.343)*(.716+.267*nl))+.382*dark*(.274+lights)*vec3(1.,.776,.46));
+     }
+  }
+  finish(atmos(max(vec3(.001),face),vPos),1.);
+}
+`
+
+export const exchangeSurface =
+  io +
+  lux +
+  handover +
+  `
+uniform vec3 gardenOrigin;
+void main(){
+  if(conservatory(eye-gardenOrigin)>=.0)discard;
+  vec3 N=normalize(cross(dFdx(vPos),dFdy(vPos)));
+  float d=length(vPos);
+  vec3 I=vPos/max(.001,d);
+  float m=brick.w;
+  vec2 at=metre.xy;
+  float facing=abs(dot(N,I));
+  float dark=1.-smoothstep(.086,.771,day);
+  if(m==58.||m==59.){
+     vec3 refl=reflect(I,N);
+     float light=max(.0,dot(refl,sun));
+     vec2 p=at;
+     if(m==59.)p=vec2(atan(at.x,at.y)*7.64,length(at)*.391);
+     vec2 width=.5-abs(fract(p)-.5);
+     vec2 size=min(vec2(.25),fwidth(p));
+     float structure=1.-smoothstep(.013,.047+size.x,width.x)*smoothstep(.024,.091+size.y,width.y);
+     float metal=mix(structure,.172,smoothstep(.213,.671,max(size.x,size.y)));
+     float mullion=1.-smoothstep(.017,.061+size.x*2.,.5-abs(fract(p.x*4.)-.5));
+     metal=max(metal,.593*mullion*(1.-smoothstep(.091,.307,size.x)));
+     float shade=skylineShade(plot,N,d);
+     vec3 teal=lit(vec3(.338,.367,.351)*(1.01+.31*max(.0,N.y)))*shade;
+     vec3 glass=mix(teal,air(refl)*vec3(.891,.928,.948),.36+.232*(1.-facing));
+     glass+=vec3(1.,.938,.721)*pow(light,102.)*.861*day*(1.-storm);
+     glass+=vec3(.786,.449,.173)*(.331+.298*hash(floor(p)))*dark;
+     vec3 bars=lit(glaze.rgb)*.723+vec3(.276,.167,.074)*dark;
+     finish(atmos(mix(glass,bars,metal),vPos),1.);
+     return;
+  }
+
+  float shade=skylineShade(plot,N,d);
+  vec3 c=brick.rgb;
+  if(m<48.){
+     vec2 q=fract(at)-.5;
+     float tall=step(m,42.);
+     float top=max(.0,q.y*(1.+tall*.14)+.033);
+     float edge=length(vec2(q.x,max(.0,top)*tall));
+     float gate=(1.-smoothstep(.407,.442,edge))*smoothstep(-.479,-.451,q.y);
+     vec2 grid=.5-abs(fract(at*vec2(6.,4.))-.5);
+     float rib=1.-smoothstep(.018,.073,min(grid.x,grid.y));
+     vec3 outside=mix(c,vec3(.738,.674,.589),.266);
+     vec3 inside=mix(vec3(.264,.347,.326),vec3(.139,.168,.152),rib);
+     c=mix(outside,inside,gate);
+     c=lit(c*(.914+.481*max(.0,dot(N,sun))))*mix(.714,1.,shade);
+     c+=vec3(.774,.441,.189)*(.692-.447*rib)*gate*dark;
+  }else c=lit(c*(.736+.566*max(.0,dot(N,sun))))*shade;
+  finish(atmos(c,vPos),1.);
+}
+`

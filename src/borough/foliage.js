@@ -89,7 +89,7 @@ float leafDither(){
 }
 vec3 cityCanopy(vec3 c,vec4 stem){
  float d=length(vPos);
- float directLight=d<178.?direct(vPos):1.;
+ float directLight=streetShade(streetPoint(stem.xy),vec3(.0,1.,.0),d);
  float fade=smoothstep(.0,1.2,stem.z);
  vec3 light=lit(c)*directLight+streetBounce(c)*(.258+.742*(1.-fade));
  if(day<.891 && d<396.){

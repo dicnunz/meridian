@@ -1,3 +1,4 @@
+import { transition } from './veil.js'
 import { cabinet, insideVertex, insideSurface } from './section/material.js'
 import { setupPieces, updatePieces } from './yard/display.js'
 import { registerProp } from './baggage.js'
@@ -50,9 +51,11 @@ export function locate(o, tag) {
     const d2 = x * x + y * y + z * z,
       m = fast ? quick : max
     if (tiles) tiles.far = m
-    const cap = tiles && m > 0 && m < 100 ? m + extent : m
+    const apron = kind === 'apron'
+    const cap = apron ? (fast ? 1540 : 3220) : tiles && m > 0 && m < 100 ? m + extent : m
     o.layers.mask = 0
-    if (!o.visible || d2 >= cap * cap || d2 < min * min) return
+    if (!o.visible || d2 >= cap * cap || d2 < min * min || (!apron && d2 >= transition(fast)[1] ** 2))
+      return
     let active = true
     if (focus) {
       const u = x + focus[0],

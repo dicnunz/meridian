@@ -1,4 +1,6 @@
+import { skylinePlate } from './shadowPlate.js'
 export const lux = `
+${skylinePlate}
 uniform sampler2D publicLight;
 vec4 districtLight(vec2 p) {
    vec2 normalized=(p+vec2(1408.,864.))/vec2(2304.,1728.);

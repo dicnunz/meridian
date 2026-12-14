@@ -153,7 +153,7 @@ void main(){
    float incidence=clamp(dot(N,sun),.0,1.);
    float brow=clamp(1.1+.51*N.y,.0,1.217);
    float fresnel=pow(1.-clamp(-dot(N,I),.0,1.),3.);
-   float shade=d>215.?1.:direct(vPos);
+   float shade=streetShade(plot,N,d);
    float dark=1.-smoothstep(.17,.813,day);
    vec3 base=brush.rgb*(.48+.52/max(.32,profile.z));
    vec3 emission=vec3(.0);

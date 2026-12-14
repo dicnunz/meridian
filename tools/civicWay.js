@@ -13,7 +13,9 @@ import { loadCargo, unloadCargo } from '../src/cargo.js'
 import { setHeightMap, ground, floor, R } from '../src/land.js'
 setHeightMap(readFileSync(process.argv[2]))
 const city = cityNetwork()
-const { shipment, transfer, bytes } = loadCargo(roadworks(ridge()))
+const { shipment, transfer, bytes } = loadCargo(
+  roadworks(ridge()).filter(([, , t]) => t.surface === 'street'),
+)
 assert(bytes < 16 * 1048576)
 const parts = unloadCargo(structuredClone(shipment, { transfer }))
 const camera = new T.PerspectiveCamera(61, 1.67, 0.05, 5700)

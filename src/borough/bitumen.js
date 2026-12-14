@@ -64,10 +64,10 @@ void main(){
   if(d>435.){
     vec3 base=parcelColour(type);
     float sunN=clamp(dot(N,sun),.0,1.);
-    finish(atmos(lit(base*(.58+.628*sunN))+lampColour(field,base,.847),vPos),1.);
+    finish(atmos(lit(base*(.58+.628*sunN))*skylineShade(streetPoint(p),N,d)+lampColour(field,base,.847),vPos),1.);
     return;
   }
-  float shade=direct(vPos);
+  float shade=streetShade(streetPoint(p),N,d);
   vec3 stone=texture2D(asphalt_02,p*.169).rgb;
   float roadGrain=stone.g-.352;
   float rough=.0;
