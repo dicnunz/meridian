@@ -1,3 +1,4 @@
+import { regionalApproach } from './borough/arterial.js'
 // Local adaptive cruise. A car can join an existing lane at any phase of its
 // light. Reserve space behind it in the current queue and follow the one ahead.
 import { X, Z, mod, shift, clamp, urban, wrap } from './land.js'
@@ -81,7 +82,12 @@ export function guidance(p, boost) {
     max = Math.min(max, c.intent.cap)
     barrier = Math.min(barrier, c.intent.distance)
   }
-  c.wait = (urbanZone && barrier < 0.57 && !c.guide?.parked) || !!c.intent?.holding
+  const nextSignal = regionalApproach(p, axis, v, lead, frontSpeed)
+  if (nextSignal) {
+    max = Math.min(max, nextSignal.speed / bend)
+    barrier = Math.min(barrier, nextSignal.barrier)
+  }
+  c.wait = ((urbanZone || !!nextSignal) && barrier < 0.57 && !c.guide?.parked) || !!c.intent?.holding
   if (Number.isFinite(barrier)) {
     max = Math.min(max, Math.sqrt(6 * barrier + 0.81) - 0.9, 0.92 * barrier)
   }

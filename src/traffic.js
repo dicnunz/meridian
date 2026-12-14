@@ -1,3 +1,4 @@
+import { railWindow } from './borough/arterial.js'
 import { X, Z, hash, shift, mod, urban, clamp } from './land.js'
 
 // Two green windows per 48-second cycle. Every town has its own start offset.
@@ -59,20 +60,27 @@ export function carAt(axis, i, j, k, dir, group, t, town = urban(i, j), offset =
   const order = (axis ? j : i) - dir * cycle
   const lane = axis ? i : j
   const seed = (order & 63) * 4096 + (lane & 63) * 64 + axis * 32 + (dir > 0 ? 16 : 0) + group * 4 + k
-  const d = path(axis, k, dir, town, offset, u)
+  let d = path(axis, k, dir, town, offset, u)
+  const adjustment =
+    axis && !town && ((i + 13) & 63) === 0 && (j === 5 || j === 6)
+      ? railWindow(j * Z + d * dir, dir, t)
+      : null
+  if (adjustment) d += adjustment.distance
   const z = j * Z + (axis ? d * dir : 2.04 * dir)
   const x = i * X + shift(axis ? z : j * Z) + (axis ? -dir * 2.12 : dir * d)
   const angle = axis ? Math.atan2((shift(z + 1) - shift(z - 1)) * 0.5 * dir, dir) : Math.PI * 0.5 * dir
-  let brake = false
+  let brake = adjustment?.braking || false
   if (town) {
     const lag = offset - 3.83 * k - 3.31 - (dir > 0 ? 1.31 : 0)
     const arrive = lag + [-10.45, -6.18, -2.24, 0.93][k]
     const leave = lag + 0.58 + k * 2.32 + (dir > 0 ? 0.94 : 0)
     brake = u > arrive - 6 && u < leave - 0.13
   }
-  const speed = town
-    ? (path(axis, k, dir, town, offset, u + 0.006) - path(axis, k, dir, town, offset, u - 0.006)) / 0.012
-    : (axis ? Z : X) / 144
+  const speed = adjustment
+    ? adjustment.speed
+    : town
+      ? (path(axis, k, dir, town, offset, u + 0.006) - path(axis, k, dir, town, offset, u - 0.006)) / 0.012
+      : (axis ? Z : X) / 144
   return { x, z, angle, brake, seed, d, speed }
 }
 export function traffic(p, t, callback, range = 469, which = -1, direction = 0) {

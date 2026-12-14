@@ -86,7 +86,16 @@ export function state(arm, t) {
       if (a < 13.5 || a >= 42.46) free = 0
       else if (free && a > 40.46) free = 2
     }
-    if (arm.edge.trunk) return free === 0 ? 2 : 0
+    if (arm.edge.trunk) {
+      if (!free && r.rail !== null) {
+        // Account for travel from the stop line to the centre island
+        // when presenting a red lens to the fast through platoon.
+        const x = phaseDistance(serviceClock(t) + (arm.cut + 5.52) / (Z / 144), r.rail)
+        if (abs(x) < 1.466) return 0
+        if (x >= -3.618 && x < 0) return 1
+      }
+      return free === 0 ? 2 : 0
+    }
     return free === 0 ? 0 : free === 2 ? 1 : 2
   }
   const q = mod(t - r.phase.get(arm), r.limit)
