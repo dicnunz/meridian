@@ -1,3 +1,4 @@
+import { streetBlocked } from './borough/space.js'
 import { pullUp, engage, roadTrip } from './borough/driving.js'
 import { gardenLevel } from './bell/survey.js'
 import { gardenBlocked } from './bell/clearance.js'
@@ -107,7 +108,7 @@ export function footing(x, z) {
   return nearPark(x, z) ? bankFloor(x - park.x, z - park.z, y) : loftFloor(x, z, p.y, y)
 }
 export function blocked(x, y, z, r = 0.29, skipTool = false) {
-  if (gardenBlocked(x, y, z, r)) return true
+  if (gardenBlocked(x, y, z, r) || streetBlocked(x, y, z, r)) return true
   if (balloonFence(x, y, z, r)) return true
   if (carBlocks(x, y, z, r)) return true
   if (pillar(x, z, r) || atEntrance(x, z, r)) return true

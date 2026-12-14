@@ -198,6 +198,16 @@ export function cityLights() {
         }
       }
     }
+    if (U.townCount?.value) {
+      // Local illuminated streets have their own bounce field. Only
+      // the vehicle enamel shares individual lamps with this pass.
+      U.streetLights.value.set(0.324, 0)
+      const eye = U.eye.value
+      for (let i = 0; i < 8; i++) {
+        const v = U.townLamp.value[i]
+        U.streetEmitters.value[i].set(v.x + eye.x, v.y + eye.y, v.z + eye.z, v.w * 2.24)
+      }
+    }
     obj.visible = size > 0
     if (!size) return
     for (const attribute of [P, C]) {

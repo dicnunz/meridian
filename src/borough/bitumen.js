@@ -1,3 +1,4 @@
+import { lux, drops } from './gleam.js'
 import { courts } from './pavers.js'
 import { reflections } from '../paving.js'
 import { lettering } from './paint.js'
@@ -41,6 +42,8 @@ ${sidewalk}
 ${ironwork}
 ${stationSetts}
 ${courts}
+${lux}
+${drops}
 void main(){
   float d=length(vPos);
   float type=floor(district.x+.5);
@@ -57,10 +60,11 @@ void main(){
   vec3 I=vPos/max(d,.0001);
   if(mirroring&&wetMirror>.5&&N.y<-.21)discard;
   if(dot(I,N)>.0)N=-N;
+  vec4 field=districtLight(p);
   if(d>435.){
     vec3 base=parcelColour(type);
     float sunN=clamp(dot(N,sun),.0,1.);
-    finish(atmos(lit(base*(.58+.628*sunN)),vPos),1.);
+    finish(atmos(lit(base*(.58+.628*sunN))+lampColour(field,base,.847),vPos),1.);
     return;
   }
   float shade=direct(vPos);
@@ -139,7 +143,9 @@ void main(){
   }
   c=max(c,vec3(.007));
   if(autoCount>0&&d<71.)c*=roadContact(vPos.xz);
-  c=lit(c*(.58+.628*sunN))*shade;
+  vec3 pool=lampColour(field,c,type==19.?.716:1.);
+  c=(lit(c*(.58+.628*sunN))*shade+pool)*(1.-.668*field.g);
+  if(type!=15.&&type!=19.) c+=speculars(I,N,rough,d,wet);
   c+=passingLights(vPos);
   #ifndef ECONOMY
   if(wetMirror>.0&&!mirroring&&N.y>.711&&type!=14.&&type!=19.&&type!=15.)

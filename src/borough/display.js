@@ -1,3 +1,4 @@
+import { roadside } from './roadside.js'
 import { U, mesh, cascadeCache, shader } from '../render.js'
 import { shadowBounds } from '../cluster.js'
 import { bell } from '../bell/survey.js'
@@ -56,5 +57,8 @@ export function localMesh(g, material, tag) {
 export function placeCity(parts) {
   const asphalt = shader(roadVertex, roadSurface)
   for (let [g, , t] of parts) if (t.surface === 'street') localMesh(g, asphalt, t)
-  return function cityStep(p, clock, fast) {}
+  const signs = roadside()
+  return function cityStep(p, clock, fast) {
+    signs.step(p, clock)
+  }
 }
