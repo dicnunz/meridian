@@ -1,3 +1,4 @@
+import { silvering } from '../looking.js'
 import { streetProjection } from '../bitumen.js'
 import { lux } from '../gleam.js'
 export const L = Object.freeze({
@@ -31,6 +32,12 @@ export const L = Object.freeze({
   nail: 150,
   foundation: 151,
   tread: 152,
+  promise: 153,
+  return: 154,
+  entry: 155,
+  fittings: 156,
+  private: 157,
+  receiving: 158,
 })
 const io = `
 centroid varying vec4 pigment,sizes;
@@ -46,6 +53,7 @@ export const paintingVertex =
   `
 attribute vec4 tint,facet,siting,stretch,detail;
 attribute vec3 roundNormal;
+uniform vec2 doorAngle;
 vec3 swatch(float number){
    float value=floor(number+.5);
    float r=floor(value*(1./65536.));
@@ -58,6 +66,15 @@ void main(){
    vec3 at=position*stretch.xyz;
    float m=tint.w;
    vec3 n=roundNormal/stretch.xyz;
+   if(stretch.w==-71.&&abs(detail.x-doorAngle.x)<.01){
+      float side=sign(position.x);
+      vec2 pivot=vec2(side*.491*stretch.x,.020);
+      float theta=-side*doorAngle.y*1.586;
+      float sn=sin(theta),cs=cos(theta);
+      mat2 leaf=mat2(cs,-sn,sn,cs);
+      n.xz=leaf*n.xz;
+      at.xz=leaf*(at.xz-pivot)+pivot;
+   }
    if(stretch.w==-31.&&m!=151.)at.y=position.y;
    if(stretch.w<=-100.)at.y+=(stretch.w+100.)*position.z;
    if(m==137.){
@@ -183,7 +200,7 @@ void main(){
       gleam=m==132.?.455:.123;
       if(m==132.)reflection=vec3(1.,.821,.417);
       emission=base*dark*(.069+.112*alt);
-   }else if(m==124.||m==125.||m==126.||m==127.||m==128.||m==129.||m==130.||m==137.||m==146.||m==148.){
+   }else if(m==124.||m==125.||m==126.||m==127.||m==128.||m==129.||m==130.||m==137.||m==146.||m==148.||(m>=153.&&m<=158.)){
       float nameplate=.0;
       if(m==124.)nameplate=autograph(id,xy);
       else if(m==125.||m==146.)nameplate=squareMark(944.+code,floor(alt*3.92),xy);
@@ -191,6 +208,12 @@ void main(){
       else if(m==127.)nameplate=autograph(968.+code,xy);
       else if(m==128.)nameplate=autograph(980.+code,xy);
       else if(m==129.||m==148.)nameplate=autograph(firm.z,xy);
+      else if(m==153.)nameplate=autograph(992.+step(.471,mood),xy);
+      else if(m==154.)nameplate=autograph(996.,xy);
+      else if(m==155.)nameplate=autograph(995.,xy);
+      else if(m==156.)nameplate=autograph(999.,xy);
+      else if(m==157.)nameplate=autograph(939.,xy);
+      else if(m==158.)nameplate=autograph(1023.,xy);
       else if(m==130.){
         float n=floor(firm.z+.5),len=1.+step(10.,n)+step(100.,n);
         float place=xy.x*3.21-(3.21-len)*.5;
@@ -207,7 +230,7 @@ void main(){
       }
       vec3 ivory=ink;
       if(alt<.281)ivory=mix(ink,vec3(1.,.704,.309),.532*step(.624,ink.r));
-      float paper=m==148.?1.:.0;
+      float paper=m==148.||m==154.||m==157.?1.:.0;
       if(paper>.5){dye=vec3(.91,.807,.591);ivory=vec3(.163,.117,.074);}
       if(m==146.){ vec3 swap=dye;dye=ivory;ivory=swap; }
       float chrome=clamp(1.312-1.7*dye.g,.0,1.);
@@ -270,7 +293,7 @@ void main(){
       vec2 grain=xy*vec2(3.661,67.351);
       grain.y+=noise(grain*vec2(.197,.089))*4.824;
       float seal=noise(grain)+.413*noise(grain*vec2(2.77,2.891));
-      if(m==141.)base*=dye;
+      if(m==141.)base*=dye*1.156+vec3(.032,.021,.012);
       base*=.739+.341*seal+.104*speck;
       gleam=.123;
    }else if(m==4.||m==8.||m==142.){
@@ -290,3 +313,59 @@ void main(){
    finish(atmos(max(.002*vec3(1.),light),vPos),1.);
 }
 `
+// Real panes ride on the swinging leaves. The sign is read through
+// the glazing. Only the reverse side of a transfer reads backwards.
+export const frostedGlass =
+  io +
+  silvering +
+  lux +
+  engrave +
+  `
+void main(){
+   vec3 n=normalize(cross(dFdx(vPos),dFdy(vPos)));
+   float d=length(vPos);
+   vec3 ray=vPos/max(d,.0001);
+   float incidence=clamp(abs(dot(n,ray)),.0,1.);
+   float m=floor(pigment.w+.5);
+   bool lobby=m==149.;
+   bool logo=m==140.;
+   float mood=firm.w;
+   float code=firm.y;
+   vec2 xy=st;
+   float bias=noise(xy*vec2(7.831,1.716));
+   float streak=noise(xy*vec2(132.143,3.727));
+   float frost=smoothstep(.713,.795,st.y)*.51;
+   float line=clamp(1.-120.7*min(abs(st.y-.752),abs(st.y-.129)),.0,1.);
+   float warm=1.-smoothstep(.07,.81,day);
+   if(lobby){
+     float stripe=sin(xy.x*413.74);
+     frost=.44+.067*stripe;
+     streak+=.28*stripe;
+   }
+   vec2 off=xy*vec2(1.836,1.881);
+   float edge=min(min(xy.x,1.-xy.x),min(xy.y,1.-xy.y)*1.87);
+   float grime=(exp(-edge*26.)+.181)*(.16+.586*bias+.37*streak);
+   vec3 r=reflect(ray,n);
+   vec3 glass=facingRow(plot,normalize(r+vec3(.012*(streak-.331),.007*(bias-.379),.003)),d,mood,.458);
+   vec3 ivory=mix(vec3(.906,.657,.311),vec3(.999,.917,.702),.311+.427*mood);
+   float coat=.0;
+   if(logo){
+      vec2 logoP=vec2((xy.x-.5)*1.836,(xy.y-.412)*3.891)+.5;
+      float seal=squareMark(944.+code,mod(floor(3.*mood),3.),logoP);
+      float g=step(.0,min(logoP.x,logoP.y))*step(max(logoP.x,logoP.y),1.);
+      coat=g*seal;
+      vec2 tag=vec2((xy.x-.5)*1.344,(xy.y-.631)*13.171)+.5;
+      coat+=autograph(968.+code,tag)*step(.0,min(tag.x,tag.y))*step(max(tag.x,tag.y),1.);
+   }
+   coat=max(line*.55,coat);
+   float attenuation=clamp(.191+.197*grime+.223*frost+.386*pow(1.-incidence,4.),.0,.9);
+   float opacity=mix(attenuation,.891,coat);
+   float snow=noise(off*73.411);
+   float patina=1.-.31*grime+.121*(snow-.363);
+   vec3 milky=glass*(.916+streak*.126)+lit(vec3(.253,.377,.377))*(.24+frost);
+   float directSun=clamp((streetShade(plot,n,d)-.506)*2.024,.0,1.)*max(.0,dot(n,sun));
+   float flecks=clamp(.683+.142*streak+.121*snow,.0,1.);
+   vec3 metal=(lit(ivory)*(.475+.492*directSun)+ivory*(.051+.376*warm)+.231*glass*flecks)*patina;
+   vec3 light=mix(milky,metal,coat);
+   finish(atmos(light,vPos),opacity);
+}`

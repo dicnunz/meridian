@@ -128,6 +128,7 @@ function drapery(rows, v, q, primary, x, y, w, h, flat) {
       attach = min(flat ? 3.313 : 3.437, b.lobby * 0.784, y - (adjacent ? 0.529 * h : 0) - 0.129)
       if (attach < 3.162) continue
     }
+    if (door && primary) v.soffit = attach - (name === 'portico' ? 0.191 : 0.219)
     const depth = door ? 0.873 + 0.172 * z(95) : 0.883 + 0.208 * z(96)
     rows[name].push(boxSign(v, q, u, attach, 0, 0, width, 1, depth))
     mounts.push([u, 0.515 * width])

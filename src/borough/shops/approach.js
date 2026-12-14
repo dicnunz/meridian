@@ -29,6 +29,7 @@ export function entranceDimensions(b) {
   const height = market ? clamp((b.lobby * (h - a - 0.396)) / 3.2, 2.216, 2.773) : min(2.78, head - 0.182)
   return {
     id: b.id,
+    wall: q,
     lot: b.lot,
     x,
     z,

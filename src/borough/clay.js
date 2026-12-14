@@ -198,6 +198,16 @@ void main(){
      #endif
      vec3 weights=textureGrad(mullion,cell,dx,dy).rgb;
      inner=weights.b;
+     // The close shop doors have their own moving rails and handles.
+     // Clear the painted copies from the pane behind the new leaves.
+     if(salon>.0&&salon<13.&&d<81.&&(m==33.||m==35.||m==37.||m==39.||m==40.||m==44.||m==45.||m==47.)){
+       vec2 place=vec2((fract(at.x)-.5)*repeatSize.x,above);
+       float clear=step(.191,place.y)*step(place.y,2.274)*(1.-smoothstep(51.,81.,d));
+       float centre=1.-smoothstep(.35,.42,abs(place.x));
+       if(m==39.)centre=1.-smoothstep(.527,.58,abs(place.x));
+       inner=mix(inner,1.,clear*centre);
+       weights.rg*=1.-clear*centre;
+     }
      base=(weights.r*brick.rgb+weights.g*glaze.rgb)*1.30208;
      spec=.028+.089*weights.g;
      if(d>847.){
