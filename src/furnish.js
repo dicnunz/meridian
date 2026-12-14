@@ -16,7 +16,7 @@ const cloth = [
 const backs = [0xd6c9ac, 0xcab597, 0x8e9e96, 0xc8b3a2, 0xa0afab, 0x8da4a7]
 const library = [0x806759, 0x627974, 0xb8835b, 0xbead7e, 0xabcec3, 0x3d535b, 0x643833, 0xe1d4bc]
 function studio(home) {
-  const B = new Batch(),
+  const B = new Batch(true),
     s = home.hand,
     r = rng(home.seed)
   B.origin(home.x, home.floor, home.z, -home.side * Math.PI * 0.5)

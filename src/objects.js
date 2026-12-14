@@ -1,3 +1,4 @@
+import { finishVertex, surfaceLighting } from './materialResponse.js'
 import { bridges } from './spans.js'
 import { causeway } from './causeway.js'
 import { trailPrint } from './pathGuide.js'
@@ -31,16 +32,18 @@ import { stream } from './nature.js'
 import { quickSolid } from './economy.js'
 import { settlement } from './settlement.js'
 export { Batch } from './batch.js'
+uni('finishWeight', 1)
 export function solid() {
   return shader(
     `
  ${doorSlide}
+ ${finishVertex}
  ${swingVertex}
  attribute vec4 tint,threshold;
  varying vec4 vc,entryFrame;
  varying vec2 st;
  void main(){
-   vc=tint;st=uv;
+   readProfile();vc=tint;st=uv;
    vec3 world=(modelMatrix*vec4(position,1.)).xyz;
    float before=world.z;
    slideDoor(world,vc);
@@ -75,6 +78,7 @@ export function solid() {
  ${marketLamps}
  ${clearCoat}
  ${finishes}
+ ${surfaceLighting}
  ${roofingMaterial}
  ${carriageLamp}
  ${office}
@@ -313,7 +317,8 @@ export function solid() {
  c=ink*.34;
  emission=ink*(m==36.?.96:.76);
  }
- float shadow=direct(vPos);
+ float sunlight=direct(vPos);
+ float shadow=sunlight;
  vec3 place=eye+vPos;
  ${lamp}
  vec3 cafe=place-(place.x<0.?vec3(-22052.495,24.114,29670.9):vec3(38278.838,27.959,4670.9));
@@ -345,11 +350,11 @@ export function solid() {
  porchLight(place,st,m,c,emission);
  emission+=stallLight(place,c);
  if(m<5.||m==9.||m==14.||m==18.)emission+=streetBounce(c)*.66;
- finish(atmos(lit(c)*shadow+emission,vPos),1.);
+ finish(atmos(architecturalLight(c,st,m,sunlight,shadow)+emission,vPos),1.);
  }`,
     {
       simple: quickSolid,
-      defaultAttributeValues: { threshold: [0, 0, 0, 0] },
+      defaultAttributeValues: { threshold: [0, 0, 0, 0], facet: [0, 0, 4096, 0] },
       mask: 'varying vec4 vc;void main(){if(vc.w==69.)discard;gl_FragColor=vec4(1.);}',
     },
   )

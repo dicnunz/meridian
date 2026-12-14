@@ -9,7 +9,7 @@ const bronze = 0xb37a53,
   guide = 0x8ce1e2
 export function elevator() {
   const mat = solid(),
-    B = new Batch()
+    B = new Batch(true)
   B.box(0, -0.29, 0, 3.42, 0.54, 3.97, black)
   B.box(0, -0.044, 0, 3.31, 0.081, 3.86, 0x8a674b, 1)
   B.box(0, 3.32, 0, 3.5, 0.49, 4.14, black)

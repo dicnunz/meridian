@@ -20,7 +20,10 @@ export function contact(box, x, z, pad = 0) {
 }
 // Batch static meshes per survey cell. Local building Y is relative to its foundation.
 export class Batch {
-  constructor() {
+  constructor(profile = false) {
+    // Keep the extra dimensions only on assemblies that can be inspected
+    // at arm's length. One packed entry per face during construction.
+    this.profiles = profile === true ? [] : null
     this.p = []
     this.c = []
     this.st = []
@@ -49,7 +52,9 @@ export class Batch {
   shelter(w, h, d) {
     this.roofs.push(bounds(this.x, this.y, this.z, w, h, d, this.a, this.b))
   }
-  quad(a, b, c, d, col, m = 0, u = 1, v = 1, shade = 1) {
+  quad(a, b, c, d, col, m = 0, u = 1, v = 1, shade = 1, form = 1) {
+    if (this.profiles)
+      this.profiles.push((form << 16) | Math.min(65535, Math.max(1, Math.round(shade * 4096))))
     let j = this.p.length / 3
     let A = (col >> 16) & 255,
       B = (col >> 8) & 255,
@@ -99,13 +104,13 @@ export class Batch {
       u = [b, c, f],
       v = [b, e, f],
       l = [a, e, f]
-    this.quad(p, q, r, s, col, m, w, h, 0.83)
-    this.quad(u, t, l, v, col, m, w, h, 1.04)
-    this.quad(q, u, v, r, col, m, d, h, 1.12)
-    this.quad(t, p, s, l, col, m, d, h, 0.68)
+    this.quad(p, q, r, s, col, m, w, h, 0.83, 2)
+    this.quad(u, t, l, v, col, m, w, h, 1.04, 2)
+    this.quad(q, u, v, r, col, m, d, h, 1.12, 2)
+    this.quad(t, p, s, l, col, m, d, h, 0.68, 2)
     if (Array.isArray(lid)) this.quad(s, r, v, l, lid[0], lid[1], w, d)
-    else this.quad(s, r, v, l, col, m, w, d, 1.19)
-    this.quad(t, u, q, p, col, m, w, d, 0.51)
+    else this.quad(s, r, v, l, col, m, w, d, 1.19, 2)
+    this.quad(t, u, q, p, col, m, w, d, 0.51, 2)
   }
   tube(x, y, z, r, h, col, m = 0, n = 14, top = r) {
     for (let i = 0; i < n; i++) {
@@ -122,6 +127,7 @@ export class Batch {
         (r * 6.28) / n,
         h,
         0.77 + 0.36 * Math.sin(a - 0.46),
+        n + 4,
       )
       this.quad(at(a, 1), at(b, 1), [x, y + h, z], [x, y + h, z], col, m)
     }
@@ -158,12 +164,29 @@ export class Batch {
     }
     for (let i = 0; i < 4; i++) {
       const j = (i + 1) & 3
-      this.quad(pts[i], pts[i + 4], pts[j + 4], pts[j], col, m, length, w, beamShade[i])
+      this.quad(pts[i], pts[i + 4], pts[j + 4], pts[j], col, m, length, w, beamShade[i], 3)
     }
   }
   build() {
     if (!this.i.length) return null
     let g = geo({ position: [this.p, 3], uv: [this.st, 2], tint: [this.c, 4] }, this.i)
+    if (this.profiles && this.profiles.length * 12 === this.p.length) {
+      // Millimetre dimensions are copied to all four corners. This makes
+      // the edge distance available after triangle and LOD selection.
+      const data = new Uint16Array(this.profiles.length * 16)
+      for (let i = 0, d = 0; i < this.profiles.length; i++) {
+        const u = Math.min(65535, Math.round(Math.abs(this.st[8 * i + 2]) * 1024)),
+          v = Math.min(65535, Math.round(Math.abs(this.st[8 * i + 5]) * 1024)),
+          bits = this.profiles[i]
+        for (let j = 0; j < 4; j++) {
+          data[d++] = u
+          data[d++] = v
+          data[d++] = bits & 65535
+          data[d++] = bits >>> 16
+        }
+      }
+      g.setAttribute('facet', new T.Uint16BufferAttribute(data, 4))
+    }
     g.userData.bounds = this.bounds
     g.userData.roofs = this.roofs
     return g

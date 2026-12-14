@@ -378,7 +378,7 @@ function solstice(B, x, z) {
 export function settlement(i, j, level) {
   const blocks = new Map(),
     yards = []
-  let B = new Batch(),
+  let B = new Batch(level === 2),
     r = townSeed(i, j),
     x = i * X,
     z = j * Z
@@ -394,16 +394,16 @@ export function settlement(i, j, level) {
   }
   if (mod(i, 64) === 40 && j === 6) radioBase(B, level)
   if (mod(i, 64) == 0 && j === -16) {
-    const barnSite = new Batch()
+    const barnSite = new Batch(level === 2)
     barn(barnSite, x + 40, homeZ - 76, level === 2)
     yards.push([barnSite.build(), null, 'barn'])
     if (level === 2) {
-      const drive = new Batch(),
-        shed = new Batch()
-      const mill = new Batch()
+      const drive = new Batch(level === 2),
+        shed = new Batch(level === 2)
+      const mill = new Batch(level === 2)
       pumpHouse(mill)
       pegs(mill)
-      const garden = new Batch()
+      const garden = new Batch(level === 2)
       kitchenGarden(garden)
       yards.push([garden.build(), null, 'garden'])
       yards.push([mill.build(), null, 'pump'])
@@ -423,8 +423,8 @@ export function settlement(i, j, level) {
       [32, -37],
       [-84, -150],
     ]) {
-      const homestead = new Batch(),
-        shell = new Batch()
+      const homestead = new Batch(level === 2),
+        shell = new Batch(level === 2)
       const color = r(),
         style = r()
       let seed = 0
@@ -438,24 +438,24 @@ export function settlement(i, j, level) {
     if (level === 2) {
       promenade(B, i, j)
       if (i === -15 && j === 19) {
-        const shelter = new Batch(),
-          cases = new Batch()
+        const shelter = new Batch(level === 2),
+          cases = new Batch(level === 2)
         pavilion(shelter, cases, display)
         yards.push([shelter.build(), null, 'stalls'], [cases.build(), null, 'counters'])
       }
       const publicLots = new Map()
       for (const lot of greens(i, j)) {
         const tile = [Math.floor(lot.u / 3), Math.floor(lot.v / 3)].join()
-        if (!publicLots.has(tile)) publicLots.set(tile, new Batch())
+        if (!publicLots.has(tile)) publicLots.set(tile, new Batch(level === 2))
         commons(publicLots.get(tile), lot)
       }
       for (const park of publicLots.values()) yards.push([park.build(), null, 'greens'])
-      const boulevard = new Batch()
+      const boulevard = new Batch(level === 2)
       avenue(boulevard, i, j)
       yards.push([boulevard.build(), null, 'sidewalk'])
       for (let cafe of cafes) {
         if (Math.abs(cafe.x - x) > X * 0.5 || Math.abs(cafe.z - z) > Z * 0.5) continue
-        let room = new Batch()
+        let room = new Batch(level === 2)
         crockery(room, cafe)
         yards.push([room.build(), null, 'cafe'])
       }
@@ -465,7 +465,7 @@ export function settlement(i, j, level) {
       let extra
       if (level === 2 && lot.h > 10.61) {
         const tile = [Math.floor(lot.u / 2), Math.floor(lot.v / 2)].join()
-        if (!facades.has(tile)) facades.set(tile, new Batch())
+        if (!facades.has(tile)) facades.set(tile, new Batch(level === 2))
         extra = facades.get(tile)
       }
       highrise(B, extra, lot, i, j, level)
@@ -473,7 +473,7 @@ export function settlement(i, j, level) {
     for (const row of facades.values()) yards.push([row.build(), null, 'frontage'])
   }
   if (i === village[0] && j === village[1]) {
-    const field = new Batch()
+    const field = new Batch(level === 2)
     stands(field, level === 2)
     yards.push([field.build(), null, 'ballpark'])
   }
@@ -486,7 +486,7 @@ export function settlement(i, j, level) {
         const shape = (B, detail) => cottage(B, plot, detail, gable)
         if (level === 2) {
           const id = Math.floor(k / 3)
-          if (!blocks.has(id)) blocks.set(id, [new Batch(), new Batch()])
+          if (!blocks.has(id)) blocks.set(id, [new Batch(level === 2), new Batch(level === 2)])
           const [near, far] = blocks.get(id)
           shape(near, true)
           shape(far, false)

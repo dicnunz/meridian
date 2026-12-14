@@ -11,7 +11,7 @@ const ivory = 0xded9cb,
   oak = 0xa77449,
   light = 0xffdfa8
 export function lounge(mat) {
-  const B = new Batch()
+  const B = new Batch(true)
   B.origin(0, 0, 0)
   // Shell and the portion of the nose below the front row.
   B.box(0, -4.2, 0, 37.7, 6.59, 14.12, 0x95a2aa)

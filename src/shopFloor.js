@@ -32,7 +32,7 @@ function frame(B, x, y, z, w, h, a, art, mat = iron, thickness = 0.078) {
   B.quad(p(-w * 0.5, -h * 0.5), p(w * 0.5, -h * 0.5), p(w * 0.5, h * 0.5), p(-w * 0.5, h * 0.5), chalk, art)
 }
 function fitout(d, bottom) {
-  const B = new Batch(),
+  const B = new Batch(true),
     details = [],
     props = []
   B.origin(d.a, bottom, d.b)
