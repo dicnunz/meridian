@@ -1,3 +1,6 @@
+import { construct } from './bell/client.js'
+import { exchangeHall } from './bell/station.js'
+import { hallAir, underGlass } from './bell/survey.js'
 import { suspendedDust } from './motes.js'
 import { cascadeCache } from './render.js'
 import { workshopStats } from './workshopClient.js'
@@ -97,7 +100,7 @@ async function init() {
     $('loadmsg').textContent = label
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
   }
-  await textures()
+  const [workshop] = await Promise.all([construct(), textures()])
   await showStage('Building the landscape')
   signs()
   terrain()
@@ -113,6 +116,7 @@ async function init() {
     blades = verge(),
     groundCover = undergrowth(),
     town = architecture(),
+    station = exchangeHall(workshop),
     letterBox = ruralPost(),
     details = decorations(),
     fieldwork = farming(),
@@ -512,6 +516,7 @@ async function init() {
       car(p, settings.hour, clock, slope, settings.weather)
       U.fast.value = fast
       town(p)
+      station(p, clock, fast, settings)
       cabin(p)
       plants(p, fast)
       cattle(p, clock, fast)
@@ -593,7 +598,7 @@ async function init() {
       actors(p, clock)
       matches(p, clock, fast)
       steam(p)
-      fibres(fast)
+      fibres(fast, underGlass(U.eye.value, 0.75) ? hallAir : null)
       ships(p, clock)
       if (p.mode === 'boat')
         U.skiff.value.set(

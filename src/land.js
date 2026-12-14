@@ -1,3 +1,4 @@
+import { fillRidge, gardenPaving, inBorough } from './bell/survey.js'
 import { aerodrome, onLawn, boardingHeight } from './fairground.js'
 import { south, southApron } from './south.js'
 import { forestOpening, resetGlades } from './wild.js'
@@ -97,6 +98,7 @@ export function elevation(x, z) {
 import { carve, reserve, sculpted, shadeForest, protectedLand, falls } from './ravine.js'
 let pixels
 export function setHeightMap(p) {
+  fillRidge(p)
   pixels = p
   resetGlades()
   carve(raw)
@@ -115,7 +117,7 @@ export function raw(x, z) {
   return mix(mix(H(i, j), H(i + 1, j), u - i), mix(H(i, j + 1), H(i + 1, j + 1), u - i), v - j)
 }
 export function floor(x, z) {
-  let t = ground(x, z)
+  let t = gardenPaving(x, z, ground(x, z))
   if (Math.abs(z - aerodrome.z) < 3.08) t += boardingHeight(wrap(x), z)
   if (
     z > 49842 &&
@@ -278,6 +280,7 @@ export function driveDistance(x, z) {
   return Math.sqrt(dist)
 }
 export function developed(x, z, pad = 0) {
+  if (inBorough(x, z, pad)) return true
   if (Math.abs(z - aerodrome.z) < 28 + pad && onLawn(wrap(x), z, pad)) return true
   if (z > 49775 && southApron(x, z, pad)) return true
   if (pad >= 2.5 && forestOpening(x, z)) return true
@@ -311,6 +314,7 @@ export function developed(x, z, pad = 0) {
   return Math.abs(dx) < 65 + pad && garden(x, z, pad)
 }
 export function crop(x, z) {
+  if (inBorough(x, z)) return false
   if (Math.abs(z - falls.z) < 192 && reserve(wrap(x), z)) return false
   let rx = Math.abs(lane(x, z)),
     rz = Math.abs(z - Z * Math.round(z / Z))

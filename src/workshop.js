@@ -1,3 +1,4 @@
+import { stationMeshes } from './bell/model.js'
 import { prepare } from './preparation.js'
 import { setHeightMap } from './land.js'
 import { settlement } from './settlement.js'
@@ -23,7 +24,7 @@ self.onmessage = ({ data }) => {
   const { id, i, j, level } = data
   try {
     const t = performance.now()
-    const parts = settlement(i, j, level)
+    const parts = data.landmark === 'station' ? stationMeshes() : settlement(i, j, level)
     const { shipment, transfer, bytes } = loadCargo(parts)
     self.postMessage({ id, shipment, bytes, elapsed: performance.now() - t }, transfer)
   } catch (error) {

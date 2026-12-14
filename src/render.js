@@ -1,3 +1,4 @@
+import { bell, inGarden } from './bell/survey.js'
 import { softLight } from './penumbra.js'
 import { viewInstances } from './viewInstances.js'
 import { depthBuffer, sunCache } from './sunCache.js'
@@ -181,7 +182,7 @@ export async function textures() {
         tx.anisotropy = 1
         tx.premultiplyAlpha = true
       }
-      if (n === 'hangar.webp' || n === 'indirect.webp') {
+      if (n === 'hangar.webp' || n === 'indirect.webp' || n === 'atrium.webp') {
         tx.anisotropy = 1
         tx.generateMipmaps = false
         tx.minFilter = T.LinearFilter
@@ -504,14 +505,15 @@ export function draw(fast = false, balanced = false, driver = null) {
   U.shade.value = shadow.depthTexture
   U.detailShade.value = U.hasDetail.value ? detailMap.depthTexture : null
   let eye = U.eye.value
-  const wetRoad = fast ? 0 : mirrorStreet(eye, U.storm.value)
+  const atrium = !fast && inGarden(eye.x, eye.z, 12) && eye.y > bell.top + 0.225 && eye.y < bell.top + 15
+  const wetRoad = fast || atrium ? 0 : mirrorStreet(eye, U.storm.value)
   const terminal =
     !fast &&
     Math.abs(eye.x - south.x) < 93 &&
     Math.abs(eye.z - south.z) < 54 &&
     eye.y > south.top + 0.251 &&
     eye.y < south.top + 18
-  if (terminal || wetRoad || (!fast && eye.y < 13 && ground(eye.x, eye.z) < 11)) {
+  if (terminal || atrium || wetRoad || (!fast && eye.y < 13 && ground(eye.x, eye.z) < 11)) {
     // A local tangent-plane mirror is accurate at the dock. Fade back to
     // the curved-surface sky reflection as the water bends away.
     const ratio = Math.min(0.69, 1024 / U.pixels.value.x, 768 / U.pixels.value.y)
@@ -523,8 +525,8 @@ export function draw(fast = false, balanced = false, driver = null) {
     hideCabin()
     U.mirroring.value = true
     U.fast.value = true
-    U.wetMirror.value = wetRoad ? 1 : 0
-    reflectScene(eye, camera, terminal ? south.top : wetRoad, terminal)
+    U.wetMirror.value = wetRoad || atrium ? 1 : 0
+    reflectScene(eye, camera, atrium ? bell.top : terminal ? south.top : wetRoad, terminal || atrium)
     fine.visible = false
     coarse.visible = true
     visibility(true)
@@ -532,7 +534,7 @@ export function draw(fast = false, balanced = false, driver = null) {
     // shoreline altogether. Preserve coverage, including fine silhouettes
     // and the filtered edge of the horizon, for the water shader.
     const clearAlpha = renderer.getClearAlpha()
-    if (!terminal && !wetRoad) renderer.setClearAlpha(0)
+    if (!terminal && !wetRoad && !atrium) renderer.setClearAlpha(0)
     renderer.render(scene, camera)
     renderer.setClearAlpha(clearAlpha)
     restoreScene(eye, camera)
@@ -542,8 +544,8 @@ export function draw(fast = false, balanced = false, driver = null) {
     fine.visible = true
     coarse.visible = false
     U.mirrorMap.value = mirror.texture
-    U.deckMirror.value = terminal
-    if (!wetRoad && !terminal) U.reflectance.value = Math.min(1, (13 - eye.y) / 5)
+    U.deckMirror.value = terminal || atrium
+    if (!wetRoad && !terminal && !atrium) U.reflectance.value = Math.min(1, (13 - eye.y) / 5)
     visibility(false)
   }
   if (fast) U.shade.value = movingShadows.draw() || shadow.depthTexture

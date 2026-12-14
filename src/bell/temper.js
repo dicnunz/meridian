@@ -1,0 +1,284 @@
+import { turnHands } from './timepiece.js'
+import { stonework } from './stone.js'
+
+// The column frame is displaced in camera-relative metres before the
+// habitat is bent around the walking observer. No six-digit world sums
+// on coins, bevels, brass lettering and the hands of a watch.
+export const elevation = `
+attribute vec4 tint,facet,fit;
+attribute vec3 roundNormal;
+attribute vec2 radiosity;
+varying vec4 colourKey,face;
+varying vec2 st,site;
+varying vec3 local,curve;
+uniform vec3 gardenOrigin,gardenHands;
+vec3 swivel(vec3 p,vec2 t){return vec3(p.x*t.x+p.z*t.y,p.y,p.z*t.x-p.x*t.y);}
+void main(){
+  vec2 t=vec2(cos(fit.w),sin(fit.w));
+  vec3 p=swivel(position,t)+fit.xyz;
+  ${turnHands}
+  mat3 m=mat3(modelMatrix);
+  vec3 offset=modelMatrix[3].xyz-eye;
+  vec3 delta=m*p+offset;
+  local=m*p+(modelMatrix[3].xyz-gardenOrigin);
+  colourKey=tint;st=uv;
+  site=vec2(radiosity.x,8192.-radiosity.y)/8192.;
+  face=vec4(facet.xy/1024.,facet.z/4096.,facet.w);
+  float a=delta.x/R,si=sin(.5*a),rad=R-(eye.y+delta.y);
+  vPos=vec3(rad*sin(a),delta.y+2.*rad*si*si,delta.z);
+  curve=m*swivel(roundNormal,t);
+  gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.);
+  depth=1.+gl_Position.w;
+  if(casting){ gl_Position=vec4(shadowLoc(vPos),1.);depth=1.;return; }
+  placeDepth();
+}
+`
+export const screen = `
+varying vec4 colourKey;
+void main(){
+  float m=floor(colourKey.a+.5);
+  if(m==7.||m==5.||m==66.||m==68.)discard;
+  gl_FragColor=vec4(0.);
+}`
+const inputs = `
+varying vec4 colourKey,face;
+varying vec2 st,site;
+varying vec3 local,curve;
+uniform vec3 gardenOrigin;
+uniform vec2 pixels;
+uniform sampler2D mill,relief;
+vec3 safeUnit(vec3 p){return p*inversesqrt(max(1.e-24,dot(p,p)));}
+`
+export const glazing =
+  inputs +
+  `
+void main(){
+ if(mirroring&&local.y<.038)discard;
+ vec3 incident=safeUnit(vPos);
+ float d=length(vPos);
+ vec3 normal=safeUnit(cross(dFdx(vPos),dFdy(vPos)));
+ if(dot(normal,incident)>.0)normal=-normal;
+ float facing=max(.0,-dot(incident,normal));
+ vec3 r=reflect(incident,normal);
+ vec2 p=st;
+ vec2 uv=face.xy;
+ float frost=step(65.5,colourKey.w);
+ vec2 rim=max(vec2(.0),min(st,uv-st));
+ float e=min(rim.x,rim.y);
+ float dark=1.-smoothstep(.0,.143,e);
+ vec2 siteUV=(vec2(.0,.0)+fract((p+local.xy*.074)*.324)*.95+.025)*.25;
+ float dust=texture2D(mill,siteUV).g-.483;
+ float runoff=0.;
+ #ifndef ECONOMY
+ vec2 bearing=vec2(dot(local.xz,vec2(.781,.961)),p.y);
+ float stripe=noise(bearing*vec2(46.61,.891));
+ runoff=.5*stripe+.5*noise(vec2(.2*bearing.y,stripe*3.834+bearing.x*4.781));
+ runoff=(runoff-.5)*2.31;
+ #endif
+ float fr=.036+.95*pow(1.-facing,4.);
+ float silver=pow(max(.0,dot(incident,sun)),29.);
+ float shine=pow(max(.0,dot(incident,sun)),413.);
+ vec3 tint=colourKey.rgb;
+ vec3 env=air(r);
+ float outside=step(27.9,abs(eye.x-gardenOrigin.x))+step(48.5,abs(eye.z-gardenOrigin.z))+step(25.77,eye.y-gardenOrigin.y);
+ float pavilion=clamp(outside,.0,1.);
+ float sky=step(10.73,local.y);
+ vec3 mist=mix(vec3(.053,.114,.193),tint*vec3(.994,1.029,1.061),day);
+ vec3 reflected=env*mix(.38,.988,pavilion);
+ float streak=clamp(.592+2.*dust+runoff*.173,.18,1.);
+ float scattering=.061+sky*.078+frost*.121+.092*dark+.107*streak+.162*storm;
+ float alpha=clamp(scattering+.41*fr+.156*pavilion,.068,.766);
+ vec3 light=mix(mist,reflected,clamp(fr+.386*pavilion,.0,1.));
+ light*=.917+streak*.173+runoff*.043;
+ light+=day*(1.-storm*.87)*(silver*.632+shine*1.676)*vec3(1.05,.996,.813);
+ light+=vec3(.117,.081,.034)*pow(1.-day,2.)*(1.-fr)*pavilion;
+ if(mirroring)alpha*=.67;
+ finish(atmos(light,vPos),alpha);
+}`
+
+const lobes = `
+vec3 metalImage(vec3 dir,float rough){
+ // Longitudinal luminous seams, soft ceiling lights, brass rail and
+ // the bright floor. Use the room dimensions to reflect the silhouette.
+ vec2 travel=(vec2(15.,48.)-sign(dir.xz)*local.xz)/max(vec2(.001),abs(dir.xz));
+ float wall=min(travel.x,travel.y);
+ vec3 m=local+dir*wall;
+ float fade=.11+.77*rough;
+ float roof=smoothstep(10.-fade*3.,15.+fade*3.,m.y)*smoothstep(-.21,.13,dir.y);
+ float port=1.-smoothstep(5.2,12.,m.y);
+ float end=step(travel.y,travel.x);
+ float frame=abs(mod(m.z+3.,6.)-3.);
+ float steel=1.-smoothstep(.12,.17+fade*2.,frame);
+ float street=(1.-steel*.574)*port*mix(.659,1.,end);
+ vec3 windows=air(dir);
+ float l=.034+.738*roof+.537*street+.152*end;
+ vec3 sheen=mix(vec3(.319,.287,.211)*day,windows*l,smoothstep(-.39,.1,dir.y));
+ float pendant=exp(-.402*pow(abs(m.y-5.281),1.3));
+ return sheen+vec3(1.,.704,.361)*(.032+(1.-day*.72)*pendant*.351);
+}
+float smith(vec3 n,vec3 v,vec3 h,float rough){
+ float cosine=clamp(dot(n,h),.0,1.),nl=max(.0,dot(n,sun)),nv=max(.017,dot(n,v));
+ float a=rough*rough,k=.53*a;
+ float d=cosine*cosine*(a*a-1.)+1.;
+ float vis=nl/(mix(nl,1.,k)*mix(nv,1.,k));
+ return min(12.,.13*vis*a*a/max(.0000001,d*d));
+}
+vec3 houseLight(vec3 n,inout vec3 ambient){
+ float up=.56+.31*n.y;
+ float open=1.-smoothstep(11.91,18.4,abs(local.x));
+ float arcade=step(15.,local.x)*step(local.y,5.94);
+ float outside=smoothstep(47.,50.,abs(local.z));
+ ambient=vec3(.437,.496,.56)*up*(.653+.266*open-.371*arcade+.451*outside);
+ vec3 bulb=vec3(.331,.217,.124)*(.51+.428*up+.593*arcade);
+ if(site.x>.00001){
+   vec3 directSky=1.35*texture2D(atrium,site).rgb;
+   vec3 localLight=2.41*texture2D(atrium,site-vec2(.0,.5)).rgb;
+   ambient=directSky*directSky*.73+vec3(.022,.031,.04);
+   bulb=localLight*localLight*.916+vec3(.014,.011,.008);
+ }
+ return bulb;
+}
+`
+export const foundry =
+  inputs +
+  `
+uniform sampler2D atrium,mirrorMap,letterpress;
+uniform bool deckMirror;
+uniform float hallLight;
+` +
+  stonework +
+  lobes +
+  `
+void main(){
+ float m=floor(colourKey.w+.5);
+ if(mirroring&&(local.y<.019||m==9.||m==24.))discard;
+ float d=max(.0001,length(vPos));
+ vec3 view=-vPos/d;
+ vec3 dx=dFdx(vPos),dy=dFdy(vPos);
+ vec3 faceNormal=safeUnit(cross(dx,dy));
+ if(dot(faceNormal,view)<.0)faceNormal=-faceNormal;
+ vec3 n=faceNormal;
+ if(dot(curve,curve)>.002){
+   n=safeUnit(curve);
+   if(dot(n,view)<-.01)n=-n;
+ }
+ vec3 c=colourKey.rgb;
+ float f=floor(face.w+.5);
+ if(f>=2.)c/=max(.4,face.z);
+ bool fitting=m==1.||m==2.||m==3.||m==18.||m==22.||m==39.;
+ bool gilded=m==2.||m==3.||m==39.;
+ bool timber=m==13.||m==19.;
+ bool ground=m==9.||m==24.;
+ float rough=gilded?.288:fitting?.389:timber?.626:.723;
+ float metal=gilded?.793:fitting?.297:.0;
+ float wet=.0,wear=.0;
+ if(ground){
+    Travertine q=concourse(local.xz,d,m==24.);
+    n=safeUnit(n+vec3(q.slope.x,.0,q.slope.y));
+    c=q.pigment;
+    rough=q.rough;
+    wet=q.moisture;
+ }else if(d<151.){
+   vec3 a=abs(faceNormal);
+   vec2 uv=a.y>a.x&&a.y>a.z?local.xz:(a.x>a.z?local.zy:local.xy);
+   int cell=m==6.?10:m==8.?11:m==4.?8:timber?(m==19.?3:2):fitting?14:12;
+   float scale=m==6.?1.47:m==8.?2.678:m==4.?1.031:fitting?.871:timber?1.144:1.922;
+   if(timber||f==3.||f==4.)uv=st;
+   uv/=scale;
+   vec2 ds=dFdx(uv),dt=dFdy(uv);
+   vec2 tex=(vec2(float(cell%4),float(3-cell/4))+.025+fract(uv)*.95)*.25;
+   vec3 colour=textureGrad(mill,tex,ds*.2375,dt*.2375).rgb;
+   float grain=dot(colour,vec3(.28,.61,.11))-.483;
+   float close=1.-smoothstep(48.,151.,d);
+   c*=max(.052,1.+grain*(fitting?1.32:1.58)*close);
+   rough+=grain*.352;
+   #ifndef ECONOMY
+   if(d<63.){
+     float near=1.-smoothstep(31.,63.,d);
+     vec2 u=dFdx(st),v=dFdy(st);
+     float si=sign(u.x*v.y-u.y*v.x);
+     vec3 uDir=safeUnit(si*(dx*v.y-dy*u.y)),vDir=safeUnit(si*(dy*u.x-dx*v.x));
+     if(f>5.&&face.x>.00001){
+       float a=(clamp(st.x/face.x,.0,1.)-.5)*6.283185/(f-4.);
+       n=safeUnit(n+uDir*tan(a));
+     }
+     if(f==2.||f==3.){
+       vec2 eps=abs(u)+abs(v);
+       float radius=clamp(.027*min(face.x,face.y),.001,.023);
+       vec2 curve=max(vec2(radius),eps*.766);
+       vec2 b=min(st,face.xy-st);
+       vec2 roll=(1.-smoothstep(vec2(.0),curve,b))*min(vec2(1.),1.674*radius/curve);
+       roll*=step(eps,face.xy*.25);
+       if(f==3.)roll.x=.0;
+       wear=max(roll.x,roll.y)*near;
+       roll*=sign(st-.5*face.xy);
+       n=safeUnit(n+(uDir*roll.x+vDir*roll.y)*near*.941);
+     }
+     if(d<35.){
+       vec3 b=textureGrad(relief,tex,ds*.2375,dt*.2375).xyz*2.-1.;
+       vec3 uaxis=cross(dy,faceNormal)*ds.x+cross(faceNormal,dx)*dt.x;
+       vec3 vaxis=cross(dy,faceNormal)*ds.y+cross(faceNormal,dx)*dt.y;
+       float att=(1.-smoothstep(16.,35.,d))*(m==6.?.978:fitting?.181:.512);
+       float mag=inversesqrt(max(1.e-24,max(dot(uaxis,uaxis),dot(vaxis,vaxis))));
+       n=safeUnit(n+att*mag*(b.x*uaxis+b.y*vaxis));
+     }
+     rough+=.106*wear;
+     if(fitting)c=mix(c,vec3(.774,.648,.472),wear*(.32+.18*grain));
+   }
+   #endif
+   if(m==6.||m==4.||m==8.){
+    float foot=1.-smoothstep(.0,.773,local.y);
+    c*=1.-.261*foot;
+   }
+ }
+ float facing=clamp(dot(n,view),.0,1.);
+ float fresnel=pow(1.-facing,4.);
+ float light=mirroring?.713:direct(vPos);
+ float open=clamp((light-.506)/.494,.0,1.);
+ vec3 ambient;
+ vec3 bulbs=houseLight(n,ambient);
+ float tilt=max(.0,dot(n,sun));
+ vec3 sunColour=mix(vec3(1.12,1.,.837),vec3(1.51,.869,.402),gold);
+ vec3 daylight=sunColour*day*(1.-.943*storm)*1.774*open;
+ vec3 sky=ambient*(.023+.977*day)*(1.-storm*.217);
+ sky+=vec3(.03,.053,.112)*(1.-day)+stormPulse.w*vec3(.396,.506,.919);
+ vec3 fill=bulbs*(1.38-1.041*day+.218*storm)*hallLight;
+ if(torch.w>.0){
+   vec3 diff=lit(vec3(1.))-mix(vec3(.125,.18,.29),vec3(1.04,1.,.94)+gold*vec3(.11,.005,-.13),day)*(1.-.34*storm);
+   fill+=max(vec3(.0),diff)*(.318+.916*facing);
+ }
+ float energy=clamp(1.-.45*metal,.51,1.);
+ vec3 power=c*c*(fill+sky+daylight*tilt)*energy;
+ rough=clamp(rough,.15,.91);
+ vec3 f0=mix(vec3(.041),c*c,metal);
+ float incidence=clamp(dot(safeUnit(view+sun),view),.0,1.);
+ vec3 F=mix(f0,vec3(1.),pow(1.-incidence,5.));
+ if(d<163.){
+   power+=F*smith(n,view,safeUnit(view+sun),rough)*daylight;
+   if(ground)power+=floorGloss(n,view,rough,wet,fresnel);
+   else if(fitting||timber){
+     vec3 image=metalImage(reflect(-view,n),rough);
+     image*=image;
+     vec3 reflectance=mix(f0,vec3(1.),fresnel);
+     power+=reflectance*image*(1.54-rough)*(gilded?1.23:.64);
+   }
+ }
+ if(m==25.){
+   vec3 dial=texture2D(letterpress,st*vec2(1./3.,-.5)+vec2(.0,1.)).rgb;
+   power=dial*dial*(.941+.116*day+.338*tilt*open);
+   vec3 glass=metalImage(reflect(-view,n),.235);
+   power+=glass*glass*(.033+.1*fresnel);
+ }
+ if(m==31.||m==32.){
+   vec3 art=texture2D(letterpress,st).rgb*colourKey.rgb;
+   power=art*art*(m==31.?vec3(1.123,1.094,.981):fill+sky*1.185+daylight*tilt+vec3(.031));
+   if(m==32.)power+=vec3(.27,.17,.093)*F*fresnel;
+ }
+ if(m==7.||m==29.){
+   float v=m==29.?.957:1.836;
+   power+=c*c*v*(1.72-.704*facing)*(1.217-.251*day);
+ }
+ vec3 result=sqrt(max(vec3(.0),power));
+ finish(atmos(result,vPos),1.);
+}
+`

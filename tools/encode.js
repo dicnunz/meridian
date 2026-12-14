@@ -1,3 +1,4 @@
+import { fillRidge } from '../src/bell/survey.js'
 // Offline-only reversible filters for the embedded geometry and terrain.
 import { readFileSync } from 'node:fs'
 import { inflateSync, deflateRawSync } from 'node:zlib'
@@ -69,6 +70,7 @@ export function surveyImage(path = 'assets/height.png') {
       rgba[u++] = 255
     }
   }
+  fillRidge(rgba)
   return { rgba, width, height }
 }
 export function survey(path, night = false) {

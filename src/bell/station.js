@@ -1,0 +1,86 @@
+import * as T from 'three'
+import { shader, mesh, trimBatch, U, uni } from '../render.js'
+import { bell } from './survey.js'
+import { precinct, relocate } from './clearance.js'
+import { elevation, foundry, glazing, screen } from './temper.js'
+
+const empty = { fit: [0, 0, 0, 0], facet: [0, 0, 4096, 0], roundNormal: [0, 0, 0], radiosity: [0, 0] }
+export function attributes(m) {
+  for (let p of [m, m.economy, m.caster])
+    if (p) p.defaultAttributeValues = { ...p.defaultAttributeValues, ...empty }
+  return m
+}
+function multiply(g, repeat) {
+  const geo = new T.InstancedBufferGeometry()
+  for (const [n, attr] of Object.entries(g.attributes)) geo.setAttribute(n, attr)
+  geo.setIndex(g.index)
+  const a = new Float32Array(repeat.length * 4)
+  for (let i = 0; i < repeat.length; i++) a.set(repeat[i], 4 * i)
+  geo.setAttribute('fit', new T.InstancedBufferAttribute(a, 4))
+  geo.instanceCount = repeat.length
+  geo.userData = g.userData
+  return geo
+}
+export function locate(o, tag) {
+  const { cast = true, max = 344, min = 0, quick = max, live = false, kind } = tag
+  o.position.set(bell.x, bell.top, bell.z)
+  o.userData.kind = 'hall-' + kind
+  if (!live && cast) o.userData.fixedShade = 'local'
+  const r = tag.radius || 68.4
+  o.userData.bays = (eye, fast, planes, sphere) => {
+    const at = o.position,
+      x = at.x - eye.x,
+      y = at.y - eye.y,
+      z = at.z - eye.z
+    const d2 = x * x + y * y + z * z,
+      m = fast ? quick : max
+    o.layers.mask = 0
+    if (!o.visible || d2 >= m * m || d2 < min * min) return
+    sphere.center.set(x * 0.997, y + (x * x) / 30000, z)
+    sphere.radius = r + 3.5
+    if (planes.intersectsSphere(sphere)) o.layers.enable(0)
+    if (cast && d2 < 231 * 231) {
+      if (fast) {
+        if (!live && d2 < 145 * 145) o.layers.enable(3)
+      } else {
+        o.layers.enable(1)
+        if (U.hasDetail.value && d2 < 169 * 169) o.layers.enable(2)
+      }
+    }
+  }
+  return o
+}
+export function exchangeHall(parts) {
+  uni('gardenOrigin', new T.Vector3(bell.x, bell.top, bell.z))
+  uni('hallLight', 1)
+  uni('gardenHands', new T.Vector3())
+  const clear = attributes(
+    shader(elevation, glazing, { transparent: true, depthWrite: false, forceSinglePass: true }),
+  )
+  const iron = attributes(shader(elevation, foundry, { mask: screen }))
+  for (const [g, far, t] of parts) {
+    const repeat = t.repeat
+    // Generic vertex attributes are shared state, even across VAOs.
+    // An instanced draw can leave a disabled attribute indeterminate.
+    const count = g.attributes.position.count
+    if (!repeat) g.setAttribute('fit', new T.BufferAttribute(new Int8Array(count * 4), 4))
+    if (!g.attributes.radiosity)
+      g.setAttribute('radiosity', new T.BufferAttribute(new Int8Array(count * 2), 2))
+    if (!g.attributes.roundNormal)
+      g.setAttribute('roundNormal', new T.BufferAttribute(new Int8Array(count * 3), 3))
+    if (g.userData.bounds?.length) precinct.register(relocate(g.userData.bounds, repeat))
+    const o = mesh(
+      repeat ? multiply(g, repeat) : g,
+      t.glass ? clear : iron,
+      t.glass ? 1.191 : t.kind === 'paving' ? 0.06 : -0.143,
+    )
+    if (!repeat) trimBatch(o, t.glass ? 11 : 6, 0.71)
+    locate(o, t)
+  }
+  return (p, clock, fast, settings) => {
+    const time = settings.hour,
+      tau = Math.PI * 2
+    const running = settings.cycle ? time * 3600 : clock
+    U.gardenHands.value.set(tau * (time / 12), tau * (time % 1), (tau * (running % 60)) / 60)
+  }
+}

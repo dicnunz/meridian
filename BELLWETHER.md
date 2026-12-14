@@ -1,0 +1,32 @@
+# Bellwether field notes
+
+A city born on a watershed between two lakes. The working station is a winter garden, market and neighborhood living room. It should be easy to notice the tram from the concourse, cross the arcade and get on it, watch the city go by, get off by the water and walk up a side street on the return. A street photograph from the far end should still identify the building by its roof.
+
+## Survey
+
+The origin of the city is (−18407.769454627694, 8593.75) in longitudinal and axial metres. Negative local Z is north, positive X is east. Existing through roads are 781.25 m north and south and approximately 736.31 m east and west. Existing lake shores are about 1.3 km to the west, and 1.8 km to the east. North and south both climb. All of this remains inside the continuous 94.25 km circumference world.
+
+- Central ridge at +43.25 m with the old station concourse 0.32 m higher. Raise the pavement just enough to reveal a kerb. Preserve the downhill approaches.
+- The winter garden is aligned with the station axis, Z −48 to +48. Main nave ±15 m, 30 m clear span, 13 m springline, 26 m crest. Sixteen 6 m structural bays. Western aisle with tram tracks and platform, eastern trading aisle and upper gallery. Covered end portals, east and west arcades. Main end glazing exposes a real city beyond.
+- Brass station clock marks the crossing. Street doors open onto a plaza, buskers, bicycles, terraced buildings, deliveries and busier routes. A visitor can reach street level, the upper gallery, the gardens, rail platform, market, service areas and elevated views.
+- The principal roof has bidirectional structure. Full-depth trusses, transverse purlins, lantern, vents, gutter, maintenance walk and external flashings. Old green-black iron in a humid room with brass wear where human hands reach. Stone paving reflects lamps and the vaulted roof. Signage uses rich green, cream, amber and enamel orange. Patterns echo the salvaged metalwork.
+- Layer work by distance. Silhouette down the length of the habitat, mid-scale blocks and street facades on a moving tram, a few metres of expressive material and movement while walking, hand-scale fittings in reach. Lit window glass, people, public transport and foliage soften the geometry.
+
+## Working notes
+
+Keep the place original. Distinct material language, sound, schedules and small human touches. Separate the camera and light culling tests. Test grade, rails and streets for continuity, doors with real player dimensions and the market from both sides of the light. Plan for weaker GPUs as well as full resolution. Check builds on WebGL, and treat actual smoothness on a visitor's hardware as unknown until measured there.
+
+## Line 1 working plan
+
+A continuous streetcar running north through the west aisle of Bellwether Central. Use a smooth loop and named stops on the elevated terrace and the western shoreline. Establish pedestrian arrival points on the left and right and keep rail clearances generous in the turns.
+
+1. Bellwether Central at x −21.34, z 0
+2. North Gate just north of center
+3. Glass Market in the northwest
+4. Basin Bridge near the old road crossing
+5. The Quays at the western shore
+6. Foundry Lane in the southwest
+7. Mill Park and the formal park approach
+8. Exchange Square on the approach from the south
+
+Use this order for newsstands, hand-painted maps, illuminated platform boards, onboard information and captions. The station is a real-world coordinate on the curved surface, not a separately loaded room.
