@@ -94,6 +94,8 @@ export function placeCity(parts) {
         delete g.userData.illumination
         installUtility(g.userData.utilities, signs.paint, signs.field)
         pots(g.userData.utilities.garden, roofTrees)
+        roofTrees.push(...g.userData.groves)
+        delete g.userData.groves
         delete g.userData.utilities
         delete g.userData.deeds
       }

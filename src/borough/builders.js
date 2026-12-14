@@ -1,28 +1,17 @@
+import { surround } from './pilasters.js'
+import { finishSky } from './crowns.js'
 import { rooftopPlant } from './utilityPlan.js'
 import { lerp, dist } from './axis.js'
 import { hash } from '../land.js'
 import { skin, tint } from './bond.js'
 import { Panels, stonework as S } from './panel.js'
 import { ledge, roof, band } from './roofLine.js'
-import { scaledRing } from './surveyor.js'
+import { floorRing, setbacks } from './tier.js'
+export { setbacks }
 import { obstruction } from './enclosure.js'
 import { titles, deeds } from './titles.js'
 import { subdivide } from './matrix.js'
 const { min, max, floor, round } = Math
-export function setbacks(b) {
-  const n = b.levels - 1
-  const modern = b.type === 'tower'
-  const flat = b.type === 'wedge'
-  const tiers = []
-  if (modern) {
-    const high = n >= 17
-    tiers.push([high ? min(n - 4, 5 + floor(5 * hash(b.id, 5))) : max(2, n - 4), 0.896])
-    if (high) tiers.push([n - max(4, round(n * 0.214)), 0.781])
-    if (n > 30) tiers.push([n - 3, 0.68])
-  } else if (flat) tiers.push([n - 2, 0.88])
-  tiers.push([n, 0])
-  return tiers
-}
 function wall(B, b, q) {
   const lower = b.low - 0.483,
     base = b.base,
@@ -83,10 +72,11 @@ function floors(B, b, q, ring, l, h) {
     if (blind < last) plan(topBand, last - 1, last)
   }
 }
-export function raise(B, C, b) {
+export function raise(B, C, b, D = C) {
   const { trim, roof: cover, home, shed, glass } = b.paint
   const land = b.base + b.lobby
-  B.base = C.base = b.base
+  D.base = B.base = C.base = b.base
+  D.key = round(hash(b.id, 333) * 255)
   B.o = C.o = 0.714
   C.key = round(hash(b.id, 46) * 255)
   for (let q of b.shape) wall(B, b, q)
@@ -99,10 +89,11 @@ export function raise(B, C, b) {
   for (let [stop, next] of setbacks(b)) {
     if (stop <= last) continue
     for (let q of b.shape) floors(B, b, q, ring, last, stop)
+    surround(B, D, b, ring, last, stop, next)
     last = stop
     if (next) {
       const y = land + b.interval * last
-      const nextRing = scaledRing(b.ring, b.c, next)
+      const nextRing = floorRing(b, next)
       B.stamp(S.flat, tint(cover, 0.901))
       B.ribbon(ring, nextRing, y, y)
       band(C, ring, y - 0.374, 0.387, 0.137, trim, cover)
@@ -111,24 +102,30 @@ export function raise(B, C, b) {
     }
   }
   roof(B, C, ring, b)
+  finishSky(B, C, b)
 }
 export function cityShell() {
   const { blocks, stock } = titles()
   for (let block of blocks) skin(block)
   const horizon = obstruction(stock)
   const B = new Panels(145000),
-    C = new Panels(312000)
-  for (let b of stock) raise(B, C, b)
+    C = new Panels(312000),
+    D = new Panels(170000)
+  for (let b of stock) raise(B, C, b, D)
   const stone = B.build(),
-    eaves = C.build()
+    eaves = C.build(),
+    fins = D.build()
+  subdivide(fins, 33)
   subdivide(stone, 69)
   subdivide(eaves, 43)
   stone.userData.utilities = rooftopPlant(stock)
+  stone.userData.groves = stock.flatMap((b) => b.groves || [])
   stone.userData.deeds = deeds(blocks)
   stone.userData.illumination = exposureTable(stock)
   stone.userData.horizon = horizon
   return [
     [stone, null, { surface: 'town', kind: 'walls', reach: 15358, quick: 7350, cast: true, order: 0.033 }],
+    [fins, null, { surface: 'town', kind: 'spandrel', reach: 829, quick: 388, cast: true, order: 0.0341 }],
     [eaves, null, { surface: 'town', kind: 'eaves', reach: 512, quick: 203, cast: true, order: 0.034 }],
   ]
 }

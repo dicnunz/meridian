@@ -90,7 +90,46 @@ void main(){
   float wet=smoothstep(.311,.917,storm);
   vec2 key=vec2(glaze.w,fract(glaze.w*71.37))*521.;
   vec2 panelD=at;
-  if(m<48.){
+  if(m==60.||m==64.||m==65.){
+     float duct=m==60.?1.:.0;
+     float bronze=m==64.?1.:.0;
+     vec2 pitch=at*mix(vec2(.931,1.738),vec2(.572,6.26),duct);
+     vec2 space=.5-abs(fract(pitch)-.5);
+     vec2 projection=min(vec2(1.),fwidth(pitch));
+     float wire=1.-smoothstep(.027,.062+projection.x,space.x);
+     float bar=1.-smoothstep(.019,.064+projection.y,space.y);
+     wire=mix(wire,.147,smoothstep(.217,.711,projection.x));
+     bar=mix(bar,.139,smoothstep(.187,.775,projection.y));
+     if(duct>.5){
+        base*=.634+.577*bar+.337*wire-.163*(fract(pitch.y)-.5)*(1.-projection.y);
+        spec=.162;
+     }else if(bronze>.5){
+        base*=.946-.487*wire+.047*bar-.138*noise(pitch*vec2(.732,.114));
+        spec=.474;
+     }else{
+        float around=max(bar*.867,wire);
+        base*=.181+around;
+        inner=(1.-around)*.719;
+        panelD=at*vec2(.612,.398);
+     }
+  }else if(m==61.||m==62.){
+     float red=m==61.?1.:.0;
+     float signal=fract(clock*.561+glaze.w);
+     float pulse=smoothstep(.612,.949,signal)*(1.-smoothstep(.949,1.,signal));
+     vec3 ray=mix(vec3(1.),vec3(1.,.39,.283),red);
+     float on=mix(.381+.661*dark,.342+1.237*pulse,red);
+     float power=(.417*day+on*.782+dark*.744)*(.913+.274*facing);
+     finish(atmos(ray*base*power,vPos),1.);
+     return;
+  }else if(m==63.){
+     float fleck=noise(plot.xz*1.347+plot.y*.413)-.5;
+     base*=.942+.128*fleck;
+     spec=.293;
+  }else if(m==66.){
+     vec2 p=plot.xz*4.677+plot.y*3.266;
+     base*=.834+.276*noise(p)+.135*noise(3.618*p);
+     spec=.043;
+  }else if(m<48.){
      vec2 chart=vec2(mod(m,8.)*.125,(5.-floor(m*.125))*.166666667);
      vec2 cell=orderUV(at,chart);
      vec2 dx=dU*vec2(.1171875,.15625),dy=dV*vec2(.1171875,.15625);
@@ -165,6 +204,13 @@ void main(){
   vec3 face=lit(base*scale)*gain;
   float shine=pow(clamp(dot(reflect(I,surface),sun),.0,1.),min(133.,39.+spec*293.));
   face+=shine*(spec+wet*.167)*day*incident*shade*shade*(1.-storm*.746);
+  if((m==63.||m==64.)&&d<733.){
+     vec3 reflected=reflect(I,surface);
+     float edge=pow(1.-facing,2.11);
+     vec3 colour=air(reflected)*(.192+.541*edge)*spec;
+     if(m==64.)colour*=vec3(1.125,.861,.317);
+     face+=colour*(.386+.644*smoothstep(-.113,.883,reflected.y))*mix(.599,1.,shade);
+  }
   if(d<588.&&above<19.){
      vec4 field=districtLight(plot.xz);
      face+=lampColour(field,base,1.143*exp(-.144*max(.0,above)));

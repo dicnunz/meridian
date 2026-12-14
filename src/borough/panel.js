@@ -13,6 +13,13 @@ export const stonework = {
   flute: 55,
   shine: 56,
   tar: 57,
+  grille: 60,
+  beacon: 61,
+  light: 62,
+  enamel: 63,
+  bronze: 64,
+  veil: 65,
+  verdure: 66,
 }
 const put = (a, i, c, k) => {
   a[i] = c >> 16

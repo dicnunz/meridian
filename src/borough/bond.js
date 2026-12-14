@@ -68,7 +68,7 @@ export function livery(b) {
   const { id, role, style, levels } = b
   const [middle, door, shop, side, pitch] = types[role]
   const pick = (a, i) => a[floor(a.length * hash(id, i, 304))]
-  const home = style === 'lodge' || style === 'villa' || role === 'house'
+  const home = b.type !== 'tower' && (style === 'lodge' || style === 'villa' || role === 'house')
   const shed = role === 'works' || role === 'dock'
   const flat = side === 3 || b.type === 'tower' || b.type === 'wedge'
   const bright = side === 2 || side === 4 || side === 6
