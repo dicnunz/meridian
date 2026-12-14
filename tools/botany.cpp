@@ -1,0 +1,448 @@
+// Meridian • woody plants. A single branching model produces the full
+// directional cutouts for distant trees, and the skeleton and terminal
+// shoots used by the near mesh. Compile as C++17. Files are raw RGBA and
+// a short little-endian table of limbs in normalised object space.
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <vector>
+#include <string>
+#include <cstdio>
+#include <cstring>
+#include <random>
+#include <fstream>
+using namespace std;
+constexpr double pi=3.14159265358979323846, tau=2*pi;
+double sat(double v){return max(.0,min(1.,v));}
+struct V{
+ double x,y,z;
+ V operator+(V b)const{return{x+b.x,y+b.y,z+b.z};}
+ V operator-(V b)const{return{x-b.x,y-b.y,z-b.z};}
+ V operator*(double v)const{return{x*v,y*v,z*v};}
+ V operator/(double v)const{return{x/v,y/v,z/v};}
+ double dot(V b)const{return x*b.x+y*b.y+z*b.z;}
+ V cross(V b)const{return{y*b.z-z*b.y,z*b.x-x*b.z,x*b.y-y*b.x};}
+ double norm()const{return sqrt(dot(*this));}
+ V unit()const{return *this/max(.0000001,norm());}
+ V flat()const{return {x,y,0};}
+};
+const V X{1,0,0},Y{0,1,0},Z{0,0,1};
+V side(double a){return{sin(a),0.,cos(a)};}
+V direction(double a){return{sin(a),cos(a),0};}
+struct Random{
+ mt19937 state;
+ explicit Random(unsigned int s):state(s){}
+ double u(){return double(state())/4294967296.;}
+ double span(double a,double b){return a+(b-a)*u();}
+ double sym(){return 2*u()-1;}
+ V rnd(){return V{sym(),sym(),sym()};}
+};
+struct Pixel{uint8_t r,g,b,a;};
+uint8_t channel(double v){return (uint8_t)min(255.,max(0.,round(v)));}
+Pixel pixel(V c,double a=255){return {channel(c.x),channel(c.y),channel(c.z),channel(a)};}
+V rgb(Pixel c){return{double(c.r),double(c.g),double(c.b)};}
+struct Frame{
+ int size;
+ vector<Pixel> data;
+ explicit Frame(int s):size(s),data(s*s){}
+ Pixel &operator()(int x,int y){return data[y*size+x];}
+ void splat(int x,int y,V color){
+   if(unsigned(x)<unsigned(size)&&unsigned(y)<unsigned(size))(*this)(x,y)=pixel(color);
+ }
+ void triangle(V a,V b,V c,V paint,V end){
+   int x0=clamp(int(min({a.x,b.x,c.x})),0,size-1);
+   int x1=clamp(int(max({a.x,b.x,c.x}))+1,0,size-1);
+   int y0=clamp(int(min({a.y,b.y,c.y})),0,size-1);
+   int y1=clamp(int(max({a.y,b.y,c.y}))+1,0,size-1);
+   V u=b-a,v=c-a;
+   double det=u.x*v.y-u.y*v.x;
+   if(abs(det)<1.e-8)return;
+   for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){
+     double i=x-a.x,j=y-a.y;
+     double p=(i*v.y-j*v.x)/det,q=(j*u.x-i*u.y)/det;
+     if(p>=0&&q>=0&&p+q<=1)splat(x,y,paint+(end-paint)*q);
+   }
+ }
+ void stroke(V a,V b,double r,double s,V color){
+   V axis=b-a,l=V{-axis.y,axis.x,0}.unit();
+   triangle(a-l*r,a+l*r,b-l*s,color,color);
+   triangle(b-l*s,b+l*s,a+l*r,color,color);
+ }
+ Frame reduce(int scale)const{
+   int n=size/scale;
+   Frame ans(n);
+   for(int y=0;y<n;y++)for(int x=0;x<n;x++){
+     V c{};int weight=0;
+     for(int j=0;j<scale;j++)for(int i=0;i<scale;i++){
+       auto p=data[(y*scale+j)*size+x*scale+i];
+       c=c+rgb(p)*p.a;weight+=p.a;
+     }
+     if(weight>0)ans(x,y)=pixel(c/weight,min(255.,weight*1.05/(scale*scale)));
+   }
+   return ans;
+ }
+};
+void atlas(const string &path,vector<Frame> &pieces,int columns){
+ const int s=pieces.front().size;
+ FILE *f=fopen(path.c_str(),"wb");
+ for(size_t j=0;j<pieces.size();j+=columns)for(int y=s-1;y>=0;y--)for(int i=0;i<columns;i++){
+   fwrite(&pieces[j+i](0,y),sizeof(Pixel),s,f);
+ }
+ fclose(f);
+}
+// A terminal shoot has many twisted, folded leaves on distinct petioles.
+// Shape and pigmentation vary per branch, including along the same crown.
+struct Spray{
+ int kind,N;
+ Random r;
+ Frame im;
+ V bark{83,69,41};
+ Spray(int k,int n,int seed):kind(k),N(n),r(seed),im(n){}
+ void leaf(V root,double angle,double length,double weight){
+   V e=direction(angle),f=direction(angle+pi*.5);
+   double width=length*(kind==0?.282:kind==3?.329:.207)*r.span(.37,1.24);
+   V tint=kind==0?V{117,153,47}:kind==1?V{127,150,51}:V{88,132,45};
+   tint=tint*r.span(.65,1.25)*weight+V{r.span(-6,17),r.span(-12,6),r.span(-2,17)};
+   double curl=width*r.span(-.58,.58);
+   double twist=r.sym()*.31;
+   const int steps=kind==0?14:9;
+   auto spine=[&](double t){return root+e*(length*t)+f*(curl*t*t);};
+   auto edge=[&](double t,int side,int i){
+     double bulge=pow(max(.0,sin(t*pi)),.71);
+     bulge*=1.-(t-.45)*(kind==0?-.59:.29);
+     double lobe=(kind==0?i%2?.79:1.:i%2?.94:1.);
+     return spine(t)+f*(side*width*bulge*lobe*(1.+twist*side*t))+e*(t*(1.-t)*length*.2);
+   };
+   im.stroke(root-e*(length*.1),root+e*(length*.17),.75,.44,tint*.79);
+   for(int s:{-1,1}){
+     double sideLight=.93+s*twist*.61;
+     for(int i=0;i<steps;i++){
+       double a=double(i)/steps,b=double(i+1)/steps;
+       V c=tint*(sideLight*(.76+.28*b));
+       V p=spine(a),q=spine(b),u=edge(a,s,i),v=edge(b,s,i+1);
+       im.triangle(p,u,q,c,c*1.12);
+       im.triangle(u,v,q,c,c*1.13);
+       if(i%3==1&&i<steps-2)im.stroke(spine(a*.81),v,.59,.16,c*1.34);
+     }
+   }
+   im.stroke(root,spine(.73),max(.36,length*.008),.24,tint*1.28);
+ }
+ void pine(V a,double angle,double len,double bright){
+   V axis=direction(angle);
+   im.stroke(a,a+axis*len,1.89,.67,bark*bright);
+   for(int j=0;j<96;j++){
+     double f=r.u();
+     V p=a+axis*(len*f);
+     V end=p+direction(angle+((j&1)?1:-1)*r.span(.11,1.21))*(len*r.span(.09,.23));
+     V color=V{75.,111.,55.}*(bright*r.span(.63,1.43));
+     im.stroke(p,end,r.span(1.21,3.6),.37,color);
+   }
+ }
+ void twig(V a,double angle,double length,double factor){
+   V axis=direction(angle);
+   V end=a+axis*length;
+   im.stroke(a,end,N*.00179,N*.00072,bark*factor);
+   if(kind==2){
+     for(int j=1;j<=12;j++){
+       double u=double(j)/12;
+       pine(a+axis*(.95*length*u),angle+(j%2?1:-1)*r.span(.19,.91),
+            length*r.span(.31,.57)*(1.-u*.49),factor*(.77+.49*u));
+     }
+     return;
+   }
+   for(int j=0;j<9;j++){
+     double u=double(j+2)/11.;
+     V p=a+axis*(length*u);
+     double dir=angle+(j%2?1:-1)*r.span(.46,1.91);
+     double len=N*r.span(.036,.086)*(kind==3?.91:1.);
+     leaf(p,dir,len,factor*(.74+u*.39));
+     if(r.u()<.39)leaf(p,dir+r.span(-.37,.56),len*.77,factor*r.span(.67,1.36));
+   }
+   leaf(end,angle,N*r.span(.044,.083),factor*1.11);
+ }
+ Frame grow(){
+   struct Bud{V a;double ang,len,illum;};
+   vector<Bud> tips;
+   V start{N*.5,N*.018,0},origin=start;
+   double sign=r.sym()*.1;
+   for(int j=0;j<11;j++){
+     V prev=start;
+     double v=(j+.5)/11;
+     V top=origin+V{N*(sign*v*v+.012*sin(v*9)),N*.746*v,0};
+     im.stroke(prev,top,N*(.0067-.0046*v),N*(.0061-.0046*v),bark*(.69+.4*v));
+     start=top;
+     if(j==0)continue;
+     for(int k:{-1,1}){
+       double angle=k*(r.span(.8,1.37)-v*.42);
+       double length=N*r.span(.177,.303)*pow(1.-v*.805,.59);
+       V end=top+direction(angle)*length;
+       im.stroke(top,end,N*.00281,N*.00098,bark*(.77+.4*v));
+       int count=kind==2?4:5;
+       for(int i=0;i<count;i++){
+         double u=(i+.77)/(count+.17);
+         double a=angle*.755+sign+((i&1)?-1:1)*r.span(.21,1.08);
+         V pos=top+(end-top)*u;
+         double len=N*r.span(.068,.164)*(1.-.22*v);
+         tips.push_back({pos,a,len,(.66+.46*v)*r.span(.69,1.28)});
+       }
+     }
+   }
+   shuffle(tips.begin(),tips.end(),r.state);
+   for(auto b:tips)twig(b.a,b.ang,b.len,b.illum);
+   return im.reduce(3);
+ }
+};
+struct Limb {V a,b;double r,s;};
+struct Plume {V root,across,forward;int kind;double value;};
+struct Tree{
+ int kind;
+ Random r;
+ vector<Limb> limbs;
+ vector<Plume> tips;
+ Tree(int type,int seed):kind(type),r(seed){}
+ void sprig(V a,V axis,double len,double w){
+   const V d=axis.unit();
+   const V t=d.cross(r.rnd()).unit();
+   int tile=kind+(r.u()<.51?4:0);
+   if(kind<2&&r.u()<.079)tile=3;
+   tips.push_back({a,t*(len*w*.5),d*len,tile,r.span(.76,1.23)});
+ }
+ V stem(V a,V d,double rad0,double rad1){
+   V b=a+d;
+   limbs.push_back({a,b,rad0,rad1});
+   return b;
+ }
+ void branch(V a,V axis,double len,double width,int generation){
+   V dir=axis.unit();
+   double f=kind==1?.62:kind==3?.29:.11;
+   V target=dir*len;
+   if(generation>=2){
+     V mid=a+(dir+r.rnd()*.138)*(len*.45);
+     stem(a,mid-a,width,width*.89);
+     stem(mid,a+target-mid,width*.9,width*.663);
+   }else stem(a,target,width,width*.637);
+   V p=a+target;
+   if(generation==0){
+     for(int k=0;k<(kind==3?3:4);k++){
+       double b=r.span(.26,.91);
+       V v=(dir*.49+r.rnd()*.73+Y*(f+.161)).unit();
+       double span=(kind==1?1.74:kind==3?1.23:2.32)*r.span(.72,1.18);
+       V location=k==0?a+target*b:p;
+       sprig(location,v,span,r.span(.59,1.07));
+     }
+     return;
+   }
+   const int count=generation>1?3:2;
+   for(int k=0;k<count;k++){
+     double u=k?1.:r.span(.521,.88);
+     V v=(dir*.877+r.rnd()*.62+Y*f).unit();
+     if(v.y<-.56)v.y*=.17;
+     branch(a+target*u,v,len*r.span(.49,.79),width*.571,generation-1);
+   }
+ }
+ void trunk(){
+   const int steps=kind==2?20:kind==1?9:6;
+   double h=kind==2?18.2:kind==1?12.32:7.1;
+   double width=kind==0?.396:kind==1?.296:.318;
+   double radius=width;
+   V pos{0.,-.51,0.};
+   vector<V> axis;
+   vector<double> radii;
+   for(int k=0;k<=steps;k++){
+     double u=double(k+1)/(steps+1);
+     double s=width*(1.-.94*u);
+     V d=r.rnd()*(kind==0?.29:.098);
+     d.y=h/(steps+1)+r.span(-.1,.1);
+     pos=stem(pos,d,radius,s);
+     axis.push_back(pos);
+     radii.push_back(s);
+     radius=s;
+   }
+   for(int k=0;k<9;k++){
+     V e=side(k*2.4)*r.span(.71,1.52);
+     V b=stem({0.,.41,0.},e*.432-Y*.29,width*.493,width*.367);
+     stem(b,e*.52-Y*.278,width*.37,.018);
+   }
+   if(kind==2){
+     for(int i=0;i<72;i++){
+       double f=i/72.;
+       int k=2+int(f*(steps-2));
+       V p=axis[k]+(axis[k+1]-axis[k])*r.u();
+       V e=side(i*2.4+r.sym()*.31);
+       double w=3.34*(1.-f*.94)*r.span(.79,1.22);
+       V d=e*w+Y*(w*r.span(-.49,.095)+.19);
+       double thick=.076*(1.-f*.9);
+       V q=stem(p,d*.53-Y*.21,thick,thick*.621);
+       V tip=stem(q,d*.49+Y*.214,thick*.641,.016);
+       for(int m=0;m<7;m++){
+          V at=m<3?p+(q-p)*(.21+.27*m):q+(tip-q)*((m-3)*.276);
+          V v=e+e.cross(Y)*(r.span(.411,.78)*(m%2?1:-1))+Y*r.span(-.51,.67);
+          sprig(at,v,(1.69-.88*f)*r.span(.74,1.21),r.span(.75,1.15));
+       }
+       sprig(tip,e+Y*.64,.61+r.u()*.57,.72);
+     }
+     for(int k=0;k<8;k++)sprig(pos,side(k*2.4)*.53+Y,.9*r.span(.71,1.13),.75);
+     return;
+   }
+   if(kind==0){
+     for(int j=0;j<8;j++){
+       int k=2+(j>>1);
+       V start=axis[k]+(axis[k+1]-axis[k])*r.u();
+       V v=side(j*2.4+r.sym()*.37)+Y*(.33+r.u()*.58+.099*j);
+       branch(start,v,r.span(2.96,4.86),radii[k]*.82,3);
+     }
+     branch(pos,Y,3.09,.093,2);
+   }else{
+     for(int j=0;j<23;j++){
+       int k=1+int(j/3.);
+       V start=axis[k]+(axis[k+1]-axis[k])*r.u();
+       V v=side(j*2.4+r.sym()*.33)+Y*(.48+r.u()*.49+j*.053);
+       branch(start,v,r.span(1.94,3.69),radii[k]*.468,2);
+     }
+     for(int j=0;j<3;j++)branch(pos,r.rnd()*.47+Y,1.74,.048,2);
+   }
+ }
+ void generate(){
+   if(kind!=3)trunk();
+   else for(int i=0;i<13;i++)branch({r.sym()*.27,-.064,r.sym()*.31},
+     side(i*2.4)+Y*r.span(.05,2.3),r.span(.56,1.32),.042,1);
+   double width=.0,h=.0;
+   for(auto &s:tips){
+     V tip=s.root+s.forward;
+     h=max(h,tip.y+abs(s.across.y)*.65);
+     width=max({width,hypot(tip.x,tip.z)+s.across.norm()*.48,hypot(s.root.x,s.root.z)+s.across.norm()*.67});
+   }
+   double scale=.96/max(h,2.*width);
+   for(auto &v:limbs){
+     v.a=v.a*scale;v.b=v.b*scale;
+     v.r*=scale;v.s*=scale;
+   }
+   for(auto &s:tips){
+     s.root=s.root*scale;s.across=s.across*scale;s.forward=s.forward*scale;
+   }
+ }
+ void pack(ofstream &f)const{
+   auto push=[&](int v){
+     uint16_t u=uint16_t(v);f.put(char(u&255));f.put(char(u>>8));
+   };
+   auto put=[&](double v){push(clamp(int(round(v*30720)),-32767,32767));};
+   auto vec=[&](V p){put(p.x);put(p.y);put(p.z);};
+   push(limbs.size());push(tips.size());
+   for(auto &v:limbs){vec(v.a);vec(v.b);put(v.r);put(v.s);}
+   for(auto &s:tips){vec(s.root);vec(s.across);vec(s.forward);push(s.kind);push(int(s.value*4096));}
+ }
+};
+struct Project{
+ int N;
+ Frame picture;
+ vector<float> depth;
+ V forward,right,up,origin;
+ double zoom;
+ Project *sun=nullptr;
+ Project(int n,V d,bool shade=false):N(n),picture(n),depth(n*n,-2.){
+   forward=d.unit();right=abs(d.x)+abs(d.z)<1.e-8?X:Y.cross(forward).unit();up=forward.cross(right);
+   origin=V{0,.5,0};zoom=(shade?.697:1.)*n;
+ }
+ V dir(V p)const{return {p.dot(right)*zoom,p.dot(up)*zoom,p.dot(forward)};}
+ V point(V a)const{return dir(a-origin)+V{N*.5,N*.5,0};}
+ double shadow(V position)const{
+   V q=sun->point(position);
+   const int x=int(q.x),y=int(q.y);
+   if(x<=2||y<=2||x>=N-3||y>=N-3)return 1.;
+   double total=0.;
+   for(int v=-1;v<=1;v++)for(int u=-1;u<=1;u++){
+     double blocked=sun->depth[(y+v)*N+x+u]-q.z;
+     total+=1.-sat((blocked-.0011)*244.);
+   }
+   return total/9.;
+ }
+ void line(Limb b){
+   V a=point(b.a),u=dir(b.b-b.a);
+   double len=max(.1,u.flat().norm());
+   V normal=V{-u.y,u.x,0.}/len;
+   const int steps=int(ceil(len*1.32))+1;
+   for(int k=0;k<=steps;k++){
+     double t=double(k)/steps;
+     double r=max((b.r*(1.-t)+b.s*t)*zoom,.62);
+     V center=a+u*t;
+     for(double j=-r;j<=r+.46;j+=.78){
+       V sample=center+normal*j;
+       int x=int(sample.x),y=int(sample.y);
+       if(unsigned(x)>=unsigned(N)||unsigned(y)>=unsigned(N)||sample.z<=depth[y*N+x])continue;
+       depth[y*N+x]=sample.z;
+       if(sun){
+         V world=b.a+(b.b-b.a)*t;
+         double bright=.61+shadow(world)*.47;
+         picture(x,y)=pixel(V{99,80,61}*(bright*(.88+.23*j/r)));
+       }
+     }
+   }
+ }
+ void shoot(const Plume &s,const Frame &tile){
+   V u=dir(s.across*2),v=dir(s.forward),base=point(s.root-s.across);
+   double det=u.x*v.y-u.y*v.x;
+   if(abs(det)<.25)return;
+   int x0=max(0,int(base.x+min(.0,u.x)+min(.0,v.x)));
+   int y0=max(0,int(base.y+min(.0,u.y)+min(.0,v.y)));
+   int x1=min(N,int(base.x+max(.0,u.x)+max(.0,v.x))+1);
+   int y1=min(N,int(base.y+max(.0,u.y)+max(.0,v.y))+1);
+   for(int y=y0;y<y1;y++)for(int x=x0;x<x1;x++){
+     double dx=x+.5-base.x,dy=y+.5-base.y;
+     double i=(dx*v.y-dy*v.x)/det,j=(dy*u.x-dx*u.y)/det;
+     if(i<0||j<0||i>=1||j>=1)continue;
+     double h=base.z+i*u.z+j*v.z;
+     if(depth[y*N+x]>=h)continue;
+     Pixel p=tile.data[int(j*tile.size)*tile.size+int(i*tile.size)];
+     if(p.a<102)continue;
+     depth[y*N+x]=h;
+     if(sun){
+       V point=s.root+s.forward*j+s.across*(i*2.-1.);
+       double trans=shadow(point);
+       double up=sat(point.y*1.3);
+       double rim=sat(hypot(point.x,point.z)*2.);
+       double light=.234+.19*up+.096*rim+.764*trans;
+       V colour=rgb(p)*(light*s.value)+V{3.5,8.,8.9};
+       picture(x,y)=pixel(colour);
+     }
+   }
+ }
+ void render(const Tree &model,const vector<Frame> &sprays){
+   for(auto &limb:model.limbs)line(limb);
+   for(auto &tip:model.tips)shoot(tip,sprays[tip.kind]);
+ }
+};
+int main(int argc,char **argv){
+ const string dir=argc>1?argv[1]:"/tmp/meridian";
+ const int sprig=argc>2?atoi(argv[2]):576;
+ const int tree=argc>3?atoi(argv[3]):768;
+ vector<Frame> sprays,crowns,oblique,nadir;
+ const int distant=argc>4?atoi(argv[4]):384;
+ ofstream file(dir+"-trees.dat",ios::binary);
+ for(int i=0;i<8;i++)sprays.push_back(Spray(i%4,3*sprig,6423+i*777).grow());
+ atlas(dir+"-boughs.rgba",sprays,4);
+ for(int k=0;k<12;k++){
+   Tree t(k%4,98215+k*6913);
+   t.generate();
+   t.pack(file);
+   Project sun(tree*2,{-.641,.843,.41},true);
+   sun.render(t,sprays);
+   Project view(tree*2,Z);
+   view.sun=&sun;
+   view.render(t,sprays);
+   crowns.push_back(view.picture.reduce(2));
+   // Match projected samples at 41 and 90 degrees to the ground sprite.
+   // Preserve the azimuthal basis for rays parallel to the trunk.
+   for(int j=0;j<2;j++){
+     const double angle=(j==0?41.:90.)*acos(-1.)/180.;
+     Project high(distant*3,{0.,sin(angle),cos(angle)});
+     high.sun=&sun;
+     high.render(t,sprays);
+     (j==0?oblique:nadir).push_back(high.picture.reduce(3));
+   }
+   fprintf(stderr,"Model %2d     limbs %4zu    shoots %4zu\n",k,t.limbs.size(),t.tips.size());
+ }
+ atlas(dir+"-grove.rgba",crowns,4);
+ oblique.insert(oblique.end(),nadir.begin(),nadir.end());
+ atlas(dir+"-overstory.rgba",oblique,4);
+}

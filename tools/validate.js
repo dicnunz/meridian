@@ -1,0 +1,75 @@
+// Run tests in separate Node processes. Each group gets its own survey
+// file. Keep diagnostic logs and optional browser captures under qa/.
+import fs from 'node:fs'
+import path from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { surveyImage } from './encode.js'
+
+const geometry =
+  'check loop water traffic tiller gait range derby quality birds coach falls orbit hull parcels streets commons powertrain follow hiking cycling route passing tennis swing ruts linen garden grip pedals kestrel viaduct diveSurvey homes towers arcades visitors clearance carshare zenith neighbours stalls deliveries seaplane corridor footprints tempest helm alder woodland attitude deer glades excursion terminalWalk concourse rollingShade serviceBays cluster sward archive veranda doorplates districtLights forestWarp sundial winch spans'.split(
+    ' ',
+  )
+const additional = 'commute express driver journey packed itinerary lens buoyancy logbook sidestep'.split(
+  ' ',
+)
+const browser =
+  'play cafe inlet surveycraft guides garage tour riding traveller match nearby lounge listen balcony score roadtrip diving houseTour television arcadeWalk prints local parking reflection crossing hello market seaplaneUI outdoors squall viewfinder portrait regatta ramble nightFlight fauna terminal departures portUI skyline motoring clusterView mail verandaUI balloonUI handbook verify independent map gamepad arrival winchAudio startup antipodes lengthwise'.split(
+    ' ',
+  )
+const world = [...geometry, ...additional]
+const collection = { world, browser }
+const opts = process.argv.slice(2)
+const group = opts.shift() || 'world'
+if (!(group in collection) || !Array.isArray(collection[group]))
+  throw Error('Use world or browser, followed by optional test names')
+const full = opts.includes('--full')
+const requested = opts.filter((s) => s !== '--full')
+const tests = requested.length ? requested : collection[group]
+for (const key of tests) {
+  if (!collection[group].includes(key)) throw Error('Unknown ' + group + ' test ' + key)
+}
+const root = process.env.MERIDIAN_BUILD || 'dist'
+if (group === 'browser' && !fs.existsSync(path.join(root, 'index.html')))
+  throw Error('Run npm run build before the browser tests.')
+fs.mkdirSync('qa', { recursive: true })
+const output = fs.mkdtempSync('qa/' + group + '-')
+console.log(output, tests.length, 'checks')
+const survey = path.join(output, 'terrain.rgba')
+fs.writeFileSync(survey, surveyImage().rgba)
+const log = []
+for (const name of tests) {
+  const started = Date.now()
+  const main = ['verify', 'independent'].includes(name)
+  const script = (main ? '' : 'tools/') + name + '.js'
+  let args = []
+  if (geometry.includes(name)) {
+    args.push(survey)
+    if (name === 'coach') args.push(path.join(output, 'coach.json'))
+    if (full && (name === 'arcades' || name === 'carshare')) args.push('--all')
+  } else if (name === 'driver' || name === 'journey') {
+    args.push(survey)
+    if (full) args.push(name === 'driver' ? '--matrix' : '--full')
+  } else if (group === 'browser' && !main) {
+    const dir = path.join(output, name)
+    args.push(root, ['play', 'map'].includes(name) ? path.relative('qa', dir) : dir)
+    if (['guides', 'tour', 'arcadeWalk', 'prints', 'local', 'parking', 'reflection'].includes(name))
+      args.push(survey)
+    if (name === 'startup') args.push('--local')
+  }
+  const stream = fs.openSync(path.join(output, name + '.log'), 'w')
+  const result = spawnSync(process.execPath, [script, ...args], {
+    stdio: ['ignore', stream, stream],
+    env: { ...process.env, MERIDIAN_BUILD: root, MERIDIAN_SCREENSHOTS: path.join(output, name) },
+  })
+  fs.closeSync(stream)
+  if (result.error) throw result.error
+  const seconds = (Date.now() - started) / 1000
+  const { status, signal } = result
+  const ok = status === 0
+  log.push({ name, ok, status, signal, seconds })
+  fs.writeFileSync(path.join(output, 'checks.json'), JSON.stringify(log, null, 2))
+  console.log('[' + log.length + '/' + tests.length + ']', name, ok ? 'PASS' : 'FAIL', seconds + 's')
+}
+const errors = log.filter((row) => !row.ok).map((row) => row.name)
+console.log(log.length - errors.length, 'passed,', errors.length, 'failed', errors.join(', '))
+if (errors.length) process.exitCode = 1

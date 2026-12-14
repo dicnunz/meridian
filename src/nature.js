@@ -1,0 +1,603 @@
+import { bendStems } from './footfall.js'
+import { parkTrees } from './commons.js'
+import { belt } from './fields.js'
+import { gardenTrees } from './parcels.js'
+import { pasture } from './range.js'
+import { saplings } from './botany.js'
+import * as THREE from 'three'
+import { uni } from './render.js'
+import {
+  crop,
+  urban,
+  developed,
+  C,
+  L,
+  X,
+  Z,
+  hash,
+  rng,
+  smooth,
+  wrap,
+  mod,
+  ground,
+  woods,
+  homeZ,
+  lane,
+  shift,
+} from './land.js'
+import { shader, mesh, geo, scene } from './render.js'
+export function stream(size, range, generate, mat, order, casts = true) {
+  let chunks = new Map(),
+    last = ''
+  const step = (p, fast = false) => {
+    let ix = Math.floor(p.x / size),
+      iz = Math.floor(p.z / size)
+    // Shorten detail radius at speed. The distant elevation mesh stays continuous.
+    const speed = Math.abs(p.v)
+    let limit = range
+    if (order === 3) limit = speed > 100 ? 0 : speed > 18 ? 1 : range
+    else if (order === 1 && speed > 135) limit = 3
+    if (fast) {
+      if (order === 3) limit = Math.min(limit, 1)
+      if (order === 1) limit = Math.min(limit, 3)
+      if (order === 0) limit = Math.min(limit, 2)
+    }
+    let key = [
+      ix,
+      iz,
+      p.y - Math.max(0, ground(p.x, p.z)) > size * range || (order === 3 && speed > 220),
+      limit,
+    ]
+    if (last == key.toString()) return
+    last = key.toString()
+    const next = new Map()
+    if (!key[2])
+      for (let i = ix - limit; i <= ix + limit; i++)
+        for (let j = iz - limit; j <= iz + limit; j++) {
+          let id = i + ',' + j,
+            ob = chunks.get(id)
+          if (ob === undefined) {
+            let g = generate(
+              i * size,
+              j * size,
+              size,
+              rng((hash(size === C / 512 ? mod(i, 512) : i, j, 592) * 1e8) | 0),
+            )
+            ob = g ? mesh(g, mat, order) : null
+            if (ob && casts) ob.layers.enable(1)
+            if (ob && g.userData.trees) ob.userData.fixedShade = 'local'
+            if (ob) ob.userData.kind = 'grid' + size.toFixed(0)
+          }
+          next.set(id, ob)
+        }
+    for (let [id, obj] of chunks)
+      if (!next.has(id) && obj) {
+        scene.remove(obj)
+        obj.geometry.dispose()
+      }
+    chunks = next
+  }
+  step.all = () => chunks
+  return step
+}
+// The three projections share a pivot halfway up the trunk. At high
+// elevation the crown disc stays fixed in survey coordinates, including
+// when the observer passes directly over a tree.
+const farBranch = `
+ uniform sampler2D stand,overstory;
+ varying vec4 above;
+ varying vec3 leaf;
+ varying float fade,elevationView;
+ vec4 canopySample(){
+   float v=elevationView;
+   if(v<.095)return texture2D(stand,leaf.xy);
+   vec2 canopyUV=clamp(above.zw,vec2(floor(leaf.x*4.),floor(leaf.y*3.))/vec2(4.,6.)+.002,(vec2(floor(leaf.x*4.),floor(leaf.y*3.))+1.)/vec2(4.,6.)-.002);
+   if(v>.958)return texture2D(overstory,canopyUV);
+   if(fast||casting){
+     if(v<.398)return texture2D(stand,leaf.xy);
+     return texture2D(overstory,v>.837?canopyUV:above.xy);
+   }
+   vec4 b=texture2D(overstory,above.xy);
+   vec4 a;
+   float w;
+   if(v<.654){
+     a=texture2D(stand,leaf.xy);
+     w=smoothstep(.095,.654,v);
+   }else{
+     a=texture2D(overstory,canopyUV);
+     w=1.-smoothstep(.654,.958,v);
+   }
+   float mask=mix(a.a,b.a,w);
+   vec3 c=mix(a.rgb*a.a,b.rgb*b.a,w)/max(.001,mask);
+   return vec4(c,mask);
+ }
+`
+function spritemat() {
+  return shader(
+    `
+ attribute vec4 detail;
+ varying vec3 leaf;
+ varying vec4 above;
+ varying float fade,elevationView;
+ #ifdef ECONOMY
+ varying vec4 wood;
+ #endif
+ void main(){
+ float size=detail.x;
+ vec3 rel=bend(position+vec3(0.,.5*size,0.));
+ float angle=(position.x-eye.x)/R;
+ float ca=cos(angle),sa=sin(angle);
+ vec3 sight=casting?-sun:rel;
+ vec2 route=vec2(ca*sight.x+sa*sight.y,sight.z);
+ vec2 dir=normalize(route+vec2(.00001,0.));
+ elevationView=clamp((sa*sight.x-ca*sight.y)/max(.0001,length(sight)),.0,1.);
+ float slope=elevationView*smoothstep(.05,.31,elevationView);
+ vec3 p=position;
+ vec2 aside=vec2(-dir.y,dir.x);
+ vec2 sweep=aside*(uv.x-.5)+dir*(uv.y-.5);
+ p.xz+=(aside*(uv.x-.5)+dir*slope*(uv.y-.5))*size;
+ p.y+=(.5+sqrt(max(.0,1.-slope*slope))*(uv.y-.5))*size;
+ p.x+=sin(position.z*.76+clock*1.6)*uv.y*size*.005;
+ vec2 tile=vec2(mod(detail.y,4.),2.-floor(detail.y*.25));
+ vec2 panel=vec2(detail.w<.0?1.-uv.x:uv.x,uv.y);
+ leaf=vec3((panel+tile)/vec2(4.,3.),detail.z);
+ vec2 crown=vec2(detail.w*sweep.x,-sweep.y)+.5;
+ // The margins of the overhead texture are transparent. Sample their
+ // edge even for the outer corners of a rotated card.
+ above=vec4((tile+panel+vec2(0.,3.))/vec2(4.,6.),(tile+crown)/vec2(4.,6.));
+ float distance=length(bend(position));
+ fade=fast?smoothstep(9.,12.,distance):smoothstep(28.,35.,distance);
+ #ifdef ECONOMY
+ vec3 tint=vec3(.851*detail.z,.903*(detail.z*.4+.6),.922)*(.736+.214*uv.y);
+ wood=vec4(foliage(tint,position),min(.96,distance*(.000378+storm*.00091+smoothstep(.8,1.,storm)*.0036)));
+ #endif
+ project(p);
+ }`,
+    `
+ uniform bool coverage;
+ ${farBranch}
+ void main(){
+ vec4 c=canopySample();
+ if(c.a<.221||fade<.001)discard;
+ float opacity=smoothstep(.229,.486,c.a)*fade;
+ if(fast||!coverage){
+   if(c.a<.36||fade<fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))))discard;
+   opacity=1.;
+ }
+ float top=fract(leaf.y*3.);
+ vec3 col=c.rgb/max(c.a,.96);
+ col*=vec3(.851*leaf.z,.903*(leaf.z*.4+.6),.922);
+ col*=.759+.224*top+.078*dot(-normalize(vPos),sun);
+ col+=vec3(.013,.022,.021);
+ col=foliage(col,vPos+eye);
+ finish(atmos(lit(col)+streetBounce(col),vPos),opacity);
+ }`,
+    {
+      alphaToCoverage: true,
+      simple: `
+ ${farBranch}
+ varying vec4 wood;
+ void main(){
+   vec4 tile=canopySample();
+   if(tile.a*fade<.36)discard;
+   vec3 c=tile.rgb*wood.rgb+vec3(.013,.022,.021);
+   finish(mix(lit(c),mix(vec3(.05,.078,.122),vec3(.778,.834,.889)*(1.-storm*.37),day),wood.a),1.);
+ }
+ `,
+      mask: `${farBranch}
+ void main(){
+   if(canopySample().a<.349||fade<.53)discard;
+   gl_FragColor=vec4(1.);
+ }`,
+    },
+  )
+}
+export const treeCollisions = []
+export function vegetation() {
+  let trees = stream(
+    C / 512,
+    5,
+    (x, z, s, rnd) => {
+      let pts = [],
+        uv = [],
+        detail = [],
+        indices = [],
+        data = []
+      function add(a, b, w, type, planted = false) {
+        let h = ground(a, b)
+        if (
+          h < 1 ||
+          Math.abs(b) > 49998 ||
+          Math.abs(lane(a, b)) < 7.35 ||
+          Math.abs(b - Z * Math.round(b / Z)) < 7.35
+        )
+          return
+        if (!planted && (pasture(a, b, 1.4) || developed(a, b, 3) || crop(a, b))) return
+        let i = pts.length / 3,
+          brightness = 0.72 + rnd() * 0.6
+        const model = type + Math.floor(hash(wrap(a) * 16, b * 16, 4917) * 3) * 4
+        const flip = hash(wrap(a) * 4, b * 4, 17) < 0.5 ? -1 : 1
+        data.push([a, h, b, w, model, brightness, flip])
+        for (let j = 0; j < 4; j++) {
+          pts.push(a, h - 0.16, b)
+          detail.push(w, model, brightness, flip)
+        }
+        uv.push(0.001, 0, 0.999, 0, 0.999, 1, 0.001, 1)
+        indices.push(i, i + 1, i + 2, i, i + 2, i + 3)
+      }
+      for (let i = 0; i < 342; i++) {
+        let a = x + rnd() * s,
+          b = z + rnd() * s
+        if (Math.hypot(a - 7, b - homeZ) < 39) continue
+        let density = woods(a, b),
+          l = Math.abs(lane(a, b))
+        let edge = belt(a, b)
+        let ok =
+          rnd() <
+          0.018 + 0.74 * smooth(0.51, 0.71, density) + (edge < 0.0164 ? 0.79 : edge < 0.031 ? 0.138 : 0)
+        if (!ok && !(l < 18 && rnd() < 0.48)) continue
+        let kind = rnd() < 0.17 ? 3 : ground(a, b) > 220 ? 2 : rnd() < 0.4 ? 1 : 0
+        add(a, b, kind === 3 ? 3 + rnd() * 6 : 10 + rnd() * 19, kind)
+      }
+      for (let [a, b, w, t] of [
+        [-21, -17, 27, 0],
+        [-18, -32, 20, 1],
+        [-36, -8, 19, 0],
+        [-22, -27, 6, 3],
+        [26, -19, 22, 1],
+        [58, -95, 21, 0],
+        [63, -54, 22, 0],
+        [-35, -62, 24, 2],
+        [-45, -57, 27, 2],
+      ]) {
+        b += homeZ
+        if (a >= x && a < x + s && b >= z && b < z + s) add(a, b, w, t, true)
+      }
+      gardenTrees(x, z, s, add)
+      // The boulevards have deliberate planting outside the road clearance.
+      let j = Math.round((z + s * 0.5) / Z),
+        i = Math.round((x + s * 0.5 - shift(j * Z)) / X)
+      if (urban(i, j)) {
+        function plant(a, b, index, n) {
+          if (a < x || a >= x + s || b < z || b >= z + s) return
+          add(a, b, 7.4 + 4.9 * hash(index, n, j + 12), index % 3 === 0 ? 1 : 0, true)
+        }
+        for (let side of [-1, 1])
+          for (let k = -6; k <= 6; k++) {
+            if (!k) continue
+            for (let offset of [-16, 16]) {
+              let b = j * Z + side * 8.47
+              plant(i * X + shift(b) + 64 * k + offset, b, k, offset + side)
+              b = j * Z + k * 56 + offset * 0.81
+              plant(i * X + shift(b) + side * 8.81, b, k, side + offset)
+            }
+          }
+        parkTrees(i, j, x, z, s, add)
+        const first = Math.max(-6, Math.round((z - j * Z) / 56) - 1)
+        for (let k = first; k <= 6 && j * Z + k * 56 < z + s + 22; k++) {
+          if (!k) continue
+          for (let u = -5; u <= 5; u++) {
+            if (!u) continue
+            for (let side of [-1, 1]) {
+              const seed = hash(u * 13 + side, k, (i & 63) + j * 139)
+              if (seed < 0.24) continue
+              let b = j * Z + k * 56 + (seed > 0.63 ? 18 : -18)
+              let a = i * X + shift(b) + 64 * u + side * 19.8
+              plant(a, b, u * 13 + k, side * 191)
+            }
+          }
+        }
+      }
+      if (!pts.length) return null
+      let g = geo({ position: [pts, 3], uv: [uv, 2], detail: [detail, 4] }, indices)
+      g.userData.trees = data
+      g.userData.center = [x + s * 0.5, z + s * 0.5]
+      return g
+    },
+    spritemat(),
+    1,
+  )
+  let near = saplings(treeCollisions)
+  return (p, fast) => {
+    trees(p, fast)
+    near(p, trees.all(), fast)
+  }
+}
+export function meadow() {
+  let material = shader(
+    bendStems +
+      `
+ attribute vec3 tint;
+ varying vec3 vc;
+ void main(){
+ vec3 p=position;
+ float gust=sin(p.x*.71+clock*1.81+p.z*.19)*.052+.022*cos(clock*3.+p.x*2.);
+ p.x+=uv.y*(.054+gust);
+ brushAside(p,0.);
+ vc=foliage(tint*(.48+uv.y*.67),p);
+ project(p);
+ }`,
+    `
+ varying vec3 vc;
+ void main(){finish(atmos(lit(vc)*min(direct(vPos),linenShade(vPos)),vPos),1.);}
+ `,
+  )
+  return stream(
+    12,
+    3,
+    (x, z, s, rnd) => {
+      let pts = [],
+        uv = [],
+        indices = [],
+        tint = [],
+        rooted = []
+      let root
+      function blade(a, b, h, size, w, lean, color) {
+        let angle = rnd() * 6.28,
+          u = Math.cos(angle) * w,
+          v = Math.sin(angle) * w,
+          i = pts.length / 3
+        pts.push(a - u, h, b - v, a + u, h, b + v, a + lean, h + size, b + 0.08)
+        uv.push(0, 0, 1, 0, 0.5, 1)
+        for (let n = 0; n < 3; n++) {
+          tint.push(...color)
+          rooted.push(...root)
+        }
+        indices.push(i, i + 1, i + 2)
+      }
+      for (let i = 0; i < 810; i++) {
+        let a = x + rnd() * s,
+          b = z + rnd() * s,
+          h = ground(a, b),
+          road = Math.min(Math.abs(lane(a, b)), Math.abs(b - Z * Math.round(b / Z)))
+        if (h < 1.46 || h > 390 || developed(a, b) || road < 5.7 + rnd() * 0.65) continue
+        const cover = smooth(0.43, 0.692, woods(a, b))
+        root = [a + 0.111, h - 0.045, b + 0.101]
+        let patch = Math.sin(a * 0.66) + Math.cos(b * 0.43) + Math.sin(a * 2 + b)
+        let dry = ((0.52 + patch * 0.14) * rnd() + 0.12) * (1 - 0.326 * cover)
+        let size = (0.24 + patch * 0.04 + rnd() * 0.33) * smooth(5.7, 8.2, road) * (0.78 + 0.5 * dry)
+        size *= smooth(1.47, 3.28, h) * (0.807 - 0.206 * cover)
+        if (pasture(a, b)) size *= 0.29 + 0.23 * rnd()
+        let col = [0.28 + 0.57 * dry, 0.38 + 0.39 * dry, 0.1 + 0.23 * dry]
+        for (let j = 0; j < 4; j++)
+          blade(
+            a + rnd() * 0.22,
+            b + rnd() * 0.21,
+            h - 0.045,
+            size * (0.58 + 0.54 * rnd()),
+            (0.0061 + 0.0112 * rnd()) * (1 - 0.394 * cover),
+            (rnd() - 0.5) * 0.34,
+            col,
+          )
+        if (rnd() < 0.05 * (1 - 0.946 * cover) && road > 6.6) {
+          let g = size * 1.071
+          blade(a, b, h - 0.025, g, 0.006, 0, col)
+          let l = rnd(),
+            flower = l < 0.26 ? [1, 0.87, 0.53] : l < 0.6 ? [1, 0.56, 0.08] : [0.99, 0.94, 0.77]
+          for (let j = 0; j < 3; j++)
+            blade(a + rnd() * 0.04, b + 0.064, h + g - 0.019, 0.024, 0.019, 0.036, flower)
+        }
+      }
+      return pts.length
+        ? geo({ position: [pts, 3], uv: [uv, 2], tint: [tint, 3], rooted: [rooted, 3] }, indices)
+        : null
+    },
+    material,
+    3,
+    false,
+  )
+}
+export function clouds() {
+  let pts = [],
+    uv = [],
+    detail = [],
+    indices = []
+  let rnd = rng(67345)
+  for (let i = 0; i < 510; i++) {
+    let a = (rnd() - 0.5) * C,
+      b = (rnd() - 0.5) * L,
+      h = 1100 + rnd() * 2500,
+      w = 1550 + rnd() * 5400,
+      t = Math.floor(rnd() * 4)
+    let n = pts.length / 3
+    for (let j = 0; j < 4; j++) {
+      pts.push(a, h, b)
+      detail.push(w, t, rnd() * 0.28 + 0.7)
+    }
+    uv.push(0, 0, 1, 0, 1, 1, 0, 1)
+    indices.push(n, n + 1, n + 2, n, n + 2, n + 3)
+  }
+  let mat = shader(
+    `
+ attribute vec3 detail;
+ varying vec3 cloudUv;
+ void main(){
+ vec3 p=position;p.x+=mod(clock,100000.)*3.;
+ float w=detail.x;
+ vec3 c=bend(p);
+ if(dot(c,c)>(fast?24000.*24000.:49000.*49000.)){gl_Position=vec4(2.,2.,2.,1.);return;}
+ vec3 side=normalize(vec3(-c.z,0,c.x));
+ vec3 up=normalize(cross(side,c));
+ vPos=c+(uv.x-.5)*w*side+(uv.y-.5)*w*.29*up;
+ gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.);
+ depth=gl_Position.w+1.;
+ placeDepth();
+ cloudUv=vec3(uv.x,(uv.y+detail.y)*.25,detail.z);
+ }`,
+    `
+ varying vec3 cloudUv;
+ uniform sampler2D cloud;
+ void main(){
+ vec4 c=texture2D(cloud,cloudUv.xy);
+ float d=length(vPos);
+ vec3 base=mix(vec3(.45,.55,.65),vec3(1.17,1.13,1.06),smoothstep(.26,.93,c.r));
+ base*=1.-.35*smoothstep(.13,.91,storm);
+ vec3 color=mix(lit(base),air(normalize(vPos)),.12+.75*smoothstep(0.,35000.,d));
+ float obscured=1.-smoothstep(.52,.99,storm)*smoothstep(1250.,5800.,d);
+ finish(color,c.a*cloudUv.z*obscured*smoothstep(500.,1850.,d)*(1.-smoothstep(27500.,46000.,d)));
+ }`,
+    { transparent: true, depthWrite: false },
+  )
+  return mesh(geo({ position: [pts, 3], uv: [uv, 2], detail: [detail, 3] }, indices), mat, 4)
+}
+
+// Paint the individual seeds, hairs, leaves and shadows once. The stalks
+// keep independent phase and flex when placed in the world.
+function spikes() {
+  let c = document.createElement('canvas')
+  c.width = 2048
+  c.height = 1024
+  let ctx = c.getContext('2d'),
+    r = rng(82736)
+  function line(x, y, a, b, stroke, w) {
+    ctx.strokeStyle = stroke
+    ctx.lineWidth = w
+    ctx.beginPath()
+    ctx.moveTo(x, y)
+    ctx.lineTo(a, b)
+    ctx.stroke()
+  }
+  for (let i = 0; i < 4; i++) {
+    ctx.save()
+    ctx.translate(512 * i, 0)
+    for (let j = 0; j < 19; j++) {
+      let X = 83 + r() * 345,
+        Y = 1015
+      let x = 44 + r() * 425,
+        y = 126 + r() * 297
+      let light = 0.76 + 0.24 * r()
+      let color = (a, b, d) => 'rgb(' + a * light + ',' + b * light + ',' + d * light + ')'
+      let tan = color(194, 143, 62)
+      ctx.beginPath()
+      ctx.moveTo(X, Y + 9)
+      ctx.quadraticCurveTo(0.4 * X + 0.6 * x, y + 220, x, y)
+      ctx.lineWidth = 5
+      ctx.strokeStyle = color(156, 108, 50)
+      ctx.stroke()
+      ctx.lineWidth = 2
+      ctx.strokeStyle = color(235, 207, 116)
+      ctx.stroke()
+      for (let k = 0; k < 4; k++) {
+        let f = 0.21 + 0.21 * k,
+          u = X * (1 - f) + x * f,
+          v = Y * (1 - f) + y * f
+        let d = (k % 2 ? -1 : 1) * (26 + r() * 59)
+        let len = 68 + r() * 116
+        ctx.beginPath()
+        ctx.moveTo(u, v)
+        ctx.quadraticCurveTo(u + d * 0.54, v - len, u + d, v - len * 0.69)
+        ctx.quadraticCurveTo(u + d * 0.53, v - len * 0.87, u, v + 9)
+        ctx.fillStyle = color(153 + r() * 50, 128 + r() * 36, 57)
+        ctx.fill()
+      }
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate((r() - 0.5) * 0.55)
+      line(0, 4, 0, -78, tan, 4)
+      for (let k = 0; k < 13; k++) {
+        let side = k % 2 ? -1 : 1,
+          u = side * (4 + r() * 3),
+          v = -5 * k
+        line(u, v, u + side * (5 + r() * 13), v - 25 - r() * 18, color(239, 204, 122), 1.5)
+        ctx.beginPath()
+        ctx.ellipse(u, v, 4.4, 10, side * 0.42, 0, 6.29)
+        ctx.fillStyle = color(243 + r() * 12, 194 + r() * 39, 100 + r() * 42)
+        ctx.fill()
+        ctx.strokeStyle = color(154, 110, 58)
+        ctx.lineWidth = 1.15
+        ctx.stroke()
+      }
+      ctx.restore()
+    }
+    ctx.restore()
+  }
+  let tex = new THREE.CanvasTexture(c)
+  tex.anisotropy = 2
+  uni('wheat', tex)
+}
+export function harvest() {
+  spikes()
+  let mat = shader(
+    bendStems +
+      `
+ attribute vec2 kernel;
+ varying vec3 spike;
+ void main(){
+ vec3 p=position;
+ float phase=clock*1.68+p.x*.46+p.z*.2;
+ p.x+=uv.y*uv.y*(.088+.064*sin(phase)+.046*cos(p.z*.81-clock*2.));
+ p.z+=uv.y*.04*cos(phase);
+ brushAside(p,1.);
+ spike=vec3((uv.x+kernel.x)*.25,uv.y,kernel.y);
+ project(p);
+ }`,
+    `
+ varying vec3 spike;
+ uniform sampler2D wheat;
+ void main(){
+ vec4 tex=texture2D(wheat,spike.xy);
+ if(tex.a<.33)discard;
+ vec3 c=tex.rgb/max(.63,tex.a)*spike.z*mix(.38,1.14,smoothstep(.0,1.,spike.y));
+ finish(atmos(lit(c)*min(direct(vPos),linenShade(vPos)),vPos),1.);
+ }`,
+    {
+      mask: `varying vec3 spike;
+ uniform sampler2D wheat;
+ void main(){
+   if(texture2D(wheat,spike.xy).a<.33)discard;
+   gl_FragColor=vec4(1.);
+ }`,
+    },
+  )
+  return stream(
+    16,
+    4,
+    (x, z, s, rnd) => {
+      let pts = [],
+        uv = [],
+        color = [],
+        rooted = [],
+        idx = []
+      for (let u = 0; u < 34; u++)
+        for (let v = 0; v < 31; v++) {
+          let a = x + ((u + rnd() * 0.43) * s) / 34,
+            b = z + ((v + rnd() * 0.77) * s) / 31,
+            h = ground(a, b)
+          if (h < 3 || h > 238 || !crop(a, b) || developed(a, b)) continue
+          let H = 1.18 + 0.28 * rnd() + 0.08 * Math.cos(a * 3.1 + b * 1.28),
+            yellow = 0.86 + 0.23 * rnd()
+          let angle = rnd() * Math.PI,
+            dx = Math.sin(angle) * 0.445,
+            dz = Math.cos(angle) * 0.445
+          let i = pts.length / 3,
+            k = Math.floor(rnd() * 4)
+          pts.push(
+            a - dx,
+            h - 0.11,
+            b - dz,
+            a + dx,
+            h - 0.11,
+            b + dz,
+            a + dx,
+            h + H,
+            b + dz,
+            a - dx,
+            h + H,
+            b - dz,
+          )
+          uv.push(0.001, 0.002, 0.999, 0.002, 0.999, 0.998, 0.001, 0.998)
+          for (let j = 0; j < 4; j++) {
+            color.push(k, yellow)
+            rooted.push(a, h - 0.11, b)
+          }
+          idx.push(i, i + 1, i + 2, i, i + 2, i + 3)
+        }
+      return pts.length
+        ? geo({ position: [pts, 3], uv: [uv, 2], kernel: [color, 2], rooted: [rooted, 3] }, idx)
+        : null
+    },
+    mat,
+    3,
+    false,
+  )
+}

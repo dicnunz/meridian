@@ -1,0 +1,297 @@
+import { causeway } from './causeway.js'
+import { soilSampler } from './surfaces.js'
+import { porchLamps } from './doorplate.js'
+import { carriageLamp } from './post.js'
+import { stairGlass } from './stairwell.js'
+import { indoorLight } from './sittingRoom.js'
+import { pumpSurface } from './pump.js'
+import { rosette } from './pastry.js'
+import { lantern } from './traffic.js'
+import { roofingMaterial } from './roofing.js'
+import { finishes } from './finishes.js'
+// The adaptive renderer can switch to this compact terrain shader at
+// speed. Its road coordinates and elevation mesh follow the full shader.
+export const quickTerrain = `
+varying vec2 terr;
+uniform sampler2D grass_ground,asphalt_02;
+${soilSampler}
+// Use a single pair of albedo and normal taps under the camera. Their
+// wrapping origin is near the player even half a cylinder away from home.
+void compactSoil(inout vec3 c,vec2 p,vec3 n,float h,float tree,float road,float k,float d){
+  if(d>113.||road<4.6)return;
+  float weight=(1.-smoothstep(26.,111.,d))*(1.-smoothstep(.18,1.42,fwidth(length(vPos.xz))));
+  if(weight<=0.)return;
+  vec2 anchor=floor(eye.xz/32.)*32.;
+  vec2 local=uvw+(eye.xz-anchor);
+  float a=noise(p*.231),b=noise(p*.614);
+  float kind=noise(p*.041)+a*.266+b*.138;
+  vec2 drift=.127*vec2(a,b);
+  bool shade=tree>.525;
+  bool sand=h<3.5;
+  bool hill=h>290.;
+  bool tilled=k>.617&&kind<.446&&road>11.26&&!shade;
+  int id=sand?(h<1.16?4:5):hill?(h>518.?8:11):road<6.8?14:shade?3:tilled?12:kind>.646?0:1;
+  float size=hill?4.719:shade?3.843:id==0?3.84:2.832;
+  vec2 uv=(local+mod(anchor,size)+drift)/size;
+  vec3 cover=grains(id,uv,dFdx(uvw)/size,dFdy(uvw)/size,n,.849);
+  vec3 earth=c;
+  if(!sand&&!hill&&road>6.8){
+    if(shade){
+      float clearing=smoothstep(.14,.911,kind+.219*(a-.42));
+      earth=mix(vec3(.317,.226,.131),vec3(.208,.302,.113),clearing);
+      earth=mix(earth,c,.34);
+      cover=clamp((cover-1.)*1.32+1.,vec3(.125),vec3(2.31));
+    }else{
+      vec3 green=mix(vec3(.271,.357,.133),vec3(.587,.516,.243),smoothstep(.387,.862,k));
+      earth=mix(c,tilled?vec3(.451,.327,.171):green,tilled?.536:.359);
+      earth*=.733+.287*a+.143*b;
+    }
+  }
+  c=mix(c,earth*cover,weight*(shade?.81:.773));
+}
+void main(){
+ vec2 p=uvw+eye.xz;
+ if(abs(p.x)>.5*C)p.x-=sign(p.x)*C;
+ float h=terr.x;
+ float d=length(vPos);
+ if(mirroring&&((h<=0.&&d<970.)||(wetMirror>.0&&d<260.)))discard;
+ vec3 ray=vPos/max(.001,d);
+ vec2 r=roads(p);
+ float dist=min(abs(r.x),abs(r.y));
+ float aa=clamp(fwidth(dist),.031,20.);
+ vec3 c;
+ vec3 extra=vec3(0.);
+ vec3 normal=normalize(cross(dFdx(vPos),dFdy(vPos)));
+ if(dot(normal,ray)>0.)normal=-normal;
+ // A direct survey read at distance keeps the shoreline independent
+ // of the coarser elevation lattice. The close-up path stays analytic.
+ if(d>260.)h=mix(h,elevation(p).x,smoothstep(260.,510.,d));
+ if(d>490.){
+   if(h<=.0){
+     vec3 up=normalize(vec3(-vPos.x,R-vPos.y-eye.y,0.));
+     c=highWater(p,h,up,ray,d,noise(p*.0023),noise(p*.0091),.5);
+   }else{
+     vec3 map=aerial(p);
+     c=mix(map,map*vec3(1.28,.85,.67)+vec3(.049,.025,.0),autumn(p));
+     float grain=texture2D(canopy,p*vec2(246./C,-1./383.121)).g-.5;
+     c*=1.+grain*(1.-smoothstep(2900.,10600.,d));
+     c=mix(c,vec3(.43),smoothstep(235.,501.,h));
+     c=mix(c,vec3(.85,.91,.98),frost(h));
+     c=mix(c,vec3(.66,.58,.41),1.-smoothstep(.2,5.,h));
+     vec2 cell=floor((p-r)/vec2(X,Z)+.5)/64.+.5078125;
+     float city=(1.-smoothstep(175.,412.,length(r)))*step(.5,texture2D(towns,cell).r);
+     float block=hash(floor(p/36.));
+     c=mix(c,vec3(.26,.265,.249)+.37*block,city);
+     c*=mix(clamp(.59+.68*dot(normal,sun),.58,1.1),.75,smoothstep(4300.,15600.,d));
+     extra=vec3(.483,.354,.212)*(1.-day)*city*block*(1.-smoothstep(410.,1990.,d));
+   }
+   float road=1.-smoothstep(2.4,9.2,dist);
+   c=mix(c,vec3(.357,.36,.348),.77*road);
+   finish(atmos(min(townShade(p,r,d),linenShade(vPos))*lit(c)+extra+nightRoutes(p,r,h,d),vPos),1.);
+   return;
+ }
+ if(h<=0.){
+   float ripple=noise(p*vec2(.56,1.34)-clock*.31)-.5;
+   ripple*=1.-smoothstep(180.,860.,d);
+   vec3 up=normalize(vec3(-vPos.x,R-vPos.y-eye.y,0.));
+   float f=pow(1.-clamp(abs(dot(ray,up))+.1*ripple,0.,1.),3.);
+   vec3 swell=lakeAt(p,h)*(1.-smoothstep(186.,489.,d));
+   vec3 reflection=reflect(ray,normalize(up+vec3(.087*ripple-swell.x,0.,.11*ripple-swell.y)));
+   vec3 water=mix(vec3(.065,.3,.36),vec3(.36,.69,.64),smoothstep(-17.,0.,h));
+   c=mix(water,vec3(.71,.845,.94),f*.8)+ripple*.139;
+   c+=vec3(1.,.94,.75)*pow(max(0.,dot(reflection,sun)),160.)*(1.22+2.*ripple);
+   if(abs(boat.z)>.8&&d<84.){
+     float trail=-dot(vPos.xz-skiff.xy,boat.xy)*sign(boat.z);
+     float side=abs(dot(vPos.xz-skiff.xy,vec2(-boat.y,boat.x)));
+     float wake=side-1.2-.28*trail+.67*ripple;
+     float foam=exp(-abs(wake)*1.4)*smoothstep(-3.,.4,trail)*(1.-smoothstep(8.,54.,trail));
+     c+=foam*(1.-skiff.z*smoothstep(1.3,9.,trail))*vec3(.38,.39,.35)*smoothstep(.8,10.,abs(boat.z));
+   }
+   float attenuation=0.;
+   impact(p,c,attenuation);
+ }else{
+   vec2 q=fieldGrid(p);
+   float k=fieldID(q);
+   float grain=0.;
+   if(d<174.)grain=groundTex(grass_ground,p,6.).g-.345;
+   c=landCrop(k);
+   c=mix(c,vec3(.178,.26,.119),smoothstep(.525,.635,terr.y));
+   c=mix(c,aerial(p),smoothstep(55.,366.,d)*.955);
+   c=cultivation(c,p,q,k,h,terr.y,dist,d,vec3(.39));
+   if(abs(p.x-14655.)<340.&&abs(p.y+28125.)<340.&&abs(r.x)>13.&&abs(r.y)>14.)c=vec3(.79,.68,.35);
+   c=mix(c,c*vec3(1.28,.85,.67)+vec3(.049,.025,.0),autumn(p));
+   c=mix(c,vec3(.42,.42,.42),smoothstep(225.,510.,h));
+   c=mix(c,vec3(.63,.57,.4),1.-smoothstep(.5,4.,h));
+   c=mix(c,vec3(.85,.905,.976),frost(h))*(1.+grain*.83);
+   vec2 coord=abs(r);
+   vec2 cell=floor((p-vec2(laneShift(p.y),0.))/vec2(X,Z)+.5);
+   float city=(1.-smoothstep(338.,390.,max(coord.x,coord.y)))*step(.5,texture2D(towns,(cell+.5)/64.+.5).r);
+   float tar=.32;
+   if(d<160.&&dist<11.)tar=groundTex(asphalt_02,p,6.).r*.81+.064;
+   c=mix(c,vec3(.43,.47,.175)*(1.+grain),1.-smoothstep(8.,15.,dist));
+   c=mix(c,vec3(.47,.435,.399)*(1.+grain),1.-smoothstep(5.,6.5,dist));
+   if(abs(p.y+19242.)<104.&&abs(p.x+4287.)<104.){
+     c=ballpark(p,c,grain,groundTex(grass_ground,p,3.16).rgb,d);
+     extra+=c*vec3(.739,.757,.771)*pitchLights(p);
+   }
+   c=grazingLand(p,c,grain,d,frost(h));
+   compactSoil(c,p,normal,h,terr.y,dist,k,d);
+   if(h>510.)c=snowTracks(c,p,grain,d);
+   reserveGround(p,h,c,grain,normal);
+   c=yardGround(p,c,grain,d);
+   c=driveway(p,c,grain,d);
+   c=alderWay(c,p,h,d,grain);
+ if(abs(r.x)<70.&&h>2.1)c=villageGround(p,r,c,grain,d);
+   if(city>0.&&dist>4.55){
+      vec2 blocks=abs(mod(r+vec2(64.,56.),vec2(64.,56.))-vec2(32.,28.));
+      float s=min(blocks.x,blocks.y);
+      vec3 pavement=vec3(.56,.55,.52)+grain*.51;
+      vec3 urban=s<4.7?vec3(.29):s<8.?pavement:vec3(.29,.37,.17)+grain;
+      if(dist>23.)urban=courtyard(urban,pavement,p,r,d,dist,grain);
+      else urban=pavement;
+      {
+        if(s<8.4&&d<143.)tar=groundTex(asphalt_02,p,6.).r*.81+.064;
+        urban=sideRoads(urban,pavement,vec3(tar),r,p,blocks,d,dist,grain);
+      }
+      c=mix(c,urban,city);
+   }
+   if(dist<9.){
+     vec3 street=vec3(tar);
+     float lineMask=smoothstep(9.92,10.13,max(abs(r.x),abs(r.y)));
+ street=mix(street,vec3(.95,.88,.74),lineMask*(1.-smoothstep(.085,.085+aa,abs(dist-3.94))));
+     street=mix(street,vec3(.99,.71,.25),lineMask*(1.-smoothstep(.065,.065+aa,abs(dist-.15))));
+     if(city>.0&&d<112.){
+       float crossAxis=coord.x>coord.y?r.y:r.x;
+       float major=max(coord.x,coord.y);
+       float gap=abs(major-7.85);
+       float stripe=(1.-smoothstep(.17,.28,abs(fract(crossAxis+.5)-.5)))*(1.-smoothstep(.84,1.12,gap));
+       street=mix(street,vec3(.89,.84,.72),max(stripe,1.-smoothstep(.07,.147,abs(major-10.2)))*city);
+     }
+     if(storm>.7)street*=.82+.13*grain;
+     c=mix(c,street,(1.-smoothstep(4.55,4.55+aa,dist))*(1.-smoothstep(1.,6.,aa)));
+   }
+   if((city>.0||dist<9.3)&&d<73.&&autoCount>0)c*=roadContact(vPos.xz);
+   c*=tractorAO(p);
+   if(d<15.25&&shoeCount>0)c=pressSoles(c,uvw,d,grain);
+   c*=clamp(.58+.72*dot(normal,sun),.56,1.12)*(.79+.25*noise(p*.00043));
+   c*=min(direct(vPos),linenShade(vPos));
+   if(day<.72){
+     extra+=frontYard(p,r,c,d);
+     if(dist<19.)extra+=passingLights(vPos)*.77;
+     vec2 spot=vec2(abs(r.x)-7.5,mod(p.y+16.,32.)-16.);
+     vec2 crossroad=abs(r)-vec2(7.36,8.03);
+     vec2 row=vec2(mod(r.x+21.9,43.8)-21.9,abs(r.y)-3.65);
+     float pool=exp(-.015*dot(spot,spot))+exp(-.015*dot(crossroad,crossroad))+exp(-.015*dot(row,row))*step(19.,abs(r.x));
+     extra+=(vec3(.36,.245,.154)*pool+.067)*city*(1.-day);
+     if(car.z>.5){
+       float v=dot(vPos.xz,car.xy);
+       float side=abs(dot(vPos.xz,vec2(-car.y,car.x)));
+       extra+=vec3(.49,.49,.4)*smoothstep(.0,4.,v)*(1.-smoothstep(20.,89.,v))*(1.-smoothstep(1.8+.12*v,3.4+.28*v,side))*(.72-day);
+     }
+   }
+ }
+ finish(atmos(lit(c)+extra+nightRoutes(p,r,h,d),vPos),1.);
+}`
+
+export const quickSolid = `
+ ${stairGlass}
+ ${indoorLight}
+ ${porchLamps}
+ ${lantern}
+ ${finishes}
+ ${roofingMaterial}
+${carriageLamp}
+ uniform sampler2D oak_wood_planks,grey_roof_01,asphalt_02,boards,statusBoard,gallery,directory;
+ ${causeway}
+ uniform float aboard;
+ varying vec4 vc;
+ varying vec2 st;
+ void main(){
+ vec3 c=vc.rgb,glow=vec3(0.);
+ float m=floor(vc.w+.5);
+ float d=length(vPos);
+ vec3 dir=vPos/max(.001,d);
+ ${rosette}
+ ${pumpSurface}
+ if(m>=236.&&m<=240.)c=roofCover(vc.rgb,st,m);
+ else if(m==5.||m==12.||m==80.){
+   c+=.15*(dir.y+.42);
+   glow=vec3(.73,.44,.144)*(1.-day);
+ }else if(m==6.||m==17.||m==39.){
+   vec2 q=st/vec2(m==6.?2.85:m==17.?2.23:3.78,3.55);
+   vec2 cell=abs(fract(q)-.5);
+   float glass=step(cell.x,m==39.?.41:.46)*step(cell.y,m==17.?.435:.36);
+   float r=hash(floor(q)+vec2(m*7.,vc.g*27.));
+   vec3 pane=mix(vec3(.137,.182,.19),vec3(.54,.632,.663),smoothstep(-.33,.68,dir.y))+.082*(r-.41);
+   c=mix(c,pane,glass);
+   glow=mix(vec3(.53,.68,.9),vec3(.91,.57,.28),step(.41,r))*smoothstep(.49,.78,r)*glass*(1.-day);
+ }else if(m>=170.&&m<=172.)c=stairWindow(c,st,m,glow);
+ else if(m==82.){
+   float glass=step(.71,fract(st.y*.05862))*step(.32,fract(st.x*.123831));
+   c*=.941-glass*.53;
+   glow+=vec3(.51,.47,.33)*glass*(1.-day)*step(.39,hash(floor(st*vec2(.847,.05862))));
+ }else if(m==83.)glow+=vec3(.301,.231,.163)*c*(1.-day);
+ else if(m==7.)glow=c*1.11;
+ else if(m>=100.&&m<154.)glow=signalLight(m,st,c);
+ else if(m==208.)deckSurface(c,glow);
+ else if(m==8.){
+   if(d<150.)c*=texture2D(asphalt_02,st).r*2.21;
+   if(day<.9)glow+=passingLights(vPos)*.77;
+   if(car.z>.5&&day<.7){
+     float along=dot(vPos.xz,car.xy),across=dot(vPos.xz,vec2(-car.y,car.x));
+     glow+=vec3(.6,.58,.49)*(1.-smoothstep(24.,86.,along))*(1.-smoothstep(2.+.11*along,4.+.29*along,abs(across)))*(.7-day);
+   }
+ }else if(m>=50.&&m<=65.) {
+   c=surface(c,st,m);
+ }else if(m==219.)flutedGlass(st,c,glow);
+ else if(m==66.||m==68.) {
+   glow=m==66.?vec3(.83,.231,.047):vec3(1.,.714,.32)*(.27+.82*(1.-day));
+ }else if((m>=20.&&m<=36.)||(m>=160.&&m<168.)||(m>=174.&&m<182.)){
+   vec2 uv=mix(vec2(.002,.008),vec2(.998,.992),st);
+   float panel=m>=174.?m-150.:m>=160.?m-144.:m-20.;
+   vec2 tile=vec2(mod(panel,2.),15.-floor(panel*.5));
+   vec3 ink=m==36.?texture2D(statusBoard,uv).rgb:texture2D(boards,(tile+uv)/vec2(2.,16.)).rgb;
+   c=ink*.34;
+   glow=ink*(m==36.?.96:.76);
+ }else if((m>=72.&&m<=74.)||m==206.){
+    vec3 ink=texture2D(directory,vec2(((m==206.?3.:m-72.)+.003+st.x*.994)/4.,st.y)).rgb;
+    c=ink*.458;glow=ink*(.558+.172*(1.-day));
+ }else if(m>=185.&&m<=200.){
+   float n=m-185.;
+   vec2 uv=(vec2(mod(n,8.),1.-floor(n/8.))+.016+st*.968)/vec2(8.,14.);
+   vec3 chalk=texture2D(gallery,uv).rgb;
+   c=chalk*.52;
+   glow=chalk*(.535+.132*(1.-day));
+ }else if(m>=40.&&m<=47.){
+   vec2 q=mix(vec2(.004,.006),vec2(.996,.994),st);
+   vec2 uv=m<42.?(vec2(m-40.,2.)+q)/vec2(2.,3.):(vec2(mod(m-42.,3.),1.-floor((m-42.)/3.))+q)*vec2(672./2048.,1./3.);
+   vec3 ink=texture2D(gallery,vec2(uv.x,(1.+6.*uv.y)/7.)).rgb;
+   c=ink*.68;
+   glow=ink*(m==47.?.88:.32);
+ }else if(d<130.){
+   if(m==1.||m==37.)c*=texture2D(oak_wood_planks,st/2.).rgb*vec3(1.43,1.99,3.);
+   if(m==2.)c*=texture2D(grey_roof_01,st/3.).r*2.25;
+   if(m==4.)c*=.78+.134*fract(st.y*5.);
+   if(m==16.)c*=.83+.19*step(.07,abs(fract(st.x+.41)-.5));
+   if(m==18.){
+     vec2 q=st*vec2(3.48,9.3);
+     q.x+=step(1.,mod(floor(q.y),2.))*.5;
+     c*=.86+.27*hash(floor(q));
+   }
+ }
+ if(d<24.){
+   vec3 place=eye+vPos;
+   glow+=c*gateGlow(place);
+   vec3 cafe=place-(place.x<0.?vec3(-22052.495,24.114,29670.9):vec3(38278.838,27.959,4670.9));
+   bool shop=abs(cafe.x)<9.45&&abs(cafe.z)<5.49&&abs(cafe.y-2.66)<2.74;
+   bool farm=(abs(place.x-32.)<5.41&&abs(place.z-home+37.)<6.81&&abs(place.y-137.58)<1.78)||(abs(place.x-40.)<7.41&&abs(place.z-home+76.)<10.48&&abs(place.y-130.)<4.);
+   if(shop||farm||aboard>.5||(abs(place.x+35322.59)<14.&&abs(place.z-9319.)<14.&&abs(place.y-606.8)<4.))glow+=vec3(1.,.83,.54)*c*(.096+.56*(1.-day));
+ }
+ if(m<5.||m==9.||m==14.||m==18.)glow+=streetBounce(c)*.66;
+ if(day<.86&&abs(vPos.z+eye.z+19242.)<112.&&abs(vPos.x+eye.x+4287.)<108.)
+   glow+=(1.-smoothstep(.0,.86,day))*vec3(.48,.524,.557)*c;
+ float shading=direct(vPos);
+ interiorLight(eye+vPos,c,m,shading,glow);
+ porchLight(eye+vPos,st,m,c,glow);
+ finish(atmos(lit(c)*shading+glow,vPos),1.);
+ }`

@@ -1,0 +1,154 @@
+// Fixed poses with the production face mesh and material. Each row of
+// the contact sheet can be aligned without movement or weather changes.
+import { build } from 'esbuild'
+import { launchOptions } from './chromium.js'
+import { chromium } from 'playwright'
+import fs from 'node:fs'
+import assert from 'node:assert/strict'
+
+const [name = 'heads', cases = '0,1,2,3,6,9,10,11,13,15,19,23', cycles = 'none', res = '512'] =
+  process.argv.slice(2)
+const output = 'qa/' + name
+fs.mkdirSync(output, { recursive: true })
+const test = await build({
+  stdin: {
+    resolveDir: process.cwd(),
+    contents: `
+    import {U,renderer,textures,camera,scene} from './src/render.js'
+    import {articulated,jointObject,stride,hospitality} from './src/residents.js'
+    import {citizen} from './src/figure.js'
+    import * as T from 'three'
+    async function run(){
+      await textures()
+      const mat=articulated()
+      const gl=renderer.getContext()
+      const size=${+res}
+      renderer.setClearColor(0x89979b)
+      renderer.setSize(size,size)
+      U.day.value=1
+      U.gold.value=.178
+      U.fast.value=false
+      U.sun.value.set(-.68,.74,.643).normalize()
+      U.eye.value.set(0,1.57,.987)
+      U.pixels.value.set(size,size)
+      const identities={}
+      camera.fov=23.4
+      camera.aspect=1
+      camera.updateProjectionMatrix()
+      const whole=${JSON.stringify(cycles === 'whole' || cycles === 'set')}
+      if(whole){
+        camera.fov=38.6
+        camera.aspect=.582
+        renderer.setSize(Math.round(size*.582),size)
+        camera.updateProjectionMatrix()
+        U.eye.value.set(0,.918,3.061)
+      }
+      if(${JSON.stringify(cycles === 'bust')}){
+        camera.fov=31
+        camera.updateProjectionMatrix()
+        U.eye.value.set(0,1.336,1.209)
+      }
+      let old=null
+      window.head=(id,b=0,s=.12,speak=0,az=0,eye=0,tilt=0,turn=0,lean=0)=>{
+        if(old)old.visible=false
+        const g=identities[id]??=jointObject(citizen(id,${Number(process.argv[6] ?? 2)}),mat)
+        old=g
+        g.visible=true
+        g.rotation.y=az
+        g.position.set(0,0,0)
+        stride(g.userData.joints,id,0,0)
+        g.userData.joints[0].makeRotationX(lean).setPosition(0,.896,0)
+        let at=new T.Vector3(0,.56,.021).applyMatrix4(g.userData.joints[0])
+        g.userData.joints[2].makeRotationFromEuler(new T.Euler(tilt,turn,0,'YXZ')).setPosition(at)
+        if(whole){
+          if(b<0)hospitality(g.userData.joints,id,-b,0,'chat',1,'tram')
+          else stride(g.userData.joints,id,b,s===.12&&b===0?0:1.277)
+        }
+        g.userData.face.set(whole?.05:b,s,speak,s*.4)
+        g.userData.look.set(eye,0,.551,.566)
+        if(mat.defines.INVERSE_Z)renderer.state.buffers.depth.setReversed(true)
+        renderer.render(scene,camera)
+        if(mat.defines.INVERSE_Z)renderer.state.buffers.depth.setReversed(false)
+        const img=renderer.domElement.toDataURL('image/jpeg',.98).split(',')[1]
+        return [img,gl.getError(),renderer.info.render.triangles]
+      }
+      window.ready=true
+    }
+    run().catch(e=>{console.error(String(e));window.ready='error'})
+  `,
+  },
+  target: 'es2020',
+  minify: true,
+  bundle: true,
+  write: false,
+})
+const files = {}
+const base = (n) => fs.readFileSync('assets/' + n).toString('base64')
+for (const n of ['complexion.webp', 'locks.webp', 'wardrobe.webp', 'creases.webp', 'brows.webp']) {
+  if (fs.existsSync('assets/' + n)) files[n] = 'data:image/webp;base64,' + base(n)
+}
+const init =
+  'const headData=' +
+  JSON.stringify(base('heads.dat')) +
+  ',wardrobeData=' +
+  JSON.stringify(base('wardrobe.dat')) +
+  ',files=' +
+  JSON.stringify(files) +
+  ';'
+const browser = await chromium.launch(launchOptions())
+try {
+  const page = await browser.newPage({ offline: true, viewport: { width: +res, height: +res } })
+  let failures = []
+  page.on('pageerror', (e) => {
+    console.error(e)
+    failures.push(String(e))
+  })
+  page.on('console', (m) => {
+    if (m.type() === 'error') {
+      failures.push(m.text())
+      console.error(m.text().slice(0, 800))
+    }
+  })
+  await page.setContent('<!doctype html><html><body></body></html>')
+  await page.addScriptTag({ content: init + test.outputFiles[0].text })
+  await page.waitForFunction(() => window.ready || false, {}, { timeout: 90000 })
+  assert.equal(await page.evaluate(() => window.ready), true)
+  async function photo(label, args) {
+    let [data, e, n] = await page.evaluate((args) => head(...args), args)
+    assert.equal(e, 0)
+    assert.equal(failures.length, 0)
+    fs.writeFileSync(output + '/' + label + '.jpg', Buffer.from(data, 'base64'))
+    console.log(label, n)
+  }
+  for (let id of cases.split(',').map(Number)) {
+    await photo('face-' + id, [id])
+    if (cycles === 'whole' || cycles === 'set') {
+      await photo('walk-' + id, [id, 0.459, 0.11, 0, 0.631])
+      await photo('back-' + id, [id, 0.095, 0.048, 0, 2.873])
+      await photo('sit-' + id, [id, -2.043, 0.181, 0.272, -0.726])
+      if (cycles === 'set') {
+        await photo('step-' + id, [id, 0.782, 0.064, 0, -1.494])
+        await photo('bench-' + id, [id, -3.601, 0.181, 0.272, 1.453])
+        await photo('lap-' + id, [id, -1.801, 0.031, 0.37, 0.067])
+      }
+    }
+    if (cycles === 'posture') {
+      await photo('turn-' + id, [id, 0.07, 0.31, 0.17, 0.16, -0.07, 0.071, 0.99])
+      await photo('up-' + id, [id, 0.041, 0.17, 0, 1.08, 0.18, -0.419, -0.38])
+      await photo('bend-' + id, [id, 0.08, 0.33, 0, 0.614, 0.088, 0.373, 0.242, 0.181])
+      await photo('rear-' + id, [id, 0, 0.2, 0, 2.7, 0, -0.3, -0.19, 0.039])
+    }
+    if (cycles === 'all' || cycles === 'more') {
+      await photo('shut-' + id, [id, 1])
+      await photo('eyes-' + id, [id, 0.53, 0.087, 0, 0.28, 0.113])
+      await photo('smile-' + id, [id, 0, 0.74, 0.228, -0.371, -0.097])
+      await photo('side-' + id, [id, 0, 0.23, 0.78, 1.201])
+      if (cycles === 'more') {
+        await photo('back-' + id, [id, 0.047, 0.348, 0, 2.47])
+        await photo('profile-' + id, [id, 0.081, 0.124, 0, -1.514])
+      }
+    }
+  }
+} finally {
+  await browser.close()
+}

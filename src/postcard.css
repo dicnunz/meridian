@@ -1,0 +1,438 @@
+#letters {
+  overflow: clip;
+  width: min(836px, 92vw);
+  padding: 15px clamp(14px, 2vw, 25px);
+  color: #fff9ed;
+  --stamp: #a9432f;
+}
+#letters .top {
+  padding: 7px 0 7px 16px;
+  margin-bottom: 21px;
+  background: #0c1a23e8;
+  border-radius: 8px;
+}
+#letters .top button {
+  margin-right: 8px;
+}
+#postTitle {
+  font:
+    500 clamp(18px, 2.17vw, 24px)/1.1 Georgia,
+    serif;
+  letter-spacing: -0.017em;
+}
+#letterPile {
+  position: relative;
+  isolation: isolate;
+  color: #273a48;
+  touch-action: pan-y;
+}
+#letterPile:before,
+#letterPile:after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  background: #eadbb9;
+  border: 1px solid #846b5260;
+  box-shadow: 0 3px 6px #1e20224d;
+  z-index: -1;
+  transform: rotate(1.317deg);
+}
+#letterPile:before {
+  transform: rotate(-1.409deg);
+  box-shadow: 0 8px 28px #07101773;
+}
+#letterPage {
+  display: grid;
+  grid-template-columns: 51% 49%;
+  gap: 0;
+  position: relative;
+  padding: clamp(14px, 2.46vw, 25px);
+  box-shadow:
+    inset 0 0 14px #bc955337,
+    0 1px 4px #282c2726;
+  border: 4px solid transparent;
+  background:
+    radial-gradient(ellipse at 23% 33%, #fffaea 24%, #efe6d1 92%) padding-box,
+    repeating-linear-gradient(
+        125deg,
+        #ac4736 0 12px,
+        #f3ebd3 13px 24px,
+        #245077 25px 37px,
+        #f3ebd3 38px 48px
+      )
+      border-box;
+}
+#letterPage:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(87deg, #725a3910 0px, transparent 1px 4px),
+    repeating-linear-gradient(3deg, #a7481712 0px, transparent 1px 3px);
+  mix-blend-mode: multiply;
+  opacity: 0.75;
+}
+.postPhoto {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-right: clamp(15px, 2.1vw, 24px);
+}
+#cardScene {
+  display: block;
+  width: 100%;
+  height: 100%;
+  flex: 1 1 auto;
+  min-height: 181px;
+  aspect-ratio: 1.49;
+  object-fit: cover;
+  box-shadow: 0 1px 4px #3a2c1b44;
+  filter: saturate(0.916) sepia(0.164);
+}
+#postLocation {
+  text-align: center;
+  font:
+    500 clamp(19px, 2.65vw, 30px)/1.28 Georgia,
+    serif;
+  letter-spacing: -0.019em;
+  color: #243e3d;
+}
+.postNote {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-left: 1px solid #89755665;
+  padding-left: clamp(15px, 2.3vw, 29px);
+}
+.postTop {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 73px;
+  padding-right: 6px;
+}
+.byAir {
+  color: #425b75;
+  font: bold 12px/1.08 monospace;
+  letter-spacing: 0.121em;
+  padding: 5px 7px;
+  border: 1px solid;
+  transform: rotate(-4deg);
+}
+.stamp {
+  position: relative;
+  height: 64px;
+  width: 51px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #f4edd9;
+  background-color: var(--stamp);
+  box-shadow:
+    0 0 0 4px #f5f1e6,
+    0 1px 0 5px #45251638;
+  border: 3px double;
+  transform: rotate(3deg);
+}
+.stamp strong {
+  font:
+    700 16px/1.04 Georgia,
+    serif;
+}
+.stamp svg {
+  width: 36px;
+  height: 36px;
+}
+.postmark {
+  position: absolute;
+  right: 36px;
+  top: 17px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 3px double currentColor;
+  width: 61px;
+  height: 61px;
+  background: #f4efd629;
+  transform: rotate(-19deg);
+  color: #202e33;
+  opacity: 0.85;
+  font: 8px monospace;
+  letter-spacing: 0.05em;
+}
+.postmark strong {
+  border-block: 1px solid;
+  font: bold 11px/1.31 monospace;
+  padding-inline: 5px;
+  margin-block: 2px;
+}
+#postMessage,
+#postAuthor {
+  font:
+    italic clamp(17px, 2.36vw, 21px)/1.421 Georgia,
+    serif;
+  color: #2a4050;
+  margin-top: 17px;
+}
+#postAuthor {
+  margin-right: 6%;
+  text-align: right;
+  font-size: clamp(20px, 2.72vw, 25px);
+  transform: rotate(-2deg);
+}
+#postTray {
+  display: flex;
+  gap: 9px;
+  margin-top: 21px;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 10px 12px;
+  background: #0c1a23e8;
+  border-radius: 10px;
+}
+#postTray .action {
+  font-size: 14px;
+}
+#postArrows {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-right: auto;
+}
+#postArrows button {
+  width: 41px;
+  height: 41px;
+  border-radius: 50%;
+  border: 1px solid var(--hair);
+}
+#postPrev svg {
+  transform: rotate(-90deg);
+}
+#postNext svg {
+  transform: rotate(90deg);
+}
+#mailCount {
+  font: 13px/1.17 monospace;
+  color: #f8e3b7;
+  white-space: nowrap;
+}
+@media (max-width: 620px) {
+  #letters {
+    width: 93vw;
+    padding: 7px 8px;
+  }
+  #letters .top {
+    margin-bottom: 14px;
+  }
+  #letterPage {
+    grid-template-columns: auto;
+    padding: 15px;
+  }
+  .postPhoto {
+    margin-right: 0;
+    gap: 10px;
+  }
+  #cardScene {
+    aspect-ratio: 2.06;
+    min-height: 0;
+    max-height: 24dvh;
+  }
+  .postNote {
+    border: none;
+    padding: 0;
+  }
+  .postTop {
+    min-height: 52px;
+    margin-top: 8px;
+  }
+  .stamp {
+    height: 45px;
+    width: 36px;
+  }
+  .stamp svg {
+    height: 24px;
+    width: 24px;
+  }
+  .stamp strong {
+    font-size: 11px;
+  }
+  .postmark {
+    right: 23px;
+    top: 1px;
+    transform: rotate(-19deg) scale(0.8);
+  }
+  #postMessage {
+    margin-top: 7px;
+    font-size: clamp(15px, 4.58vw, 18px);
+  }
+  #postAuthor {
+    margin-top: 7px;
+  }
+  #postTray {
+    margin-top: 15px;
+    padding: 8px;
+    gap: 7px;
+  }
+  #postArrows {
+    gap: 7px;
+  }
+  #postArrows button {
+    width: 35px;
+    height: 35px;
+  }
+  #mailCount {
+    font-size: 11px;
+  }
+  #postTray .action {
+    font-size: 13px;
+    padding: 11px;
+  }
+}
+@media (max-width: 389px) {
+  #postTray {
+    gap: 5px;
+    padding-inline: 5px;
+  }
+  #postTray .action {
+    font-size: 12px;
+    padding: 11px 7px;
+  }
+  #postArrows {
+    gap: 4px;
+  }
+}
+@media (max-width: 339px) {
+  #mailCount {
+    display: none;
+  }
+}
+@media (max-height: 570px) and (min-width: 473px) {
+  #letters {
+    width: min(90vw, 740px);
+    padding: 3px 12px;
+  }
+  #letters .top {
+    padding-block: 4px;
+    margin-bottom: 11px;
+  }
+  #postTitle {
+    font-size: 17px;
+  }
+  #letterPage {
+    padding: 12px;
+    grid-template-columns: 48% 52%;
+  }
+  .postTop {
+    display: none;
+  }
+  .postNote {
+    border-left: 1px solid #89755665;
+    padding-left: 13px;
+  }
+  #cardScene {
+    max-height: 34dvh;
+    min-height: 75px;
+  }
+  .postPhoto {
+    gap: 5px;
+    margin-right: 13px;
+  }
+  #postLocation {
+    font-size: 19px;
+  }
+  #postMessage {
+    font-size: clamp(15px, 2vw, 17px);
+    margin-top: 0;
+  }
+  #postAuthor {
+    font-size: 17px;
+    margin-top: 5px;
+  }
+  #postTray {
+    margin-top: 10px;
+    padding: 6px 11px;
+  }
+}
+
+@media (max-width: 620px) and (max-height: 614px) {
+  #letters {
+    padding: 3px 7px;
+  }
+  #letters .top {
+    padding-block: 2px;
+    margin-bottom: 8px;
+  }
+  #postTitle {
+    font-size: 16px;
+  }
+  #postTray {
+    padding-block: 3px;
+    margin-top: 8px;
+  }
+  #postTray .action {
+    padding-block: 9px;
+  }
+  #letterPage {
+    padding: 10px;
+  }
+  #postMessage {
+    margin-top: 6px;
+    font-size: 15px;
+    line-height: 1.32;
+  }
+  #postAuthor {
+    font-size: 17px;
+    margin-top: 4px;
+  }
+  .postTop {
+    display: none;
+  }
+  #postLocation {
+    font-size: 18px;
+  }
+  #cardScene {
+    max-height: 26dvh;
+  }
+  .postPhoto {
+    gap: 7px;
+  }
+}
+@media (max-width: 620px) and (max-height: 430px) {
+  #postMessage {
+    font-size: 14px;
+    line-height: 1.27;
+    margin-top: 3px;
+  }
+  #postLocation {
+    font-size: 16px;
+  }
+  #cardScene {
+    max-height: 21dvh;
+  }
+  #postAuthor {
+    font-size: 15px;
+    margin-top: 2px;
+  }
+  #letterPage {
+    padding: 8px;
+  }
+}
+@media (max-height: 347px) and (min-width: 473px) {
+  #letterPage {
+    grid-template-columns: 43% 57%;
+  }
+  #cardScene {
+    max-height: 37dvh;
+  }
+  .postNote {
+    padding-left: 9px;
+  }
+  .postPhoto {
+    margin-right: 8px;
+  }
+}

@@ -1,0 +1,492 @@
+import { agentUniform } from './steward.js'
+import * as T from 'three'
+import { umbrellas } from './umbrellas.js'
+import { marketLamps } from './market.js'
+import { subjectKey, listen } from './neighbours.js'
+import { acknowledge } from './hello.js'
+import { tailoring } from './wardrobe.js'
+import { channels, motionShader, cornea, performanceAt } from './expression.js'
+import { solve } from './joints.js'
+import { citizen } from './figure.js'
+import { indoorLight } from './sittingRoom.js'
+import { U, mesh, shader, uni } from './render.js'
+import { mod, clamp, mix, smooth, ground, hash } from './land.js'
+const tau = Math.PI * 2
+const rot = new T.Euler()
+const jointMatrix = () => Array.from({ length: 15 }, () => new T.Matrix4())
+const bodyPoint = new T.Vector3(),
+  lapPoint = new T.Vector3(),
+  reachDirection = new T.Vector3()
+let articulatedMaterial
+export function articulated() {
+  if (articulatedMaterial) return articulatedMaterial
+  uni('joints', jointMatrix())
+  uni('expression', new T.Vector4())
+  uni('fixation', new T.Vector4())
+  uni('variation', new T.Vector4())
+  articulatedMaterial = shader(
+    `
+    ${motionShader}
+    attribute vec4 tint;
+    attribute float joint;
+    attribute vec4 alternate;
+    uniform mat4 joints[15];
+    varying vec2 portraitUV;
+    varying vec3 outward;
+    varying vec3 restPoint;
+    varying vec4 materialTint;
+    void main(){
+      mat4 pose=modelMatrix*joints[int(joint+.01)];
+      outward=mat3(pose)*normal;
+      restPoint=position;
+      materialTint=tint;
+      portraitUV=uv;
+      // Preserve submillimetre detail even at the opposite end of the cylinder.
+      vec3 local=joint==2.?changeFace(position,floor(tint.w+.5)):position;
+      vec3 q=(joints[int(joint+.01)]*vec4(local,1.)).xyz;
+      if(tint.w>=15.){
+        mat4 second=joints[int(floor(alternate.w))];
+        q=mix(q,(second*vec4(alternate.xyz,1.)).xyz,fract(alternate.w));
+        outward=mix(outward,mat3(modelMatrix*second)*normal,fract(alternate.w));
+      }
+      if(tint.w>9.&&tint.w<9.5){
+        float w=clamp((tint.w-9.)/.431,.0,1.);
+        vec4 collar=joints[0]*vec4(local+vec3(.0,.56,.022),1.);
+        q=mix(q,collar.xyz,w);
+        outward=mix(outward,mat3(modelMatrix*joints[0])*normal,w);
+      }
+      // Only the root follows the station chart. Transform the pose
+      // in its metric tangent frame, including near the solar axis.
+      vec3 delta=mat3(modelMatrix)*q;
+      float a=(modelMatrix[3].x-eye.x)/R;
+      vec2 xy=mat2(cos(a),sin(a),-sin(a),cos(a))*delta.xy;
+      vPos=bend(modelMatrix[3].xyz)+vec3(xy,delta.z);
+      gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.);
+      if(casting){gl_Position=vec4(shadowLoc(vPos),1.);depth=1.;return;}
+      depth=gl_Position.w+1.;
+      placeDepth();
+    }`,
+    indoorLight +
+      cornea +
+      marketLamps +
+      tailoring +
+      `
+    uniform float aboard;
+    uniform sampler2D complexion,locks;
+    varying vec2 portraitUV;
+    varying vec3 outward,restPoint;
+    varying vec4 materialTint;
+    void main(){
+      vec3 view=normalize(-vPos);
+      vec3 n=normalize(outward);
+      if(dot(n,view)<.0)n=-n;
+      float d=length(vPos);
+      float directLight=max(0.,dot(sun,n));
+      vec3 c=materialTint.rgb;
+      float id=floor(materialTint.w+.5);
+      float fade=1.-smoothstep(5.,18.,d);
+      float fiber=0.;
+      float gloss=.051;
+      if(id==15.||id==16.){
+        c=fabric(id,c,portraitUV,n,d,materialTint.w-15.);
+        directLight=max(0.,dot(sun,n));
+        gloss=id==15.?.036:.091;
+      }else if(id>=10.5&&id<14.5){
+        vec4 lock=texture2D(locks,portraitUV);
+        if(lock.a<(id==11.?.317:id==12.?.296:.432))discard;
+        float filaments=.28+lock.r*1.3;
+        c*=mix(.857,filaments,.913);
+        if(id==12.)c=mix(c,vec3(.46,.316,.235),.619*(1.-.74*lock.a));
+        if(id==13.)c=mix(c,vec3(.399,.246,.195),.654*(1.-.66*lock.a));
+        gloss=id==11.?.158:.029;
+        directLight=.144+.68*directLight;
+      }else if(id==1.||id==9.||id==17.){
+        // Wrap the key slightly around skin and warm the shadow terminator.
+        float scattered=clamp(dot(sun,n)*.61+.39,.0,1.);
+        if(id==9.&&portraitUV.x>.0001){
+          vec3 tex=texture2D(complexion,portraitUV).rgb*(255./141.);
+          float area=smoothstep(.012,.056,restPoint.y+max(0.,restPoint.z-.024)*.4);
+          float ao=dot(tex,vec3(.282,.59,.128));
+          vec3 tint=mix(vec3(ao),tex,.782);
+          c*=mix(vec3(1.),clamp(tint,.15,1.61),area*.911);
+          vec2 v=restPoint.xy+vec2(.354,.185)*restPoint.z;
+          float pores=noise(v*697.)-.5;
+          vec2 blush=(abs(restPoint.xy)-vec2(.043,.098))/vec2(.021,.024);
+          c+=area*(vec3(.052,.006,.003)*exp(-dot(blush,blush))+.038*pores*fade);
+        }
+        c*=1.+variation.w*.081;
+        if(id==1.&&restPoint.y>.34)c*=.815+.059*smoothstep(.446,.509,restPoint.y);
+        if(id==9.){
+          float shadow=1.-smoothstep(-.036,.036,restPoint.y);
+          c*=1.-.191*shadow;
+        }
+        c+=vec3(.046,.012,.007)*(1.-directLight);
+        directLight=.67*scattered+.33*directLight;
+        gloss=.093;
+      }else if(id==2.||id==10.){
+        c*=.74+.24*max(.0,n.y);
+        if(fade>.0)c+=fade*.037*noise(vec2(restPoint.x*690.+restPoint.z*216.,restPoint.y*120.));
+        gloss=.083;
+      }else if(id==8.){
+        c=irisColor(c,restPoint,d);
+        gloss=.043;
+        directLight=directLight*.47+.187;
+      }else if(id==5.){
+        gloss=.62;
+        c+=.126*air(reflect(-view,n));
+      }else if(id>=3.&&fade>.0){
+        vec2 coord=vec2(restPoint.x+restPoint.z*.63,restPoint.y);
+        vec2 weave=coord*vec2(184.,157.);
+        fiber=noise(weave)-.5;
+        float t=.67*noise(coord*68.)+.33*noise(coord*29.);
+        c*=1.+(.23*fiber+.14*(t-.5))*fade;
+        if(id==7.){
+          float stripe=1.-smoothstep(.398,.47,abs(fract(coord.y*17.)-.5));
+          c=mix(c,vec3(.78,.745,.65),.54*(1.-stripe));
+        }
+        c*=1.-.177*smoothstep(.62,.8,storm);
+        gloss=.024;
+      }
+      float key=direct(vPos);
+      if(id==9.||id==8.||(id>=10.&&id<14.)||(id==1.&&restPoint.y>.442))key=mix(.92,key,.243);
+      if(id==15.||id==16.||id==17.){
+        // Smooth out the changing slope of the shadow receiver across
+        // small folds. Most of its fill light comes from the open sky.
+        key=mix(.892,key,.524+.201*directLight);
+      }
+      if(id==1.&&restPoint.y>.421)key=mix(.889,key,.3);
+      float soft=clamp(.665+.162*n.y+.427*directLight,.42,1.25);
+      float sheen=pow(1.-clamp(dot(n,view),.0,1.),3.);
+      vec3 halfway=normalize(view+sun);
+      vec3 lighting=vec3(soft)+vec3(.035,.012,-.009)*directLight;
+      vec3 spec=vec3(1.,.882,.704)*gloss*pow(max(0.,dot(n,halfway)),id==5.?135.:43.);
+      vec3 room=vec3(.0);
+      interiorLight(eye+vPos,c*lighting,.0,key,room);
+      vec3 colour=lit(c*lighting+spec+.034*sheen)*key+room;
+      vec3 local=vPos+eye;
+      vec3 shop=local-(local.x<0.?vec3(-22052.495,24.114,29670.9):vec3(38278.838,27.959,4670.9));
+      if(abs(shop.x)<9.45&&abs(shop.z)<5.49&&abs(shop.y)<5.23){
+        vec3 lamp=normalize(vec3(-.217,.625,.407));
+        float ceiling=.593+.417*max(.0,dot(lamp,n));
+        colour+=c*vec3(.993,.799,.617)*ceiling*(.309+.581*(1.-day));
+      }else colour+=streetBounce(c)*.94;
+      if(abs(vPos.z+eye.z+19299.)<62.&&abs(vPos.x+eye.x+4287.)<82.)colour+=c*(1.-day)*.562;
+      if(abs(local.y-1057.3)<2.&&aboard<.5)colour+=c*vec3(.613,.484,.37)*(.08+.717*(1.-day));
+      if(abs(local.y-4561.)<4.&&abs(local.z-49930.)<46.){
+        vec3 lamp=normalize(vec3(-.171,.821,-.412));
+        float front=dot(lamp,n);
+        float overhead=.817+.219*front;
+        colour=c*vec3(1.079,1.031,.953)*overhead+spec*.381+.074*sheen;
+      }
+      if(aboard>.5)colour+=vec3(.851,.691,.422)*c*(.157+.652*(1.-day))*(.84+.231*n.y);
+      colour+=passingLights(vPos)*.22+stallLight(local,c);
+      finish(atmos(colour,vPos),1.);
+    }`,
+    {
+      mask: `varying vec2 portraitUV; varying vec4 materialTint; uniform sampler2D locks;
+      void main(){if(materialTint.w>10.5&&materialTint.w<13.5&&texture2D(locks,portraitUV).a<.46)discard;gl_FragColor=vec4(1.);}`,
+    },
+  )
+  for (let mat of [articulatedMaterial, articulatedMaterial.economy, articulatedMaterial.caster]) {
+    mat.defaultAttributeValues.alternate = [0, 0, 0, 0]
+    for (let name of channels) mat.defaultAttributeValues[name] = [0, 0, 0]
+  }
+  return articulatedMaterial
+}
+export function jointObject(g, mat, kind = 'citizen') {
+  const ob = mesh(g, mat, 1)
+  ob.userData.always = true
+  ob.userData.kind = kind
+  if (kind === 'citizen' || kind === 'spectator') ob.userData.rigidRadius = 2.204
+  ob.userData.joints = jointMatrix()
+  ob.layers.enable(1)
+  const face = (ob.userData.face = new T.Vector4())
+  const look = (ob.userData.look = new T.Vector4())
+  const variation = (ob.userData.variation = new T.Vector4())
+  ob.onBeforeRender = (renderer, scene, camera, geometry, m) => {
+    U.joints.value = ob.userData.joints
+    if (kind !== 'citizen' && ob.geometry.attributes.lidDelta)
+      performanceAt(face, look, ob.userData.number ?? ob.id, U.clock.value)
+    U.expression.value = face
+    U.fixation.value = look
+    U.variation.value = variation
+    m.uniformsNeedUpdate = true
+  }
+  return ob
+}
+// The supporting foot moves backwards at exactly the walking speed. During
+// swing the knee is solved as a two-link mechanism above a raised ankle.
+export function stride(m, id, seconds, speed = 1.25, glance = 0, standing = 0) {
+  const gait = Math.min(1, speed / 1.22)
+  const beat = seconds * (0.904 + hash(id, 83, 7) * 0.054)
+  const phase = mod(beat, 1)
+  const lean = Math.sin(phase * tau) * gait
+  const twist = Math.cos(phase * tau) * gait
+  const breath = Math.sin(seconds * 2.54 + id)
+  const hip = 0.904 - 0.027 * Math.cos(phase * tau * 2) * gait + 0.004 * breath
+  const sway = -0.021 * lean
+  const set = (i, x, y, z, rx = 0, ry = 0, rz = 0) => {
+    m[i].makeRotationFromEuler(rot.set(rx, ry, rz, 'YXZ')).setPosition(x, y, z)
+  }
+  set(1, sway, hip, 0, 0, 0.081 * twist, 0.035 * lean)
+  set(0, sway, hip, 0.005, 0.043 + 0.014 * gait + 0.006 * breath, -0.115 * twist, -0.012 * lean)
+  const point = bodyPoint.set(0, 0.56, 0.026).applyMatrix4(m[0])
+  set(
+    2,
+    point.x,
+    point.y,
+    point.z,
+    0.028 * breath + 0.028 * twist,
+    0.09 * Math.sin(seconds * 0.724 + id) + glance,
+    0.029 * lean,
+  )
+  for (let k = 0; k < 2; k++) {
+    const s = 2 * k - 1
+    const limb = 3 + k * 3
+    const u = mod(phase + k * 0.5, 1)
+    const ratio = 0.559
+    const step = (speed * ratio) / (0.904 + hash(id, 83, 7) * 0.054)
+    const lifting = u >= ratio
+    const v = lifting ? (u - ratio) / (1 - ratio) : u / ratio
+    const z = (lifting ? -0.5 * Math.cos(Math.PI * v) : 0.5 - v) * step
+    const high = lifting ? Math.sin(v * Math.PI) * gait : 0
+    const foot = 0.089 + high * (0.114 + 0.031 * Math.sin(v * tau))
+    const heel = lifting
+      ? 0.42 * Math.sin(v * tau) * gait + 0.081 * gait
+      : gait * (0.31 * smooth(0.77, 1, v) - 0.22 * (1 - smooth(0, 0.27, v)))
+    const x = s * 0.094 + sway
+    const dy = hip - foot
+    const radial = clamp(Math.hypot(z, dy), 0.46, 0.864)
+    const alpha =
+      Math.atan2(z, dy) +
+      Math.acos(clamp((0.437 * 0.437 + radial * radial - 0.43 * 0.43) / (0.874 * radial), -1, 1))
+    const ky = hip - 0.437 * Math.cos(alpha),
+      kz = 0.437 * Math.sin(alpha)
+    const flex = Math.atan2(z - kz, ky - foot)
+    set(limb, x, hip, 0, -alpha, 0, -s * 0.014)
+    set(limb + 1, x - 0.007 * s, ky, kz, -flex, 0, s * 0.013)
+    set(limb + 2, x - 0.001 * s, foot, z, heel, s * 0.076, 0)
+    const arm = 9 + k * 3
+    const shoulder = bodyPoint.set(s * 0.19, 0.431, 0.008).applyMatrix4(m[0])
+    const armAngle = (s < 0 ? 1 : -1) * 0.376 * twist - 0.036 + 0.011 * breath
+    set(arm, shoulder.x, shoulder.y, shoulder.z, armAngle, 0, s * 0.146)
+    const elbow = bodyPoint.set(0, -0.303, 0).applyMatrix4(m[arm])
+    const wristAngle = armAngle - 0.245 - 0.097 * lean * s
+    set(arm + 1, elbow.x, elbow.y, elbow.z, wristAngle, -0.112 * s, -s * 0.033)
+    const palm = bodyPoint.set(0, -0.259, 0).applyMatrix4(m[arm + 1])
+    set(arm + 2, palm.x, palm.y, palm.z, wristAngle + 0.098, -0.212 * s, -s * 0.093)
+  }
+}
+// In a chair the hips and feet stay planted. Tilt from the waist and
+// solve the hand positions from shoulder, elbow and wrist rotations.
+export function hospitality(m, id, t, glance, role, scale, passenger = false) {
+  const serving = role === 'service' || role === 'maker' || role === 'vendor',
+    talk = role === 'chat'
+  const wave = Math.sin(0.689 * t + id)
+  const nod = Math.sin(1.752 * t + id * 0.35)
+  const breath = Math.sin(2.14 * t + id * 1.7)
+  const task = role === 'maker' ? 1 : 0.0
+  const focus = (1 + Math.cos(1.12 * t + id)) * 0.5
+  const hip = serving
+    ? 0.904 + 0.004 * breath
+    : (passenger === 'bench' ? 0.498 : passenger === 'tram' ? 0.564 : passenger ? 0.604 : 0.464) / scale +
+      0.087
+  const lean = serving ? 0.068 + 0.077 * focus * task : 0.116 + 0.036 * wave + 0.014 * nod
+  const turn = serving ? 0.082 * wave + 0.231 * task * nod : 0.074 * wave
+  const set = (i, x, y, z, rx = 0, ry = 0, rz = 0) =>
+    m[i].makeRotationFromEuler(rot.set(rx, ry, rz, 'YXZ')).setPosition(x, y, z)
+  set(1, 0, hip, 0)
+  set(0, 0.013 * wave, hip, 0.012, lean, turn, 0.01 * nod)
+  const neck = bodyPoint.set(0, 0.561, 0.021).applyMatrix4(m[0])
+  const pitch = serving
+    ? (task ? 0.417 : 0.083) + 0.071 * nod
+    : role === 'rest'
+      ? 0.387 + 0.086 * wave
+      : 0.063 + (talk ? 0.046 : 0.119) * nod
+  set(2, neck.x, neck.y, neck.z, pitch, turn + 0.156 * wave + glance, -0.043 * wave)
+  for (let k = 0; k < 2; k++) {
+    const side = k === 0 ? -1 : 1
+    const j = 3 + k * 3,
+      arm = 9 + k * 3
+    const x = side * 0.097
+    const down = serving ? 0.039 * side : passenger === 'bench' ? 1.386 : passenger ? 1.335 : 1.478
+    const kneeY = hip - 0.437 * Math.cos(down),
+      kneeZ = 0.437 * Math.sin(down)
+    set(j, x, hip, 0, -down, side * 0.056)
+    const shin = serving ? 0.071 : 0.157 + side * 0.093
+    set(j + 1, x, kneeY, kneeZ, shin, 0, -0.012 * side)
+    set(
+      j + 2,
+      x,
+      passenger ? kneeY - 0.421 * Math.cos(shin) : 0.089,
+      kneeZ - 0.427 * Math.sin(shin),
+      0,
+      side * 0.139,
+    )
+    const shoulder = bodyPoint.set(0.191 * side, 0.43, 0.006).applyMatrix4(m[0])
+    if (passenger) {
+      // Between gestures, drop the forearms across the lap. One hand
+      // lifts in conversation, the opposite elbow stays beside the body.
+      const lead = (id & 1) === k
+      const animated = role === 'chat' && lead
+      const rise = animated
+        ? smooth(-0.28, 0.91, Math.sin(t * 1.532 + id))
+        : role === 'listen' && lead
+          ? 0.103
+          : 0
+      const a = side * (0.12 + 0.025 * wave + rise * 0.035)
+      const b = 0.778 + 0.179 * rise + 0.033 * nod * rise + 0.009 * wave + 0.024 * k
+      const d = 0.222 + 0.059 * k + 0.186 * rise
+      lapPoint.set(a, b, d)
+      reachDirection.set(side * 0.731, -1, -0.632)
+      const hand = solve(m, arm, 0.307, 0.26, shoulder, lapPoint, reachDirection)
+      set(
+        arm + 2,
+        hand.x,
+        hand.y,
+        hand.z,
+        -1.259 - 0.539 * rise,
+        -side * 0.384,
+        side * (0.613 - 0.264 * rise),
+      )
+      continue
+    }
+    const activity = role === 'maker' ? Math.sin(t * 3.24 + 0.87 * k) : Math.sin(t * 1.46 + side)
+    const gesture = serving
+      ? 0.34 + 0.284 * task + 0.201 * activity
+      : talk
+        ? 0.41 + 0.334 * activity
+        : 0.089 + 0.05 * activity
+    const lifting = smooth(0.74, 1, Math.sin(t * 0.71 + id + side * 2.41))
+    const reach = serving
+      ? task
+        ? -0.733 - 0.213 * gesture
+        : -0.762 - 0.026 * activity
+      : -0.742 - 0.136 * gesture
+    set(arm, shoulder.x, shoulder.y, shoulder.z, reach, turn + 0.066 * side, 0.083 * side)
+    const elbow = bodyPoint.set(0, -0.307, 0).applyMatrix4(m[arm])
+    const rotate = serving
+      ? task
+        ? -1.872 - 0.22 * gesture
+        : -1.768 - 0.394 * lifting
+      : -1.793 - 0.569 * gesture * lifting
+    const across = turn - side * (0.338 - 0.12 * activity)
+    set(arm + 1, elbow.x, elbow.y, elbow.z, rotate, across, 0)
+    const wrist = bodyPoint.set(0, -0.26, 0).applyMatrix4(m[arm + 1])
+    set(
+      arm + 2,
+      wrist.x,
+      wrist.y,
+      wrist.z,
+      rotate + (serving && !task ? 0.468 : 0.316),
+      across,
+      side * 0.414,
+    )
+  }
+}
+export function residents() {
+  const pool = [],
+    forms = new Map(),
+    canopies = umbrellas()
+  const mat = articulated()
+  let index = 0
+  function place(p, x, z, seconds, number, angle, speed = 1.25, pose) {
+    const id = mod(number, 24)
+    const elevated = pose?.aboard === 'tram' || pose?.terminal
+    let dx = (x - p.x) * (elevated ? (15000 - p.y) / 15000 : 1),
+      dz = z - p.z
+    const distance = Math.hypot(dx, dz)
+    const vertical = p.y - (pose?.base ?? ground(x, z))
+    if (vertical > 93 || distance > (U.fast.value ? 58 : 106)) return
+    const side = Math.cos(angle) * dx - Math.sin(angle) * dz
+    const forward = Math.sin(angle) * dx + Math.cos(angle) * dz
+    const away = side < 0 ? -1 : 1
+    if (
+      (!pose || (pose.walk && pose.role !== 'crew')) &&
+      Math.abs(vertical) < 3 &&
+      (p.mode === 'walk' || p.mode === 'drive' || p.mode === 'bike')
+    ) {
+      const steer =
+        away * (1 - smooth(0.07, 0.79, Math.abs(side))) * (1 - smooth(0.28, 2.68, Math.abs(forward)))
+      const clearance = pose?.walk && pose.seed == null ? 0.413 : 0.681
+      x += clearance * Math.cos(angle) * steer * (pose?.terminal ? 15000 / (15000 - p.y) : 1)
+      z -= clearance * Math.sin(angle) * steer
+    }
+    const dist = Math.hypot(distance, vertical - 1.36)
+    const busy = pose?.shop >= 413052 && pose?.shop < 413500
+    const lod =
+      dist < (U.fast.value ? (busy ? 3.64 : 5) : busy ? 7.641 : 13)
+        ? 2
+        : dist < (U.fast.value ? (busy ? 8 : 12) : busy ? 22 : 31)
+          ? 1
+          : 0
+    const crew = pose?.terminal && !!pose.role
+    const apron = !crew && (pose?.role === 'service' || pose?.role === 'maker')
+    const key = lod * 100 + id + (crew ? 800 : apron ? 400 : 0)
+    if (!forms.has(key)) forms.set(key, citizen(id, lod, apron, crew ? agentUniform(id) : null))
+    const g = forms.get(key)
+    let obj = pool[index]
+    if (!obj) pool[index] = obj = jointObject(g, mat)
+    index++
+    obj.visible = true
+    obj.geometry = g
+    obj.userData.number = id
+    const identity = subjectKey(number, pose)
+    obj.userData.variation.set(
+      hash(identity, 23, 111) * 2 - 1,
+      hash(identity, 83, 912) * 2 - 1,
+      hash(identity, 93, 217) * 2 - 1,
+      hash(identity, 9, 762) * 2 - 1,
+    )
+    obj.position.set(x, pose ? pose.base : ground(x, z) - 0.009, z)
+    const focus =
+      dist < 8 && listen(p, identity, id, elevated ? dx : x - p.x, vertical, z - p.z, angle, pose, speed)
+    obj.rotation.y = angle + (focus?.body || 0)
+    const size =
+      pose && pose.seed == null
+        ? apron
+          ? 1.031
+          : 0.984 + 0.034 * hash(id, 1, 751)
+        : 0.936 + 0.167 * hash(id, 22, 51)
+    const weight = size * (0.885 + 0.226 * hash(id, 42, 106))
+    obj.scale.set(weight, size, weight)
+    const glance = (1 - smooth(1.4, 4.09, dist)) * smooth(-1, 0.47, -forward) * clamp(-side, -0.48, 0.48)
+    if (pose && !pose.walk)
+      hospitality(obj.userData.joints, id, seconds, glance + (pose.look || 0), pose.role, size, pose.aboard)
+    else stride(obj.userData.joints, id, seconds, speed / size, glance + (pose?.look || 0))
+    if (lod === 2) {
+      const joints = obj.userData.joints[2].elements
+      const towards = Math.atan2(-side, -forward) - Math.atan2(joints[8], joints[10])
+      const up =
+        Math.atan2(vertical - size * (joints[13] + 0.124), Math.max(0.42, distance)) -
+        Math.asin(clamp(joints[9], -1, 1))
+      const near =
+        (1 - smooth(1.61, 5.26, dist)) *
+        smooth(0.067, 0.86, -forward) *
+        smooth(0.124, 0.93, Math.cos(towards))
+      performanceAt(
+        obj.userData.face,
+        obj.userData.look,
+        id,
+        seconds,
+        near,
+        Math.sin(towards),
+        up,
+        pose?.role,
+        U.day.value,
+      )
+      if (focus) acknowledge(obj.userData.joints, obj.userData.face, obj.userData.look, id, focus)
+    } else {
+      obj.userData.face.set(0, 0, 0, 0)
+      obj.userData.look.set(0, 0, 0, 0)
+    }
+    if (!pose?.terminal) canopies.dress(obj, pose, id, identity, seconds, dist, lod)
+    return obj
+  }
+  function end() {
+    canopies.end()
+    for (let i = index; i < pool.length; i++) pool[i].visible = false
+    index = 0
+  }
+  return { place, end }
+}

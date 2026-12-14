@@ -1,0 +1,92 @@
+<dialog id="studio" aria-labelledby="studioTitle">
+  <div id="studioHeader">
+    <button id="returnWorld" aria-label="Return to the world" title="Return (Esc)">
+      <svg viewBox="0 0 24 24"><path d="M20 12H4m6-6-6 6 6 6" /></svg>
+    </button>
+    <h2 id="studioTitle">Photo mode</h2>
+    <span id="freezeLocation"></span>
+    <button id="takePhoto" title="Save photograph (P)">
+      <svg viewBox="0 0 24 24">
+        <path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z" />
+        <circle cx="12" cy="13" r="4" /></svg
+      ><span>Save JPG</span>
+    </button>
+  </div>
+  <div id="studioStage">
+    <div id="groundGlass">
+      <canvas
+        id="contactPrint"
+        tabindex="0"
+        aria-label="Photograph preview. Drag or use arrow keys to compose. Tap to focus. Scroll to zoom."
+      ></canvas>
+      <div id="thirds" hidden></div>
+      <div id="meterMark" hidden></div>
+    </div>
+    <div id="processing" hidden><i class="beacon"></i><span id="photoWork">Focusing…</span></div>
+    <span id="photoStatus" role="status"></span>
+  </div>
+  <div id="cameraTools">
+    <div class="strip">
+      <h3>Camera</h3>
+      <button id="studioReset" title="Reset lens, focus and colour">Reset</button>
+    </div>
+    <label class="dial" for="focalLength"
+      >Focal length<output id="focalOut"></output>
+      <input id="focalLength" type="range" min="0" max="1000" step="1"
+    /></label>
+    <label class="dial" for="fStop"
+      >Aperture<output id="stopOut"></output>
+      <input id="fStop" type="range" min="0" max="11" step="1" value="5"
+    /></label>
+    <label class="dial" for="filmFocus"
+      >Focus distance<output id="focusOut"></output>
+      <input id="filmFocus" type="range" min="0" max="1000" step="1"
+    /></label>
+    <label class="dial" for="rollFilm"
+      >Tilt<output id="rollOut"></output>
+      <input id="rollFilm" type="range" min="-35" max="35" step=".5" value="0"
+    /></label>
+    <h3>Light &amp; color</h3>
+    <label class="dial" for="filmEV"
+      >Exposure<output id="evOut"></output>
+      <input id="filmEV" type="range" min="-2.5" max="2.5" step=".1" value="0"
+    /></label>
+    <label class="dial" for="filmTemp"
+      >White balance<output id="tempOut"></output>
+      <input id="filmTemp" type="range" min="2800" max="8200" step="50" value="5500"
+    /></label>
+    <label class="option"
+      >Profile<select id="emulsion">
+        <option>Natural</option>
+        <option>Slide</option>
+        <option>Warm print</option>
+        <option>Silver</option>
+      </select></label
+    >
+    <label class="option">Film grain<input id="filmGrain" type="checkbox" /></label>
+    <h3>Frame</h3>
+    <label class="option"
+      >Aspect ratio<select id="filmFormat">
+        <option value="0">Screen</option>
+        <option value="1.7777777777777777">16 ∶ 9</option>
+        <option value="1.5">3 ∶ 2</option>
+        <option value="1">Square</option>
+        <option value=".8">4 ∶ 5</option>
+        <option value=".5625">9 ∶ 16</option>
+      </select></label
+    >
+    <label class="option"
+      >Image size<select id="filmSize">
+        <option value="1280">1280</option>
+        <option value="1920" selected>1920</option>
+        <option value="2560">2560</option>
+        <option value="3840">3840</option>
+      </select></label
+    >
+    <label class="option">Grid<input id="filmGrid" type="checkbox" /></label>
+  </div>
+  <div id="cameraGuide">
+    <span>Drag to frame</span><span>Tap to focus</span><span>Scroll to zoom</span>
+    <span id="filmCounter"></span>
+  </div>
+</dialog>

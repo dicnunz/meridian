@@ -1,0 +1,144 @@
+import { onOverlook, woodSites } from './alder.js'
+import { waterContact } from './contactTrail.js'
+import { floatHull } from './swell.js'
+import { pillar } from './viaduct.js'
+import { channel } from './ravine.js'
+import { C, X, Z, piers, jetty, ground, lane, clamp, mod, mix, wrap, shift } from './land.js'
+
+export function nearWater(p) {
+  if (p.mode !== 'walk' || p.deck) return false
+  if (ground(p.x, p.z) < -0.42 && p.y < 3.8) return true
+  return piers.some((d) => Math.hypot(p.x - d.x, p.z - d.z) < 82)
+}
+function dock(x, z) {
+  let nearest = piers[0],
+    d = Infinity
+  for (const pier of piers) {
+    let r = Math.hypot(wrap(x - pier.x), z - pier.z)
+    if (r < d) {
+      nearest = pier
+      d = r
+    }
+  }
+  return nearest
+}
+export function openWater(x, z) {
+  if (
+    Math.abs(z) > 49980 ||
+    pillar(x, z, 2.5) ||
+    ground(x, z) > -0.43 ||
+    jetty(x, z, 1.59) ||
+    !channel(x, z)
+  )
+    return false
+  // Bridge abutments and the piers under both families of causeways.
+  let col = Math.round((x - shift(z)) / X)
+  let bz = Math.round(z / Z) * Z
+  if (Math.abs(lane(x, z)) < 6.04 && Math.abs(z - 32 * Math.round(z / 32)) < 1.91) return false
+  if (Math.abs(z - bz) < 6.04 && Math.abs(x - 32 * Math.round(x / 32)) < 1.91) return false
+  if (Math.abs(z + 20312.5) < 16.7) {
+    let cx = 4 * X + shift(-20312.5)
+    if (Math.abs(x - cx - 98) < 6.54 || Math.abs(x - cx - 554) < 6.54) return false
+  }
+  return true
+}
+export function launch(p, resume = false) {
+  let home = dock(p.x, p.z)
+  let dist = Math.hypot(wrap(p.x - home.x), p.z - home.z)
+  let local = ground(p.x, p.z) < -0.42 && dist > 83
+  const heron = onOverlook(p.x, p.z, 0.48)
+  if (heron) {
+    local = true
+    p.yaw = woodSites[0].yaw
+  }
+  let spot = null
+  if (local || resume) {
+    for (let j = 0; j < 96; j++) {
+      let d = j * 0.54,
+        ang = p.yaw + 2.402 * j
+      let x = wrap(p.x + Math.sin(ang) * d),
+        z = p.z - Math.cos(ang) * d
+      if (!openWater(x, z)) continue
+      if (!resume && (Math.abs(lane(x, z)) < 13 || Math.abs(z - Math.round(z / Z) * Z) < 13)) continue
+      spot = { x, z }
+      break
+    }
+  }
+  if (!spot) {
+    spot = { x: home.x + home.u * 48 - home.v * 6, z: home.z + home.v * 48 + home.u * 6 }
+    p.yaw = home.yaw + 0.28
+  }
+  p.aerostat =
+    p.tram =
+    p.plane =
+    p.dive =
+    p.match =
+    p.derby =
+    p.bike =
+    p.pod =
+    p.cafeSeat =
+    p.spill =
+    p.splash =
+      null
+  p.boat = {
+    home: heron ? woodSites[0].name : home.name,
+    started: 0,
+    pitch: 0,
+    steer: 0,
+    throttle: 0,
+    view: false,
+  }
+  p.mode = 'boat'
+  p.rail = p.deck = p.lift = p.cruise = p.scope = null
+  p.belt = 0
+  p.x = spot.x
+  p.z = spot.z
+  p.heading = p.yaw
+  if (!resume) p.pitch = 0.011
+  p.zoom = 1
+  p.bob = p.vx = p.vy = p.vz = p.v = p.roll = 0
+  p.landing = p.wet = false
+  p.y = 1.69
+}
+export function moor(p) {
+  const heron = woodSites[0]
+  if (p.boat?.home === heron.name || Math.hypot(heron.x - p.x, heron.z - p.z) < 141) return { ...heron }
+  let d = dock(p.x, p.z)
+  return { x: d.x + d.u * 37, z: d.z + d.v * 37, yaw: d.yaw, pitch: 0.075, name: d.name }
+}
+export function sail(p, dt, f, s, boost, brake) {
+  if (f || s || brake) p.cruise = null
+  let cap = boost ? 24.7 : 14.2
+  let goal = brake ? 0 : p.cruise ? cap * 0.74 : f < 0 ? f * 5 : cap * f
+  p.v = mix(
+    p.v,
+    goal,
+    1 - Math.exp(-dt * (brake ? 1.95 : goal === 0 ? 0.54 : goal * p.v < 0 ? 1.12 : 0.44)),
+  )
+  let steer = s * clamp(p.v / 3.2, -1, 1) * (0.88 - 0.47 * clamp(Math.abs(p.v) / 24))
+  p.yaw += steer * dt
+  p.heading += steer * dt
+  const x = wrap(p.x + Math.sin(p.heading) * p.v * dt)
+  const z = p.z - Math.cos(p.heading) * p.v * dt
+  if (openWater(x, z)) {
+    p.x = x
+    p.z = z
+  } else {
+    p.cruise = null
+    p.v *= -0.19
+    // Let the rudder turn the bow even with very little forward motion.
+    p.heading += s * dt * 0.79
+    p.yaw += s * dt * 0.79
+  }
+  p.boat.started += dt
+  p.boat.throttle = mix(
+    p.boat.throttle,
+    (f || p.cruise) && !brake ? goal / (goal < 0 ? 5 : cap) : 0,
+    1 - Math.exp(-dt * 5.84),
+  )
+  p.boat.steer = mix(p.boat.steer, s, 1 - Math.exp(-dt * 6.8))
+  waterContact(p, p.boat, clamp((Math.abs(p.v) - 0.9) / 14.72))
+  floatHull(p, steer, dt)
+  p.y = 1.69
+  p.wet = false
+}

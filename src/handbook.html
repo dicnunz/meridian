@@ -1,0 +1,194 @@
+<section class="panel" id="help" hidden>
+  <div class="top">
+    <h2>Controls</h2>
+    <span id="fieldSite"></span>
+    <button aria-label="Close" data-close><i data-i="close"></i></button>
+  </div>
+  <div class="guideGrid">
+    <div class="guidePlay">
+      <h3 id="fieldMode"></h3>
+      <div id="fieldKeys"></div>
+      <p id="fieldHint"></p>
+      <div id="fieldActions">
+        <button class="action primary" id="tour">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4l14 8L6 20z" fill="currentColor" /></svg>
+          Guided tour
+        </button>
+        <button class="action" id="guideMap"><i data-i="locate"></i>Map</button>
+        <button class="action" id="bicycle">Bicycle</button>
+        <button class="action" id="airTaxi">Floatplane dock</button>
+        <button class="action" id="skiff">Lake skiff</button>
+        <button class="action" id="diving">Sunfish Shoal</button>
+        <button class="action" id="orbiter">Survey flight</button>
+        <button class="action" id="reset">Haven Ridge</button>
+      </div>
+    </div>
+    <div class="guideRead">
+      <h3>Field guide</h3>
+      <details id="allHelp" name="handbook">
+        <summary>Keyboard &amp; mouse</summary>
+        <p>Drag to look around or click the landscape to capture the mouse. Esc releases it.</p>
+        <div id="bindings"></div>
+      </details>
+      <details id="padHelp" name="handbook">
+        <summary>Gamepad</summary>
+        <p>
+          Move with the left stick and look with the right. Hold LB to run or boost. A jumps, brakes or
+          swings the bat. X uses the nearby action, Y changes views and RB toggles cruise.
+        </p>
+        <p>
+          Use the D-pad to fly ↑, walk ↓, drive ← or board a train →. RT and LT control acceleration and
+          reverse, or altitude in flight and depth underwater. B dives from a skiff. Y toggles the dive
+          lamp. Hold LT to zoom on foot.
+        </p>
+        <p>
+          View opens the map. Choose a landmark with the D-pad, press A to travel or X to set a bearing. Y
+          centers the selection. Press the left stick to drive the route. LB and RB zoom.
+        </p>
+        <p>
+          Menu opens Environment. Use the D-pad to adjust settings, RB to see controls and B to go back.
+        </p>
+      </details>
+      <details name="handbook">
+        <summary>Walking, touch &amp; navigation</summary>
+        <p>
+          Swipe the landscape to look. Drag the stick to move. Tap the double arrow for a burst of speed.
+          Use the action beside Map to open doors, take a seat or board a ride.
+        </p>
+        <p>
+          Open Map with M. Choose a destination to travel there, set a bearing or drive the route. The road
+          may end short of the destination. Follow the last stretch on foot. Save position keeps your last
+          24 stops. Choose one below the Recall button, then press Recall. A Session label means your
+          browser limits local storage.
+        </p>
+        <p>
+          At Alder Trail, gold markers follow the lake for 2.12 km. Teal marks the ridge shortcut and cream
+          leads out along the pier. Hold Q to walk quietly past deer.
+        </p>
+        <div class="guidePins" data-stops="31 12 4"></div>
+      </details>
+      <details name="handbook">
+        <summary>Cars, bicycles &amp; tractors</summary>
+        <p>
+          V starts on a nearby road. Y opens the garage. On foot, stand by a parked car door and use X to
+          get in. Stop clear of traffic and use X to park. Leaving without parking returns the car to its
+          previous spot.
+        </p>
+        <p>
+          R follows the road and traffic signals. Steer or brake to take over. C cycles through cabin, hood,
+          clear and chase views.
+        </p>
+        <p>
+          Press L on open ground to cycle. Use W to pedal, Shift to sprint and Space to brake. R engages
+          pedal assist. Tap the trip meter or press E for the bell.
+        </p>
+        <p>
+          Look beside the barn at Haven Ridge for the tractor. Press X to drive. Use C to look back and R to
+          hold the throttle.
+        </p>
+        <div class="guidePins" data-stops="0 2 8"></div>
+      </details>
+      <details name="handbook">
+        <summary>Homes, shops &amp; neighbors</summary>
+        <p>
+          At Haven Ridge open the mailbox by the road and press X again to read your postcards. On Laurel
+          Lane, step onto a porch, try the swing or walk inside. Look for a wall switch or sit on the sofa
+          and turn on the TV.
+        </p>
+        <p>
+          Use E near a neighbor to say hello. Press E again to pin a recommendation. At Grove Market, press
+          X at a stall to collect an order for the café. Follow the bearing to deliver it.
+        </p>
+        <p>
+          Zoom in on a town map to find colored entrances. A gold edge marks a garden lift. Go up the steps,
+          enter the lobby and press X at the lift.
+        </p>
+        <div class="guidePins" data-stops="21 28 22"></div>
+      </details>
+      <details name="handbook">
+        <summary>Rail, trams &amp; elevated walks</summary>
+        <p>
+          Use N to board an express. Walk through the carriage, use X for a seat, R to change views or F to
+          fly alongside.
+        </p>
+        <p>
+          The Zenith line crosses the cylinder in about five minutes. Use X at either boarding bridge. Walk
+          inside the cabin, use X to sit, C to see the tram from outside or R to skip to the opposite
+          terrace.
+        </p>
+        <p>
+          Try the lifts in Port Aurora or Solstice. For a view from near the axis, step onto the moving belt
+          at Helios Walk.
+        </p>
+        <div class="guidePins" data-stops="26 27 9 5"></div>
+      </details>
+      <details name="handbook">
+        <summary>Balloon, floatplane &amp; free flight</summary>
+        <p>
+          Press X to board at Haven Balloon. R stops and resumes the winch. W and S adjust height. A and D
+          move around the rim. Use C for the outside view or X to return to the meadow.
+        </p>
+        <p>
+          At either air dock, press X by the yellow floatplane. R starts a sightseeing circuit. To take off
+          yourself, hold W for power and use E to climb. Bank with A and D, reduce power with S and lower
+          the nose with Q. Descend gently onto open water to land.
+        </p>
+        <p>
+          For free flight, press F and hold W to fly where you look. E and Q change altitude. Use R to hold
+          a level course, T to change top speed and G to land or swim.
+        </p>
+        <div class="guidePins" data-stops="33 29 30"></div>
+      </details>
+      <details name="handbook">
+        <summary>Lake skiffs &amp; diving</summary>
+        <p>
+          Press K to launch a skiff. Steer with A and D, change speed with W and S, or press R for cruise. C
+          changes the view. K moors the boat.
+        </p>
+        <p>
+          Press U to dive from a skiff or while swimming. On land, U takes you to Sunfish Shoal. Swim where
+          you look with W. E and Q change depth. R holds course, C toggles the dive lamp and X surfaces.
+        </p>
+        <div class="guidePins" data-stops="20 2"></div>
+      </details>
+      <details name="handbook">
+        <summary>Launch &amp; orbit</summary>
+        <p>
+          At South Terminal, press X near the craft to launch. Look around on the way out or use R to skip
+          ahead. In orbit, steer with WASD and E or Q. C switches to the cabin. Return to the dock with X.
+        </p>
+        <p>
+          O takes you directly between the habitat and space. Visit Cassini Hall for a view through the
+          glass.
+        </p>
+        <div class="guidePins" data-stops="32 10"></div>
+      </details>
+      <details name="handbook">
+        <summary>Batting practice &amp; tennis</summary>
+        <p>
+          Walk to the plate at Larkspur Field or onto an Aurora court. Use X to play. Tap the swing or
+          stroke button, or press Space when the indicator turns gold.
+        </p>
+        <p>
+          At the plate, aim with WASD and use C to follow the ball. In tennis, aim left or right with A or
+          D. Use W for a drive and S for a lob. X leaves the game.
+        </p>
+        <div class="guidePins" data-stops="11 14"></div>
+      </details>
+      <details name="handbook">
+        <summary>Photographs, light &amp; sound</summary>
+        <p>
+          Use T to change the hour and weather. Z turns on your flashlight. H hides the interface. Use B for
+          sound. The guided tour plays <em>An Acre of Sky</em>. Set Music to Always in Environment to keep
+          listening.
+        </p>
+        <p>
+          Press Shift + P for Photo mode. Frame the shot and tap to focus. P saves a photograph. Your five
+          latest shots hang in Lightwell Gallery until you close the game. Use I to browse or return to a
+          location.
+        </p>
+        <div class="guidePins" data-stops="15 1 6"></div>
+      </details>
+    </div>
+  </div>
+</section>

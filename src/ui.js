@@ -1,0 +1,1965 @@
+import { logbook } from './logbook.js'
+import { handbook } from './handbook.js'
+import { correspondence } from './postcards.js'
+import { mail, atPost, lid, collectMail } from './post.js'
+import { rainy } from './tempest.js'
+import { offering, orderDestination, handOff, inDistrict, shopLabel } from './errand.js'
+import { airReading, horizon, headingStrip, guideOptions } from './flightGuide.js'
+import { trailhead, trailLocation } from './alder.js'
+import { airPins, ports, atFloat, distanceLeft } from './airroute.js'
+import { boardFloat, saveFlight, airView } from './flying.js'
+import { marketPin, includesMarket } from './market.js'
+import { greet, remember, speaker, inReach, thanks } from './neighbours.js'
+import { saveBalloon, startBalloon, balloonPin, atBalloon } from './winch.js'
+import {
+  tramCamera,
+  atTram,
+  tramPins,
+  boardTram,
+  leaveTram,
+  tramSeat,
+  tramRecall,
+  totalTime,
+  terminal,
+  tramTitle,
+} from './zenith.js'
+import { byCar } from './carshare.js'
+import { exhibition, expose, nearestPrint } from './album.js'
+import { activePlot, approach, landmarks, nearbyPlot, shopPin } from './cityPlans.js'
+import { tv, remote, setChannel } from './television.js'
+import { addressAt, control as wallSwitch, light, toggleLight, storey, rise } from './residence.js'
+import { nearLake, beamOn } from './dive.js'
+import { swimSite } from './seabed.js'
+import { indicate, distanceTo } from './directions.js'
+import { itinerary } from './network.js'
+import { terraces, terracePin } from './viaduct.js'
+import { inLab, radio, narrowBand, tuningPosition, consolePin, local as labPoint } from './receiver.js'
+import { courts, nearestCourt, startMatch, endMatch, changeAim, strike } from './tennis.js'
+import { mountCycle, leaveCycle, bikeView } from './cycle.js'
+import { garage } from './garage.js'
+import { nearDirectory } from './directory.js'
+import { south, nearTerminal, insideLaunch, departure, terminalDoor, enterTerminal } from './south.js'
+import { departSouth, returnSouth, skipPassage } from './launch.js'
+import { exteriorSite, placeExplorer, savePod } from './orbit.js'
+import { gamepad, clearSticks } from './controller.js'
+import { falls, reserve } from './ravine.js'
+import { standUp, nearCafe, takeSeat, seating } from './roastery.js'
+import { begin as atPlate, end as leavePark, swing } from './derby.js'
+import { canHike, faceTrail } from './hiking.js'
+import { installMatch, matchHUD } from './match.js'
+import { aim, derbyKeys, derbyHUD } from './atbat.js'
+import { park, fieldDoor, battingSpot } from './ballpark.js'
+import { ladder, useLadder } from './loft.js'
+import { mount, byTractor } from './tiller.js'
+import { telescope, useScope, pointScope, opticsTargets } from './scope.js'
+import { chart } from './chart.js'
+import { C, L, X, Z, mod, wrap, ground, woods, shift, clamp, smooth, homeZ, hash, piers } from './land.js'
+import {
+  p,
+  mode,
+  hire,
+  submerge,
+  resurface,
+  driveTo,
+  cruise,
+  keys,
+  blocked,
+  touch,
+  landAt,
+  look,
+  start,
+} from './motion.js'
+import { renderer, U } from './render.js'
+import { setMusic } from './score.js'
+import { audio, bell, snapSwitch, toggle, handleParcel } from './sound.js'
+import { available } from './commute.js'
+import { board, seat, sitAboard, lines } from './transit.js'
+import {
+  deckAction,
+  recallDeck,
+  takeLift,
+  helios,
+  nearHelios,
+  joinHelios,
+  closeToHall,
+  enterHall,
+  gallery,
+  hallDoor,
+} from './decks.js'
+import { nearWater, launch, moor } from './sailing.js'
+const $ = (id) => document.getElementById(id)
+const icons = {
+  logo: '<circle cx="20" cy="20" r="16"/><ellipse cx="20" cy="20" rx="9" ry="16" transform="rotate(37 20 20)"/><path d="M4 26C-6 39 21 24 33 15Q43 7 35 9M9 20Q22 20 31 8"/><circle cx="34" cy="14" r="2.4" fill="currentColor"/>',
+  sun: '<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>',
+  mute: '<path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m-5 0 5-5"/>',
+  sound: '<path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/>',
+  sliders:
+    '<path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/>',
+  expand: '<path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>',
+  alt: '<path d="M2 19 10 5l8 14zm12-8 2-3 6 11h-4M7 11l2 1 2-1 3 1"/>',
+  walk: '<circle cx="13.5" cy="4" r="1.8"/><path d="m6 13 2-4 4-1 3 4 3 1M12 8l-2 7 4 2 1 5M10 15l-1 3-4 3"/>',
+  car: '<path d="M3 17v-5l2-2 2-5h10l2 5 2 2v5H3zm2-7h14M6 14h2m8 0h2M5 17v2m14-2v2"/>',
+  rail: '<rect x="5" y="2" width="14" height="16" rx="4"/><path d="M5 6h14M5 12h14M8 18l-3 4m11-4 3 4M7 20h10M9 15h.1M15 15h.1"/>',
+  plane: '<path d="M10 9V5q2-6 4 0v4l8 5v2l-8-2v4l2 2v1l-4-1-4 1v-1l2-2v-4l-8 2v-2z"/>',
+  up: '<path d="m5 14 7-7 7 7"/>',
+  down: '<path d="m5 9 7 7 7-7"/>',
+  fast: '<path d="M4 6l6 6-6 6m9-12 6 6-6 6"/>',
+  fit: '<path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/><path d="M8 12h8m-4-4v8"/>',
+  locate:
+    '<circle cx="12" cy="12" r="7.4"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M2 12h3m14 0h3M12 2v3m0 14v3"/>',
+  focus: '<circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5M10.5 7.5v6m-3-3h6"/>',
+  close: '<path d="m6 6 12 12M6 18 18 6"/>',
+}
+function icon(i) {
+  return (
+    '<svg aria-hidden="true" viewBox="0 0 ' +
+    (i === 'logo' ? '40 40' : '24 24') +
+    '">' +
+    icons[i] +
+    '</svg>'
+  )
+}
+document.querySelectorAll('[data-i]').forEach((e) => (e.outerHTML = icon(e.dataset.i)))
+export const settings = { scale: 'auto', hour: 15.5, cycle: 0, weather: 0, fov: 65, lamp: false }
+const menu = $('menu'),
+  game = $('game'),
+  pad = (n) => ('0' + n).slice(-2)
+export const paused = () => menu.open
+let toastTimer
+export function say(str) {
+  $('toast').textContent = str
+  $('toast').classList.add('show')
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => $('toast').classList.remove('show'), 3300)
+}
+const tapped = new Set()
+export function bufferedKeys() {
+  const released = [...tapped].filter((code) => !keys.has(code))
+  tapped.clear()
+  return released
+}
+export function resetInputs() {
+  clearSticks()
+  tapped.clear()
+  keys.clear()
+  touch.x = touch.y = 0
+  $('nub').style.transform = ''
+}
+let showHelp, showGarage, showPhotos, showLetters
+function show(id, local = null) {
+  if (document.pointerLockElement) document.exitPointerLock()
+  resetInputs()
+  if (menu.open) {
+    menu.close()
+    return
+  }
+  for (let e of menu.children) e.hidden = e.id !== id
+  if (id === 'help') showHelp(p)
+  if (id === 'atlas') openMap(local)
+  if (id === 'settings') $('tod').value = settings.hour
+  menu.showModal()
+  if (id === 'garage') showGarage()
+  if (id === 'album') showPhotos(local)
+  if (id === 'letters') showLetters()
+  menu.scrollTop = 0
+  if (id === 'atlas') $('destinations').querySelector('.chosen')?.scrollIntoView({ block: 'nearest' })
+}
+const formatTime = (h) => pad(Math.floor(h)) + ':' + pad(Math.floor(h * 60) % 60)
+function soundBtn() {
+  toggle()
+  $('audio').innerHTML = icon(audio.on ? 'sound' : 'mute')
+  $('audio').setAttribute('aria-pressed', String(audio.on))
+  $('tourAudio').innerHTML = icon(audio.on ? 'sound' : 'mute')
+  $('tourAudio').setAttribute('aria-pressed', String(audio.on))
+  $('sound').checked = audio.on
+}
+export function savePrint(source, angles) {
+  const climate = $('climate').textContent || $('weather').options[settings.weather].text
+  const spot = bookmark()
+  if (angles && (p.mode === 'walk' || p.mode === 'fly') && !p.scope && !p.pod && !p.cafeSeat && !p.deck) {
+    spot.yaw = angles.yaw
+    spot.pitch = angles.pitch
+  }
+  return expose(source, spot, formatTime(settings.hour), climate)
+}
+function photo() {
+  let a = document.createElement('a')
+  a.href = game.toDataURL('image/jpeg', 0.96)
+  a.download = 'Meridian-' + Date.now() + '.jpg'
+  a.click()
+  const index = savePrint(game)
+  say('Photograph 0' + index + ' · Lightwell Gallery · I to view')
+}
+function travelMode(m) {
+  if (p.pod) {
+    visit(p.pod.home || places[10])
+    if (m === 'walk' || (m === 'fly' && p.mode === 'fly')) {
+      say('Returned to the habitat')
+      return
+    }
+  }
+  mode(m)
+  if (p.cruise?.train) {
+    say('Following ' + lines[p.cruise.train.line] + ' · Move to fly freely · Rail to reboard')
+    return
+  }
+  if (matchMedia('(pointer:coarse)').matches) {
+    say(
+      {
+        drive: 'Stick to steer · ↑ to brake · Cruise to follow the road',
+        walk: 'Stick to move · ↑ to jump · » to run',
+        fly: 'Swipe to look · ↑ ↓ altitude · » boost',
+        rail: 'Swipe to look · Stick to walk · Change view to switch seats',
+      }[p.mode],
+    )
+    return
+  }
+  say(
+    {
+      drive: 'Drive · W / S accelerate and reverse · A / D steer · Space brake',
+      walk: 'Walk · WASD move · C view · Shift run · Space jump',
+      fly: 'Fly · W forward · E / Q altitude · Shift boost',
+      rail: 'Rail · WASD walk · X take a seat · R change view · F fly alongside',
+    }[p.mode],
+  )
+}
+const bindings = [
+  ['Move', 'W A S D'],
+  ['Look', '↑ ← ↓ →'],
+  ['Stroll on foot', 'Q'],
+  ['Run or boost', 'Shift'],
+  ['Jump or brake', 'Space'],
+  ['Ascend or descend', 'E Q'],
+  ['Walk · Drive · Rail · Fly', 'G V N F'],
+  ['Cruise or change rail view', 'R'],
+  ['Garage', 'Y'],
+  ['Bicycle · E bell · C view', 'L'],
+  ['Change view, telescope or sofa TV', 'C'],
+  ['Nearby action or step away', 'X'],
+  ['Say hello · Pin a suggestion', 'E'],
+  ['At Grove Market · Collect for Orbit café', 'X'],
+  ['Cancel café delivery', 'Backspace'],
+  ['At the plate · Aim with WASD, swing on gold', 'Space'],
+  ['Tennis · A D aim, W drive, S lob, hit on gold', 'Space'],
+  ['Launch skiff or return to pier · C view', 'K'],
+  ['Dive · E rise · Q descend · X surface', 'U'],
+  ['Exterior survey flight · R orbit · C view', 'O'],
+  ['Zoom', 'Wheel'],
+  ['Map', 'M'],
+  ['Environment', 'T'],
+  ['Flashlight or dive lamp', 'Z'],
+  ['Sound', 'B'],
+  ['Hide interface', 'H'],
+  ['Save photograph', 'P'],
+  ['Photo mode', 'Shift + P'],
+  ['Lightwell Gallery', 'I'],
+  ['Guided tour', 'J'],
+  ['Controls', '?'],
+]
+export let pollPad
+export function input() {
+  if (!places.some((q) => q.plot))
+    places.push(...landmarks(), ...tramPins, marketPin, ...airPins, trailhead, terminalDoor, balloonPin)
+  pollPad = gamepad({ p, open: show, toast: say, swing })
+  derbyKeys(p)
+  installMatch(p)
+  showHelp = handbook(places, bindings, icon, show)
+  for (let b of document.querySelectorAll('[data-close]')) b.onclick = () => menu.close()
+  menu.onclick = (e) => {
+    if (e.target === menu) menu.close()
+  }
+  showLetters = correspondence(places, (site, travel) => {
+    menu.close()
+    if (travel) {
+      target = null
+      visit(site)
+      say(site.name)
+    } else {
+      target = site
+      pin()
+      say('Pinned · ' + site.name)
+    }
+  })
+  showPhotos = exhibition(places, (spot) => {
+    menu.close()
+    target = null
+    visit(spot)
+    say(spot.name)
+  })
+  $('albumBtn').onclick = () => {
+    menu.close()
+    show('album')
+  }
+  function tuneTV(h) {
+    const on = setChannel(h)
+    if (p.cafeSeat?.spot.sofa && on && p.cafeSeat.t > 0.91) {
+      p.yaw = p.cafeSeat.spot.yaw
+      p.pitch = -0.027
+    }
+    p.lightEvent = (p.lightEvent || 0) + 1
+    snapSwitch(on)
+    say(on ? (audio.on ? 'Habitat channel' : 'Habitat channel · Sound off') : 'Television off')
+  }
+  $('overboard').onclick = () => diveTrip()
+  $('cockpit').onclick = () => {
+    if (p.mode === 'boat' && p.boat) {
+      p.boat.view = !p.boat.view
+      p.yaw = p.heading
+      p.pitch = p.boat.view ? -0.246 : -0.046
+      p.zoom = 1
+      return say(p.boat.view ? 'Outside view · Drag to orbit' : 'At the helm · Look down for the chart')
+    }
+    if (p.aerostat) {
+      p.aerostat.outside = !p.aerostat.outside
+      p.zoom = 1
+      if (p.aerostat.outside) p.pitch = -0.067
+      return say(
+        p.aerostat.outside ? 'Outside view · Drag to orbit' : 'Inside the basket · Drag to look around',
+      )
+    }
+    if (p.plane) return say(airView(p) ? 'Outside view · Drag to orbit' : 'Cockpit · Drag to look around')
+    if (p.tram) return say(tramCamera(p) ? 'Outside view · Drag to orbit' : 'Inside the cabin')
+    if (p.cafeSeat?.spot.sofa) {
+      const h = remote(p)
+      if (h) tuneTV(h)
+      return
+    }
+    if (p.dive) {
+      p.dive.lamp = !beamOn(p, U.day.value)
+      say(p.dive.lamp ? 'Dive lamp on' : 'Dive lamp off')
+      return
+    }
+    if (nearLake(p)) return diveTrip()
+    if (p.pod) {
+      p.pod.cabin = !p.pod.cabin
+      p.zoom = 1
+      say(p.pod.cabin ? 'Survey cabin' : 'Clear view')
+      return
+    }
+    if (p.derby) {
+      $('followBall').click()
+      return
+    }
+    if (p.scope) {
+      pointScope(p, (p.scope.index + 1) % opticsTargets.length, settings.fov)
+      say(p.scope.rail ? p.scope.label : opticsTargets[p.scope.index])
+      return
+    }
+    if (p.mode === 'bike') {
+      say(bikeView(p) ? 'Handlebar view' : 'Follow bicycle')
+      return
+    }
+    if (p.mode === 'tractor') {
+      const behind = Math.cos(p.yaw - p.heading) < -0.2
+      p.yaw = p.heading + (behind ? 0 : Math.PI)
+      p.pitch = behind ? -0.184 : -0.218
+      p.zoom = 1
+      say(behind ? 'Looking ahead' : 'Looking back')
+      return
+    }
+    if (canHike(p)) {
+      p.footView = !p.footView
+      p.walkRig = null
+      if (!p.hiker) faceTrail(p)
+      p.pitch = p.footView ? -0.151 : 0.015
+      p.zoom = 1
+      say(p.footView ? 'Third person · Drag to orbit' : 'First person')
+      return
+    }
+    if (p.mode !== 'drive') return
+    p.driveCam = (p.driveCam + 1) % 4
+    p.rig = null
+    p.yaw = p.heading
+    p.pitch = [-0.046, 0.018, 0.018, -0.148][p.driveCam]
+    p.zoom = 1
+    say(['Driver’s seat', 'Hood view', 'Open road', 'Chase camera · Drag to orbit'][p.driveCam])
+  }
+  $('cruise').onclick = () => {
+    if (p.pod?.gate) {
+      skipPassage(p)
+      return say(p.pod ? 'Manual flight · X to dock' : 'Docked at South Terminal')
+    }
+    if (p.tram) return say('Arrived at ' + leaveTram(p))
+    if (p.mode === 'rail') {
+      say(seat(p))
+      return
+    }
+    cruise()
+    if (p.aerostat)
+      return say(
+        p.aerostat.auto === 1
+          ? 'Paying out line · R to stop'
+          : p.aerostat.auto === -1
+            ? 'Reeling in · R to stop'
+            : 'Holding height · W / S to move',
+      )
+    if (p.plane)
+      return say(
+        p.cruise?.circuit
+          ? 'Sightseeing flight · Look around freely · Steer to take over'
+          : p.cruise
+            ? 'Altitude hold · Steer to take over'
+            : 'Manual flight · E / Q altitude · W / S power',
+      )
+    if (p.dive) return say(p.cruise ? 'Holding course and depth · Move to resume control' : 'Glide off')
+    if (p.pod) return say(p.cruise ? 'Inspection orbit · Move to resume control' : 'Manual thrust')
+    if (p.mode === 'bike')
+      return say(
+        p.cruise?.path
+          ? 'Following the road · Steer to take over · Brake to release'
+          : p.cruise
+            ? 'Pedal assist · Keep steering · Brake to release'
+            : 'Pedal assist off',
+      )
+    if (p.mode === 'tractor')
+      return say(p.cruise ? 'Throttle set · Keep steering · Brake to cancel' : 'Throttle released')
+    say(p.cruise ? 'Cruise on · Look around freely · Steer to resume control' : 'Cruise off')
+  }
+  $('helpBtn').onclick = () => show('help')
+  function orbitalTrip() {
+    if (menu.open) menu.close()
+    if (p.pod) {
+      visit(p.pod.home || places[10])
+      say('Returned to the habitat')
+    } else {
+      visit(exteriorSite)
+      say(
+        matchMedia('(pointer:coarse)').matches
+          ? 'Survey · Stick to fly · Orbit for automatic flight'
+          : 'WASD fly · E / Q altitude · R orbit · C view · X return',
+      )
+    }
+  }
+  $('orbiter').onclick = orbitalTrip
+  function boatTrip() {
+    if (menu.open) menu.close()
+    if (p.mode === 'boat') {
+      const d = moor(p)
+      visit(d)
+      say(d.name)
+      return
+    }
+    standUp(p)
+    launch(p)
+    say(
+      matchMedia('(pointer:coarse)').matches
+        ? 'Skiff · Stick to steer · View to change camera'
+        : 'Skiff · WASD steer · C view · R cruise · U dive · K pier',
+    )
+  }
+  $('skiff').onclick = boatTrip
+  function diveTrip() {
+    if (menu.open) menu.close()
+    if (p.dive) {
+      resurface()
+      say('At the surface · K for a skiff')
+      return
+    }
+    if (nearLake(p)) {
+      if (!submerge()) return say('Find deeper water to dive here')
+    } else visit(swimSite)
+    if (p.dive) say(diveHint())
+  }
+  $('diving').onclick = diveTrip
+  function rideBike() {
+    if (menu.open) menu.close()
+    if (p.mode === 'bike') {
+      leaveCycle(p)
+      say('Back on foot')
+      return
+    }
+    if (!mountCycle(p, blocked)) {
+      say(canHike(p) ? 'Find open ground for the bicycle' : 'Walk onto dry ground to ride')
+      return
+    }
+    say(
+      matchMedia('(pointer:coarse)').matches
+        ? 'Bicycle · Stick to steer · ↑ to brake · » to sprint'
+        : 'Bicycle · W pedal · A / D steer · Space brake · X dismount',
+    )
+  }
+  $('bicycle').onclick = rideBike
+  $('bikeGauge').onclick = () => {
+    if (!bell()) say('Enable sound to hear the bell')
+  }
+  $('hello').onclick = () => {
+    if ($('hello').hidden || $('hello').disabled) return
+    if (inReach()) {
+      const response = greet(p, places, settings.hour, settings.weather)
+      if (response) {
+        p.talkingUntil = response.until
+        conversationHUD()
+      }
+    } else if (speaker()) {
+      const place = remember()
+      if (place) {
+        target = place
+        pin()
+        conversationHUD()
+      }
+    }
+  }
+  $('cancelOrder').onclick = () => {
+    if (!p.errand) return
+    p.errand = null
+    $('errand').hidden = true
+    say('Delivery cancelled')
+  }
+  $('airTaxi').onclick = () => {
+    if (menu.open) menu.close()
+    const pier = ports[p.plane?.port ?? (p.z > 0 ? 1 : 0)]
+    visit(pier.pin)
+    say(pier.pin.name + ' · Board near the yellow plane')
+  }
+  $('elevator').onclick = () => {
+    if (departure(p)) {
+      departSouth(p)
+      return say(
+        matchMedia('(pointer:coarse)').matches
+          ? 'Swipe to look around · Skip to take control'
+          : 'Departure · C clear view · R skip to manual flight',
+      )
+    }
+    if (p.pod?.terminal) {
+      if (p.pod.gate) {
+        enterTerminal(p)
+        return say('Back at South Terminal')
+      }
+      returnSouth(p)
+      return say('Returning to South Terminal · R skips docking')
+    }
+    if (nearTerminal(p)) {
+      enterTerminal(p)
+      return say('South Terminal · X to launch')
+    }
+    if (p.aerostat) {
+      visit(balloonPin)
+      return say('Back on the meadow')
+    }
+    if (atBalloon(p)) {
+      startBalloon(p)
+      return say(
+        matchMedia('(pointer:coarse)').matches
+          ? 'Stop to hold height · ↑ ↓ winch · View for outside'
+          : 'R to stop · W / S height · C view · X return',
+      )
+    }
+    if (p.plane) {
+      const pier = ports[p.plane.port]
+      visit(pier.pin)
+      return say('Back at ' + pier.pin.name)
+    }
+    const port = atFloat(p)
+    if (port) {
+      boardFloat(p, port)
+      return say(
+        matchMedia('(pointer:coarse)').matches
+          ? 'Circuit to fly automatically · Stick for power and steering · ↑ ↓ altitude'
+          : 'R sightseeing flight · W / S power · A / D steer · E / Q altitude',
+      )
+    }
+    if (p.tram) return say(tramSeat(p) >= 0 ? 'Window seat · Move to stand' : 'Standing')
+    const dock = atTram(p)
+    if (dock >= 0) {
+      boardTram(p, dock)
+      return say('To ' + terminal(1 - dock) + ' · Walk around or take a seat')
+    }
+    if (p.dive) return diveTrip()
+    if (p.pod) return orbitalTrip()
+    if (p.mode === 'rail') {
+      if (sitAboard(p) && p.rail.seated)
+        say('Seat ' + String(p.rail.seatNumber + 1).padStart(2, '0') + ' · Move to stand')
+      return
+    }
+    if (p.mode === 'bike') return rideBike()
+    const rental = hire()
+    if (rental) {
+      snapSwitch(p.mode === 'drive')
+      return say(rental)
+    }
+    if (tuningPosition(p)) {
+      const source = narrowBand(p)
+      if (!audio.on) soundBtn()
+      say('Receiver 0' + (radio.index + 1) + ' · ' + source.name)
+      return
+    }
+    if (endMatch(p) || startMatch(p)) return
+    const sign = nearDirectory(p)
+    if (sign) return show('atlas', sign.focus)
+    if (p.derby) {
+      leavePark(p)
+      return
+    }
+    if (!p.cafeSeat) {
+      const h = remote(p)
+      if (h) return tuneTV(h)
+    }
+    if (atPost(p)) {
+      if (lid(true, p.now)) {
+        snapSwitch(true)
+        return
+      }
+      collectMail(p.now)
+      handleParcel(false)
+      return show('letters')
+    }
+    const print = nearestPrint(p)
+    if (print >= 0) return show('album', print)
+    const lamp = wallSwitch(p)
+    if (lamp) {
+      const on = toggleLight(lamp)
+      p.lightEvent = (p.lightEvent || 0) + 1
+      snapSwitch(on)
+      say(on ? 'Room lights on' : 'Room lights off')
+      return
+    }
+    const order = offering(p)
+    if (order) {
+      const answer = handOff(p, order)
+      handleParcel(order.serve)
+      orderHUD()
+      if (order.serve) thanks(p, answer, marketPin)
+      else if (answer) say(answer)
+      return
+    }
+    if (takeSeat(p)) {
+      if (p.cafeSeat?.spot.swing)
+        say(
+          matchMedia('(pointer:coarse)').matches
+            ? 'Hold ↑ to swing · Move to stand'
+            : 'Hold Space to swing · Move to stand',
+        )
+      else if (p.cafeSeat) say('Seated · Look around · Move to stand')
+      return
+    }
+    if (nearCafe(p, 1.7)) return
+    if (atPlate(p)) return
+    if (useLadder(p)) return
+    if (p.mode === 'tractor') {
+      mode('walk')
+      say('Tractor parked')
+      return
+    }
+    if (mount(p)) {
+      say(
+        matchMedia('(pointer:coarse)').matches
+          ? 'Tractor · Stick to steer · ↑ to brake'
+          : 'Tractor · WASD drive · C look back · Space brake · X park',
+      )
+      return
+    }
+    if (p.mode === 'boat' || nearWater(p)) return boatTrip()
+    if (p.scope || telescope(p) !== undefined) {
+      if (useScope(p, settings.fov))
+        say(
+          p.scope.rail
+            ? 'Train scope · C to switch track · Move to leave'
+            : 'Telescope · C next view · Move to step away',
+        )
+      return
+    }
+    if (closeToHall(p)) {
+      enterHall(p)
+      say('Cassini Hall · North observation gallery')
+      return
+    }
+    if (nearHelios(p)) {
+      joinHelios(p)
+      say('Helios Walk · Low gravity · Jump to drift')
+      return
+    }
+    if (p.deck === helios) {
+      p.belt = p.belt ? 0 : Math.sin(p.yaw) < 0 ? -1 : 1
+      if (p.belt) p.z = 0
+      say(p.belt ? 'Moving walkway · Move to step off' : 'Walkway disengaged')
+      return
+    }
+    if (!deckAction(p)) return
+    const on = p.deck,
+      skip = p.lift
+    takeLift(p)
+    if (skip) return
+    if (p.deck === south)
+      return say(on ? 'Descending to ground level' : 'South Terminal · Walk forward to the launch rail')
+    if (p.deck?.atrium) {
+      say(
+        on
+          ? 'Descending to the lobby'
+          : p.lift
+            ? 'Garden lift · Look around during the ascent'
+            : 'Roof garden',
+      )
+      return
+    }
+    if (p.deck?.railside) {
+      say(on ? 'Descending to ground' : p.lift ? 'Rail lift · X to skip' : p.deck.name)
+      return
+    }
+    say(on ? 'Descending to street level' : 'Glass lift · Look around during the ascent')
+  }
+  showGarage = garage(p, (label) => {
+    p.driveCam = 3
+    if (p.mode !== 'drive') travelMode('drive')
+    p.yaw = p.heading
+    p.pitch = -0.148
+    p.rig = null
+    p.zoom = 1
+    say(label + ' · C to change view')
+  })
+  $('garageBtn').onclick = () => {
+    menu.close()
+    show('garage')
+  }
+  $('tune').onclick = () => show('settings')
+  $('atlasBtn').onclick = () => show('atlas')
+  $('audio').onclick = soundBtn
+  $('sound').onchange = soundBtn
+  $('tourAudio').onclick = soundBtn
+  const music = () => {
+    const volume = +$('musicVolume').value
+    $('musicAmt').textContent = volume + '%'
+    if (!audio.on && volume && $('music').value === 'all') soundBtn()
+    setMusic($('music').value, volume / 100)
+  }
+  $('music').onchange = music
+  $('musicVolume').oninput = music
+  document.addEventListener('scoremissing', () =>
+    say('Music could not be decoded. Ambient sound is still available.'),
+  )
+  $('torch').onchange = () => {
+    settings.lamp = $('torch').checked
+  }
+  $('full').onclick = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else await document.documentElement.requestFullscreen()
+    } catch {
+      say('Fullscreen unavailable in this browser view')
+    }
+  }
+  $('reset').onclick = () => {
+    reset()
+    menu.close()
+  }
+  $('photo').onclick = () => {
+    menu.close()
+    photo()
+  }
+  guideOptions($('instruments'), settings)
+  $('flySpeed').oninput = (e) => (p.flySpeed = +e.target.value)
+  $('quality').onchange = (e) => (settings.scale = e.target.value)
+  $('weather').onchange = (e) => (settings.weather = e.target.selectedIndex)
+  $('cycle').onchange = (e) => (settings.cycle = +e.target.value)
+  $('tod').oninput = (e) => (settings.hour = +e.target.value)
+  $('fov').oninput = (e) => (settings.fov = +e.target.value)
+  for (let m of ['walk', 'drive', 'rail', 'fly']) $(m).onclick = () => travelMode(m)
+  let drag,
+    lastX,
+    lastY,
+    dist = 0
+  game.onpointerdown = (e) => {
+    if (p.match && e.pointerType === 'mouse') {
+      strike(p.match)
+      return
+    }
+    if (p.derby && e.pointerType === 'mouse') {
+      swing(p)
+      return
+    }
+    if (!document.pointerLockElement) {
+      drag = e.pointerId
+      lastX = e.clientX
+      lastY = e.clientY
+      dist = 0
+      game.setPointerCapture(drag)
+    }
+  }
+  game.onpointermove = (e) => {
+    if (document.pointerLockElement || drag === e.pointerId) {
+      let dx = document.pointerLockElement ? e.movementX : e.clientX - lastX
+      let dy = document.pointerLockElement ? e.movementY : e.clientY - lastY
+      lastX = e.clientX
+      lastY = e.clientY
+      dist += Math.abs(dx) + Math.abs(dy)
+      if (p.match) changeAim(p.match, p.match.aim + dx * 0.009, p.match.intent - dy * 0.008)
+      else if (p.derby) aim(p.derby, dx, dy)
+      else look(dx, dy)
+    }
+  }
+  game.onpointerup = (e) => {
+    if (p.match) {
+      if (drag === e.pointerId && dist < 6) strike(p.match)
+      drag = null
+      return
+    }
+    if (p.derby) {
+      if (drag === e.pointerId && dist < 6) swing(p)
+      drag = null
+      return
+    }
+    if (drag === e.pointerId && dist < 4 && e.pointerType === 'mouse' && game.requestPointerLock) {
+      try {
+        game.requestPointerLock()?.catch(() => say('Drag to look around'))
+      } catch {}
+    }
+    drag = null
+  }
+  game.onpointercancel = () => (drag = null)
+  game.onwheel = (e) => {
+    if (p.derby || p.match) return
+    p.zoom = clamp(p.zoom * Math.exp(-e.deltaY * 0.0013), 1, p.scope ? 16 : 4)
+  }
+  document.onpointerlockchange = () => {
+    drag = null
+    if (document.pointerLockElement) say('Mouse captured · Esc to release')
+  }
+  let greetingPress = false
+  window.addEventListener('keydown', (e) => {
+    if ($('studio').open) return
+    if (e.metaKey || e.altKey || (e.ctrlKey && e.code !== 'ControlLeft')) return
+    if (!menu.open && e.code === 'Space' && e.target.tagName === 'BUTTON') e.target.blur()
+    if (['KeyM', 'Slash', 'KeyT', 'KeyY', 'KeyI'].includes(e.code) && !e.repeat) {
+      e.preventDefault()
+      show({ KeyM: 'atlas', Slash: 'help', KeyT: 'settings', KeyY: 'garage', KeyI: 'album' }[e.code])
+      return
+    }
+    if (menu.open) return
+    if (e.code === 'KeyE' && (!e.repeat ? !$('hello').hidden : greetingPress)) {
+      e.preventDefault()
+      greetingPress = true
+      if (!e.repeat) $('hello').click()
+      return
+    }
+    if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault()
+    keys.add(e.code)
+    if (e.repeat) return
+    if (p.match && e.code === 'Space') {
+      strike(p.match)
+      return
+    }
+    if (p.match && ['KeyO', 'KeyK', 'KeyL'].includes(e.code)) endMatch(p)
+    if (p.derby && e.code === 'Space') {
+      swing(p)
+      return
+    }
+    if (
+      [
+        'KeyW',
+        'KeyA',
+        'KeyS',
+        'KeyD',
+        'KeyQ',
+        'KeyE',
+        'Space',
+        'ArrowUp',
+        'ArrowDown',
+        'ArrowLeft',
+        'ArrowRight',
+      ].includes(e.code)
+    )
+      tapped.add(e.code)
+    switch (e.code) {
+      case 'KeyH':
+        $('hud').hidden = !$('hud').hidden
+        break
+      case 'KeyU':
+        diveTrip()
+        break
+      case 'KeyZ':
+        if (p.dive) {
+          $('cockpit').click()
+          break
+        }
+        $('torch').click()
+        say(settings.lamp ? 'Flashlight on · On foot' : 'Flashlight off')
+        break
+      case 'KeyB':
+        soundBtn()
+        break
+      case 'KeyP':
+        photo()
+        break
+      case 'KeyF':
+        travelMode('fly')
+        break
+      case 'KeyC':
+        $('cockpit').click()
+        break
+      case 'KeyV':
+        travelMode('drive')
+        break
+      case 'KeyN':
+        travelMode('rail')
+        break
+      case 'KeyL':
+        rideBike()
+        break
+      case 'KeyE':
+        if (p.mode === 'bike') $('bikeGauge').click()
+        break
+      case 'Backspace':
+        if (p.errand) {
+          e.preventDefault()
+          $('cancelOrder').click()
+        }
+        break
+      case 'KeyX':
+        $('elevator').click()
+        break
+      case 'KeyO':
+        orbitalTrip()
+        break
+      case 'KeyK':
+        boatTrip()
+        break
+      case 'KeyR':
+        if (p.mode !== 'walk') $('cruise').click()
+        break
+      case 'KeyG':
+        travelMode('walk')
+        break
+    }
+  })
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'KeyE') greetingPress = false
+    keys.delete(e.code)
+  })
+  window.addEventListener('blur', resetInputs)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) resetInputs()
+  })
+  game.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault()
+    $('loading').hidden = false
+    $('loadmsg').textContent = 'Reconnecting graphics…'
+  })
+  game.addEventListener('webglcontextrestored', () => {
+    $('loading').hidden = true
+  })
+  document.addEventListener('fullscreenchange', () => {
+    $('full').title = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen'
+  })
+
+  let stick = $('stick')
+  function push(e) {
+    let b = stick.getBoundingClientRect(),
+      dx = e.clientX - b.left - b.width / 2,
+      dy = e.clientY - b.top - b.height / 2
+    let d = Math.max(32, Math.hypot(dx, dy))
+    touch.x = dx / d
+    touch.y = dy / d
+    $('nub').style.transform = 'translate(' + touch.x * 29 + 'px,' + touch.y * 29 + 'px)'
+  }
+  stick.onpointerdown = (e) => {
+    stick.setPointerCapture(e.pointerId)
+    push(e)
+  }
+  stick.onpointermove = (e) => {
+    if (stick.hasPointerCapture(e.pointerId)) push(e)
+  }
+  stick.onlostpointercapture = () => {
+    touch.x = touch.y = 0
+    $('nub').style.transform = ''
+  }
+  for (let [i, k] of [
+    ['up', 'Space'],
+    ['down', 'KeyQ'],
+    ['fast', 'ShiftLeft'],
+  ]) {
+    $(i).onpointerdown = (e) => {
+      $(i).setPointerCapture(e.pointerId)
+      keys.add(k)
+    }
+    $(i).onlostpointercapture = () => keys.delete(k)
+  }
+}
+function reset() {
+  target = null
+  landAt(start.x, start.z, start.yaw, start.pitch)
+  p.zoom = 1
+}
+function dest(name, kind, i, j, alt = 0, yaw = 0) {
+  let z = j * Z
+  return {
+    name,
+    kind,
+    x: i * X + shift(z),
+    z,
+    yaw,
+    alt,
+    pitch:
+      name === 'North Aperture'
+        ? 0.39
+        : name === 'Kestrel Heights'
+          ? 0.0
+          : alt
+            ? -0.27
+            : name === 'Glasswater'
+              ? 0.19
+              : name === 'Solstice'
+                ? 0.26
+                : 0.135,
+  }
+}
+export const places = [
+  { name: 'Haven Ridge', kind: 'Farmstead', ...start },
+  dest('Port Aurora', 'Waterfront', -15, 19, 0, 1.57),
+  dest('Glasswater', 'Causeway', 4, -13, 0, Math.PI / 2),
+  dest('Kestrel Heights', 'Radio array', -24, 6, 28, 0.7),
+  dest('Verdant Reach', 'Forest', -12, -25, 0, 0.73),
+  dest('Solstice', 'Twin towers', 26, 3, 0, 3.14),
+  dest('Crown Array', 'Aerial', 11, 22, 6700, Math.PI),
+  dest('North Aperture', 'Endcap', 0, -28, 9850, -0.28),
+  { name: 'Marigold Downs', kind: 'Harvest', x: 14722, z: -28204, yaw: 0.09, pitch: 0.065 },
+  { name: 'Helios Walk', kind: 'Low gravity', x: 1630, z: 0, deck: 'helios', yaw: 1.414, pitch: 0.158 },
+  { name: gallery.name, kind: 'Observatory', deck: gallery.id, ...hallDoor },
+  { name: park.name, kind: 'Ballpark', ...fieldDoor },
+  {
+    name: falls.name,
+    kind: 'Waterfall',
+    x: falls.x + 9.57,
+    z: falls.z + falls.bridge,
+    yaw: -2.953,
+    pitch: 0.203,
+  },
+  exteriorSite,
+  courts,
+  { ...consolePin, name: 'Signal room', kind: 'Radio receiver' },
+  ...terraces.map((d) => ({ ...terracePin(d), kind: 'Rail lookout' })),
+  swimSite,
+  { name: 'Laurel Lane', kind: 'Houses', x: 62.826, z: -24907.063, yaw: Math.PI * 0.5, pitch: 0.053 },
+]
+let choice, target
+const locations = logbook()
+$('bearing').onclick = () => {
+  if (p.cruise?.guide) p.cruise = null
+  target = null
+  $('bearing').hidden = true
+  say('Bearing cleared')
+}
+function pin() {
+  const guide = p.cruise?.guide
+  const node = $('bearing')
+  const routing = !!(guide && target && !guide.parked)
+  document.body.classList.toggle('routing', routing)
+  if (routing) {
+    node.hidden = false
+    return indicate(node, guide, target.name)
+  }
+  if (node.dataset.route) {
+    delete node.dataset.route
+    node.setAttribute('aria-label', 'Clear bearing')
+  }
+  if (guide?.parked && !guide.announced) {
+    guide.announced = true
+    say('Parked · Switch to Walk for the last stretch')
+  }
+  if (!target || p.pod) {
+    $('bearing').hidden = true
+    return
+  }
+  let dx = wrap(target.x - p.x),
+    dz = target.z - p.z,
+    dist = Math.hypot(dx, dz)
+  let angle = mod(Math.atan2(dx, -dz) - p.yaw + Math.PI, Math.PI * 2) - Math.PI
+  if (target.deck === 'helios' || target.deck === gallery.id || target.deck === south.id) {
+    dx *= Math.max(345, 15000 - p.y) / 15000
+    dist = Math.hypot(
+      dx,
+      dz,
+      (target.deck === south.id
+        ? south.top + 1.72
+        : target.deck === gallery.id
+          ? gallery.top + 1.72
+          : 14461.72) - p.y,
+    )
+    angle = mod(Math.atan2(dx, -dz) - p.yaw + Math.PI, Math.PI * 2) - Math.PI
+  }
+  if (dist < 18) {
+    target = null
+    $('bearing').hidden = true
+    say('Destination reached')
+    return
+  }
+  let el = $('bearing')
+  el.hidden = false
+  el.innerHTML =
+    '<span style="transform:rotate(' +
+    angle +
+    'rad)">' +
+    icon('up') +
+    '</span> ' +
+    (target.name || 'Waypoint') +
+    ' · ' +
+    (dist > 1000 ? (dist / 1000).toFixed(1) + ' km' : Math.round(dist) + ' m') +
+    ' ×'
+}
+function diveHint() {
+  return matchMedia('(pointer:coarse)').matches
+    ? 'Swim · ↑ rise · ↓ descend · » boost · Lamp for light'
+    : 'Swim with WASD · E / Q rise and dive · Z lamp · X surface'
+}
+function bookmark() {
+  if (p.pod?.gate) return { ...terminalDoor, alt: 0 }
+  return {
+    x: p.x,
+    z: p.z,
+    yaw: p.yaw,
+    pitch: p.pitch,
+    alt: p.mode === 'fly' ? Math.max(1, p.y - Math.max(0, ground(p.x, p.z))) : 0,
+    rail: p.mode === 'rail' ? { ...p.rail } : null,
+    aerostat: saveBalloon(p),
+    tram: tramRecall(p),
+    plane: p.plane ? saveFlight(p) : null,
+    boat: p.mode === 'boat',
+    dive: p.dive ? -p.y : null,
+    storey: storey(p),
+    pod: p.pod ? savePod(p) : null,
+    deck: p.deck?.id,
+    name: nearby().label,
+    ...p.scope?.back,
+    ...p.cafeSeat?.from,
+  }
+}
+function boardingPoint() {
+  if (p.pod) return p.pod.home || places[10]
+  return {
+    x: p.x,
+    z: p.z,
+    yaw: p.yaw,
+    pitch: p.pitch,
+    boat: p.mode === 'boat',
+    dive: p.dive ? -p.y : null,
+    storey: storey(p),
+    rail: p.mode === 'rail' ? { ...p.rail } : null,
+    aerostat: saveBalloon(p),
+    tram: tramRecall(p),
+    plane: p.plane ? saveFlight(p) : null,
+    deck: p.deck?.id,
+    alt: p.mode === 'fly' ? Math.max(0.2, p.y - Math.max(0, ground(p.x, p.z))) : 0,
+    ...p.scope?.back,
+    ...p.cafeSeat?.from,
+  }
+}
+export function visit(v) {
+  const back = v.pod ? boardingPoint() : null
+  if (v.x === consolePin.x && v.z === consolePin.z && innerWidth < innerHeight) {
+    const at = labPoint(0, 1.27)
+    landAt(at.x, at.z, v.yaw, -0.112)
+  } else landAt(v.x, v.z, v.yaw, v.pitch, v.alt)
+  if (v.pod) {
+    placeExplorer(p, v.pod, v.pod.terminal ? terminalDoor : back)
+    if (v.pod.terminal) p.pod.terminal = true
+    return
+  }
+  if (v.aerostat) startBalloon(p, v.aerostat)
+  else if (v.plane && ports[v.plane.port]) boardFloat(p, ports[v.plane.port], v.plane)
+  else if (v.tram) boardTram(p, v.tram.from, v.tram)
+  else if (v.rail) board(p, v.rail)
+  else if (v.deck) recallDeck(p, v.deck)
+  else if (v.boat) launch(p, true)
+  else if (v.dive && Number.isFinite(v.dive)) submerge(v.dive, true)
+  else if (v.storey && p.mode === 'walk') p.y += rise + 0.51
+  p.zoom = 1
+}
+function openMap(local = null) {
+  let control, schedule
+  const host = $('destinations')
+  host.replaceChildren()
+  for (let [i, v] of places.entries()) {
+    const b = document.createElement('button')
+    b.innerHTML =
+      '<span>' +
+      pad(i + 1) +
+      '</span><img alt="" width="64" height="36" draggable="false"><div>' +
+      v.name +
+      '<small>' +
+      v.kind +
+      '</small></div>'
+    b.querySelector('img').src = landmarkData[i]
+    b.onclick = () => control.choose(v, true)
+    host.append(b)
+  }
+  function selected(v) {
+    choice = v
+    for (const [i, q] of places.entries()) {
+      const b = host.children[i]
+      b.classList.toggle('chosen', v === q)
+      b.setAttribute('aria-pressed', String(v === q))
+    }
+    let d = Math.hypot(wrap(v.x - p.x), v.z - p.z)
+    let name = v.name || 'Custom drop'
+    let dist = d > 999 ? (d / 1000).toFixed(1) + ' km' : Math.round(d) + ' m'
+    text('selected', v.pod ? name + ' · Exterior' : name + ' · ' + dist)
+    let terrain = ground(v.x, v.z)
+    let level =
+      v.deck === 'helios'
+        ? '14,460 m'
+        : v.deck === south.id
+          ? '4,560 m'
+          : v.deck === gallery.id
+            ? '9,380 m'
+            : terraces.some((d) => d.id === v.deck)
+              ? '1,056 m'
+              : terrain < 0
+                ? 'Lake'
+                : Math.round(terrain).toLocaleString('en-US') + ' m'
+    if (v.dive) level = 'Dive · ' + v.dive.toFixed(1) + ' m'
+    if (v.vehicle != null) level = 'Beside the door · X to drive'
+    if (v === balloonPin) level = '612 m line · X to board'
+    if (v.air != null)
+      level =
+        (distanceLeft(v.air) / 1000).toFixed(1) +
+        ' km circuit' +
+        (p.plane?.port === v.air ? ' · Home dock' : ' · X to board')
+    if (v.zenith != null) level = 'To ' + terminal(1 - v.zenith) + ' · 34.5 km · X to board'
+    if (v.hike) level = 'Woodland · 2.12 km circuit'
+    if (v.plot) level = v.roof ? 'Entrance + roof garden' : 'Street entrance'
+    let alt = v.alt ? ' · Fly +' + v.alt + ' m' : ''
+    schedule = v.zenith != null || p.tram || (p.plane && v.air != null) ? null : itinerary(p, v)
+    $('roadTrip').disabled = !schedule
+    $('roadTrip').title = schedule
+      ? 'Automatic drive · ' +
+        distanceTo(schedule.total) +
+        ' by road, ' +
+        distanceTo(schedule.walk) +
+        ' from drop-off'
+      : 'Select a surface destination farther away'
+    const road = schedule ? ' · ' + distanceTo(schedule.total) + ' by road' : ''
+    text('survey', v.pod ? 'Survey craft · R to orbit' : level + (schedule ? road : alt))
+    text('target', v.pod ? 'Cabin view' : 'Set bearing')
+    text('travel', v.dive ? 'Dive here' : v.pod ? 'Free flight' : 'Travel here')
+    $('findChoice').title = 'Zoom to ' + name
+    return schedule
+  }
+  let home =
+    p.dive && Math.hypot(p.x - swimSite.x, p.z - swimSite.z) < 225
+      ? swimSite
+      : p.pod
+        ? exteriorSite
+        : p.deck === helios
+          ? places[9]
+          : p.deck === gallery
+            ? places[10]
+            : p.deck === south
+              ? terminalDoor
+              : places.find((v) => v.deck !== 'helios' && Math.hypot(wrap(p.x - v.x), p.z - v.z) < 750)
+  if (p.plane || atFloat(p)) home = ports[p.plane?.port ?? atFloat(p).index].pin
+  else if (p.aerostat || atBalloon(p)) home = balloonPin
+  else if (p.tram) home = tramPins[1 - p.tram.from]
+  else if (atTram(p) >= 0) home = tramPins[atTram(p)]
+  if (p.mode === 'walk' && !p.deck && Math.hypot(p.x - places[21].x, p.z - places[21].z) < 65)
+    home = places[21]
+  if (p.mode === 'walk' && !p.deck && trailLocation(p.x, p.z)) home = trailhead
+  const street = p.deck?.atrium ? p.deck : p.mode === 'walk' && !p.deck ? nearbyPlot(p.x, p.z) : null
+  if (
+    street &&
+    Math.abs(p.z - street.b) < street.depth + 12 &&
+    Math.abs(p.x - street.a) < street.width + 4
+  ) {
+    home = places.find((q) => q.plot === street.id) || shopPin(street, p.z > street.b ? 1 : -1)
+  }
+  const own = {
+    name: 'Here',
+    aerostat: saveBalloon(p),
+    tram: tramRecall(p),
+    plane: p.plane ? saveFlight(p) : null,
+    x: p.x,
+    z: p.z,
+    yaw: p.yaw,
+    pitch: p.pitch,
+    dive: p.dive ? -p.y : null,
+    alt: p.mode === 'fly' ? Math.max(1, p.y - Math.max(0, ground(p.x, p.z))) : 0,
+    deck: p.deck?.id,
+  }
+  control = chart({ U, p, places, initial: local ? home || own : target || home || own, selected, local })
+  $('roadTrip').onclick = () => {
+    if (!schedule) return
+    target = choice
+    driveTo(schedule)
+    menu.close()
+    say('Auto drive · Steer or brake to take over')
+  }
+  $('target').onclick = () => {
+    if (p.cruise?.guide) p.cruise = null
+    if (choice.pod) {
+      target = null
+      visit(choice)
+      p.pod.cabin = true
+      menu.close()
+      say('Survey cabin · R orbit · C view · X return')
+      return
+    }
+    if (p.pod) visit(p.pod.home || places[10])
+    target = choice
+    menu.close()
+    say('Bearing set · Select the marker to clear')
+  }
+  const selector = $('saveName')
+  const updateRecall = () => {
+    text('recall', locations.items.length > 1 ? 'Recall ' + pad(locations.index + 1) : 'Recall')
+    $('recall').disabled = !locations.current
+    selector.selectedIndex = locations.index
+    selector.title = locations.current ? 'Recall ' + locations.current.name : 'Choose a saved position'
+  }
+  function savedStatus() {
+    selector.hidden = !locations.current
+    selector.replaceChildren()
+    for (const [i, place] of locations.items.entries()) {
+      const distance = Math.hypot(wrap(place.x - p.x), place.z - p.z)
+      const level = place.dive ? -place.dive : place.aerostat?.line || place.alt
+      const where = place.pod ? 'Orbit' : level ? Math.round(level) + ' m' : distanceTo(distance)
+      const prefix = locations.durable ? 'Saved ' : 'Session '
+      selector.add(new Option(prefix + pad(i + 1) + ' · ' + place.name + ' · ' + where, String(i)))
+    }
+    updateRecall()
+  }
+  selector.onchange = () => {
+    locations.pick(selector.selectedIndex)
+    updateRecall()
+  }
+  $('save').onclick = () => {
+    locations.add(bookmark())
+    savedStatus()
+  }
+  $('recall').onclick = () => {
+    const saved = locations.current
+    if (saved) {
+      target = null
+      visit(saved)
+      menu.close()
+      say('Returned to ' + saved.name)
+    }
+  }
+  savedStatus()
+  $('travel').onclick = () => {
+    target = null
+    visit(choice)
+    menu.close()
+    say(
+      p.deck === south
+        ? 'South Terminal · X at the rail to launch'
+        : p.dive
+          ? diveHint()
+          : choice.pod
+            ? 'Survey craft · Orbit for automatic flight · Return to come back'
+            : choice.name || 'Aerial view · G to land',
+    )
+  }
+}
+function compass(guide) {
+  const tape = $('tape')
+  const width = Math.min(360, Math.floor(innerWidth * 0.34))
+  if (tape.width !== width * 2) tape.width = width * 2
+  const c = tape.getContext('2d')
+  c.setTransform(1, 0, 0, 1, width - 360, 0)
+  c.clearRect(0, 0, 720, 90)
+  c.font = 'bold 22px Arial'
+  c.textAlign = 'center'
+  let a = mod((p.yaw * 180) / Math.PI, 360)
+  for (let i = Math.floor((a - 65) / 5) * 5; i <= a + 65; i += 5) {
+    let x = 360 + (i - a) * 5.5
+    c.fillStyle = '#ffffffbb'
+    c.fillRect(x, 12, 2, i % 15 === 0 ? 16 : 8)
+    if (i % 15 === 0) {
+      c.fillStyle = '#fff'
+      c.fillText(
+        i % 45 === 0 ? ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][mod(i / 45, 8)] : mod(i, 360),
+        x,
+        59,
+      )
+    }
+  }
+  c.fillStyle = '#ffd07c'
+  c.beginPath()
+  c.moveTo(350, 85)
+  c.lineTo(370, 85)
+  c.lineTo(360, 69)
+  c.fill()
+  headingStrip(c, guide)
+}
+const text = (id, s) => {
+  if ($(id).textContent !== s) $(id).textContent = s
+}
+function orderHUD() {
+  const show =
+    !!p.errand &&
+    inDistrict(p) &&
+    !p.deck &&
+    (p.mode === 'walk' || p.mode === 'bike') &&
+    !p.match &&
+    !p.derby
+  const node = $('errand')
+  node.hidden = !show
+  if (!show) return
+  const q = orderDestination(p)
+  const label = q.model ? shopLabel(q.model) + ' · ' + q.title : q.title
+  text('errandName', label)
+  text('errandCount', p.errand.count + ' / 3')
+  text('errandDistance', ' · ' + Math.round(q.d) + ' m')
+  $('errandArrow').style.transform = 'rotate(' + q.angle + 'rad)'
+}
+function conversationHUD() {
+  const d = speaker()
+  const prompt = inReach() || !!d
+  $('encounter').hidden = !prompt
+  $('hello').hidden = !prompt
+  if (!prompt) {
+    $('neighbour').hidden = $('reply').hidden = true
+    $('encounter').classList.remove('showing')
+    text('neighbour', '')
+    text('reply', '')
+    return
+  }
+  $('encounter').classList.toggle('showing', !!d)
+  $('hello').disabled = !!d?.pinned
+  $('hello').firstElementChild.hidden = !!d?.pinned
+  text('greeting', d ? (d.pinned ? 'Pinned · ' : 'Pin ') + d.place.name : 'Say hello')
+  $('neighbour').hidden = $('reply').hidden = !d
+  if (d) {
+    text('neighbour', d.name)
+    text('reply', d.words)
+  }
+}
+// Resolve the location from the player, even if a second map action
+// runs before the frame after a jump. Photos, saves and the HUD agree.
+function nearby() {
+  let h = ground(p.x, p.z)
+  let v = reserve(p.x, p.z)
+    ? places[12]
+    : places.find(
+        (v) =>
+          !v.plot && (v.deck !== 'helios' || p.y > 13400) && Math.hypot(wrap(v.x - p.x), v.z - p.z) < 720,
+      )
+  if (Math.abs(p.z - places[21].z) < 99 && Math.abs(p.x - places[21].x) < 131) v = places[21]
+  let i = Math.floor((p.x / C + 0.5) * 16),
+    j = Math.floor((p.z / L + 0.5) * 16)
+  let name =
+    v?.name ||
+    [
+      'Aspen',
+      'Grey',
+      'Arden',
+      'Calder',
+      'Ash',
+      'Star',
+      'Coral',
+      'Cedar',
+      'Vista',
+      'Amber',
+      'Eden',
+      'Hale',
+      'Juno',
+      'Laurel',
+      'Quartz',
+      'Nova',
+    ][i] + (h < 1 ? ' Basin' : h > 220 ? ' Range' : woods(p.x, p.z) > 0.58 ? ' Grove' : ' Valley')
+  const pier = piers.find((d) => Math.hypot(p.x - d.x, p.z - d.z) < 113)
+  const cafe = nearCafe(p),
+    home = addressAt(p),
+    airDock = atFloat(p),
+    onLawn = atBalloon(p)
+  const site = () => {
+    if (p.plane) return ports[p.plane.port].field + ' Air'
+    if (p.tram) return tramTitle
+    if (p.aerostat) return 'Observation balloon'
+    if (p.dive)
+      return Math.hypot(p.x - swimSite.x, p.z - swimSite.z) < 225
+        ? swimSite.name
+        : p.y < -52
+          ? 'Deep water'
+          : pier?.name || name
+    if (insideLaunch(p)) return south.name
+    if (p.pod) {
+      const gate = p.pod.gate
+      return gate?.inbound ? south.name : gate?.tube > 0.05 ? 'Launch 03' : 'Meridian orbit'
+    }
+    if (onLawn) return balloonPin.name
+    if (airDock) return airDock.pin.name
+    if (p.deck?.atrium) return p.lift ? 'Garden lift' : 'Roof garden'
+    const hall = activePlot(p) || approach(p)
+    if (hall) return hall.name
+    if (home) return home.name
+    if (includesMarket(p, 3.8)) return marketPin.name
+    if (p.mode === 'walk' && !p.deck) {
+      const trail = trailLocation(p.x, p.z)
+      if (trail) return trail
+    }
+    if (inLab(p)) return 'Signal room'
+    if (cafe) return cafe.name
+    if (p.mode === 'rail') return lines[p.rail.line]
+    if (p.deck === helios || p.deck === gallery || p.deck === south || p.deck?.railside) return p.deck.name
+    return p.y > 13200 ? 'Solar spine' : pier?.name || name
+  }
+  return { i, j, home, airDock, onLawn, label: site() }
+}
+export function hud(dt) {
+  orderHUD()
+  conversationHUD()
+  derbyHUD(p)
+  matchHUD(p)
+  const guide = airReading(p, settings)
+  compass(guide)
+  horizon($('horizon'), guide)
+  pin()
+  const { i, j, home, airDock, onLawn, label } = nearby()
+  text('sector', guide ? guide.height : 'Sector ' + String.fromCharCode(65 + i) + ' ' + pad(j + 1))
+  text('place', label)
+  const order = offering(p)
+  const refreshment = seating(p),
+    sign = nearDirectory(p),
+    chair = available(p)
+  const deep = !!p.dive,
+    canDive = nearLake(p)
+  const cycling = p.mode === 'bike'
+  let towing = p.mode === 'tractor',
+    farm = byTractor(p)
+  let view = nearCafe(p, 1.7) ? null : deckAction(p),
+    boat = p.mode === 'boat',
+    launchable = nearWater(p)
+  const lamp = home && wallSwitch(p)
+  const set = home && remote(p)
+  const watching = set && p.cafeSeat
+  const nearSet = set && !p.cafeSeat
+  const print = nearestPrint(p)
+  const rental = byCar(p) || (p.mode === 'drive' && p.borrow && Math.abs(p.v) < 1.251 && !p.cruise)
+  const scopeDesk = tuningPosition(p)
+  const court = nearestCourt(p)
+  const rung = ladder(p),
+    plate = battingSpot(p)
+  const dock = atTram(p)
+  const plane = p.plane
+  const letter = atPost(p)
+  const balloon = p.aerostat
+  $('elevator').hidden =
+    !balloon &&
+    !onLawn &&
+    !letter &&
+    !plane &&
+    !airDock &&
+    !order &&
+    !p.tram &&
+    dock < 0 &&
+    !rental &&
+    print < 0 &&
+    !nearSet &&
+    !lamp &&
+    !deep &&
+    !scopeDesk &&
+    !chair &&
+    !court &&
+    !cycling &&
+    !p.pod &&
+    !view &&
+    !boat &&
+    !launchable &&
+    !farm &&
+    !rung &&
+    !plate &&
+    !refreshment &&
+    !sign
+  if (departure(p)) text('liftlabel', 'Launch')
+  else if (p.pod?.terminal) text('liftlabel', p.pod.gate ? 'Return' : 'Dock')
+  else if (view === south && refreshment) text('liftlabel', p.cafeSeat ? 'Stand up' : 'Sit')
+  else if (view === south)
+    text(
+      'liftlabel',
+      p.lift ? 'Skip ride' : p.deck ? 'Ground lift' : p.mode === 'fly' ? 'Land here' : 'Terminal lift',
+    )
+  else if (balloon || onLawn)
+    text('liftlabel', balloon ? (balloon.line > 0.03 ? 'Return' : 'Step out') : 'Balloon')
+  else if (plane || airDock) text('liftlabel', plane ? 'Return' : 'Floatplane')
+  else if (p.tram) text('liftlabel', p.tram.seat >= 0 ? 'Stand up' : 'Sit')
+  else if (dock >= 0) text('liftlabel', 'Board tram')
+  else if (deep) text('liftlabel', 'Surface')
+  else if (rental) text('liftlabel', p.mode === 'drive' ? 'Park car' : 'Get in')
+  else if (letter) text('liftlabel', mail.open ? 'Read mail' : 'Open mail')
+  else if (print >= 0) text('liftlabel', 'View print')
+  else if (nearSet) text('liftlabel', tv.on ? 'TV off' : 'TV on')
+  else if (lamp) text('liftlabel', light(lamp) ? 'Lights off' : 'Lights on')
+  else if (scopeDesk) text('liftlabel', radio.active ? 'Next signal' : 'Listen')
+  else if (chair)
+    text('liftlabel', p.rail.seated ? 'Stand up' : 'Sit · ' + String(chair.number + 1).padStart(2, '0'))
+  else if (court) text('liftlabel', p.match ? 'Leave game' : 'Play tennis')
+  else if (cycling) text('liftlabel', 'Dismount')
+  else if (p.pod) text('liftlabel', 'Return')
+  else if (sign) text('liftlabel', 'Local map')
+  else if (order) text('liftlabel', order.text)
+  else if (refreshment)
+    text(
+      'liftlabel',
+      p.cafeSeat
+        ? 'Stand up'
+        : refreshment.spot.swing
+          ? 'Porch swing'
+          : refreshment.spot.market
+            ? 'Take a seat'
+            : refreshment.spot.sofa
+              ? 'Sit on sofa'
+              : refreshment.spot.rail || refreshment.spot.trail
+                ? 'Sit on bench'
+                : refreshment.spot.bar
+                  ? 'Sit at bar'
+                  : 'Window seat',
+    )
+  else if (plate) text('liftlabel', 'Batting practice')
+  else if (rung) text('liftlabel', rung === 2 ? 'Skip climb' : rung > 0 ? 'Climb to loft' : 'Climb down')
+  else if (farm) text('liftlabel', towing ? 'Park' : 'Drive tractor')
+  else if (boat || launchable) text('liftlabel', boat ? 'Return to pier' : 'Launch skiff')
+  else if (p.scope || telescope(p) !== undefined)
+    text('liftlabel', p.scope ? 'Step away' : p.deck?.railside ? 'Watch trains' : 'Telescope')
+  else if (view?.atrium)
+    text(
+      'liftlabel',
+      p.lift ? 'Skip ride' : p.deck ? 'Lobby' : p.mode === 'fly' ? 'Land on roof' : 'Roof garden',
+    )
+  else if (view?.railside)
+    text(
+      'liftlabel',
+      p.lift ? 'Skip ride' : p.deck ? 'Ground lift' : p.mode === 'fly' ? 'Land on terrace' : 'Rail lift',
+    )
+  else if (view === gallery)
+    text(
+      'liftlabel',
+      p.lift ? 'Skip ride' : p.deck ? 'Ground lift' : p.mode === 'fly' ? 'Land in hall' : 'Cassini lift',
+    )
+  else if (view === helios)
+    text('liftlabel', p.mode === 'fly' ? 'Land on ring' : p.belt ? 'Step off' : 'Glide')
+  else if (view)
+    text(
+      'liftlabel',
+      p.lift
+        ? 'Skip ride'
+        : p.deck
+          ? 'Street level'
+          : view === undefined
+            ? 'Lift'
+            : view.id === 'solstice'
+              ? 'Skybridge lift'
+              : 'Observation lift',
+    )
+  text('orbiter', p.pod ? 'Return to habitat' : 'Survey flight')
+  text('diving', deep ? 'Surface' : canDive ? 'Dive here' : 'Sunfish Shoal')
+  text('skiff', boat ? 'Return to pier' : 'Lake skiff')
+  text('bicycle', cycling ? 'Dismount' : 'Bicycle')
+  document.body.classList.toggle('pedalling', cycling)
+  document.body.classList.toggle('freeFlight', p.mode === 'fly' && !p.pod)
+  document.body.classList.toggle('approaching', p.mode === 'fly' && !p.pod && !$('elevator').hidden)
+  document.body.classList.toggle('hired', p.mode === 'drive' && !!p.borrow)
+  document.body.classList.toggle('onrail', p.mode === 'rail')
+  document.body.classList.toggle('ontram', !!p.tram)
+  document.body.classList.toggle('inflight', !!plane || !!balloon)
+  document.body.classList.toggle('pilot', !!(plane && !plane.outside))
+  document.body.classList.toggle('inlift', !!p.lift)
+  document.body.classList.toggle('ontrail', canHike(p) || !!p.deck)
+  document.body.classList.toggle('atsea', boat || towing)
+  document.body.classList.toggle('diver', deep || canDive)
+  document.body.classList.toggle('helming', boat)
+  $('overboard').hidden = !boat
+  text('alt', Math.round(p.y).toLocaleString('en-US') + ' m')
+  text(
+    'coords',
+    (Math.abs(p.x) / 1000).toFixed(2) +
+      (p.x >= 0 ? ' E' : ' W') +
+      '  ' +
+      (Math.abs(p.z) / 1000).toFixed(2) +
+      (p.z <= 0 ? ' N' : ' S'),
+  )
+  text(
+    'climate',
+    rainy(settings.weather) && U.snowfall.value > 0.61
+      ? 'Snow'
+      : $('weather').options[settings.weather].text,
+  )
+  if (p.pod) {
+    const q = p.pod
+    text('sector', 'EXTERIOR   /   SURVEY')
+    text('alt', q.clearance.toFixed(q.clearance < 10 ? 2 : 1) + ' km clear')
+    text('coords', Math.hypot(q.x, q.y, q.z).toFixed(1) + ' km from centre')
+    text('climate', 'Orbit')
+    if (q.gate) {
+      const g = q.gate
+      text(
+        'sector',
+        g.stage.toUpperCase() + '  /  ' + Math.floor(g.seconds / 60) + ':' + pad(g.seconds % 60),
+      )
+
+      text('alt', Math.round(g.speed) + ' m/s')
+      text(
+        'coords',
+        g.distance < 1000 ? Math.round(g.distance) + ' m' : (g.distance / 1000).toFixed(2) + ' km',
+      )
+      text('climate', g.inbound ? 'Arrival' : 'Departure')
+    }
+  }
+  if (insideLaunch(p)) {
+    text('sector', departure(p) ? 'SURVEY CRAFT   /   03' : 'SOUTH   /   DEPARTURES')
+
+    text('climate', '0.70 g')
+  }
+  if (deep) {
+    text(
+      'sector',
+      (innerHeight <= 540 ? (-p.y).toFixed(1) + ' m' : 'DIVE') +
+        '   /   ' +
+        Math.floor(p.dive.time / 60) +
+        ':' +
+        pad(Math.floor(p.dive.time % 60)),
+    )
+
+    text('alt', (-p.y).toFixed(1) + ' m deep')
+    text('coords', p.dive.clearance.toFixed(1) + ' m clear')
+    text('climate', Math.round(p.dive.metres) + ' m swum')
+  }
+  if (balloon) {
+    const q = balloon
+    const move =
+      q.rate > 0.11 ? 'Ascending' : q.rate < -0.11 ? 'Descending' : q.line < 0.01 ? 'Moored' : 'Holding'
+    text('sector', 'HAVEN   /   ' + move.toUpperCase())
+
+    text('alt', Math.round(q.pose.height) + ' m up')
+    text('coords', Math.abs(q.rate).toFixed(1) + ' m/s')
+    text('climate', Math.round(q.line) + ' m of line')
+    if (q.arrival) {
+      say(q.arrival === 'top' ? 'At the top · R to descend' : 'Moored · X to step out')
+      delete q.arrival
+    }
+  }
+  if (p.tram) {
+    const q = p.tram,
+      t = Math.max(0, Math.ceil(totalTime - q.age))
+    text(
+      'sector',
+      'TO ' + terminal(1 - q.from).toUpperCase() + '  /  ' + Math.floor(t / 60) + ':' + pad(t % 60),
+    )
+
+    text('coords', (q.pose.distance / 1000).toFixed(1) + ' km')
+    text('climate', q.pose.gravity.toFixed(2) + ' g')
+  }
+  let moored = false
+  if (plane) {
+    const pier = ports[plane.port],
+      speed = Math.round(p.v * 1.94384)
+    const km = Math.hypot(wrap(p.x - pier.x), p.z - pier.z) / 1000
+    moored = km < 0.0023 && p.v < 1.3 && !plane.air
+    const distance = plane.course === null ? km : distanceLeft(plane.port, plane.course) / 1000
+    text(
+      'sector',
+      'LARK 08   /   ' +
+        (plane.protect
+          ? plane.protect
+          : plane.course !== null
+            ? 'Circuit'
+            : p.cruise
+              ? 'Cruise'
+              : moored
+                ? 'At dock'
+                : plane.air
+                  ? 'Flight'
+                  : 'Taxi'),
+    )
+
+    text('alt', Math.round(plane.h) + ' m')
+    text('coords', speed + ' kt · ' + Math.round(plane.power * 100) + '%')
+    text('climate', distance.toFixed(1) + ' km ' + (plane.course === null ? 'to dock' : 'left'))
+    if (plane.arrived != null) {
+      delete plane.arrived
+      say('Welcome back to ' + pier.field + ' · Return to step out')
+    }
+  }
+  text('time', formatTime(settings.hour))
+  text('hour', formatTime(settings.hour))
+  text('rate', p.flySpeed + ' m/s')
+  text('angle', settings.fov + '°')
+  for (let m of ['walk', 'drive', 'rail', 'fly']) {
+    $(m).classList.toggle('active', p.mode === m)
+    $(m).setAttribute('aria-pressed', String(p.mode === m))
+  }
+  let driving = p.mode === 'drive'
+  document.body.classList.toggle('driving', cycling || driving || towing || !!p.pod)
+  document.body.classList.toggle('exterior', !!p.pod)
+  document.body.classList.toggle('inpod', !!p.pod?.cabin)
+  document.body.classList.toggle('incar', driving && p.driveCam === 0)
+  $('cockpit').hidden =
+    !balloon &&
+    !plane &&
+    !p.tram &&
+    !watching &&
+    !deep &&
+    !canDive &&
+    !cycling &&
+    !p.pod &&
+    !driving &&
+    !p.scope &&
+    !towing &&
+    !canHike(p)
+  text(
+    'changeview',
+    balloon
+      ? balloon.outside
+        ? 'Basket'
+        : 'View'
+      : plane
+        ? plane.outside
+          ? 'Cabin'
+          : 'View'
+        : p.tram
+          ? p.tram.outside
+            ? 'Cabin'
+            : 'View'
+          : watching
+            ? tv.on
+              ? 'TV off'
+              : 'TV on'
+            : deep
+              ? 'Lamp'
+              : boat
+                ? p.boat?.view
+                  ? 'Helm'
+                  : 'View'
+                : canDive
+                  ? 'Dive'
+                  : p.pod
+                    ? p.pod.cabin
+                      ? 'Clear'
+                      : 'Cabin'
+                    : p.scope?.rail
+                      ? 'Next track'
+                      : p.scope
+                        ? 'Next view'
+                        : towing
+                          ? Math.cos(p.yaw - p.heading) < -0.2
+                            ? 'Forward'
+                            : 'Look back'
+                          : 'View',
+  )
+  $('cockpit').style.color = deep && beamOn(p, U.day.value) ? 'var(--amber)' : ''
+  const cameraName = balloon
+    ? balloon.outside
+      ? 'Return to basket'
+      : 'Show balloon exterior'
+    : plane
+      ? plane.outside
+        ? 'Return to cockpit'
+        : 'Show aircraft exterior'
+      : p.tram
+        ? p.tram.outside
+          ? 'Return to tram cabin'
+          : 'Show tram exterior'
+        : watching
+          ? 'Switch television'
+          : deep
+            ? 'Toggle dive lamp'
+            : boat
+              ? p.boat?.view
+                ? 'Return to helm'
+                : 'Show skiff exterior'
+              : canDive
+                ? 'Dive here'
+                : cycling
+                  ? 'Change bicycle view'
+                  : canHike(p)
+                    ? p.footView
+                      ? 'First-person view'
+                      : 'Third-person view'
+                    : p.scope
+                      ? 'Change telescope target'
+                      : p.pod
+                        ? 'Toggle survey cabin'
+                        : towing
+                          ? 'Look behind the tractor'
+                          : 'Change driving camera'
+  if ($('cockpit').ariaLabel !== cameraName) $('cockpit').ariaLabel = cameraName
+  $('ocular').hidden = !p.scope
+  if (p.scope)
+    text(
+      'focal',
+      p.scope.rail
+        ? p.scope.label
+        : opticsTargets[p.scope.index] + '    /    ' + (settings.fov / p.zoom).toFixed(1) + '°',
+    )
+  document.body.classList.toggle('scope', !!p.scope)
+  $('bikeGauge').hidden = !cycling
+  if (cycling) {
+    text('bikeSpeed', Math.round(p.v * 3.6))
+    text('gearNo', 'G' + (p.bike.gear + 1))
+    text(
+      'bikeTrip',
+      p.bike.distance < 1000
+        ? Math.floor(p.bike.distance) + ' m'
+        : (p.bike.distance / 1000).toFixed(2) + ' km',
+    )
+  }
+  $('speed').hidden =
+    !p.tram &&
+    (cycling ||
+      !!p.pod?.cabin ||
+      (p.mode !== 'fly' &&
+        p.mode !== 'rail' &&
+        !boat &&
+        !towing &&
+        !(driving && (p.driveCam !== 0 || innerWidth <= 550))))
+  const guidance = p.pod?.gate
+  $('speed').firstElementChild.textContent = guidance
+    ? Math.round(guidance.speed)
+    : p.pod
+      ? (p.v / 1000).toFixed(2)
+      : Math.round(Math.abs(p.v) * 3.6)
+  text('unit', guidance ? 'M/S' : p.pod ? 'KM/S' : 'KM/H')
+  $('cruise').hidden = p.mode === 'walk'
+  $('cruise').style.color = p.cruise || balloon?.auto ? 'var(--amber)' : ''
+  text(
+    'cruiselabel',
+    balloon
+      ? balloon.auto
+        ? 'Stop'
+        : balloon.resume > 0
+          ? 'Ascend'
+          : 'Descend'
+      : p.pod?.gate
+        ? 'Skip'
+        : plane
+          ? p.cruise
+            ? 'Manual'
+            : moored
+              ? 'Circuit'
+              : 'Cruise'
+          : p.tram
+            ? 'Skip ride'
+            : deep
+              ? p.cruise
+                ? 'Release'
+                : 'Glide'
+              : p.pod
+                ? p.cruise
+                  ? 'Manual'
+                  : 'Orbit'
+                : cycling
+                  ? p.cruise?.path && p.cruise.wait
+                    ? 'Waiting'
+                    : p.cruise
+                      ? 'Release'
+                      : 'Assist'
+                  : towing
+                    ? p.cruise
+                      ? 'Release'
+                      : 'Hold speed'
+                    : p.mode === 'rail'
+                      ? 'Change view'
+                      : p.cruise?.train
+                        ? 'Release'
+                        : p.cruise?.guide?.parked
+                          ? 'Parked'
+                          : p.cruise?.wait
+                            ? 'Waiting'
+                            : p.cruise?.guide
+                              ? 'Manual'
+                              : p.cruise
+                                ? 'Cruising'
+                                : 'Cruise',
+  )
+  $('up').hidden = p.mode === 'rail'
+  $('down').hidden = !balloon && !plane && !deep && p.mode !== 'fly'
+  $('fps').hidden = !$('stats').checked
+  if ($('stats').checked) text('fps', Math.round(1 / dt) + ' fps · ' + game.width + ' × ' + game.height)
+}

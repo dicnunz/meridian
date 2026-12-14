@@ -1,0 +1,15 @@
+# Generated local builds, browser checks and frame captures
+/dist/
+/qa/
+/node_modules/
+__pycache__/
+*.py[cod]
+
+# Packaged versions. The assets used to build these are tracked separately.
+/Meridian.html
+/Meridian-360.html
+/Meridian-*.zip
+/Meridian-*.mp4
+/guide/Meridian-field-guide.pdf
+/guide/proof/
+

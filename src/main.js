@@ -1,0 +1,655 @@
+import { seaWalls } from './catwalks.js'
+import { resetFocus } from './neighbours.js'
+import { orderDestination } from './errand.js'
+import { updateChannel, tv } from './television.js'
+import { cueTour, scoreClock, score } from './score.js'
+import { railTerraces } from './timetable.js'
+import { liveLine } from './boardwalk.js'
+import { inLab, radio } from './receiver.js'
+import { receiving } from './observing.js'
+import { insectLife } from './pollinators.js'
+import { laundry } from './drying.js'
+import { pumping } from './wind.js'
+import { courtside } from './players.js'
+import { riding } from './riding.js'
+import { traveller } from './traveller.js'
+import { followPose } from './follow.js'
+import { analog } from './controller.js'
+import { vapor } from './steam.js'
+import { animatePost } from './post.js'
+import { showSwing } from './veranda.js'
+import { ruralPost } from './postbox.js'
+import { sward } from './sward.js'
+import { verge } from './verge.js'
+import { batting } from './batting.js'
+import { woodlandDeer } from './roe.js'
+import { stock } from './herd.js'
+import { shoeMarks } from './footfall.js'
+import { farming } from './tractor.js'
+import { tractor } from './tiller.js'
+import { decorations } from './props.js'
+import { southTerminal } from './terminal.js'
+import { insideLaunch } from './south.js'
+import { observatory } from './gallery.js'
+import * as THREE from 'three'
+import { compose, duration, scenes, span } from './tour.js'
+import { structure } from './structure.js'
+import { life } from './life.js'
+import { undergrowth } from './undergrowth.js'
+import { architecture, sheltered } from './objects.js'
+import { harvest, vegetation, meadow, clouds } from './nature.js'
+import { U, renderer, scene, camera, lens, draw, textures, terrain, sky } from './render.js'
+import { ground, homeZ, smooth, clamp, mod } from './land.js'
+import {
+  blocked,
+  mode,
+  cruise,
+  move,
+  p,
+  groundPitch,
+  landAt,
+  start,
+  keys,
+  touch,
+  settle,
+} from './motion.js'
+import { photoStudio } from './studio.js'
+import {
+  savePrint,
+  resetInputs,
+  pollPad,
+  bufferedKeys,
+  hud,
+  input,
+  paused,
+  settings,
+  places,
+  visit,
+} from './ui.js'
+import { underwater } from './underwater.js'
+import { exterior } from './exterior.js'
+import { falls } from './ravine.js'
+import { cascade } from './cascade.js'
+import { outcrop } from './gorge.js'
+import { ambience } from './sound.js'
+import { signs, trainDisplay } from './lettering.js'
+import { elevator } from './lookout.js'
+import { stormLevel } from './swell.js'
+import { harbour } from './harbour.js'
+import { takeLift } from './decks.js'
+import { adaptation } from './quality.js'
+import { airCamera } from './winch.js'
+import { aerostat } from './aerostat.js'
+import { aircraft } from './lark.js'
+import { cockpit } from './cockpit.js'
+import { precipitation } from './weather.js'
+import { cloudDeck } from './vapour.js'
+import { followTram } from './zenith.js'
+import { aerialTram } from './tram.js'
+import { solarAxis } from './axis.js'
+const $ = (id) => document.getElementById(id)
+async function init() {
+  const showStage = async (label) => {
+    $('loadmsg').textContent = label
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  }
+  await textures()
+  await showStage('Building the landscape')
+  signs()
+  terrain()
+  outcrop()
+  cascade()
+  sky()
+  seaWalls()
+  await showStage('Preparing streets and transport')
+  const cloud = clouds(),
+    plants = vegetation(),
+    grass = meadow(),
+    turf = sward(),
+    blades = verge(),
+    groundCover = undergrowth(),
+    town = architecture(),
+    letterBox = ruralPost(),
+    details = decorations(),
+    fieldwork = farming(),
+    mill = pumping(),
+    aerial = receiving(),
+    dry = laundry(),
+    insects = insectLife(),
+    actors = life(),
+    explorer = traveller(),
+    rider = riding(),
+    matches = courtside(),
+    steam = vapor(),
+    cattle = stock(),
+    deer = woodlandDeer(),
+    game = batting(),
+    cabin = elevator(),
+    ships = harbour(),
+    car = cockpit(),
+    balloon = aerostat(),
+    planes = aircraft(),
+    weather = precipitation(),
+    skyLayer = cloudDeck(),
+    tram = aerialTram(),
+    spine = solarAxis(),
+    hall = observatory(),
+    terminal = southTerminal(),
+    rail = structure(),
+    terraces = railTerraces(),
+    wheat = harvest()
+  await showStage('Preparing the first view')
+  input()
+  landAt(start.x, start.z, start.yaw, start.pitch)
+  let last = 0,
+    clock = 0,
+    frames = 0,
+    scale = 1,
+    avg = 0.03
+  const adapt = adaptation()
+  const localRotation = new THREE.Euler(),
+    head = new THREE.Quaternion()
+  let lastYaw = p.yaw,
+    lastPitch = p.pitch,
+    lastZoom = p.zoom
+  let lastPanel = '',
+    stillId = '',
+    nextStill = 0,
+    lastDraw = 0,
+    holding = false
+  let params = new URLSearchParams(location.search),
+    test = params.has('still')
+  if (test && params.has('site')) visit(places[+params.get('site')])
+  function resize() {
+    camera.aspect = Math.max(1, innerWidth) / Math.max(1, innerHeight)
+    camera.fov = p.match
+      ? Math.min(97, Math.max(59, (2 * Math.atan(0.414 / camera.aspect) * 180) / Math.PI))
+      : settings.fov / p.zoom
+    camera.updateProjectionMatrix()
+    let res = settings.scale === 'auto' ? scale : +settings.scale
+    res = Math.min(res, Math.sqrt(10485760 / (innerWidth * innerHeight)))
+    let w = Math.max(1, Math.round(innerWidth * res)),
+      h = Math.max(1, Math.round(innerHeight * res))
+    if (renderer.domElement.width !== w || renderer.domElement.height !== h) renderer.setSize(w, h, false)
+  }
+  const studio = photoStudio(
+    p,
+    (aim) => world(undefined, aim),
+    () => {
+      resize()
+      world()
+      last = performance.now()
+      stillId = lastPanel = ''
+    },
+    savePrint,
+    resetInputs,
+  )
+  let touring = false,
+    sequence = 0,
+    tourHold = false,
+    stillFrame = '',
+    seekStamp = 0,
+    pre
+  const scrub = $('scrub'),
+    tourPlay = $('tourPlay')
+  scrub.max = String(duration - 0.01)
+  function pauseTour(hold) {
+    tourHold = hold
+    if (touring && score.tour) cueTour(sequence, hold)
+    tourPlay.classList.toggle('hold', hold)
+    const label = hold ? 'Play' : 'Pause'
+    tourPlay.setAttribute('aria-label', label)
+    tourPlay.title = label + ' (Space)'
+    stillFrame = ''
+  }
+  function progress(index) {
+    if ($('shot').textContent !== scenes[index]) {
+      $('shot').textContent = scenes[index]
+      $('tourCount').textContent = String(index + 1).padStart(2, '0') + ' / ' + scenes.length
+    }
+    scrub.value = sequence.toFixed(2)
+    scrub.style.setProperty('--progress', (100 * sequence) / duration + '%')
+    scrub.setAttribute('aria-valuetext', scenes[index] + ' · ' + Math.round(sequence) + ' s')
+  }
+  function seekTour(next) {
+    seekStamp = performance.now()
+    sequence = clamp(next, 0, duration - 0.01)
+    progress(compose(sequence, settings, p))
+    clock = p.now = sequence + 4
+    cueTour(sequence, tourHold)
+    stillFrame = ''
+  }
+  $('tourPrev').onclick = () => seekTour(mod(Math.floor(sequence / span) - 1, scenes.length) * span)
+  $('tourNext').onclick = () => seekTour(mod(Math.floor(sequence / span) + 1, scenes.length) * span)
+  tourPlay.onclick = () => pauseTour(!tourHold)
+  scrub.oninput = () => {
+    pauseTour(true)
+    seekTour(+scrub.value)
+  }
+  function finishTour() {
+    if (!touring) return
+    touring = false
+    cueTour()
+    if (p.mode !== 'drive') p.driveCam = pre.driveCam
+    settings.fov = pre.fov
+    settings.cycle = pre.cycle
+    $('weather').selectedIndex = settings.weather
+    $('tod').value = settings.hour
+    $('tourbar').hidden = true
+    $('hud').hidden = false
+    p.roll = 0
+    p.lastLook = p.now
+    if (p.bike) p.bike.lastLook = p.now
+    if (p.mode === 'walk' && !p.deck) p.landing = true
+    if (p.mode === 'drive') p.rig = null
+  }
+  function tour() {
+    if (touring) {
+      finishTour()
+      return
+    }
+    if (paused()) $('menu').close()
+    if (document.pointerLockElement) document.exitPointerLock()
+    touring = true
+    keys.clear()
+    touch.x = touch.y = 0
+    bufferedKeys()
+    pauseTour(false)
+    pre = { ...settings, driveCam: p.driveCam }
+    seekTour(0)
+    $('hud').hidden = true
+    $('tourbar').hidden = false
+  }
+  $('take').onclick = finishTour
+  $('tour').onclick = tour
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (studio.active) return
+      if (!touring && e.code === 'KeyP' && e.shiftKey && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        if (!e.repeat) studio.open()
+        return
+      }
+      if (touring) {
+        e.stopImmediatePropagation()
+        if (e.code === 'Tab') return
+        if (e.code === 'Enter' && e.target.closest?.('#tourbar button')) return
+        e.preventDefault()
+        if (e.repeat) return
+        if (e.code === 'KeyB') $('tourAudio').click()
+        else if (e.code === 'ArrowRight') $('tourNext').click()
+        else if (e.code === 'ArrowLeft') $('tourPrev').click()
+        else if (e.code === 'Space') tourPlay.click()
+        else if (e.code === 'Home') seekTour(0)
+        else if (e.code === 'End') seekTour(duration - span)
+        else finishTour()
+      } else if (e.code === 'KeyJ' && !e.repeat) {
+        e.preventDefault()
+        tour()
+      }
+    },
+    true,
+  )
+  function frame(t, manual, freeze) {
+    if (studio.active) {
+      last = t
+      if (!test) requestAnimationFrame(frame)
+      return
+    }
+    let dt = last ? Math.max(0.0001, (t - last) / 1000) : 0.016
+    last = t
+    pollPad(t, touring, finishTour)
+    if (!holding) avg = 0.86 * avg + 0.14 * dt
+    if (paused() && !test) {
+      const id = [
+        innerWidth,
+        innerHeight,
+        JSON.stringify(settings),
+        p.model,
+        p.paint,
+        p.flySpeed,
+        $('stats').checked,
+      ].join()
+      if (id === lastPanel) {
+        requestAnimationFrame(frame)
+        return
+      }
+      lastPanel = id
+    } else lastPanel = ''
+    let elapsed = paused() ? 0 : Math.min(dt, 0.33)
+    if (test && freeze !== undefined) {
+      clock = freeze
+      elapsed = 0
+    }
+    if (touring) {
+      if (tourHold) {
+        const key = [innerWidth, innerHeight, sequence, t - seekStamp > 0.28 * 1000].join()
+        if (stillFrame === key && !test) {
+          requestAnimationFrame(frame)
+          return
+        }
+        stillFrame = key
+      } else sequence = scoreClock(sequence, elapsed)
+      if (sequence >= duration) finishTour()
+      else manual = sequence
+    }
+    if (manual !== undefined) {
+      let sceneIndex = compose(manual, settings, p)
+      clock = manual + 4
+      elapsed = 0
+      if (touring) progress(sceneIndex)
+    }
+    p.storm = stormLevel(settings.weather)
+    if (elapsed) {
+      const released = bufferedKeys()
+      const n = Math.ceil(elapsed / 0.015)
+      // Keep short presses usable when one render takes longer than a tap.
+      for (let code of released) keys.add(code)
+      for (let i = 0; i < n; i++) {
+        move(elapsed / n)
+        if (i === Math.min(7, n - 1)) for (let code of released) keys.delete(code)
+      }
+      clock += elapsed
+      settings.hour = mod(settings.hour + (settings.cycle * elapsed) / 3600, 24)
+    }
+    p.now = clock
+    liveLine(p)
+    if (p.mode === 'rail') trainDisplay(p, settings.hour)
+    const moving =
+      animatePost(p) ||
+      (p.porchMotion && Math.abs(p.porchMotion.angle) + Math.abs(p.porchMotion.angular) > 0.008) ||
+      p.talkingUntil > clock ||
+      p.aerostat?.line > 0.001 ||
+      p.aerostat?.auto ||
+      p.plane ||
+      p.tram ||
+      p.dive ||
+      p.pod ||
+      p.scope?.rail ||
+      (p.deck?.railside && !p.lift && p.z - p.deck.z > 30) ||
+      (inLab(p) && clock - radio.time < 4.85) ||
+      keys.size ||
+      analog.active ||
+      touch.x ||
+      touch.y ||
+      Math.abs(p.v) > 0.3 ||
+      Math.abs(p.vy) > 0.1 ||
+      p.cruise ||
+      p.lift ||
+      p.climb ||
+      (p.cafeSeat && p.cafeSeat.t < 1) ||
+      p.derby ||
+      p.match ||
+      touring ||
+      lastYaw !== p.yaw ||
+      lastPitch !== p.pitch ||
+      lastZoom !== p.zoom
+    lastYaw = p.yaw
+    lastPitch = p.pitch
+    lastZoom = p.zoom
+    const budget = adapt(dt, moving, innerWidth * innerHeight, holding)
+    scale = touring && tourHold && t - seekStamp > 280 ? 1 : budget.scale
+    // On very slow devices repeatedly queuing several seconds of unchanged
+    // scenery blocks input. Hold a settled image briefly and start the
+    // motion path as soon as movement, settings or the camera change.
+    if (!test && !tv.on && !paused() && settings.scale === 'auto' && budget.slow && budget.resting) {
+      const id = [
+        innerWidth,
+        innerHeight,
+        p.mode,
+        p.x.toFixed(2),
+        p.y.toFixed(2),
+        p.z.toFixed(2),
+        p.yaw,
+        p.pitch,
+        p.zoom,
+        p.driveCam,
+        p.bike?.view,
+        p.footView,
+        radio.index,
+        radio.active,
+        p.lightEvent,
+        settings.lamp,
+        p.model,
+        p.paint,
+        settings.weather,
+        settings.fov,
+        Math.floor(settings.hour * 60),
+        $('stats').checked,
+      ].join()
+      if (stillId === id && t < nextStill && !renderer.getContext().isContextLost()) {
+        holding = true
+        ambience(clock, settings.weather, U.day.value)
+        requestAnimationFrame(frame)
+        return
+      }
+      nextStill = t + budget.interval
+      stillId = id
+    } else stillId = ''
+    if (holding && lastDraw) avg = Math.min(5, (t - lastDraw) / 1000)
+    holding = false
+    lastDraw = t
+    resize()
+    world(manual)
+    hud(avg)
+    ambience(clock, settings.weather, U.day.value)
+    if (!frames++) {
+      $('loading').hidden = true
+      window.ready = true
+    }
+    if (!test) requestAnimationFrame(frame)
+  }
+  function world(manual, aim) {
+    let elev = Math.cos(((settings.hour - 12.5) * Math.PI) / 12)
+    U.day.value = smooth(-0.24, 0.29, elev)
+    U.gold.value = 1 - smooth(0, 0.99, elev)
+    U.storm.value = p.storm = stormLevel(settings.weather)
+    U.sun.value
+      .set(Math.sin(((settings.hour - 12.5) * Math.PI) / 12), Math.max(0.14, elev * 0.76), -0.48)
+      .normalize()
+    showSwing(U.porchMotion.value, p)
+    U.clock.value = clock
+    U.captive.value.w = 0
+    U.eye.value.set(p.x, p.y + p.bob, p.z)
+    if (p.pod || p.dive) {
+      // Neither exterior renderer runs the local pedestrian pass. Drop
+      // its conversation target so E is available for vertical thrust.
+      resetFocus(p)
+      p.thunder = null
+      U.stormPulse.value.w = 0
+    }
+    U.aboard.value = p.mode === 'rail' || p.tram ? 1 : 0
+    updateChannel(p)
+    const chase = p.mode === 'drive' && p.driveCam === 3
+    U.car.value.set(
+      Math.sin(p.heading),
+      -Math.cos(p.heading),
+      (p.mode === 'drive' && !chase) || p.mode === 'tractor' ? 1 : 0,
+    )
+    U.skiff.value.set(0, 0, 0, p.mode === 'boat' ? 1 : 0)
+    U.boat.value.set(Math.sin(p.heading), -Math.cos(p.heading), p.mode === 'boat' ? p.v : 0)
+    const slope = p.mode === 'tractor' ? tractor.slope : p.mode === 'drive' ? groundPitch() : 0
+    if (p.mode === 'drive' || p.mode === 'tractor') {
+      camera.rotation.set(slope, -p.heading, p.roll * 0.81, 'YXZ')
+      camera.quaternion.multiply(
+        head.setFromEuler(localRotation.set(p.pitch, p.heading - p.yaw, p.roll * 0.19, 'YXZ')),
+      )
+    } else camera.rotation.set(p.pitch, -p.yaw, p.roll, 'YXZ')
+    const fast = !aim && (settings.scale === 'auto' ? scale : +settings.scale) < 0.6
+    const renderScale = aim ? 1 : settings.scale === 'auto' ? scale : +settings.scale
+    if (p.pod) {
+      explorer(p, clock, true)
+      rider(p, clock)
+      if (aim) aim()
+      exterior(p, clock, fast, renderScale < 0.9)
+    } else if (p.dive) {
+      explorer(p, clock, true)
+      rider(p, clock)
+      if (aim) aim()
+      underwater(p, clock, fast, renderScale < 0.9)
+    } else {
+      car(p, settings.hour, clock, slope, settings.weather)
+      U.fast.value = fast
+      town(p)
+      cabin(p)
+      plants(p, fast)
+      cattle(p, clock, fast)
+      deer(p, clock, fast)
+      if (chase) {
+        const rig = followPose(p, camera.fov, camera.aspect, blocked)
+        U.eye.value.set(rig.x, rig.y, rig.z)
+        camera.rotation.set(rig.pitch, -rig.yaw, rig.roll, 'YXZ')
+      }
+      if (p.tram?.outside) {
+        const view = followTram(p, camera.aspect)
+        U.eye.value.set(view.x, view.y, view.z)
+        camera.rotation.set(view.pitch, -view.yaw, 0, 'YXZ')
+      }
+      if (p.aerostat?.outside) {
+        const view = airCamera(p)
+        U.eye.value.set(view.x, view.y, view.z)
+        camera.rotation.set(view.pitch, -view.yaw, 0, 'YXZ')
+      }
+      balloon(p, clock, fast)
+      planes(p, clock)
+      details(p, fast)
+      if (settle()) {
+        town(p)
+        plants(p, fast)
+        U.eye.value.set(p.x, p.y + p.bob, p.z)
+      }
+      explorer(p, clock, manual !== undefined)
+      details.baskets(p, clock, manual !== undefined)
+      U.torch.value.set(0, 0, 0, 0)
+      rider(p, clock)
+      if (settings.lamp && manual === undefined && p.mode === 'walk' && !p.scope && !p.derby && !p.match) {
+        const sin = Math.sin(p.yaw),
+          cos = Math.cos(p.yaw)
+        const pitch = clamp(p.pitch - 0.073, -1.55, 1.55)
+        U.torch.value.set(
+          p.x - U.eye.value.x + cos * 0.193 + sin * 0.36,
+          p.y + p.bob - U.eye.value.y - 0.288,
+          p.z - U.eye.value.z + sin * 0.193 - cos * 0.36,
+          1.1 - 0.54 * U.day.value,
+        )
+        U.torchRay.value.set(Math.cos(pitch) * sin, Math.sin(pitch), -Math.cos(pitch) * cos)
+      }
+      p.sheltered = insideLaunch(p) || sheltered(p)
+      fieldwork(p, clock, fast)
+      mill(p, clock, fast, settings.weather)
+      letterBox(p, clock)
+      dry(p, clock, fast, U.storm.value)
+      insects(p, clock, fast)
+      aerial(p, clock, fast)
+      game(p, clock)
+      weather(p, settings.weather, fast)
+      U.walker.value.set(
+        p.x - U.eye.value.x,
+        p.z - U.eye.value.z,
+        p.hiker?.heading ?? p.yaw,
+        manual === undefined && p.mode === 'walk' && p.hiker && !p.sheltered ? 1 - p.hiker.air * 0.92 : 0,
+      )
+      U.shoeCount.value =
+        manual === undefined && p.y < 1300
+          ? shoeMarks(U.eye.value, clock, U.shoeData.value, U.shoeBox.value, fast)
+          : 0
+      const drench = p.splash == null ? 0 : Math.max(0, 1 - (p.now - p.splash) / 0.631)
+      const span = Math.max(0, Math.abs(p.x - falls.x) - 10)
+      const nearSpray = Math.max(
+        0,
+        1 - Math.hypot(span, p.z - falls.z + 13.46, Math.max(0, p.y - 4.3)) / 19.4,
+      )
+      const droplets = p.spill ? 0.51 : Math.min(1, nearSpray * 0.92 + drench)
+      lens.uniforms.spray.value.set(clock, droplets, drench)
+      U.volume.value = settings.weather !== 1 && settings.weather !== 4 ? 1 : 0
+      cloud.visible = settings.weather === 4
+      skyLayer(settings.weather, fast, U.volume.value)
+      grass(p, fast)
+      turf(p, fast)
+      blades(p, fast)
+      groundCover(p, fast)
+      wheat(p, fast)
+      actors(p, clock)
+      matches(p, clock, fast)
+      steam(p)
+      ships(p, clock)
+      if (p.mode === 'boat')
+        U.skiff.value.set(
+          p.x - U.eye.value.x,
+          p.z - U.eye.value.z,
+          Math.min(1, (p.boat?.path?.length || 0) / 6),
+          1,
+        )
+      rail(p, clock)
+      terraces(p, clock)
+      tram(p, settings.hour, fast)
+      spine(p, clock, fast)
+      hall(p, clock, fast)
+      terminal(p, clock, fast)
+      if (aim) aim()
+      draw(
+        fast,
+        renderScale < 0.9,
+        p.mode === 'drive' && p.driveCam === 0 ? { heading: p.heading, pitch: slope } : null,
+      )
+    }
+  }
+  if (test)
+    window.check = {
+      duration,
+      orderDestination,
+      tv,
+      tour,
+      seekTour,
+      finishTour,
+      blocked,
+      compose: (t, opt) => compose(t, opt, p),
+      score,
+      tractor,
+      span,
+      landAt,
+      p,
+      mode,
+      cruise,
+      ground,
+      frame,
+      settings,
+      visit,
+      places,
+      renderer,
+      scene,
+      camera,
+      U,
+      lens,
+      move,
+      takeLift,
+      keys,
+    }
+  // Software WebGL can block for several seconds the first time it
+  // submits the reduced terrain and vegetation shaders. Draw one small
+  // movement frame under the loading screen, using the actual materials.
+  // Hardware-accelerated browsers can go straight to the full view.
+  if (!test && settings.scale === 'auto' && softwareGraphics()) {
+    await showStage('Preparing movement')
+    scale = Math.min(0.4, Math.sqrt(110000 / Math.max(1, innerWidth * innerHeight)))
+    resize()
+    world()
+    scale = 1
+    await showStage('Lighting Haven Ridge')
+  }
+  requestAnimationFrame(frame)
+}
+function softwareGraphics() {
+  const gl = renderer.getContext()
+  const info = gl.getExtension('WEBGL_debug_renderer_info')
+  if (!info) return false
+  return /swiftshader|llvmpipe|softpipe|software rasterizer|software renderer|microsoft basic render/i.test(
+    String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)),
+  )
+}
+init().catch((err) => {
+  console.error(err)
+  $('loadmsg').textContent = 'Could not load habitat · ' + err.message
+})

@@ -1,0 +1,2115 @@
+{
+  "title": "Meridian",
+  "edition": "2026-12-13",
+  "artifacts": {
+    "Meridian.html": {
+      "bytes": 69770065,
+      "sha256": "8c03d823ab2e845e7474b1d1e82907a9cda94833cdb64b6b56fd8e43074d49bd"
+    },
+    "Meridian-360.html": {
+      "bytes": 43438325,
+      "sha256": "819e87054f44063201d8853fb5ac555c24f62e419df0632a2550ecfd45af009c"
+    },
+    "Meridian-offline.zip": {
+      "bytes": 101051836,
+      "sha256": "62317681586afdc5c656d1fdb8f3d9ccac1ab5f18606fdfb65ae2f159bf9c561"
+    },
+    "Meridian-Field-Guide.pdf": {
+      "bytes": 16312012,
+      "sha256": "359b47a3336bd943d07bced9a82ca89c9db2184c10eaeeba88d6b81371d442d4"
+    },
+    "Meridian-tour.mp4": {
+      "bytes": 169656543,
+      "sha256": "71e672bc4e3a4e7b87f878f2b6cd7a1946f459a3921ba279d3d46bc59ac42e30"
+    },
+    "Meridian-photospheres.zip": {
+      "bytes": 25870428,
+      "sha256": "1873b550f93ceafd9a0e468259be64373f78e0ca0e2de388b4413f9a3718ab48"
+    },
+    "Meridian-Crossing.mp4": {
+      "bytes": 46504337,
+      "sha256": "59109400a19c08a8d1ce1a7bb7c3473a71d5ec7bc351536ba1f784b714b9b446"
+    },
+    "Meridian-Haven-4K.jpg": {
+      "bytes": 3017933,
+      "sha256": "1a76d4e50c0dbbaa192e99e01d323e6325c17c0c672f56c62747be335257174f"
+    },
+    "Meridian-Flight-Card.pdf": {
+      "bytes": 913077,
+      "sha256": "3f190b2152c1de346a6db8cf0b773e10741880afe185fd9620737c2e8c3fbe39"
+    },
+    "Meridian-Lap.html": {
+      "bytes": 30460376,
+      "sha256": "6284d795e2ea968d32a511569c4514670143c804c486db1e9ca2f15dc33a7606"
+    }
+  },
+  "testEnvironment": {
+    "platform": "Debian 13, x86-64",
+    "cpuQuota": 4,
+    "node": "24.22.3",
+    "python": "3.12.14",
+    "chromium": "156.0.8078.79",
+    "browserNotes": "Playwright headless, software WebGL. The controller and touch tests use emulated input. Elapsed times include startup and other simultaneous jobs."
+  },
+  "release": {
+    "htmlSha256": "8c03d823ab2e845e7474b1d1e82907a9cda94833cdb64b6b56fd8e43074d49bd",
+    "worldFull": {
+      "count": 78,
+      "passed": 78,
+      "failed": 0,
+      "checks": [
+        {
+          "name": "alder",
+          "passed": true,
+          "elapsedSeconds": 7.388
+        },
+        {
+          "name": "arcades",
+          "passed": true,
+          "elapsedSeconds": 1481.381
+        },
+        {
+          "name": "archive",
+          "passed": true,
+          "elapsedSeconds": 10.488
+        },
+        {
+          "name": "attitude",
+          "passed": true,
+          "elapsedSeconds": 3.179
+        },
+        {
+          "name": "birds",
+          "passed": true,
+          "elapsedSeconds": 12.381
+        },
+        {
+          "name": "buoyancy",
+          "passed": true,
+          "elapsedSeconds": 0.578
+        },
+        {
+          "name": "carshare",
+          "passed": true,
+          "elapsedSeconds": 7.146
+        },
+        {
+          "name": "check",
+          "passed": true,
+          "elapsedSeconds": 6.718
+        },
+        {
+          "name": "clearance",
+          "passed": true,
+          "elapsedSeconds": 37.511
+        },
+        {
+          "name": "cluster",
+          "passed": true,
+          "elapsedSeconds": 7.883
+        },
+        {
+          "name": "coach",
+          "passed": true,
+          "elapsedSeconds": 8.687
+        },
+        {
+          "name": "commons",
+          "passed": true,
+          "elapsedSeconds": 36.98
+        },
+        {
+          "name": "commute",
+          "passed": true,
+          "elapsedSeconds": 0.437
+        },
+        {
+          "name": "concourse",
+          "passed": true,
+          "elapsedSeconds": 0.942
+        },
+        {
+          "name": "corridor",
+          "passed": true,
+          "elapsedSeconds": 17.932
+        },
+        {
+          "name": "cycling",
+          "passed": true,
+          "elapsedSeconds": 11.265
+        },
+        {
+          "name": "deer",
+          "passed": true,
+          "elapsedSeconds": 12.408
+        },
+        {
+          "name": "deliveries",
+          "passed": true,
+          "elapsedSeconds": 3.331
+        },
+        {
+          "name": "derby",
+          "passed": true,
+          "elapsedSeconds": 20.029
+        },
+        {
+          "name": "districtLights",
+          "passed": true,
+          "elapsedSeconds": 17.438
+        },
+        {
+          "name": "diveSurvey",
+          "passed": true,
+          "elapsedSeconds": 40.6
+        },
+        {
+          "name": "doorplates",
+          "passed": true,
+          "elapsedSeconds": 14.231
+        },
+        {
+          "name": "driver",
+          "passed": true,
+          "elapsedSeconds": 35.934
+        },
+        {
+          "name": "excursion",
+          "passed": true,
+          "elapsedSeconds": 4.549
+        },
+        {
+          "name": "express",
+          "passed": true,
+          "elapsedSeconds": 0.475
+        },
+        {
+          "name": "falls",
+          "passed": true,
+          "elapsedSeconds": 5.495
+        },
+        {
+          "name": "follow",
+          "passed": true,
+          "elapsedSeconds": 11.344
+        },
+        {
+          "name": "footprints",
+          "passed": true,
+          "elapsedSeconds": 5.356
+        },
+        {
+          "name": "forestWarp",
+          "passed": true,
+          "elapsedSeconds": 4.263
+        },
+        {
+          "name": "gait",
+          "passed": true,
+          "elapsedSeconds": 22.913
+        },
+        {
+          "name": "garden",
+          "passed": true,
+          "elapsedSeconds": 5.489
+        },
+        {
+          "name": "glades",
+          "passed": true,
+          "elapsedSeconds": 40.238
+        },
+        {
+          "name": "grip",
+          "passed": true,
+          "elapsedSeconds": 1.643
+        },
+        {
+          "name": "helm",
+          "passed": true,
+          "elapsedSeconds": 3.644
+        },
+        {
+          "name": "hiking",
+          "passed": true,
+          "elapsedSeconds": 9.883
+        },
+        {
+          "name": "homes",
+          "passed": true,
+          "elapsedSeconds": 77.597
+        },
+        {
+          "name": "hull",
+          "passed": true,
+          "elapsedSeconds": 19.556
+        },
+        {
+          "name": "itinerary",
+          "passed": true,
+          "elapsedSeconds": 1.418
+        },
+        {
+          "name": "journey",
+          "passed": true,
+          "elapsedSeconds": 67.558
+        },
+        {
+          "name": "kestrel",
+          "passed": true,
+          "elapsedSeconds": 26.978
+        },
+        {
+          "name": "lens",
+          "passed": true,
+          "elapsedSeconds": 0.225
+        },
+        {
+          "name": "linen",
+          "passed": true,
+          "elapsedSeconds": 27.019
+        },
+        {
+          "name": "logbook",
+          "passed": true,
+          "elapsedSeconds": 0.539
+        },
+        {
+          "name": "loop",
+          "passed": true,
+          "elapsedSeconds": 1.395
+        },
+        {
+          "name": "neighbours",
+          "passed": true,
+          "elapsedSeconds": 9.949
+        },
+        {
+          "name": "orbit",
+          "passed": true,
+          "elapsedSeconds": 64.882
+        },
+        {
+          "name": "packed",
+          "passed": true,
+          "elapsedSeconds": 0.177
+        },
+        {
+          "name": "parcels",
+          "passed": true,
+          "elapsedSeconds": 10.039
+        },
+        {
+          "name": "passing",
+          "passed": true,
+          "elapsedSeconds": 8.702
+        },
+        {
+          "name": "pedals",
+          "passed": true,
+          "elapsedSeconds": 4.384
+        },
+        {
+          "name": "powertrain",
+          "passed": true,
+          "elapsedSeconds": 4.963
+        },
+        {
+          "name": "quality",
+          "passed": true,
+          "elapsedSeconds": 1.844
+        },
+        {
+          "name": "range",
+          "passed": true,
+          "elapsedSeconds": 9.997
+        },
+        {
+          "name": "rollingShade",
+          "passed": true,
+          "elapsedSeconds": 2.502
+        },
+        {
+          "name": "route",
+          "passed": true,
+          "elapsedSeconds": 53.548
+        },
+        {
+          "name": "ruts",
+          "passed": true,
+          "elapsedSeconds": 5.11
+        },
+        {
+          "name": "seaplane",
+          "passed": true,
+          "elapsedSeconds": 7.975
+        },
+        {
+          "name": "serviceBays",
+          "passed": true,
+          "elapsedSeconds": 1.602
+        },
+        {
+          "name": "sidestep",
+          "passed": true,
+          "elapsedSeconds": 1.033
+        },
+        {
+          "name": "spans",
+          "passed": true,
+          "elapsedSeconds": 5.778
+        },
+        {
+          "name": "stalls",
+          "passed": true,
+          "elapsedSeconds": 3.637
+        },
+        {
+          "name": "streets",
+          "passed": true,
+          "elapsedSeconds": 69.182
+        },
+        {
+          "name": "sundial",
+          "passed": true,
+          "elapsedSeconds": 4.679
+        },
+        {
+          "name": "sward",
+          "passed": true,
+          "elapsedSeconds": 6.747
+        },
+        {
+          "name": "swing",
+          "passed": true,
+          "elapsedSeconds": 8.117
+        },
+        {
+          "name": "tempest",
+          "passed": true,
+          "elapsedSeconds": 5.494
+        },
+        {
+          "name": "tennis",
+          "passed": true,
+          "elapsedSeconds": 3.676
+        },
+        {
+          "name": "terminalWalk",
+          "passed": true,
+          "elapsedSeconds": 3.868
+        },
+        {
+          "name": "tiller",
+          "passed": true,
+          "elapsedSeconds": 1.998
+        },
+        {
+          "name": "towers",
+          "passed": true,
+          "elapsedSeconds": 80.813
+        },
+        {
+          "name": "traffic",
+          "passed": true,
+          "elapsedSeconds": 15.646
+        },
+        {
+          "name": "veranda",
+          "passed": true,
+          "elapsedSeconds": 4.457
+        },
+        {
+          "name": "viaduct",
+          "passed": true,
+          "elapsedSeconds": 9.14
+        },
+        {
+          "name": "visitors",
+          "passed": true,
+          "elapsedSeconds": 30.545
+        },
+        {
+          "name": "water",
+          "passed": true,
+          "elapsedSeconds": 4.905
+        },
+        {
+          "name": "winch",
+          "passed": true,
+          "elapsedSeconds": 16.467
+        },
+        {
+          "name": "woodland",
+          "passed": true,
+          "elapsedSeconds": 8.116
+        },
+        {
+          "name": "zenith",
+          "passed": true,
+          "elapsedSeconds": 0.396
+        }
+      ]
+    },
+    "panoramaViewer": {
+      "panoramas": 8,
+      "viewNames": [
+        "Haven Ridge",
+        "Haven Air Dock",
+        "Alder Trail",
+        "Zenith Tram",
+        "Glasswater",
+        "Port Aurora",
+        "Above Haven",
+        "North Aperture"
+      ],
+      "cubeFaces": 48,
+      "pixelsPerEdge": 1792,
+      "capturedWebglErrors": 0,
+      "cameraPositions": [
+        {
+          "mapName": "Zenith Tram",
+          "heightMetres": 10954.098,
+          "timeHours": 14.28
+        },
+        {
+          "mapName": "Haven Air Dock",
+          "heightMetres": 2.76,
+          "timeHours": 14.15
+        },
+        {
+          "mapName": "Above Haven",
+          "heightMetres": 8987.796,
+          "timeHours": 13.43
+        },
+        {
+          "mapName": "Alder Trail",
+          "heightMetres": 25.472,
+          "timeHours": 10.51
+        },
+        {
+          "mapName": "Glasswater",
+          "heightMetres": 4.72,
+          "timeHours": 17.43
+        },
+        {
+          "mapName": "North Aperture",
+          "heightMetres": 9853,
+          "timeHours": 21.47
+        },
+        {
+          "mapName": "Port Aurora",
+          "heightMetres": 26.902,
+          "timeHours": 21.47
+        },
+        {
+          "mapName": "Haven Ridge",
+          "heightMetres": 143.05,
+          "timeHours": 16.54
+        }
+      ],
+      "projectionTest": {
+        "source": "Direction encoded as RGB on each cube face. No game textures used.",
+        "softwareOnly": true,
+        "orientations": 8,
+        "layouts": 3,
+        "pixels": 10583928,
+        "worstChannelError": 0.9127,
+        "pixelsOver13Levels": 0
+      },
+      "sound": {
+        "locations": 8,
+        "monoSources": 43,
+        "offlineSampleRate": 24000,
+        "orientationsPerSite": 3,
+        "highestAmplitude": 0.31734,
+        "minimumChannelDifferenceForSingleSourceDb": 8.071
+      },
+      "controls": {
+        "webGLDisabled": true,
+        "sizesInFixture": 54,
+        "sizesInDocument": 10,
+        "documentRequests": 1,
+        "layoutIssues": 0,
+        "browserErrors": 0
+      }
+    },
+    "offlineExperience": {
+      "host": "loopback",
+      "testQuery": false,
+      "additionalHTTPResources": 0,
+      "browserErrors": 0,
+      "documents": [
+        "Meridian-360.html",
+        "Meridian.html"
+      ],
+      "stages": [
+        "panorama",
+        "overhead",
+        "farm",
+        "controls",
+        "balloon",
+        "lake",
+        "album",
+        "tour",
+        "recall"
+      ],
+      "destinations": [
+        "Haven Ridge",
+        "Above Haven",
+        "Haven Ridge",
+        "Haven Ridge",
+        "Observation balloon",
+        "Glasswater",
+        "Glasswater",
+        "Haven Ridge",
+        "Observation balloon"
+      ],
+      "savedAnInflightPosition": true,
+      "downloadedPhotoBytes": 52320,
+      "scope": "Both production HTML files and the launcher were unchanged when a line of credits in the archive was corrected. The packaged files and launcher were then checked again."
+    },
+    "causewayClearance": {
+      "sampledWaterJunctions": 1198,
+      "samples": 745780,
+      "minimumLateralDistanceMetres": 4.6004,
+      "glasswaterSuspensionMinimumMetres": 4.995
+    },
+    "browserRetests": {
+      "count": 16,
+      "passed": 16,
+      "failed": 0,
+      "checks": [
+        {
+          "name": "antipodes",
+          "passed": true,
+          "elapsedSeconds": 304.81
+        },
+        {
+          "name": "arrival",
+          "passed": true,
+          "elapsedSeconds": 24.958
+        },
+        {
+          "name": "balcony",
+          "passed": true,
+          "elapsedSeconds": 295.627
+        },
+        {
+          "name": "gamepad",
+          "passed": true,
+          "elapsedSeconds": 230.078
+        },
+        {
+          "name": "independent",
+          "passed": true,
+          "elapsedSeconds": 212.378
+        },
+        {
+          "name": "inlet",
+          "passed": true,
+          "elapsedSeconds": 147.339
+        },
+        {
+          "name": "lengthwise",
+          "passed": true,
+          "elapsedSeconds": 207.018
+        },
+        {
+          "name": "map",
+          "passed": true,
+          "elapsedSeconds": 121.206
+        },
+        {
+          "name": "motoring",
+          "passed": true,
+          "elapsedSeconds": 248.53
+        },
+        {
+          "name": "nightFlight",
+          "passed": true,
+          "elapsedSeconds": 240.031
+        },
+        {
+          "name": "reflection",
+          "passed": true,
+          "elapsedSeconds": 181.574
+        },
+        {
+          "name": "regatta",
+          "passed": true,
+          "elapsedSeconds": 129.293
+        },
+        {
+          "name": "roadtrip",
+          "passed": true,
+          "elapsedSeconds": 306.378
+        },
+        {
+          "name": "traveller",
+          "passed": true,
+          "elapsedSeconds": 146.225
+        },
+        {
+          "name": "verify",
+          "passed": true,
+          "elapsedSeconds": 153.601
+        },
+        {
+          "name": "viewfinder",
+          "passed": true,
+          "elapsedSeconds": 372.364
+        }
+      ]
+    },
+    "flightToOppositeLongitude": {
+      "distanceMetres": 31521.1440978303,
+      "largestStepMetres": 7.1875,
+      "offsetMetres": 1.8828919564839453e-05,
+      "wraps": 1,
+      "elapsed": 51.35174693703151,
+      "steps": 6151,
+      "checkpoints": 13
+    },
+    "endWallCruiseAndReturn": {
+      "axialMetres": 199967.9999999991,
+      "wallToWallMetres": 99984,
+      "endStops": 2,
+      "peakStepMetres": 7.1875,
+      "returnErrorMetres": 3.601599019020796e-10,
+      "steps": 33175,
+      "simulationSeconds": 276.3991217104848,
+      "checkpoints": 31
+    },
+    "destinationsNight": {
+      "renderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2)",
+      "views": 68,
+      "distinctMapStops": 34,
+      "networkRequestsIncludingReload": 2,
+      "saves": 24,
+      "recalls": 24,
+      "errors": 0,
+      "distinctWarnings": 0,
+      "webglErrors": 0,
+      "lostContexts": 0,
+      "nonFiniteCameras": 0,
+      "minimumLuminanceSD": 6.18,
+      "bridge": [
+        {
+          "name": "lake",
+          "left": {
+            "dark": 0,
+            "mean": 178.02667297979838,
+            "peak": 0,
+            "golden": 0
+          },
+          "right": {
+            "dark": 0,
+            "mean": 176.85909090909087,
+            "peak": 1,
+            "golden": 0
+          },
+          "stripes": {
+            "dark": 0.8978494623655914,
+            "mean": 84.5505774591795,
+            "peak": 202,
+            "golden": 0.08900836320191159
+          },
+          "junction": {
+            "dark": 0.7899921197793538,
+            "mean": 89.94339374835913,
+            "peak": 195,
+            "golden": 0.1954294720252167
+          },
+          "w": 864,
+          "h": 486,
+          "unfilled": 0.678077732144646,
+          "alpha": 1,
+          "error": 0,
+          "mode": "walk",
+          "lost": false,
+          "reflectance": 1
+        },
+        {
+          "name": "pavement",
+          "left": {
+            "dark": 0.8541666666666666,
+            "mean": 89.66193181818083,
+            "peak": 141,
+            "golden": 0.08428030303030302
+          },
+          "right": {
+            "dark": 0.9611111111111111,
+            "mean": 73.91279461279488,
+            "peak": 121,
+            "golden": 0.008585858585858586
+          },
+          "stripes": {
+            "dark": 0.8315412186379928,
+            "mean": 89.40521704500216,
+            "peak": 201,
+            "golden": 0.14396654719235363
+          },
+          "junction": {
+            "dark": 0.942080378250591,
+            "mean": 75.01484108221727,
+            "peak": 14,
+            "golden": 0
+          },
+          "w": 864,
+          "h": 486,
+          "unfilled": 0.486777521787038,
+          "alpha": 1,
+          "error": 0,
+          "mode": "walk",
+          "lost": false,
+          "reflectance": 1
+        },
+        {
+          "name": "pendants",
+          "left": {
+            "dark": 0.8873106060606061,
+            "mean": 63.35661300505067,
+            "peak": 65,
+            "golden": 0
+          },
+          "right": {
+            "dark": 0.7578282828282829,
+            "mean": 77.25319865319865,
+            "peak": 36,
+            "golden": 0
+          },
+          "stripes": {
+            "dark": 0.6690561529271206,
+            "mean": 102.10454002389469,
+            "peak": 194,
+            "golden": 0.14994026284348866
+          },
+          "junction": {
+            "dark": 0.7525610717100079,
+            "mean": 91.34764906750729,
+            "peak": 36,
+            "golden": 0
+          },
+          "w": 864,
+          "h": 486,
+          "unfilled": 0.486777521787038,
+          "alpha": 1,
+          "error": 0,
+          "mode": "walk",
+          "lost": false,
+          "reflectance": 1
+        },
+        {
+          "name": "compact",
+          "left": {
+            "dark": 0.9047619047619048,
+            "mean": 64.39047619047624,
+            "peak": 74,
+            "golden": 0
+          },
+          "right": {
+            "dark": 0.7517006802721088,
+            "mean": 83.06434240362812,
+            "peak": 29,
+            "golden": 0
+          },
+          "stripes": {
+            "dark": 0.8176470588235294,
+            "mean": 97.79607843137258,
+            "peak": 203,
+            "golden": 0.1392156862745098
+          },
+          "junction": {
+            "dark": 0.8243589743589743,
+            "mean": 91.08760683760683,
+            "peak": 32,
+            "golden": 0
+          },
+          "w": 467,
+          "h": 262,
+          "unfilled": null,
+          "alpha": 1,
+          "error": 0,
+          "mode": "walk",
+          "lost": false,
+          "reflectance": 0
+        }
+      ],
+      "driveThroughs": [
+        {
+          "name": "north",
+          "ticks": 399,
+          "from": -16.9253245595537,
+          "to": 24.075507931000175,
+          "mode": "drive",
+          "low": 4.51,
+          "high": 4.51,
+          "cruise": true,
+          "finite": true,
+          "error": 0,
+          "lost": false
+        },
+        {
+          "name": "west",
+          "ticks": 887,
+          "from": -16.99870475356056,
+          "to": 24.152415451907473,
+          "mode": "drive",
+          "low": 4.51,
+          "high": 4.51,
+          "cruise": true,
+          "finite": true,
+          "error": 0,
+          "lost": false
+        },
+        {
+          "name": "south",
+          "ticks": 1458,
+          "from": -16.98959393743644,
+          "to": 24.063693922638777,
+          "mode": "drive",
+          "low": 4.51,
+          "high": 4.51,
+          "cruise": true,
+          "finite": true,
+          "error": 0,
+          "lost": false
+        },
+        {
+          "name": "east",
+          "ticks": 1431,
+          "from": -16.978747434769502,
+          "to": 24.025925537810508,
+          "mode": "drive",
+          "low": 4.51,
+          "high": 4.51,
+          "cruise": true,
+          "finite": true,
+          "error": 0,
+          "lost": false
+        }
+      ]
+    },
+    "noWebGL": {
+      "messageReadAtSizes": [
+        [
+          1000,
+          620
+        ],
+        [
+          320,
+          550
+        ],
+        [
+          360,
+          690
+        ],
+        [
+          655,
+          306
+        ],
+        [
+          892,
+          455
+        ]
+      ]
+    },
+    "sectorSurvey": {
+      "pass": 21,
+      "renderedWidth": 403,
+      "visited": 4096,
+      "uniqueSectors": 4096,
+      "hours": [
+        5.95,
+        8.2,
+        11.3,
+        14.7,
+        16.1,
+        18.3,
+        19.7,
+        21.4
+      ],
+      "weatherModes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "webglErrors": 0,
+      "lostContexts": 0,
+      "browserErrors": 0,
+      "lowContrast": 164,
+      "lowContrastAtSurface": 0,
+      "lowContrastAltitudeRangeMetres": [
+        94,
+        8501
+      ],
+      "lowestSurfaceContrast": 5.52,
+      "lowContrastWithHorizon": 0,
+      "overHalfBlackOrWhite": 0,
+      "lowestLuminanceSD": 0.73,
+      "minGeometryCount": 75,
+      "maxGeometryCount": 408,
+      "maxTextures": 63,
+      "lowVisibilityRetests": {
+        "clearing": {
+          "locations": 164,
+          "drawingWidth": 403,
+          "condition": "13:00, clear",
+          "errors": 0,
+          "lowContrast": 0,
+          "higherContrast": 164,
+          "visiblePitchLadders": 0,
+          "minimumSD": 11.66
+        },
+        "desktop": {
+          "locations": 164,
+          "drawingWidth": 706,
+          "condition": "original time and weather",
+          "errors": 0,
+          "lowContrast": 154,
+          "higherContrast": 125,
+          "visiblePitchLadders": 164,
+          "minimumSD": 0.7
+        }
+      }
+    },
+    "photoSpheres": {
+      "files": 8,
+      "width": 6144,
+      "height": 3072,
+      "projection": "mono equirectangular",
+      "usesGPano": true,
+      "cameras": 48,
+      "sampledDirections": 178608,
+      "worstFaceMeanAbsoluteChannelDifference": 2.55,
+      "worstFace95thPercentileAbsoluteDifference": 8.185,
+      "notes": "Colour checks compare the JPEG projection with the recorded source camera using 8-bit channels. No physical headset was used."
+    },
+    "photography": {
+      "size": [
+        3840,
+        2160
+      ],
+      "sha256": "1a76d4e50c0dbbaa192e99e01d323e6325c17c0c672f56c62747be335257174f"
+    },
+    "fullLaps": {
+      "images": 134,
+      "checkedLayouts": 18,
+      "webglDisabledInViewer": true,
+      "sourceBuild": "Fresh build from the extracted game source. The game HTML was compared with the published build before both flights. The flight log tools were added to the source download after these runs.",
+      "method": "Keyboard movement at 120 or more simulation steps per second. Renders at checkpoints. The ground distance follows the 15 km radius. Level flight follows a smaller circle. The westbound and eastbound pictures can differ in position by up to 402 m.",
+      "flights": [
+        {
+          "direction": "east",
+          "stationHour": 15.5,
+          "flightHeightMetres": 1250.83,
+          "simulationSteps": 14267,
+          "checkpoints": 68,
+          "levelLapDistanceMetres": 86388.581,
+          "groundDistanceMetres": 94247.78,
+          "seamCrossings": 1,
+          "landingErrorMetres": 3.6012482195313105e-08
+        },
+        {
+          "direction": "west",
+          "stationHour": 21.47,
+          "flightHeightMetres": 1250.83,
+          "simulationSteps": 14267,
+          "checkpoints": 68,
+          "levelLapDistanceMetres": 86388.581,
+          "groundDistanceMetres": 94247.78,
+          "seamCrossings": 1,
+          "landingErrorMetres": 3.601247987527044e-08
+        }
+      ]
+    },
+    "flightCard": {
+      "pdfSha256": "3f190b2152c1de346a6db8cf0b773e10741880afe185fd9620737c2e8c3fbe39",
+      "compassReading": 0,
+      "climbMetres": 13506,
+      "boostRelease": "40.00 E  25.17 N",
+      "afterCoasting": "46.25 E  25.17 N",
+      "afterTapping": "47.03 W  25.17 N",
+      "swimming": true,
+      "landedMetresFromExactOppositePoint": 85.431,
+      "savedSwimRecallErrorMetres": 0.0,
+      "note": "The four photos and diagram use the precise 31.52 km flight. A separate test followed the rounded printed cues, released boost near 40 E, coasted, tapped D and saved the resulting swim. Both checks advance simulation steps and draw at checkpoints."
+    },
+    "crossingFilm": {
+      "game": "8c03d823ab2e845e7474b1d1e82907a9cda94833cdb64b6b56fd8e43074d49bd",
+      "width": 1280,
+      "height": 720,
+      "fps": 24,
+      "frames": 864,
+      "unique": 864,
+      "durationSeconds": 36,
+      "stereo": true,
+      "descriptionLanguage": "eng",
+      "subtitleCues": 9,
+      "distanceMetres": 30974.173366213257,
+      "maxStepMetres": 83.90644634107412,
+      "highPointMetres": 13450,
+      "endHeightMetres": 8.35,
+      "bytes": 46504337,
+      "sha256": "59109400a19c08a8d1ce1a7bb7c3473a71d5ec7bc351536ba1f784b714b9b446"
+    },
+    "destinationsDay": {
+      "renderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2)",
+      "views": 68,
+      "distinctMapStops": 34,
+      "networkRequestsIncludingReload": 2,
+      "saves": 24,
+      "recalls": 24,
+      "errors": 0,
+      "distinctWarnings": 0,
+      "webglErrors": 0,
+      "lostContexts": 0,
+      "nonFiniteCameras": 0,
+      "minimumLuminanceSD": 11.72
+    },
+    "startup": {
+      "renderer": "Mesa llvmpipe software rendering via ANGLE",
+      "viewport": [
+        960,
+        540
+      ],
+      "coldStartMs": 60562,
+      "movementFrameIntervalsMs": [
+        54,
+        14,
+        160,
+        148,
+        78,
+        87,
+        87,
+        85,
+        83,
+        98,
+        145,
+        103,
+        95,
+        106
+      ],
+      "interpretation": "A local startup without a GPU, in one isolated browser. Includes a new page and local network transfer. Other test runs and driver caches can affect the result."
+    },
+    "liveSession": {
+      "viewport": [
+        1280,
+        720
+      ],
+      "renderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2)",
+      "startupMs": 64489,
+      "returnedToHaven": true,
+      "requests": 1,
+      "audioEnabled": true,
+      "testQuery": false,
+      "measurement": "One unpaused local browser. A sample includes at least 10 callbacks with indexed WebGL draws, over at least 5.4 seconds. Observed Hz counts submissions from the first recorded draw to the last. This software-only test does not measure physical display updates or predict GPU performance.",
+      "samples": [
+        {
+          "label": "01-farm-adaptive",
+          "mode": "walk",
+          "quality": "auto",
+          "weather": "Fair",
+          "place": "Haven Ridge",
+          "totalMs": 5679,
+          "drawCount": 43,
+          "widths": [
+            442
+          ],
+          "firstDrawMs": 76.9,
+          "observedHz": 7.89,
+          "medianMs": 103.7,
+          "p90Ms": 189.8,
+          "slowestMs": 665.7
+        },
+        {
+          "label": "01b-farm-ultra",
+          "mode": "walk",
+          "quality": "1.5",
+          "weather": "Fair",
+          "place": "Haven Ridge",
+          "totalMs": 38140,
+          "drawCount": 10,
+          "widths": [
+            1920
+          ],
+          "firstDrawMs": 2260.6,
+          "observedHz": 0.42,
+          "medianMs": 2014.5,
+          "p90Ms": 6172.7,
+          "slowestMs": 6172.7
+        },
+        {
+          "label": "01c-farm-high",
+          "mode": "walk",
+          "quality": "1",
+          "weather": "Fair",
+          "place": "Haven Ridge",
+          "totalMs": 16898,
+          "drawCount": 10,
+          "widths": [
+            1280
+          ],
+          "firstDrawMs": 100.1,
+          "observedHz": 0.77,
+          "medianMs": 1404.6,
+          "p90Ms": 1574.2,
+          "slowestMs": 1574.2
+        },
+        {
+          "label": "01d-farm-balanced",
+          "mode": "walk",
+          "quality": ".75",
+          "weather": "Fair",
+          "place": "Haven Ridge",
+          "totalMs": 7028,
+          "drawCount": 10,
+          "widths": [
+            960
+          ],
+          "firstDrawMs": 183.9,
+          "observedHz": 1.71,
+          "medianMs": 612.9,
+          "p90Ms": 945.5,
+          "slowestMs": 945.5
+        },
+        {
+          "label": "02-farm-low",
+          "mode": "walk",
+          "quality": ".4",
+          "weather": "Fair",
+          "place": "Haven Ridge",
+          "totalMs": 5690,
+          "drawCount": 39,
+          "widths": [
+            512
+          ],
+          "firstDrawMs": 134.6,
+          "observedHz": 7.19,
+          "medianMs": 116.5,
+          "p90Ms": 200.9,
+          "slowestMs": 578.8
+        },
+        {
+          "label": "03-climb",
+          "mode": "fly",
+          "quality": ".4",
+          "weather": "Fair",
+          "place": "Haven Ridge",
+          "totalMs": 5505,
+          "drawCount": 87,
+          "widths": [
+            512
+          ],
+          "firstDrawMs": 68.6,
+          "observedHz": 16.11,
+          "medianMs": 52.5,
+          "p90Ms": 107,
+          "slowestMs": 161.7
+        },
+        {
+          "label": "04-over-the-lake",
+          "mode": "fly",
+          "quality": ".4",
+          "weather": "Fair",
+          "place": "Vista Valley",
+          "totalMs": 5526,
+          "drawCount": 100,
+          "widths": [
+            512
+          ],
+          "firstDrawMs": 18.4,
+          "observedHz": 18.39,
+          "medianMs": 48.2,
+          "p90Ms": 62.9,
+          "slowestMs": 200.5
+        },
+        {
+          "label": "05-drive",
+          "mode": "drive",
+          "quality": ".4",
+          "weather": "Fair",
+          "place": "Glasswater",
+          "totalMs": 5734,
+          "drawCount": 50,
+          "widths": [
+            512
+          ],
+          "firstDrawMs": 237.5,
+          "observedHz": 9.35,
+          "medianMs": 92.6,
+          "p90Ms": 187.9,
+          "slowestMs": 274.2
+        },
+        {
+          "label": "06-express",
+          "mode": "rail",
+          "quality": ".4",
+          "weather": "Fair",
+          "place": "Boreal Line",
+          "totalMs": 5627,
+          "drawCount": 45,
+          "widths": [
+            512
+          ],
+          "firstDrawMs": 6.2,
+          "observedHz": 8.1,
+          "medianMs": 75.7,
+          "p90Ms": 141.2,
+          "slowestMs": 1139.3
+        },
+        {
+          "label": "07-rain",
+          "mode": "walk",
+          "quality": ".4",
+          "weather": "Rain",
+          "place": "Port Aurora",
+          "totalMs": 5854,
+          "drawCount": 56,
+          "widths": [
+            512
+          ],
+          "firstDrawMs": 2,
+          "observedHz": 10.06,
+          "medianMs": 92.1,
+          "p90Ms": 114.9,
+          "slowestMs": 258.1
+        },
+        {
+          "label": "08-balloon",
+          "mode": "balloon",
+          "quality": "auto",
+          "weather": "Fair",
+          "place": "Observation balloon",
+          "totalMs": 5883,
+          "drawCount": 39,
+          "widths": [
+            442
+          ],
+          "firstDrawMs": 164,
+          "observedHz": 7.18,
+          "medianMs": 118.4,
+          "p90Ms": 219.3,
+          "slowestMs": 286.2
+        }
+      ]
+    }
+  },
+  "beforeLakeAndPlatformAdjustments": {
+    "htmlSha256": "e98170b2d24bc71fc48e2abe7821d69088aec790b9d13636f0fc197a77d5f795",
+    "worldFull": {
+      "count": 77,
+      "passed": 77,
+      "failed": 0,
+      "checks": [
+        {
+          "name": "alder",
+          "passed": true,
+          "elapsedSeconds": 1.927
+        },
+        {
+          "name": "arcades",
+          "passed": true,
+          "elapsedSeconds": 531.252
+        },
+        {
+          "name": "archive",
+          "passed": true,
+          "elapsedSeconds": 7.8
+        },
+        {
+          "name": "attitude",
+          "passed": true,
+          "elapsedSeconds": 1.294
+        },
+        {
+          "name": "birds",
+          "passed": true,
+          "elapsedSeconds": 1.427
+        },
+        {
+          "name": "buoyancy",
+          "passed": true,
+          "elapsedSeconds": 1.259
+        },
+        {
+          "name": "carshare",
+          "passed": true,
+          "elapsedSeconds": 4.163
+        },
+        {
+          "name": "check",
+          "passed": true,
+          "elapsedSeconds": 2.796
+        },
+        {
+          "name": "clearance",
+          "passed": true,
+          "elapsedSeconds": 12.53
+        },
+        {
+          "name": "cluster",
+          "passed": true,
+          "elapsedSeconds": 7.306
+        },
+        {
+          "name": "coach",
+          "passed": true,
+          "elapsedSeconds": 3.203
+        },
+        {
+          "name": "commons",
+          "passed": true,
+          "elapsedSeconds": 7.48
+        },
+        {
+          "name": "commute",
+          "passed": true,
+          "elapsedSeconds": 1.266
+        },
+        {
+          "name": "concourse",
+          "passed": true,
+          "elapsedSeconds": 1.467
+        },
+        {
+          "name": "corridor",
+          "passed": true,
+          "elapsedSeconds": 10.591
+        },
+        {
+          "name": "cycling",
+          "passed": true,
+          "elapsedSeconds": 2.924
+        },
+        {
+          "name": "deer",
+          "passed": true,
+          "elapsedSeconds": 3.942
+        },
+        {
+          "name": "deliveries",
+          "passed": true,
+          "elapsedSeconds": 1.762
+        },
+        {
+          "name": "derby",
+          "passed": true,
+          "elapsedSeconds": 5.353
+        },
+        {
+          "name": "districtLights",
+          "passed": true,
+          "elapsedSeconds": 7.267
+        },
+        {
+          "name": "diveSurvey",
+          "passed": true,
+          "elapsedSeconds": 6.326
+        },
+        {
+          "name": "doorplates",
+          "passed": true,
+          "elapsedSeconds": 10.801
+        },
+        {
+          "name": "driver",
+          "passed": true,
+          "elapsedSeconds": 35.102
+        },
+        {
+          "name": "excursion",
+          "passed": true,
+          "elapsedSeconds": 3.69
+        },
+        {
+          "name": "express",
+          "passed": true,
+          "elapsedSeconds": 0.408
+        },
+        {
+          "name": "falls",
+          "passed": true,
+          "elapsedSeconds": 2.237
+        },
+        {
+          "name": "follow",
+          "passed": true,
+          "elapsedSeconds": 3.205
+        },
+        {
+          "name": "footprints",
+          "passed": true,
+          "elapsedSeconds": 1.878
+        },
+        {
+          "name": "forestWarp",
+          "passed": true,
+          "elapsedSeconds": 1.79
+        },
+        {
+          "name": "gait",
+          "passed": true,
+          "elapsedSeconds": 13.398
+        },
+        {
+          "name": "garden",
+          "passed": true,
+          "elapsedSeconds": 2.05
+        },
+        {
+          "name": "glades",
+          "passed": true,
+          "elapsedSeconds": 16.525
+        },
+        {
+          "name": "grip",
+          "passed": true,
+          "elapsedSeconds": 3.868
+        },
+        {
+          "name": "helm",
+          "passed": true,
+          "elapsedSeconds": 0.922
+        },
+        {
+          "name": "hiking",
+          "passed": true,
+          "elapsedSeconds": 1.528
+        },
+        {
+          "name": "homes",
+          "passed": true,
+          "elapsedSeconds": 20.756
+        },
+        {
+          "name": "hull",
+          "passed": true,
+          "elapsedSeconds": 4.488
+        },
+        {
+          "name": "itinerary",
+          "passed": true,
+          "elapsedSeconds": 3.026
+        },
+        {
+          "name": "journey",
+          "passed": true,
+          "elapsedSeconds": 112.584
+        },
+        {
+          "name": "kestrel",
+          "passed": true,
+          "elapsedSeconds": 6.089
+        },
+        {
+          "name": "lens",
+          "passed": true,
+          "elapsedSeconds": 0.689
+        },
+        {
+          "name": "linen",
+          "passed": true,
+          "elapsedSeconds": 8.25
+        },
+        {
+          "name": "logbook",
+          "passed": true,
+          "elapsedSeconds": 0.481
+        },
+        {
+          "name": "loop",
+          "passed": true,
+          "elapsedSeconds": 1.043
+        },
+        {
+          "name": "neighbours",
+          "passed": true,
+          "elapsedSeconds": 2.325
+        },
+        {
+          "name": "orbit",
+          "passed": true,
+          "elapsedSeconds": 9.21
+        },
+        {
+          "name": "packed",
+          "passed": true,
+          "elapsedSeconds": 0.325
+        },
+        {
+          "name": "parcels",
+          "passed": true,
+          "elapsedSeconds": 5.214
+        },
+        {
+          "name": "passing",
+          "passed": true,
+          "elapsedSeconds": 10.907
+        },
+        {
+          "name": "pedals",
+          "passed": true,
+          "elapsedSeconds": 1.319
+        },
+        {
+          "name": "powertrain",
+          "passed": true,
+          "elapsedSeconds": 0.193
+        },
+        {
+          "name": "quality",
+          "passed": true,
+          "elapsedSeconds": 0.088
+        },
+        {
+          "name": "range",
+          "passed": true,
+          "elapsedSeconds": 3.632
+        },
+        {
+          "name": "rollingShade",
+          "passed": true,
+          "elapsedSeconds": 1.847
+        },
+        {
+          "name": "route",
+          "passed": true,
+          "elapsedSeconds": 41.171
+        },
+        {
+          "name": "ruts",
+          "passed": true,
+          "elapsedSeconds": 0.983
+        },
+        {
+          "name": "seaplane",
+          "passed": true,
+          "elapsedSeconds": 4.255
+        },
+        {
+          "name": "serviceBays",
+          "passed": true,
+          "elapsedSeconds": 3.856
+        },
+        {
+          "name": "sidestep",
+          "passed": true,
+          "elapsedSeconds": 1.738
+        },
+        {
+          "name": "stalls",
+          "passed": true,
+          "elapsedSeconds": 1.506
+        },
+        {
+          "name": "streets",
+          "passed": true,
+          "elapsedSeconds": 12.357
+        },
+        {
+          "name": "sundial",
+          "passed": true,
+          "elapsedSeconds": 2.148
+        },
+        {
+          "name": "sward",
+          "passed": true,
+          "elapsedSeconds": 12.531
+        },
+        {
+          "name": "swing",
+          "passed": true,
+          "elapsedSeconds": 4.621
+        },
+        {
+          "name": "tempest",
+          "passed": true,
+          "elapsedSeconds": 1.214
+        },
+        {
+          "name": "tennis",
+          "passed": true,
+          "elapsedSeconds": 2.922
+        },
+        {
+          "name": "terminalWalk",
+          "passed": true,
+          "elapsedSeconds": 3.942
+        },
+        {
+          "name": "tiller",
+          "passed": true,
+          "elapsedSeconds": 1.955
+        },
+        {
+          "name": "towers",
+          "passed": true,
+          "elapsedSeconds": 18.557
+        },
+        {
+          "name": "traffic",
+          "passed": true,
+          "elapsedSeconds": 11.139
+        },
+        {
+          "name": "veranda",
+          "passed": true,
+          "elapsedSeconds": 4.369
+        },
+        {
+          "name": "viaduct",
+          "passed": true,
+          "elapsedSeconds": 2.73
+        },
+        {
+          "name": "visitors",
+          "passed": true,
+          "elapsedSeconds": 15.55
+        },
+        {
+          "name": "water",
+          "passed": true,
+          "elapsedSeconds": 9.798
+        },
+        {
+          "name": "winch",
+          "passed": true,
+          "elapsedSeconds": 3.761
+        },
+        {
+          "name": "woodland",
+          "passed": true,
+          "elapsedSeconds": 3.222
+        },
+        {
+          "name": "zenith",
+          "passed": true,
+          "elapsedSeconds": 0.494
+        }
+      ]
+    },
+    "browserSuite": {
+      "count": 53,
+      "passed": 53,
+      "failed": 0,
+      "checks": [
+        {
+          "name": "arcadeWalk",
+          "passed": true,
+          "elapsedSeconds": 446.84
+        },
+        {
+          "name": "arrival",
+          "passed": true,
+          "elapsedSeconds": 22.766
+        },
+        {
+          "name": "balcony",
+          "passed": true,
+          "elapsedSeconds": 244.515
+        },
+        {
+          "name": "balloonUI",
+          "passed": true,
+          "elapsedSeconds": 180.744
+        },
+        {
+          "name": "cafe",
+          "passed": true,
+          "elapsedSeconds": 119.513
+        },
+        {
+          "name": "clusterView",
+          "passed": true,
+          "elapsedSeconds": 513.608
+        },
+        {
+          "name": "crossing",
+          "passed": true,
+          "elapsedSeconds": 315.637
+        },
+        {
+          "name": "departures",
+          "passed": true,
+          "elapsedSeconds": 362.721
+        },
+        {
+          "name": "diving",
+          "passed": true,
+          "elapsedSeconds": 198.943
+        },
+        {
+          "name": "fauna",
+          "passed": true,
+          "elapsedSeconds": 226.945
+        },
+        {
+          "name": "gamepad",
+          "passed": true,
+          "elapsedSeconds": 175.995
+        },
+        {
+          "name": "garage",
+          "passed": true,
+          "elapsedSeconds": 148.662
+        },
+        {
+          "name": "guides",
+          "passed": true,
+          "elapsedSeconds": 186.907
+        },
+        {
+          "name": "handbook",
+          "passed": true,
+          "elapsedSeconds": 128.478
+        },
+        {
+          "name": "hello",
+          "passed": true,
+          "elapsedSeconds": 390.678
+        },
+        {
+          "name": "houseTour",
+          "passed": true,
+          "elapsedSeconds": 291.63
+        },
+        {
+          "name": "independent",
+          "passed": true,
+          "elapsedSeconds": 230.007
+        },
+        {
+          "name": "inlet",
+          "passed": true,
+          "elapsedSeconds": 135.553
+        },
+        {
+          "name": "listen",
+          "passed": true,
+          "elapsedSeconds": 200.839
+        },
+        {
+          "name": "local",
+          "passed": true,
+          "elapsedSeconds": 372.455
+        },
+        {
+          "name": "lounge",
+          "passed": true,
+          "elapsedSeconds": 128.528
+        },
+        {
+          "name": "mail",
+          "passed": true,
+          "elapsedSeconds": 310.618
+        },
+        {
+          "name": "map",
+          "passed": true,
+          "elapsedSeconds": 138.241
+        },
+        {
+          "name": "market",
+          "passed": true,
+          "elapsedSeconds": 407.536
+        },
+        {
+          "name": "match",
+          "passed": true,
+          "elapsedSeconds": 146.117
+        },
+        {
+          "name": "motoring",
+          "passed": true,
+          "elapsedSeconds": 364.768
+        },
+        {
+          "name": "nearby",
+          "passed": true,
+          "elapsedSeconds": 273.916
+        },
+        {
+          "name": "nightFlight",
+          "passed": true,
+          "elapsedSeconds": 339.241
+        },
+        {
+          "name": "outdoors",
+          "passed": true,
+          "elapsedSeconds": 323.759
+        },
+        {
+          "name": "parking",
+          "passed": true,
+          "elapsedSeconds": 386.984
+        },
+        {
+          "name": "play",
+          "passed": true,
+          "elapsedSeconds": 141.304
+        },
+        {
+          "name": "portUI",
+          "passed": true,
+          "elapsedSeconds": 256.199
+        },
+        {
+          "name": "portrait",
+          "passed": true,
+          "elapsedSeconds": 233.982
+        },
+        {
+          "name": "prints",
+          "passed": true,
+          "elapsedSeconds": 323.639
+        },
+        {
+          "name": "ramble",
+          "passed": true,
+          "elapsedSeconds": 323.961
+        },
+        {
+          "name": "reflection",
+          "passed": true,
+          "elapsedSeconds": 346.254
+        },
+        {
+          "name": "regatta",
+          "passed": true,
+          "elapsedSeconds": 310.267
+        },
+        {
+          "name": "riding",
+          "passed": true,
+          "elapsedSeconds": 179.791
+        },
+        {
+          "name": "roadtrip",
+          "passed": true,
+          "elapsedSeconds": 358.76
+        },
+        {
+          "name": "score",
+          "passed": true,
+          "elapsedSeconds": 164.903
+        },
+        {
+          "name": "seaplaneUI",
+          "passed": true,
+          "elapsedSeconds": 403.607
+        },
+        {
+          "name": "skyline",
+          "passed": true,
+          "elapsedSeconds": 431.532
+        },
+        {
+          "name": "squall",
+          "passed": true,
+          "elapsedSeconds": 341.618
+        },
+        {
+          "name": "startup",
+          "passed": true,
+          "elapsedSeconds": 225.959
+        },
+        {
+          "name": "surveycraft",
+          "passed": true,
+          "elapsedSeconds": 155.588
+        },
+        {
+          "name": "television",
+          "passed": true,
+          "elapsedSeconds": 298.574
+        },
+        {
+          "name": "terminal",
+          "passed": true,
+          "elapsedSeconds": 259.305
+        },
+        {
+          "name": "tour",
+          "passed": true,
+          "elapsedSeconds": 186.428
+        },
+        {
+          "name": "traveller",
+          "passed": true,
+          "elapsedSeconds": 138.186
+        },
+        {
+          "name": "verandaUI",
+          "passed": true,
+          "elapsedSeconds": 231.188
+        },
+        {
+          "name": "verify",
+          "passed": true,
+          "elapsedSeconds": 159.1
+        },
+        {
+          "name": "viewfinder",
+          "passed": true,
+          "elapsedSeconds": 437.327
+        },
+        {
+          "name": "winchAudio",
+          "passed": true,
+          "elapsedSeconds": 8.492
+        }
+      ]
+    },
+    "cardViewportFixture": {
+      "count": 230,
+      "short": [],
+      "issues": 0,
+      "examples": []
+    },
+    "destinationsDay": {
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "views": 68,
+      "distinctMapStops": 34,
+      "networkRequestsIncludingReload": 2,
+      "saves": 24,
+      "recalls": 24,
+      "errors": 0,
+      "distinctWarnings": 0,
+      "webglErrors": 0,
+      "lostContexts": 0,
+      "nonFiniteCameras": 0,
+      "minimumLuminanceSD": 11.18
+    },
+    "changes": "The release fills clipped lake reflections, shades bridge markings, reroutes the Glasswater lamp supports, aligns the guardrails and varies four arrival views. The release also has a new clearance test."
+  },
+  "earlierDevelopmentSurvey": {
+    "htmlSha256": "aa840d2f1f7ea54700847638388b9fc6bb0911e5dcc84f34a5475fb066b53c7e",
+    "sectorSurvey": {
+      "pass": 20,
+      "renderedWidth": 662,
+      "visited": 4096,
+      "uniqueSectors": 4096,
+      "hours": [
+        5.95,
+        8.2,
+        11.3,
+        14.7,
+        16.1,
+        18.3,
+        19.7,
+        21.4
+      ],
+      "weatherModes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "webglErrors": 0,
+      "lostContexts": 0,
+      "browserErrors": 0,
+      "lowContrast": 239,
+      "lowContrastAtSurface": 0,
+      "lowContrastAltitudeRangeMetres": [
+        71,
+        6830
+      ],
+      "lowestSurfaceContrast": 3.12,
+      "lowContrastWithHorizon": 0,
+      "overHalfBlackOrWhite": 0,
+      "lowestLuminanceSD": 0.45,
+      "minGeometryCount": 119,
+      "maxGeometryCount": 384,
+      "maxTextures": 52
+    }
+  },
+  "scope": [
+    "A sample is a probe or a scripted interaction. This record does not claim to exercise all positions, states or visual detail.",
+    "Low contrast means sampled luminance standard deviation below 3 on a 0 to 255 scale. Atmospheric effects can fill the view in cloud or mist. This measurement excludes the controls and flight instruments.",
+    "The survey ran at a 576 by 360 viewport. In short windows the central pitch ladder is hidden so that controls can fit. Flight altitude and heading remain in the interface.",
+    "The standalone film contains 5250 frames rendered from an earlier development build. It is a recording with an independent sound mix. It does not estimate real-time graphics performance.",
+    "The 36-second crossing film is a continuous scripted camera path in the release build. The flight-to-opposite-longitude test instead uses the standard movement model and keyboard input."
+  ],
+  "videoPlayback": [
+    {
+      "file": "Meridian-tour.mp4",
+      "sha256": "71e672bc4e3a4e7b87f878f2b6cd7a1946f459a3921ba279d3d46bc59ac42e30",
+      "width": 1920,
+      "height": 1080,
+      "seconds": 175,
+      "fps": 30,
+      "decodedFrames": 5250,
+      "codec": "h264",
+      "audio": "aac",
+      "channels": 2,
+      "sampleRate": 48000,
+      "integratedLUFS": -16.7,
+      "peakDbTP": -1.8,
+      "chapterCount": 25,
+      "captionCount": 25,
+      "captionsInitiallyEnabled": false,
+      "measurement": "Whole decoded frames reduced to 160 by 90 luminance samples. Adjacent-frame differences exclude known edits in the tour.",
+      "meanBrightnessRange": [
+        0.9778,
+        195.8826
+      ],
+      "contrastSDRange": [
+        0.1443,
+        76.8763
+      ],
+      "largestAdjacentDifference": {
+        "i": 1812,
+        "time": 60.4,
+        "mean": 123.0876,
+        "sd": 50.9739,
+        "delta": 12.9143,
+        "cut": false
+      },
+      "framesWithConstantLuminance": 0,
+      "identicalAdjacentLuminanceSamples": 0
+    },
+    {
+      "file": "Meridian-Crossing.mp4",
+      "sha256": "59109400a19c08a8d1ce1a7bb7c3473a71d5ec7bc351536ba1f784b714b9b446",
+      "width": 1280,
+      "height": 720,
+      "seconds": 36,
+      "fps": 24,
+      "decodedFrames": 864,
+      "codec": "h264",
+      "audio": "aac",
+      "channels": 2,
+      "sampleRate": 48000,
+      "integratedLUFS": -16.9,
+      "peakDbTP": -3.4,
+      "chapterCount": 0,
+      "captionCount": 9,
+      "captionsInitiallyEnabled": false,
+      "measurement": "Whole decoded frames reduced to 160 by 90 luminance samples. Adjacent-frame differences exclude known edits in the tour.",
+      "meanBrightnessRange": [
+        122.5757,
+        162.8375
+      ],
+      "contrastSDRange": [
+        35.8113,
+        68.426
+      ],
+      "largestAdjacentDifference": {
+        "i": 200,
+        "time": 8.3333,
+        "mean": 141.5628,
+        "sd": 45.9096,
+        "delta": 9.4797,
+        "cut": false
+      },
+      "framesWithConstantLuminance": 0,
+      "identicalAdjacentLuminanceSamples": 0
+    }
+  ]
+}

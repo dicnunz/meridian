@@ -1,0 +1,288 @@
+import { terminalGuests } from './concourse.js'
+import { marketGuests } from './marketLife.js'
+import { resetFocus, walkDelay } from './neighbours.js'
+import { tramPassengers } from './zenith.js'
+import { parkedCars } from './carshare.js'
+import { visitors } from './visitors.js'
+import { blink } from './directions.js'
+import { terraceGuests } from './boardwalk.js'
+import { terraces } from './viaduct.js'
+import { passengers } from './commute.js'
+import { coachHeight } from './transit.js'
+import { birds } from './aviary.js'
+import { customers } from './roastery.js'
+import { pavement } from './traffic.js'
+import { wheelSpray } from './wheelSpray.js'
+import { neighbourhood } from './passing.js'
+import { makeAuto } from './vehicles.js'
+import { coachwork, motion, environment } from './motor.js'
+import { residents } from './residents.js'
+import { X, Z, wrap, ground, shift, hash, floor, homeZ, smooth } from './land.js'
+import { Batch, solid, urban } from './objects.js'
+import { mesh, scene, camera, U } from './render.js'
+import { cityLights } from './lighting.js'
+// Small batches of moving geometry reuse GPU buffers between frames.
+function dynamic(mat) {
+  let object
+  return (g) => {
+    if (!g) {
+      if (object) object.visible = false
+      return
+    }
+    if (!object || object.geometry.index.count !== g.index.count) {
+      if (object) {
+        scene.remove(object)
+        object.geometry.dispose()
+      }
+      object = mesh(g, mat, 1)
+      object.layers.enable(1)
+      object.userData.always = true
+    } else {
+      object.visible = true
+      for (let [k, a] of Object.entries(g.attributes)) {
+        let dest = object.geometry.attributes[k]
+        dest.array.set(a.array)
+        dest.needsUpdate = true
+      }
+    }
+  }
+}
+// A shared geometry at each level of detail. Moving traffic reuses a pair
+// of meshes per vehicle slot, with a separate pass for the tinted windows.
+function motorPool(mat) {
+  const types = new Map()
+  const cars = []
+  let cursor = 0
+  function place(x, z, angle, y, id, d, travel, brake, steering = 0, lean = 0, parked = false) {
+    const range = d * Math.min(1, Math.max(0.19, camera.fov / 60))
+    const tier = parked
+      ? U.fast.value
+        ? range < 6
+          ? 2
+          : range < 22
+            ? 1
+            : 0
+        : range < 14
+          ? 2
+          : range < 51
+            ? 1
+            : 0
+      : U.fast.value
+        ? range < 13
+          ? 2
+          : range < 54
+            ? 1
+            : 0
+        : range < 35
+          ? 2
+          : range < 124
+            ? 1
+            : 0
+    const type = (id >> 4) & 7
+    const key = type * 3 + tier + (parked && tier === 2 ? 24 : 0)
+    let shape = types.get(key)
+    if (!shape) {
+      shape = makeAuto(type, tier, parked)
+      types.set(key, shape)
+    }
+    let obj = cars[cursor]
+    if (!obj) {
+      obj = mesh(shape.body, mat.body, 1)
+      motion(obj)
+      cars.push(obj)
+    }
+    cursor++
+    obj.geometry = shape.body
+    obj.userData.wheels.set(Math.cos(travel / 0.37), Math.sin(travel / 0.37), parked ? -1 : brake ? 1 : 0)
+    obj.userData.colour(id)
+    obj.userData.steering = steering
+    obj.userData.indicator = 0
+    obj.visible = true
+    const dx = Math.sin(angle) * 1.44,
+      dz = Math.cos(angle) * 1.44
+    let slope = (floor(x + dx, z + dz) - floor(x - dx, z - dz)) / 2.88
+    let roll = 0
+    if (range < 68) {
+      const u = dz * 0.603,
+        v = -dx * 0.603
+      let high = floor(x + dx + u, z + dz + v) + floor(x - dx + u, z - dz + v)
+      let low = floor(x + dx - u, z + dz - v) + floor(x - dx - u, z - dz - v)
+      roll = Math.atan((high - low) / (4 * 1.44 * 0.603))
+      y = (high + low) * 0.25
+    }
+    obj.position.set(x, y, z)
+    obj.rotation.set(-Math.atan(slope), angle, roll + lean, 'YXZ')
+    let panes = obj.userData.glass
+    if (shape.windows) {
+      if (!panes) {
+        panes = mesh(shape.windows, mat.windows, 2)
+        motion(panes, obj)
+        obj.userData.glass = panes
+      }
+      panes.visible = true
+      panes.geometry = shape.windows
+      panes.position.copy(obj.position)
+      panes.quaternion.copy(obj.quaternion)
+    } else if (panes) panes.visible = false
+    return obj
+  }
+  function end() {
+    for (let i = cursor; i < cars.length; i++) {
+      cars[i].visible = false
+      if (cars[i].userData.glass) cars[i].userData.glass.visible = false
+    }
+    cursor = 0
+  }
+  return { place, end }
+}
+function windmill(B, x, z, time) {
+  let Y = ground(x, z)
+  B.origin(x, Y, z, 0.22)
+  let metal = 0x696c67
+  for (let i of [-1, 1])
+    for (let j of [-1, 1]) {
+      B.beam([i * 1.44, -0.43, j * 1.44], [i * 0.32, 13, j * 0.32], 0.117, metal)
+      for (let l = 0; l < 4; l++) {
+        let a = 1.4 - l * 0.26,
+          b = a - 0.26,
+          h = l * 3
+        B.beam([i * a, h, j * a], [-i * b, h + 3, j * b], 0.063, metal)
+        B.beam([i * a, h, j * a], [i * b, h + 3, -j * b], 0.063, metal)
+      }
+    }
+  B.box(0, 12.5, 0, 1.88, 0.19, 1.88, metal)
+  B.beam([0, 12.58, 0], [0, 14.63, 0], 0.36, metal)
+  B.box(0, 14.45, 0, 0.55, 0.57, 2.6, metal)
+  B.box(0, 14.5, -2.73, 0.084, 1.8, 2.65, 0x9e3b29)
+  for (let i = 0; i < 18; i++) {
+    let t = (i * Math.PI) / 9 + time * 0.49
+    let at = (r, q) => [Math.sin(t + q) * r, 14.48 + Math.cos(t + q) * r, 1.44 + q]
+    B.beam(at(0, 0), at(3.16, 0), 0.045, metal)
+    B.beam(at(1.57, 0), at(1.57, Math.PI / 9), 0.052, metal)
+    B.quad(
+      at(1.66, -0.09),
+      at(3.16, -0.097),
+      at(3.16, 0.13),
+      at(1.66, 0.13),
+      0xc5c5b6,
+      0,
+      1,
+      1,
+      0.8 + Math.sin(t) * 0.31,
+    )
+    B.quad(at(3.16, -0.097), at(3.34, -0.1), at(3.34, 0.13), at(3.16, 0.13), 0xb4452d)
+  }
+}
+export function life() {
+  const mat = solid(),
+    traffic = neighbourhood(),
+    cars = motorPool(coachwork()),
+    lights = cityLights(),
+    spray = wheelSpray(),
+    rotor = dynamic(mat),
+    people = residents(),
+    gulls = birds()
+  return (p, t) => {
+    let a = Math.round((p.x - shift(p.z)) / X),
+      b = Math.round(p.z / Z)
+    resetFocus(p)
+    const W = new Batch()
+    lights.start()
+    spray.begin()
+    p.pass = null
+    p.street = false
+    const chase = p.mode === 'drive' && p.driveCam === 3
+    if (chase) {
+      const angle = Math.PI - p.heading
+      const focus = U.eye.value
+      const d = Math.hypot(p.x - focus.x, p.z - focus.z, p.y - focus.y)
+      const id = p.model * 16 + p.paint
+      const body = cars.place(
+        p.x,
+        p.z,
+        angle,
+        floor(p.x, p.z),
+        id,
+        d,
+        p.wheelTravel || 0,
+        p.braking,
+        p.steer * 0.376,
+        -p.roll * 0.64,
+      )
+      body.userData.indicator = blink(p.cruise?.guide, t)
+      lights.vehicle(focus, body, angle, p.model, d, p.braking)
+      spray.vehicle(p.x, floor(p.x, p.z), p.z, angle, p.v, d)
+    }
+    if (p.y - ground(p.x, p.z) < 500) {
+      visitors(p, t, people)
+      traffic(p, t, ({ x, z, angle, brake, seed, d: travel, speed }, axis, dir, i, j, d) => {
+        let lat = axis ? i * X + shift(p.z) - dir * 2.12 - p.x : z - p.z
+        let ahead = axis ? z - p.z : x - p.x
+        if ((p.mode === 'drive' && !p.cruise) || p.mode === 'tractor') {
+          const near = 2.35
+          let side = axis ? -dir : dir
+          let avoid =
+            side *
+            (near + 0.34) *
+            (1 - smooth(0.38, near, Math.abs(lat))) *
+            (1 - smooth(4, 26, Math.abs(ahead)))
+          if (axis) x += avoid
+          else z += avoid
+          d = Math.hypot(x - p.x, z - p.z)
+        }
+        if (d < 1.48) return
+        if (!p.pass || d < p.pass.d) p.pass = { x: x - p.x, z: z - p.z, d, angle }
+        const id = Math.floor(hash(seed, 988231, 71) * 512)
+        const h = floor(x, z) + 0.024
+        const chassis = cars.place(x, z, angle, h, id, Math.hypot(d, p.y - h), travel, brake)
+        const eye = U.eye.value
+        const dist = chase || p.mode === 'bike' || p.footView ? Math.hypot(x - eye.x, z - eye.z) : d
+        lights.vehicle(eye, chassis, angle, (id >> 4) & 7, dist, brake)
+        spray.vehicle(x, h, z, angle, speed, dist)
+      })
+      if (urban(a, b) && Math.hypot(p.x - a * X - shift(p.z), p.z - b * Z) < 553) {
+        p.street = true
+        customers(p, t, people)
+        marketGuests(p, t, people, U.fast.value)
+        for (let axis of [0, 1])
+          for (let side of [-1, 1])
+            for (let k = 0; k < 12; k++) {
+              let walker = pavement(axis, a, b, side, k, t)
+              const pause = walkDelay(walker.seed, t)
+              if (pause) {
+                walker = pavement(axis, a, b, side, k, t - pause.lag)
+                walker.speed *= pause.speed
+              }
+              const { x, z, angle, speed, id, seed } = walker
+              if (hash(seed, 544) < 0.184) continue
+              if (Math.hypot(p.x - x, p.z - z) > 105) continue
+              let h = ground(x, z)
+              if (h > 3 && p.y - h < 85)
+                people.place(p, x, z, t + hash(seed, 414) * 21, id, angle, speed, {
+                  seed,
+                  walk: true,
+                  base: h - 0.009,
+                  pause: walker.pause,
+                })
+            }
+      }
+      if (Math.hypot(wrap(p.x + 44), p.z - homeZ + 85) < 1000) windmill(W, -44, homeZ - 85, t)
+    }
+    U.terminalGuests.value = terminalGuests(p, t, people, U.terminalFeet.value, walkDelay)
+    tramPassengers(p, t, people)
+    if (p.y > 968 && p.y < 1144) terraceGuests(p, t, people, terraces)
+    if (p.mode === 'rail') passengers(p, t, people, p.x + wrap(p.rail.head - p.x), coachHeight)
+    gulls(p, t, U.fast.value)
+    environment(p, p.street ? Math.hypot(p.x - a * X - shift(p.z), p.z - b * Z) : Infinity)
+    lights.end(p, a, b)
+    spray.end()
+    parkedCars(p, cars, U.fast.value, (d, x) => {
+      if (U.autoCount.value < 12) {
+        U.autoPose.value[U.autoCount.value++].set(x - U.eye.value.x, d.z - U.eye.value.z, d.s, -d.c)
+      }
+    })
+    cars.end()
+    rotor(W.build())
+    people.end()
+  }
+}

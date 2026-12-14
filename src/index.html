@@ -1,0 +1,3687 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Meridian · Orbital Habitat</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <link rel="icon" href="data:," />
+    <style>
+      * {
+        margin: 0;
+        box-sizing: border-box;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      :root {
+        --ink: #f8faf5;
+        --amber: #ffcf84;
+        --glass: #101c22a8;
+        --hair: rgba(239, 250, 255, 0.23);
+        --pad: clamp(19px, 3vw, 55px);
+      }
+      body {
+        background: #0d1820;
+        color: var(--ink);
+        overflow: hidden;
+        font:
+          14px Arial,
+          Helvetica,
+          sans-serif;
+        touch-action: none;
+      }
+      #game {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        cursor: grab;
+      }
+      #game:active {
+        cursor: grabbing;
+      }
+      svg {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        vertical-align: middle;
+        flex: none;
+      }
+      button,
+      select,
+      input {
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+        accent-color: var(--amber);
+      }
+      button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        border: none;
+        background: none;
+        transition:
+          background 0.17s,
+          color 0.17s;
+        white-space: nowrap;
+      }
+      button:hover {
+        background: #ffffff22;
+      }
+      button:focus-visible {
+        outline: 2px solid var(--amber);
+      }
+      #hud,
+      .veil,
+      #grain,
+      #rain {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+      }
+      #ocular {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(ellipse 75% 82%, transparent 47%, #06101e44 71%, #030b13cf);
+      }
+      #focal {
+        position: absolute;
+        left: 50%;
+        top: 14%;
+        transform: translateX(-50%);
+        border: 1px solid #dfeefa29;
+        letter-spacing: 0.14em;
+        font: 600 11px monospace;
+        background: #101c29a6;
+        padding: 7px 14px;
+        border-radius: 4px;
+        color: #e7eeeb;
+        white-space: pre;
+        text-transform: uppercase;
+      }
+      @media (pointer: coarse) {
+        .scope #toast {
+          display: none;
+        }
+      }
+      @media (max-height: 480px) {
+        .scope #focal {
+          top: 65px;
+        }
+      }
+      @media (max-width: 550px) {
+        .scope #cockpit {
+          right: 106px;
+        }
+        .scope #focal {
+          top: 19%;
+        }
+      }
+      #grain {
+        background: radial-gradient(ellipse at center, transparent 54%, rgba(8, 16, 19, 0.17));
+        mix-blend-mode: multiply;
+      }
+      .veil {
+        background: linear-gradient(#101b29aa, transparent 18%, transparent 72%, rgba(6, 13, 16, 0.74));
+      }
+      .incar #now {
+        display: none;
+      }
+      @media (min-width: 801px) {
+        .incar .glass button {
+          width: 45px;
+          padding: 0;
+          justify-content: center;
+        }
+        .incar .glass button span {
+          display: none;
+        }
+        .incar .hint {
+          font-size: 12px;
+          gap: 8px;
+        }
+        .incar .hint kbd {
+          display: none;
+        }
+      }
+      .incar .veil {
+        background:
+          linear-gradient(#101b29aa, transparent 18%),
+          radial-gradient(ellipse at bottom left, #0c161eb3, transparent 42%),
+          radial-gradient(ellipse at bottom right, #0c161e9e, transparent 42%);
+      }
+      #hud {
+        transition: opacity 0.25s;
+        text-shadow: 0 2px 7px #08131455;
+      }
+      #hud button,
+      dialog,
+      #touch > * {
+        pointer-events: auto;
+      }
+      header,
+      footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        position: absolute;
+        left: max(var(--pad), env(safe-area-inset-left));
+        right: max(var(--pad), env(safe-area-inset-right));
+      }
+      header {
+        top: max(calc(var(--pad) * 0.79), env(safe-area-inset-top));
+      }
+      footer {
+        bottom: max(var(--pad), env(safe-area-inset-bottom));
+        align-items: end;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        font-weight: 600;
+        letter-spacing: 5px;
+        font-size: 17px;
+      }
+      .brand svg,
+      #loading svg {
+        width: 42px;
+        height: 42px;
+        stroke-width: 1.35;
+      }
+      .row,
+      .glass,
+      .reading,
+      .hint {
+        display: flex;
+        align-items: center;
+      }
+      .row {
+        gap: 10px;
+      }
+      .glass,
+      .disc {
+        background: var(--glass);
+        border: 1px solid var(--hair);
+        backdrop-filter: blur(14px);
+        box-shadow: 0 3px 16px #07141614;
+      }
+      .disc {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+      }
+      #compass {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(350px, 34vw);
+        top: -2px;
+        mask-image: linear-gradient(90deg, transparent, black 18%, black 82%, transparent);
+      }
+      #horizon {
+        position: absolute;
+        top: 49%;
+        left: 50%;
+        width: clamp(228px, 25vw, 310px);
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+      }
+      @media (max-height: 590px) {
+        #horizon {
+          width: 199px;
+          top: 47%;
+        }
+      }
+      @media (max-height: 441px) {
+        #horizon {
+          display: none;
+        }
+      }
+      #tape {
+        width: 100%;
+        height: 45px;
+        display: block;
+      }
+      #now {
+        font: 13px monospace;
+        display: flex;
+        gap: 9px;
+        align-items: center;
+        margin-right: 9px;
+      }
+      .eyebrow {
+        text-transform: uppercase;
+        font-size: 10px;
+        font-weight: bold;
+        letter-spacing: 2.35px;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+      #sector:before {
+        content: '';
+        height: 2px;
+        width: 26px;
+        background: var(--amber);
+      }
+      h1 {
+        font-size: clamp(30px, 3.1vw, 56px);
+        line-height: 1.1;
+        letter-spacing: -0.038em;
+        font-weight: 500;
+        margin: 11px 0 15px;
+      }
+      .reading {
+        gap: 13px;
+        font: 12px monospace;
+        color: #f4f5ed;
+      }
+      .reading svg {
+        width: 16px;
+        height: 16px;
+        margin-right: 5px;
+      }
+      .sep {
+        width: 1px;
+        height: 12px;
+        background: #fff7;
+      }
+      .stack {
+        display: flex;
+        align-items: flex-end;
+        gap: 17px;
+        flex-direction: column;
+      }
+      .glass {
+        padding: 5px;
+        gap: 2px;
+        border-radius: 32px;
+      }
+      .glass button {
+        font-weight: 500;
+        font-size: 13px;
+        height: 39px;
+        border-radius: 28px;
+        padding: 0 17px;
+      }
+      .glass button.active {
+        background: #f5f5ed;
+        color: #142024;
+      }
+      .hint {
+        gap: 12px;
+      }
+      .hint button {
+        font-size: 13px;
+        text-shadow:
+          0 1px 4px black,
+          0 1px 8px #071011;
+        padding: 3px 7px;
+        border-radius: 7px;
+      }
+      kbd {
+        display: inline-grid;
+        place-items: center;
+        min-width: 23px;
+        height: 22px;
+        padding: 0 5px;
+        font: 12px monospace;
+        border: 1px solid #fff7;
+        border-radius: 5px;
+        background: #ffffff0f;
+      }
+      #bearing {
+        position: absolute;
+        top: calc(var(--pad) * 0.79 + 52px);
+        left: 50%;
+        transform: translateX(-50%);
+        color: var(--amber);
+        border-radius: 20px;
+        font: 12px monospace;
+        background: #0b1920a1;
+        padding: 7px 12px;
+        gap: 7px;
+      }
+      #bearing svg {
+        width: 13px;
+        height: 13px;
+      }
+      #recall:disabled {
+        opacity: 0.42;
+        cursor: default;
+      }
+      #errand {
+        position: absolute;
+        left: var(--pad);
+        top: calc(var(--pad) * 0.79 + 59px);
+        border-radius: 13px;
+        border: 1px solid #ffe2ba35;
+        background: #0b181ecc;
+        display: flex;
+        gap: 9px;
+        padding: 10px 9px 10px 13px;
+        align-items: center;
+        box-shadow: 0 3px 16px #0611163a;
+        backdrop-filter: blur(11px);
+        font-size: 13px;
+      }
+      #errand .wicker {
+        color: var(--amber);
+        width: 26px;
+        height: 26px;
+      }
+      #errand small {
+        display: block;
+        letter-spacing: 1.65px;
+        font-size: 10px;
+        margin-bottom: 5px;
+        color: #ffda94;
+        text-transform: uppercase;
+      }
+      #errand b {
+        font-weight: 550;
+        letter-spacing: 0.051em;
+      }
+      #errand .locator {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      #errandArrow {
+        display: inline-flex;
+      }
+      #errand .locator svg {
+        width: 15px;
+        height: 15px;
+        stroke: var(--amber);
+        stroke-width: 2.4;
+      }
+      #cancelOrder {
+        border: 0;
+        background: transparent;
+        padding: 4px 4px;
+        color: #ecf0ecb5;
+      }
+      #cancelOrder svg {
+        width: 17px;
+        height: 17px;
+      }
+      #cancelOrder:hover {
+        color: white;
+        background: #ffffff19;
+      }
+      #errandDistance {
+        font-variant-numeric: tabular-nums;
+        color: #d1e3e5;
+      }
+      @media (max-width: 1050px) {
+        #bearing:not([hidden]) ~ #errand {
+          top: calc(var(--pad) * 0.79 + 93px);
+        }
+      }
+      @media (max-width: 700px), (max-height: 525px) {
+        #errand {
+          gap: 7px;
+          top: 67px;
+          padding: 7px 6px 7px 9px;
+          left: 13px;
+          font-size: 12px;
+        }
+        #errand small {
+          font-size: 9px;
+          margin-bottom: 3px;
+        }
+        #errand .wicker {
+          width: 20px;
+          height: 20px;
+        }
+        #cancelOrder {
+          padding: 8px 7px;
+        }
+        #bearing:not([hidden]) ~ #errand {
+          top: 97px;
+        }
+      }
+      @media (max-height: 420px) {
+        #errand {
+          top: 57px;
+          padding: 5px 4px 5px 9px;
+          left: 8px;
+        }
+        #errand small {
+          display: none;
+        }
+      }
+      #encounter {
+        position: absolute;
+        bottom: max(21.4%, 128px);
+        left: 50%;
+        transform: translateX(-50%);
+        display: grid;
+        justify-items: center;
+        gap: 8px;
+        width: min(550px, 92vw);
+      }
+      #encounter.showing {
+        background: #09151dcb;
+        backdrop-filter: blur(12px);
+        border: 1px solid #deecf32e;
+        border-radius: 15px;
+        padding: 15px 22px 13px;
+        text-align: center;
+      }
+      #encounter.showing {
+        width: max-content;
+        max-width: min(550px, 92vw);
+      }
+      #neighbour {
+        color: var(--amber);
+        letter-spacing: 0.17em;
+        text-transform: uppercase;
+        font-size: 11px;
+      }
+      #reply {
+        font-size: clamp(14px, 1.24vw, 18px);
+        line-height: 1.34;
+      }
+      #hello {
+        background: #0b1b22dc;
+        border: 1px solid #f8f8f848;
+        border-radius: 24px;
+        pointer-events: auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 8px 15px;
+        font-size: 13px;
+        min-height: 36px;
+        white-space: nowrap;
+        transition: background 0.2s;
+      }
+      #encounter.showing #hello {
+        border: none;
+        background: none;
+        padding: 0 7px;
+        min-height: 24px;
+        color: var(--amber);
+      }
+      #hello:hover,
+      #encounter.showing #hello:hover {
+        background: #30525a;
+      }
+      #encounter.showing #hello:disabled {
+        color: #adcfce;
+        background: none;
+        cursor: default;
+      }
+      #encounter.showing ~ #toast {
+        opacity: 0;
+      }
+      @media (pointer: coarse) {
+        #encounter {
+          bottom: max(26%, 164px);
+        }
+        #encounter kbd {
+          display: none;
+        }
+        #hello {
+          min-height: 42px;
+        }
+        #encounter.showing #hello {
+          min-height: 35px;
+        }
+      }
+      @media (max-width: 620px) {
+        #encounter.showing {
+          padding: 12px 13px 8px;
+          gap: 6px;
+        }
+        #encounter {
+          bottom: max(29%, 203px);
+        }
+      }
+      @media (max-height: 485px) {
+        #encounter {
+          bottom: 79px;
+          width: min(414px, 55vw);
+        }
+        #encounter.showing {
+          max-width: min(414px, 55vw);
+          gap: 4px;
+          padding: 8px 13px;
+        }
+        #reply {
+          font-size: 13px;
+        }
+        #neighbour {
+          font-size: 10px;
+        }
+      }
+      #toast {
+        position: absolute;
+        left: 50%;
+        bottom: 21%;
+        transform: translate(-50%, 12px);
+        opacity: 0;
+        transition: 0.23s;
+        background: #0a161dcf;
+        padding: 11px 20px;
+        border-radius: 24px;
+        max-width: 90%;
+        text-align: center;
+      }
+      #toast.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+      #tourbar {
+        position: fixed;
+        inset: auto 0 0;
+        padding: 66px var(--pad) calc(17px + env(safe-area-inset-bottom));
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        row-gap: 8px;
+        background: linear-gradient(transparent, #04101ab3 67%, #04101ae0);
+        text-shadow: 0 2px 8px #071118af;
+      }
+      #tourbox {
+        display: grid;
+        gap: 5px;
+      }
+      #tourCount {
+        font-size: 11px;
+        letter-spacing: 1.7px;
+        color: var(--amber);
+        font-variant-numeric: tabular-nums;
+      }
+      #shot {
+        font-size: clamp(16px, 2.3vw, 22px);
+      }
+      #tourRight {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        justify-self: end;
+      }
+      #tourAudio {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        background: #0c1c24ac;
+        border: 1px solid #ffffff54;
+      }
+      #tourAudio:hover {
+        background: #334850d1;
+      }
+      #tourAudio[aria-pressed='true'] {
+        color: var(--amber);
+        border-color: #ffcf84a3;
+      }
+      #take {
+        justify-self: end;
+        white-space: nowrap;
+        font-size: 14px;
+        background: #14222bbb;
+        border-color: #ffffff63;
+      }
+      #take:hover {
+        background: #24434ecc;
+      }
+      #tourButtons {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      #tourButtons button {
+        width: 43px;
+        height: 43px;
+        border-radius: 50%;
+        border: 1px solid #ffffff54;
+        background: #0c1c24ac;
+      }
+      #tourButtons button:hover {
+        background: #334850d1;
+      }
+      #tourButtons #tourPlay {
+        background: #fff5dfeb;
+        color: #11202c;
+        width: 49px;
+        height: 49px;
+      }
+      #tourButtons #tourPlay:hover {
+        background: #fff;
+      }
+      #tourPlay svg {
+        fill: currentColor;
+      }
+      #tourPlay:not(.hold) .resume,
+      #tourPlay.hold .pause {
+        display: none;
+      }
+      #scrub {
+        grid-column: 1/-1;
+        width: 100%;
+        height: 22px;
+        margin: 0;
+        appearance: none;
+        background: transparent;
+      }
+      #scrub::-webkit-slider-runnable-track {
+        height: 3px;
+        background: linear-gradient(to right, var(--amber) var(--progress), #ffffff50 var(--progress));
+      }
+      #scrub::-webkit-slider-thumb {
+        appearance: none;
+        background: var(--amber);
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        margin-top: -4px;
+      }
+      #scrub::-moz-range-track {
+        height: 3px;
+        background: #ffffff50;
+      }
+      #scrub::-moz-range-progress {
+        height: 3px;
+        background: var(--amber);
+      }
+      #scrub::-moz-range-thumb {
+        background: var(--amber);
+        width: 11px;
+        height: 11px;
+        border: none;
+        border-radius: 50%;
+      }
+      @media (max-width: 660px) {
+        #tourbar {
+          grid-template-columns: 1fr auto;
+          padding-top: 46px;
+          padding-bottom: calc(5px + env(safe-area-inset-bottom));
+          row-gap: 1px;
+        }
+        #tourbox {
+          grid-column: 1/-1;
+          display: flex;
+          gap: 12px;
+          align-items: center;
+          margin-bottom: 10px;
+        }
+        #tourButtons {
+          gap: 4px;
+        }
+        #tourButtons button {
+          width: 39px;
+          height: 39px;
+        }
+        #tourButtons #tourPlay {
+          width: 43px;
+          height: 43px;
+        }
+        #tourbar #take {
+          font-size: 13px;
+          padding: 11px 13px;
+        }
+        #tourRight {
+          gap: 8px;
+        }
+        #tourAudio {
+          width: 38px;
+          height: 38px;
+        }
+      }
+      @media (max-width: 345px) {
+        #tourbar {
+          padding-left: 11px;
+          padding-right: 11px;
+        }
+        #tourbar #take {
+          font-size: 12px;
+          padding: 11px 10px;
+        }
+        #tourButtons button,
+        #tourAudio {
+          width: 36px;
+          height: 36px;
+        }
+        #tourButtons #tourPlay {
+          width: 40px;
+          height: 40px;
+        }
+        #tourRight {
+          gap: 5px;
+        }
+      }
+      #loading {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: #03060b;
+        z-index: 5;
+        --inset: clamp(24px, 5vw, 96px);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: clamp(24px, 6vh, 76px) var(--inset);
+      }
+      #approach {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: 48% 53%;
+        z-index: -2;
+        pointer-events: none;
+      }
+      #loading:before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, #02050cee, transparent 22%, transparent 80%, #02040b59);
+        z-index: -1;
+      }
+      .approachInfo {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+      }
+      #loading .loadLogo {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        letter-spacing: 0.325em;
+        font-size: clamp(17px, 1.65vw, 32px);
+        font-weight: 500;
+      }
+      #loading .loadLogo svg {
+        width: 2.16em;
+        height: 2.16em;
+        color: #f7e3bb;
+      }
+      #loading .mission {
+        font-size: 10px;
+        letter-spacing: 3px;
+        color: #b6c4d3;
+        border-left: 1px solid #dceafa4f;
+        padding: 6px 0 6px 22px;
+      }
+      .loadingStrip,
+      .statusLine {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+      }
+      .loadingStrip {
+        justify-content: space-between;
+      }
+      .statusLine {
+        color: #efebe1;
+        font-size: 14px;
+        letter-spacing: 0.035em;
+        text-shadow: 0 1px 3px #000;
+      }
+      .beacon {
+        border: 2px solid #ffffff38;
+        border-top-color: #ffda96;
+        width: 17px;
+        height: 17px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        animation: loadOrbit 1.41s linear infinite;
+      }
+      #loadmsg {
+        font-size: inherit;
+      }
+      .welcome {
+        font-size: 13px;
+        color: #b3c2d1;
+      }
+      @keyframes loadOrbit {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (max-aspect-ratio: 1/1) {
+        #approach {
+          object-fit: contain;
+          object-position: 50% 49%;
+          transform: scale(1.15);
+          mask-image: linear-gradient(transparent, black 18%, black 72%, transparent);
+        }
+        .approachInfo,
+        .loadingStrip {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 12px;
+        }
+        #loading .mission {
+          border: none;
+          padding: 0 0 0 53px;
+        }
+      }
+      @media (pointer: coarse), (max-width: 699px) {
+        #loading .welcome {
+          display: none;
+        }
+      }
+      @media (max-height: 410px) {
+        #loading .mission {
+          display: none;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .beacon {
+          animation: none;
+        }
+      }
+      dialog {
+        padding: 0;
+        touch-action: pan-y;
+        margin: auto;
+        border: none;
+        background: transparent;
+        color: inherit;
+        max-height: 94dvh;
+        max-width: 94vw;
+        overflow: auto;
+        outline: none;
+        scrollbar-width: thin;
+      }
+      dialog::backdrop {
+        background: #06141e70;
+        backdrop-filter: blur(6px);
+      }
+      .panel {
+        background: #0d1b22f2;
+        border: 1px solid var(--hair);
+        border-radius: 21px;
+        padding: 26px;
+        width: min(460px, 93vw);
+      }
+      #atlas {
+        width: min(910px, 93vw);
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 18px;
+      }
+      h2 {
+        font-size: 26px;
+        font-weight: 500;
+        letter-spacing: -0.7px;
+      }
+      .top button {
+        border: 1px solid var(--hair);
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+      }
+      #album {
+        width: min(1150px, 93vw, 147dvh);
+        padding: clamp(12px, 1.6vw, 23px);
+        background: #101c20f7;
+      }
+      #album .top {
+        margin: 0 0 15px;
+        gap: 10px;
+      }
+      #album h2 {
+        font-size: clamp(17px, 2.7vw, 26px);
+      }
+      #albumIndex {
+        font: 12px monospace;
+        color: var(--amber);
+        margin-left: auto;
+      }
+      #printMat {
+        width: 100%;
+        height: clamp(156px, min(50vw, 93dvh - 280px), 680px);
+        display: grid;
+        place-items: center;
+        background: #081316;
+        background: radial-gradient(ellipse at center, #253139, #061114);
+        border: 1px solid #ffffff17;
+        overflow: hidden;
+        border-radius: 9px;
+        position: relative;
+      }
+      #printView {
+        position: absolute;
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        touch-action: none;
+        cursor: ew-resize;
+      }
+      #albumText {
+        min-width: 0;
+      }
+      #albumName {
+        font:
+          500 clamp(16px, 2.1vw, 24px) Georgia,
+          serif;
+        letter-spacing: -0.01em;
+        color: #f9f0d6;
+      }
+      #albumDetails {
+        font-size: 12px;
+        line-height: 1.3;
+        color: #b4c3c6;
+        margin-top: 4px;
+      }
+      #albumFooter {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 15px 0;
+      }
+      #albumGo {
+        min-height: 40px;
+      }
+      #contacts {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        justify-content: center;
+      }
+      #contacts > button {
+        width: 36px;
+        height: 36px;
+        flex: none;
+        border: 1px solid var(--hair);
+        border-radius: 50%;
+      }
+      #albumPrev svg {
+        transform: rotate(-90deg);
+      }
+      #albumNext svg {
+        transform: rotate(90deg);
+      }
+      #thumbnails {
+        display: flex;
+        min-width: 0;
+        align-items: center;
+        gap: 5px;
+      }
+      #thumbnails button {
+        padding: 3px;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        min-width: 0;
+        min-height: 36px;
+      }
+      #thumbnails button[aria-pressed='true'] {
+        background: #ffcf841a;
+        border-color: var(--amber);
+      }
+      #thumbnails canvas {
+        display: block;
+        border-radius: 3px;
+        width: 100%;
+        min-width: 0;
+        max-width: 86px;
+        height: auto;
+      }
+      #albumNote {
+        text-align: center;
+        color: #a9b9bb;
+        margin: 12px 0 0;
+        font-size: 12px;
+      }
+      @media (max-width: 570px) {
+        #album {
+          width: 93vw;
+        }
+        #album .top {
+          gap: 6px;
+          margin-bottom: 10px;
+        }
+        #albumIndex {
+          font-size: 10px;
+        }
+        #albumFooter {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 10px;
+          margin: 12px 0 7px;
+        }
+        #contacts {
+          gap: 4px;
+        }
+        #thumbnails {
+          gap: 1px;
+        }
+        #printMat {
+          height: max(120px, min(91vw, 92dvh - 295px));
+        }
+        #albumNote {
+          margin-top: 7px;
+        }
+      }
+      @media (max-height: 510px) and (min-width: 451px) {
+        #album {
+          width: 93vw;
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) 211px;
+          grid-template-rows: auto 1fr auto;
+          gap: 9px 13px;
+          padding: 11px;
+        }
+        #album .top {
+          margin: 0;
+          grid-column: 2;
+          grid-row: 1;
+          gap: 5px;
+        }
+        #album h2 {
+          font-size: 17px;
+        }
+        #albumIndex {
+          display: none;
+        }
+        #album .top button {
+          margin-left: auto;
+        }
+        #printMat {
+          grid-column: 1;
+          grid-row: 1/4;
+          height: calc(92dvh - 26px);
+        }
+        #albumFooter {
+          grid-column: 2;
+          grid-row: 2;
+          margin: 0;
+          gap: 8px;
+          flex-direction: column;
+          align-items: stretch;
+          justify-content: center;
+        }
+        #albumName {
+          margin: 0;
+        }
+        #contacts {
+          grid-column: 2;
+          grid-row: 3;
+          gap: 0;
+        }
+        #thumbnails {
+          gap: 0;
+        }
+        #thumbnails button {
+          padding: 2px 1px;
+        }
+        #albumNote {
+          display: none;
+        }
+      }
+      #garage {
+        width: min(510px, 93vw);
+        --garage-ink: #e5ebec;
+      }
+      #garage .top {
+        margin-bottom: 12px;
+      }
+      #garage .top .eyebrow {
+        margin-left: auto;
+        margin-right: 14px;
+        color: #a8bdc3;
+      }
+      #garage .line select {
+        max-width: 72%;
+      }
+      #garage .primary {
+        width: 100%;
+        margin-top: 8px;
+        min-height: 42px;
+      }
+      #garage .line:focus-within {
+        background: #ffffff0a;
+      }
+      #turntable {
+        width: 100%;
+        display: block;
+        height: auto;
+        aspect-ratio: 2;
+        outline-offset: -3px;
+        border-radius: 12px;
+        cursor: grab;
+        touch-action: none;
+        background: radial-gradient(ellipse 80% 95% at 54% 60%, #506372, #213443 66%, #18232e);
+      }
+      #turntable:active {
+        cursor: grabbing;
+      }
+      #showroom {
+        position: relative;
+        margin-bottom: 8px;
+      }
+      #showroom small {
+        position: absolute;
+        bottom: 7px;
+        left: 0;
+        width: 100%;
+        text-align: center;
+        pointer-events: none;
+        font-size: 11px;
+        letter-spacing: 0.03em;
+        color: #d4dfe4;
+      }
+      #colours {
+        display: grid;
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+        margin: 4px 0 6px;
+      }
+      #colours button {
+        height: 42px;
+        padding: 4px;
+        background: none;
+        border-radius: 8px;
+      }
+      #colours button:before {
+        content: '';
+        display: block;
+        width: 100%;
+        height: 100%;
+        border-radius: 8px;
+        border: 1px solid #ffffff30;
+        background:
+          linear-gradient(168deg, #ffffff55 1%, #ffffff16 44%, #0002 47%, transparent 76%), var(--chip);
+      }
+      #colours button[aria-pressed='true'] {
+        box-shadow: inset 0 0 0 1.5px #f6e7c6;
+      }
+      #colours button:hover {
+        background: #ffffff1a;
+      }
+      #garage #carSpecs {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 9px;
+        font-size: 12px;
+        margin: 9px 0 13px;
+        color: #a9b9c3;
+        line-height: 1.5;
+      }
+      #carSpecs strong {
+        font-weight: 500;
+        color: var(--amber);
+        margin-left: 3px;
+        white-space: nowrap;
+      }
+      @media (max-height: 510px) and (min-width: 620px) {
+        #garage {
+          width: min(788px, 93vw);
+          padding: 16px 20px;
+          display: grid;
+          grid-template-columns: 1.1fr 1fr;
+          column-gap: 16px;
+          align-items: center;
+        }
+        #garage .top {
+          grid-column: 1/-1;
+          margin: 0 0 8px;
+        }
+        #garage .line {
+          min-height: 37px;
+        }
+        #garage .line select {
+          margin: 4px 0;
+        }
+        #colours button {
+          height: 35px;
+        }
+        #garage .primary {
+          min-height: 36px;
+          padding: 7px;
+          margin-top: 1px;
+        }
+      }
+      @media (max-width: 386px) {
+        #colours button {
+          height: 36px;
+          padding: 3px;
+        }
+      }
+      #padHelp {
+        margin: 10px 0 19px;
+      }
+      #padHelp summary {
+        cursor: pointer;
+        color: var(--amber);
+        font-size: 14px;
+        padding: 7px 0;
+      }
+      #padHelp p,
+      #padHint {
+        line-height: 1.55;
+        margin: 8px 0 15px;
+      }
+      #padHint {
+        color: var(--amber);
+        font-size: 13px;
+      }
+      #menu :is(select, input, summary):focus-visible {
+        outline: 2px solid var(--amber);
+        outline-offset: 3px;
+      }
+      #settings .line:focus-within {
+        background: #ffffff0c;
+      }
+      .line {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 40px;
+        border-top: 1px solid #ffffff19;
+        gap: 8px;
+      }
+      .line span {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .line small {
+        margin-left: auto;
+        color: var(--amber);
+      }
+      .line input[type='range'] {
+        width: 42%;
+      }
+      select {
+        background: #20333e;
+        border: 1px solid var(--hair);
+        padding: 6px 9px;
+        border-radius: 7px;
+      }
+      .line select {
+        margin: 7px 0;
+      }
+      .panel h3 {
+        margin: 18px 0 12px;
+        color: var(--amber);
+      }
+      .panel p {
+        font-size: 13px;
+        line-height: 1.55;
+        color: #b8c8cc;
+        margin: 12px 0;
+      }
+      .action {
+        padding: 11px 16px;
+        border: 1px solid var(--hair);
+        border-radius: 9px;
+      }
+      .primary {
+        background: #f6e7c6;
+        color: #14212a;
+        border-color: transparent;
+      }
+      .primary:hover {
+        background: white;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 273px;
+        gap: 23px;
+      }
+      #map {
+        width: 100%;
+        display: block;
+        aspect-ratio: 0.94248;
+        cursor: crosshair;
+        border-radius: 9px;
+        background: #1f4456;
+      }
+      #destinations button {
+        width: 100%;
+        justify-content: flex-start;
+        border-radius: 7px;
+        gap: 11px;
+        padding: 9px 8px;
+        font-size: 14px;
+      }
+      #destinations button.chosen {
+        background: #ffc5761e;
+        color: #ffe9c6;
+        box-shadow: inset 2px 0 0 #ffc676;
+      }
+      #destinations span {
+        color: var(--amber);
+        font: 12px monospace;
+      }
+      #destinations small {
+        margin-left: auto;
+        color: #aac2cc;
+        font-size: 11px;
+      }
+      #selected {
+        font: 12px monospace;
+        color: var(--amber);
+        margin: 18px 0;
+      }
+      #travel {
+        width: 100%;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      #touch {
+        display: none;
+      }
+      .inlift #touch {
+        display: none !important;
+      }
+      #rain {
+        background: radial-gradient(ellipse at center, transparent 42%, #adcce312);
+        width: 100%;
+        height: 100%;
+      }
+
+      #speed {
+        position: absolute;
+        bottom: 6%;
+        left: 50%;
+        transform: translateX(-50%);
+        font: 500 24px monospace;
+        display: grid;
+        justify-items: center;
+        gap: 3px;
+      }
+      #speed small {
+        font: 10px Arial;
+        letter-spacing: 2px;
+      }
+      @media (pointer: coarse) {
+        #toast {
+          bottom: auto;
+          top: 17%;
+          width: max-content;
+          max-width: 72%;
+        }
+        #speed {
+          bottom: 13%;
+        }
+        #touch {
+          display: flex;
+          justify-content: space-between;
+          position: absolute;
+          left: var(--pad);
+          right: var(--pad);
+          bottom: 160px;
+          align-items: center;
+        }
+        #stick {
+          border: 1px solid var(--hair);
+          background: #17232a35;
+          width: 98px;
+          height: 98px;
+          display: grid;
+          place-items: center;
+          border-radius: 50%;
+        }
+        #nub {
+          width: 40px;
+          height: 40px;
+          background: #f9ffff99;
+          border-radius: 50%;
+        }
+        kbd {
+          display: none;
+        }
+        .panel kbd {
+          display: grid;
+        }
+        #touch .row {
+          flex-direction: column;
+        }
+      }
+      @media (min-width: 801px) and (max-height: 744px) {
+        #atlas {
+          width: min(850px, 94vw);
+          padding: 16px;
+        }
+        #atlas p {
+          margin: 7px 0;
+          font-size: 12px;
+        }
+        #atlas .top {
+          margin-bottom: 8px;
+        }
+        #destinations button {
+          padding: 6px 8px;
+        }
+        #atlas #selected {
+          margin: 9px 0;
+        }
+        #atlas #map {
+          max-height: 77dvh;
+          width: auto;
+          max-width: 100%;
+          margin: auto;
+        }
+      }
+      @media (max-width: 800px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        #now,
+        .glass span,
+        .reading .optional,
+        .brand span {
+          display: none;
+        }
+        #compass {
+          width: 34vw;
+          left: 40%;
+        }
+        .row {
+          gap: 6px;
+        }
+        .disc {
+          width: 35px;
+          height: 35px;
+        }
+        .brand svg {
+          width: 36px;
+        }
+        .glass button {
+          padding: 0 11px;
+          height: 35px;
+        }
+        .hint {
+          gap: 0;
+        }
+        .stack {
+          gap: 9px;
+        }
+        #atlas {
+          width: min(480px, 93vw);
+        }
+        .panel {
+          padding: 16px;
+        }
+        h1 {
+          font-size: 26px;
+        }
+        .eyebrow {
+          font-size: 9px;
+          letter-spacing: 1.4px;
+        }
+        .reading {
+          font-size: 11px;
+          gap: 7px;
+        }
+        #speed {
+          bottom: 145px;
+        }
+      }
+      .context {
+        display: contents;
+      }
+      @media (max-width: 550px) {
+        .ontrail .context {
+          display: flex;
+          position: absolute;
+          right: 0;
+          bottom: 85px;
+          gap: 6px;
+          white-space: nowrap;
+        }
+        .ontrail .context button {
+          position: static !important;
+        }
+      }
+      @media (max-width: 550px) and (max-height: 540px) {
+        .ontrail .context {
+          bottom: 78px;
+        }
+        .ontrail #touch {
+          bottom: 125px;
+        }
+      }
+      @media (max-width: 550px) {
+        .atsea #elevator {
+          bottom: 120px;
+        }
+        .helming.diver .context button {
+          padding: 6px 7px !important;
+        }
+        .helming #speed {
+          bottom: 145px;
+          font-size: 19px;
+          background: #11232c8c;
+          padding: 5px 11px;
+          border-radius: 18px;
+          display: flex;
+          gap: 5px;
+          align-items: baseline;
+        }
+        .helming #speed small {
+          font-size: 9px;
+          letter-spacing: 0.08em;
+        }
+        .diver .context {
+          display: flex;
+          position: absolute;
+          right: 89px;
+          bottom: 85px;
+          gap: 4px;
+          white-space: nowrap;
+        }
+        .diver .context button {
+          position: static !important;
+          padding: 6px 9px !important;
+        }
+        .diver #cruise {
+          width: 82px;
+          justify-content: center;
+        }
+        .approaching #elevator {
+          right: 93px;
+          white-space: nowrap;
+        }
+        .approaching #speed {
+          bottom: 90px;
+          left: calc(var(--pad) + 36px);
+          display: flex;
+          gap: 3px;
+          align-items: baseline;
+          font-size: 16px;
+        }
+        .approaching #speed small {
+          font-size: 9px;
+          letter-spacing: 0.09em;
+        }
+        .approaching #cruise {
+          width: 87px;
+          justify-content: center;
+          white-space: nowrap;
+        }
+        .hired .context {
+          display: flex;
+          position: absolute;
+          right: 86px;
+          bottom: 85px;
+          gap: 4px;
+          white-space: nowrap;
+        }
+        .hired .context button {
+          position: static !important;
+          padding-inline: 9px !important;
+        }
+        .hired #cruise {
+          width: 81px;
+          justify-content: center;
+          white-space: nowrap;
+        }
+        .hired #touch {
+          bottom: clamp(132px, 24vh, 160px);
+        }
+        .ontram .context {
+          display: flex;
+          position: absolute;
+          right: 86px;
+          bottom: 85px;
+          gap: 4px;
+          white-space: nowrap;
+        }
+        .ontram .context button {
+          position: static !important;
+          padding-inline: 8px !important;
+        }
+        .ontram #cruise {
+          width: 81px;
+          justify-content: center;
+          white-space: nowrap;
+        }
+        .ontram #touch {
+          bottom: clamp(132px, 24vh, 160px);
+        }
+        .ontram #speed {
+          bottom: 133px;
+        }
+        .onrail #elevator {
+          right: 110px;
+          white-space: nowrap;
+        }
+        .onrail #cruise {
+          width: 104px;
+          justify-content: center;
+          white-space: nowrap;
+        }
+        .onrail #speed {
+          bottom: 129px;
+        }
+        #cockpit {
+          position: absolute;
+          bottom: 85px;
+          right: 86px;
+          padding: 6px 13px;
+          background: #14232baa;
+          border-radius: 15px;
+        }
+        .driving #speed {
+          bottom: auto;
+          top: 12%;
+          background: #12242c88;
+          border-radius: 22px;
+          padding: 4px 14px;
+          display: flex;
+          align-items: baseline;
+          font-size: 20px;
+          gap: 6px;
+        }
+        #speed {
+          bottom: 117px;
+        }
+        #cruise,
+        #elevator {
+          position: absolute;
+          bottom: 85px;
+          right: 0;
+          background: #14232baa;
+          border-radius: 15px;
+          padding: 6px 13px;
+        }
+        #compass {
+          left: 36%;
+        }
+        .hint button {
+          font-size: 12px;
+          gap: 4px;
+        }
+        footer {
+          gap: 5px;
+        }
+        .glass button {
+          padding: 0 8px;
+        }
+        .hint kbd {
+          display: none;
+        }
+        h1 {
+          font-size: 22px;
+          margin: 7px 0;
+        }
+        .reading {
+          gap: 4px;
+        }
+        #sector:before {
+          width: 15px;
+        }
+        .brand {
+          gap: 0;
+        }
+        .eyebrow {
+          letter-spacing: 1px;
+        }
+        .reading svg {
+          width: 14px;
+          margin-right: 2px;
+        }
+      }
+      @media (max-width: 385px) {
+        :root {
+          --pad: 12px;
+        }
+        .glass button {
+          padding: 0 6px;
+        }
+        h1 {
+          font-size: 19px;
+        }
+        .reading {
+          font-size: 10px;
+          gap: 3px;
+        }
+      }
+      @media (max-height: 540px) {
+        #touch {
+          bottom: 105px;
+        }
+        .reading {
+          display: none;
+        }
+        h1 {
+          margin-bottom: 0;
+        }
+        .stack {
+          gap: 4px;
+        }
+        #speed {
+          bottom: 4%;
+        }
+      }
+
+      @media (max-width: 550px) and (max-height: 540px) {
+        .diver .context,
+        .diver #cruise,
+        .ontram .context,
+        .ontram #cruise {
+          bottom: 76px;
+        }
+        .diver #touch {
+          bottom: 126px;
+        }
+        .helming #speed {
+          top: 66px;
+          bottom: auto;
+          left: 68%;
+          font-size: 16px;
+        }
+      }
+      @media (max-width: 370px) {
+        .diver #place {
+          font-size: 17px;
+          max-width: 40vw;
+          overflow: hidden;
+          white-space: nowrap;
+          text-overflow: ellipsis;
+        }
+        .diver .reading {
+          font-size: 9px;
+        }
+      }
+      @media (min-width: 551px) and (max-height: 540px) {
+        .freeFlight #touch {
+          bottom: calc(max(var(--pad), env(safe-area-inset-bottom)) + 91px);
+        }
+      }
+      @media (min-width: 551px) and (max-height: 394px) {
+        .freeFlight #touch .row {
+          flex-direction: row;
+        }
+      }
+      @media (max-width: 550px) {
+        .freeFlight #horizon {
+          width: 218px;
+          top: min(47%, calc(100% - 353px));
+        }
+        .freeFlight #sector {
+          font-size: 8.5px;
+          letter-spacing: 0.75px;
+        }
+        .freeFlight #place {
+          max-width: 41vw;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .freeFlight .reading {
+          font-size: 10px;
+        }
+      }
+      @media (max-width: 550px) and (max-height: 540px) {
+        .freeFlight #touch {
+          bottom: 126px;
+        }
+        .freeFlight #horizon {
+          width: 197px;
+          top: calc(100% - 319px);
+        }
+        .freeFlight #cruise,
+        .freeFlight #elevator {
+          bottom: 76px;
+        }
+        .freeFlight #speed {
+          left: var(--pad);
+          bottom: 88px;
+          transform: none;
+          display: flex;
+          gap: 4px;
+          align-items: baseline;
+          font-size: 15px;
+        }
+        .freeFlight #speed small {
+          font-size: 9px;
+          letter-spacing: 0.06em;
+        }
+      }
+      @media (max-width: 550px) and (max-height: 490px) {
+        .freeFlight #touch .disc {
+          width: 31px;
+          height: 31px;
+        }
+        .freeFlight #touch .row {
+          gap: 4px;
+        }
+        .freeFlight #touch {
+          bottom: 132px;
+        }
+        .freeFlight #horizon {
+          width: 164px;
+          top: calc(100% - 303px);
+        }
+      }
+      #atlas {
+        width: min(93vw, 970px, calc(380px + 76dvh));
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        max-height: 93dvh;
+        overflow: hidden;
+      }
+      #atlas .top {
+        margin: 0 0 16px;
+      }
+      #atlas .grid {
+        grid-template-columns: minmax(0, 1fr) 290px;
+        min-height: 0;
+        gap: 19px;
+      }
+      #chartBoard {
+        position: relative;
+        aspect-ratio: 0.94248;
+        width: 100%;
+        min-width: 0;
+        max-height: calc(93dvh - 94px);
+        max-width: calc((93dvh - 94px) * 0.94248);
+        place-self: center;
+      }
+      #atlas #map {
+        box-shadow: inset 0 0 0 1px var(--hair);
+        width: 100%;
+        height: 100%;
+        max-height: none;
+        touch-action: none;
+        border-radius: 14px;
+      }
+      #map:focus-visible {
+        outline: 2px solid var(--amber);
+      }
+      .north,
+      .mapTools {
+        position: absolute;
+        color: var(--ink);
+        background: #0b222bd9;
+        border: 1px solid #ffffff44;
+        display: flex;
+        align-items: center;
+        flex-direction: column;
+        border-radius: 14px;
+      }
+      .north {
+        left: 9px;
+        top: 9px;
+        font: bold 12px monospace;
+        padding: 2px 7px 7px;
+        pointer-events: none;
+      }
+      .mapTools {
+        right: 9px;
+        bottom: 9px;
+      }
+      .mapTools button,
+      #findChoice {
+        border-radius: 12px;
+        font-size: 24px;
+        width: 37px;
+        height: 37px;
+      }
+      .mapTools button:disabled {
+        opacity: 0.45;
+      }
+      .mapInfo {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        height: 100%;
+        max-height: calc(93dvh - 94px);
+      }
+      .mapInfo .mapHeader p {
+        margin: 8px 0 12px;
+      }
+      #destinations {
+        flex: 1;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        touch-action: pan-y;
+        scrollbar-width: thin;
+        scrollbar-color: #b4c9cd5c transparent;
+        padding: 3px 0;
+        border-block: 1px solid var(--hair);
+      }
+      #destinations button {
+        padding: 10px 8px;
+      }
+      .mapSelection {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin: 11px 0;
+      }
+      #findChoice {
+        border: 1px solid var(--hair);
+        flex-shrink: 0;
+      }
+      #atlas #selected {
+        margin: 0 0 4px;
+        font: 14px Arial;
+      }
+      #survey,
+      #saveName {
+        color: #aec8d3;
+        font: 11px monospace;
+      }
+      .routes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .routes + .routes {
+        margin-top: 8px;
+      }
+      .routes button {
+        padding: 11px 7px;
+      }
+      .routes.journey {
+        grid-template-columns: 1fr 0.75fr 1fr;
+        gap: 6px;
+      }
+      #atlas .routes.journey button {
+        font-size: 13px;
+        padding-inline: 3px;
+      }
+      #roadTrip:not(:disabled) {
+        color: var(--amber);
+        border-color: #ffcf8495;
+      }
+      #roadTrip:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      .routing #bearing {
+        width: 267px;
+        display: flex;
+        justify-content: flex-start;
+        gap: 12px;
+        padding: 11px 15px 11px 13px;
+        overflow: hidden;
+        color: #f9f8f3;
+        text-align: left;
+        white-space: nowrap;
+        font: 14px Arial;
+        font-variant-numeric: tabular-nums;
+        border: 1px solid #ffffff39;
+        border-radius: 17px;
+        background: #0a1b24d9;
+        box-shadow: 0 5px 24px #07192127;
+      }
+      .routing #bearing svg {
+        width: 25px;
+        height: 25px;
+        color: var(--amber);
+      }
+      .routing #bearing b {
+        font-weight: normal;
+      }
+      .routing #bearing small {
+        display: block;
+        font-size: 11px;
+        color: #a8cbd2;
+        margin-top: 4px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 155px;
+      }
+      .routing #bearing span {
+        font-size: 17px;
+        color: #b9d4d8;
+        margin-left: auto;
+      }
+      @media (max-width: 550px) {
+        .routing #bearing {
+          width: min(231px, 65vw);
+          left: var(--pad);
+          transform: none;
+          top: 65px;
+          padding: 9px 10px;
+          gap: 7px;
+          font-size: 12px;
+        }
+        .routing #bearing small {
+          max-width: min(143px, 41vw);
+        }
+        .routing #bearing b {
+          display: none;
+        }
+        .routing #bearing svg {
+          width: 21px;
+          height: 21px;
+        }
+        .routing #speed {
+          left: auto;
+          right: var(--pad);
+          top: 76px;
+          transform: none;
+          font-size: 15px;
+          gap: 3px;
+          padding: 4px 8px;
+        }
+        .routing #speed small {
+          font-size: 9px;
+          letter-spacing: 0.5px;
+        }
+      }
+      @media (max-width: 359px) {
+        .routing #bearing {
+          left: 10px;
+          width: 66vw;
+          gap: 6px;
+        }
+        .routing #speed {
+          right: 10px;
+        }
+      }
+      @media (pointer: coarse) {
+        .routing #toast {
+          top: 135px;
+          font-size: 12px;
+          padding: 9px 11px;
+        }
+      }
+      #saveName:not(:empty) {
+        color: #e1edf0;
+        background: #192e38;
+        font:
+          12px Arial,
+          sans-serif;
+        margin-top: 8px;
+        padding: 6px 5px;
+        flex: none;
+        cursor: pointer;
+        width: 100%;
+        min-width: 0;
+        text-overflow: ellipsis;
+      }
+      @media (max-width: 499px) and (min-height: 450px) and (max-height: 609px) {
+        #atlas:has(#saveName:not([hidden])) #chartBoard {
+          width: min(100%, 36dvh, calc(87dvh - 283px));
+        }
+      }
+      @media (min-width: 681px) and (max-height: 649px) {
+        #atlas {
+          padding: 12px;
+          width: min(93vw, calc(340px + 71dvh));
+        }
+        #atlas .top {
+          margin-bottom: 8px;
+        }
+        #chartBoard {
+          max-width: calc((93dvh - 73px) * 0.94248);
+          max-height: calc(93dvh - 73px);
+        }
+        .mapInfo {
+          max-height: calc(93dvh - 73px);
+        }
+        #destinations button {
+          padding: 6px 8px;
+        }
+        #atlas .mapHeader p {
+          margin: 6px 0;
+        }
+        .routes button {
+          padding: 8px;
+        }
+        .mapSelection {
+          margin: 6px 0;
+        }
+        #atlas .grid {
+          grid-template-columns: minmax(0, 1fr) 257px;
+          gap: 13px;
+        }
+      }
+      @media (min-width: 681px) and (max-height: 489px) {
+        .mapHeader {
+          display: none;
+        }
+        #atlas .grid {
+          height: calc(93dvh - 71px);
+        }
+        #atlas h2 {
+          font-size: 20px;
+        }
+      }
+      @media (max-width: 680px) {
+        #atlas {
+          width: min(459px, 94vw);
+          padding: 13px;
+        }
+        #atlas .top {
+          margin: 0 0 9px;
+        }
+        #atlas h2 {
+          font-size: 23px;
+        }
+        #atlas .grid {
+          grid-template-columns: 1fr;
+          grid-template-rows: auto minmax(0, 1fr);
+          gap: 12px;
+          height: calc(93dvh - 72px);
+        }
+        #chartBoard {
+          width: min(100%, 39dvh);
+          max-width: 100%;
+          max-height: 42dvh;
+        }
+        .mapInfo {
+          height: auto;
+          max-height: none;
+        }
+        .mapHeader {
+          display: none;
+        }
+        .mapSelection {
+          margin: 8px 0;
+        }
+        .routes button {
+          padding: 9px 5px;
+        }
+        #saveName:not(:empty) {
+          margin-top: 7px;
+        }
+        #destinations button {
+          padding: 10px 7px;
+        }
+      }
+      @media (max-width: 680px) and (max-height: 609px) {
+        #atlas {
+          padding: 10px;
+        }
+        #atlas .top {
+          margin-bottom: 7px;
+        }
+        #atlas h2 {
+          font-size: 20px;
+        }
+        #atlas .grid {
+          height: calc(93dvh - 64px);
+          gap: 8px;
+        }
+        #chartBoard {
+          width: min(100%, 39dvh, calc(87dvh - 234px));
+        }
+        #destinations button {
+          padding: 7px 6px;
+          font-size: 13px;
+        }
+        .mapSelection {
+          margin: 5px 0;
+        }
+        .mapTools {
+          right: 5px;
+          bottom: 5px;
+          border-radius: 11px;
+        }
+        .mapTools button,
+        #findChoice {
+          width: 31px;
+          height: 31px;
+        }
+        .north {
+          top: 5px;
+          left: 5px;
+          font-size: 10px;
+          padding: 0 4px 5px;
+        }
+        .north svg {
+          width: 17px;
+          height: 17px;
+        }
+        .routes button {
+          font-size: 13px;
+          padding: 8px 4px;
+        }
+        .routes + .routes {
+          margin-top: 6px;
+        }
+      }
+      @media (min-width: 500px) and (max-width: 680px) and (max-height: 609px) and (min-aspect-ratio: 1/1) {
+        #atlas {
+          width: 94vw;
+        }
+        #atlas .grid {
+          grid-template-columns: minmax(0, 1fr) 239px;
+          grid-template-rows: minmax(0, 1fr);
+          gap: 10px;
+        }
+        #chartBoard {
+          width: min(100%, calc((93dvh - 64px) * 0.94248));
+          max-height: none;
+        }
+        #atlas .routes.journey button {
+          font-size: 12px;
+        }
+        #atlas #selected {
+          font-size: 13px;
+        }
+      }
+      @media (max-width: 499px) and (max-height: 449px) {
+        #atlas {
+          overflow-y: auto;
+        }
+        #atlas .grid {
+          height: auto;
+          display: block;
+        }
+        #chartBoard {
+          width: min(100%, 225px);
+          max-height: none;
+          margin: auto auto 9px;
+        }
+        #destinations {
+          height: 145px;
+          flex: none;
+        }
+      }
+      #bikeGauge {
+        position: absolute;
+        left: max(var(--pad), env(safe-area-inset-left));
+        top: calc(var(--pad) + 54px);
+        border: 1px solid #d3edef40;
+        background: #0e1c25a6;
+        padding: 7px 13px;
+        border-radius: 24px;
+        box-shadow: 0 1px 15px #080f160f;
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        font-variant-numeric: tabular-nums;
+      }
+      #bikeGauge strong {
+        font-weight: 500;
+        font-size: 18px;
+      }
+      #bikeGauge small {
+        font-size: 9px;
+        letter-spacing: 1px;
+        color: #e8e9e4;
+      }
+      #gearNo {
+        color: var(--amber);
+        border-left: 1px solid #dce1d644;
+        padding-left: 10px;
+      }
+      #bikeGauge svg {
+        width: 17px;
+        height: 17px;
+      }
+      @media (max-width: 940px) {
+        .pedalling .hint {
+          gap: 0;
+        }
+        .pedalling .hint kbd {
+          display: none;
+        }
+      }
+      @media (max-width: 640px) {
+        .pedalling #bikeGauge {
+          padding: 5px 10px;
+          gap: 7px;
+          font-size: 11px;
+          top: 61px;
+        }
+        .pedalling #bikeGauge strong {
+          font-size: 15px;
+        }
+        .pedalling #bikeGauge small {
+          font-size: 8px;
+        }
+        .pedalling #bearing {
+          top: 101px;
+        }
+        .pedalling #toast {
+          top: 29%;
+        }
+        .pedalling .hint button {
+          font-size: 12px;
+        }
+      }
+      @media (max-width: 550px) {
+        .pedalling .context {
+          display: flex;
+          position: absolute;
+          right: 77px;
+          bottom: 85px;
+          gap: 4px;
+        }
+        .pedalling .context button {
+          position: static !important;
+        }
+        .pedalling #cruise {
+          width: 73px;
+          padding: 6px 5px;
+          justify-content: center;
+        }
+        .pedalling footer .hint button {
+          white-space: nowrap;
+        }
+        .pedalling #touch {
+          bottom: clamp(136px, 19vh, 175px);
+        }
+      }
+      @media (max-height: 460px) {
+        .pedalling #bikeGauge {
+          top: 54px;
+        }
+        .pedalling #touch {
+          bottom: 120px;
+        }
+        .pedalling .context,
+        .pedalling #cruise {
+          bottom: 76px;
+        }
+      }
+      .atcourt footer,
+      .atcourt #touch,
+      .atcourt header,
+      .atcourt #compass,
+      .atcourt #bearing,
+      .atcourt #toast {
+        display: none !important;
+      }
+      #courtHUD {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        --safe: max(env(safe-area-inset-top), max(15px, 3vh));
+        --outer: max(15px, 3vw);
+        --night: #0b1e25de;
+      }
+      #courtHUD button,
+      #courtScore,
+      #courtHint,
+      #rallyPad {
+        position: absolute;
+        border: 1px solid #f0f6ef40;
+        background: var(--night);
+        box-shadow: 0 3px 18px #071a1d1f;
+        border-radius: 10px;
+      }
+      #courtHUD button {
+        font: 500 14px Arial;
+        padding: 12px 19px;
+        border-radius: 29px;
+        touch-action: none;
+        right: var(--outer);
+      }
+      #courtHUD #endMatch {
+        top: var(--safe);
+      }
+      #courtHUD #endMatch:hover {
+        background: #243d43ee;
+      }
+      #courtScore {
+        left: var(--outer);
+        top: var(--safe);
+        width: 141px;
+        overflow: hidden;
+        font-variant-numeric: tabular-nums;
+        font-size: 14px;
+      }
+      #matchKind {
+        text-transform: uppercase;
+        padding: 8px 15px;
+        display: block;
+        letter-spacing: 1.54px;
+        background: #0712199e;
+        font: 10px monospace;
+        color: #a7ddce;
+      }
+      #courtScore div {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 5px 15px;
+        border-left: 4px solid #4ecfbe;
+      }
+      #courtScore div:nth-child(3) {
+        border-left-color: #df8a5e;
+        border-top: 1px solid #fcf4df24;
+      }
+      #courtScore strong {
+        order: 2;
+        font-weight: 600;
+        font-size: 17px;
+        margin-left: auto;
+      }
+      #courtScore .serving:after {
+        content: '';
+        background: #e2f382;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+      }
+      #courtHint {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 6px;
+        top: var(--safe);
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 12px 19px;
+        min-width: 230px;
+        max-width: min(340px, calc(94vw - 295px));
+        width: max-content;
+      }
+      #courtStatus {
+        font: 500 21px Arial;
+        letter-spacing: -0.34px;
+      }
+      #courtHelp {
+        font: 12px/1.4 Arial;
+        color: #dde9e4;
+      }
+      #rallyTime {
+        position: relative;
+        border-radius: 9px;
+        width: 100%;
+        height: 7px;
+        background: #cce5e02b;
+        margin: 5px 0;
+      }
+      #rallyTime:before {
+        content: '';
+        position: absolute;
+        left: calc(72.57% - var(--reach));
+        width: calc(var(--reach) * 2);
+        height: 100%;
+        background: #f8c56a;
+        border-radius: 8px;
+      }
+      #rallyTime i {
+        position: absolute;
+        left: var(--time);
+        top: -4px;
+        bottom: -4px;
+        width: 3px;
+        background: white;
+        border-radius: 2px;
+        box-shadow: 0 1px 5px #162027;
+        transform: translateX(-50%);
+      }
+      #courtHUD .onTime #courtStatus {
+        color: #ffcf76;
+      }
+      #rallyPad,
+      #courtHUD #stroke {
+        bottom: max(env(safe-area-inset-bottom), max(23px, 6vh));
+      }
+      #courtHUD #stroke {
+        background: #15272bc4;
+        min-width: 143px;
+        min-height: 54px;
+        color: #ffffffa1;
+        font-weight: 600;
+        transition:
+          background 0.064s,
+          color 0.063s;
+      }
+      #courtHUD #stroke.playable {
+        background: #fcf8e9;
+        color: #101f20;
+      }
+      #courtHUD #stroke.onTime {
+        background: #ffce72;
+        box-shadow: 0 0 0 5px #ffd37e55;
+      }
+      #courtHUD #stroke.playable kbd {
+        border-color: #1024215e;
+      }
+      #rallyPad {
+        width: clamp(104px, 13vw, 155px);
+        aspect-ratio: 1.31;
+        touch-action: none;
+        cursor: crosshair;
+        background: #0b2029a2;
+        left: var(--outer);
+        pointer-events: auto;
+      }
+      #rallyPad:before {
+        content: '';
+        position: absolute;
+        inset: 12.5% 10%;
+        border: 1px solid #fffeee88;
+        border-radius: 1px;
+        background:
+          linear-gradient(90deg, transparent calc(50% - 0.5px), #ffffff96 50%, transparent calc(50% + 1px)),
+          linear-gradient(transparent calc(50% - 0.5px), #ffffff96 50%, transparent calc(50% + 1px));
+      }
+      #rallyPad:after,
+      #courtSpot,
+      #matchBall {
+        position: absolute;
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        box-shadow: 0 0 6px #092323aa;
+        pointer-events: none;
+      }
+      #rallyPad:after {
+        content: '';
+        width: 12px;
+        height: 12px;
+        background: #ffe192;
+        left: var(--aim);
+        top: var(--power);
+      }
+      #courtSpot {
+        width: clamp(19px, 3vw, 46px);
+        aspect-ratio: 3.7;
+        background: #fffde955;
+        border: 1.5px solid #fffce9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #courtSpot:after {
+        content: '';
+        width: 24%;
+        height: 34%;
+        background: #fffdeb;
+        border-radius: 50%;
+      }
+      #matchBall {
+        width: 16px;
+        height: 16px;
+        border: 1px solid #ffffddbb;
+      }
+      #matchBall.onTime {
+        border: 2px solid #ffe077;
+        box-shadow: 0 0 7px #f7d24291;
+      }
+      @media (pointer: coarse), (max-width: 710px) {
+        #courtHUD kbd {
+          display: none;
+        }
+      }
+      @media (max-width: 725px), (max-height: 500px) {
+        #courtHUD {
+          --outer: 13px;
+          --safe: max(12px, env(safe-area-inset-top));
+        }
+        #courtHUD button {
+          font-size: 13px;
+          padding: 10px 14px;
+        }
+        #courtHUD #stroke {
+          min-width: 110px;
+          min-height: 46px;
+        }
+        #courtScore {
+          width: 96px;
+          font-size: 12px;
+        }
+        #courtScore div {
+          padding: 4px 8px;
+          gap: 5px;
+        }
+        #courtScore strong {
+          font-size: 14px;
+        }
+        #matchKind {
+          font-size: 9px;
+          padding: 5px 8px;
+          letter-spacing: 0.7px;
+        }
+        #courtHint {
+          gap: 4px;
+          padding: 8px 13px;
+          min-width: 176px;
+          max-width: calc(100vw - 229px);
+        }
+        #courtStatus {
+          font-size: 16px;
+        }
+        #courtHelp {
+          font-size: 11px;
+        }
+        #rallyPad {
+          width: 96px;
+        }
+      }
+      @media (max-width: 429px) {
+        #courtHint {
+          top: calc(var(--safe) + 83px);
+          max-width: 90vw;
+        }
+        #rallyPad,
+        #courtHUD #stroke {
+          bottom: max(18px, env(safe-area-inset-bottom), 4vh);
+        }
+      }
+      @media (max-height: 465px) {
+        #courtHint {
+          top: var(--safe);
+          min-width: 142px;
+          max-width: calc(100vw - 223px);
+        }
+        #courtHint:has(#rallyTime:not([hidden])) #courtHelp {
+          display: none;
+        }
+        #rallyPad,
+        #courtHUD #stroke {
+          bottom: 12px;
+        }
+        #rallyPad {
+          width: 81px;
+        }
+      }
+      #ballHud {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .exterior .glass,
+      .exterior #now,
+      .inpod #compass,
+      .inpod footer > div:first-child {
+        display: none;
+      }
+      .exterior #speed {
+        position: absolute;
+        top: max(calc(var(--pad) * 0.79 + 52px), 65px);
+        bottom: auto;
+        left: 50%;
+        font-weight: 500;
+        font-size: 17px;
+        letter-spacing: 1px;
+        gap: 6px;
+      }
+      .exterior footer .hint {
+        gap: 5px;
+        border-radius: 27px;
+        align-items: center;
+        white-space: nowrap;
+        background: #111e27a6;
+        box-shadow: 0 2px 8px #040a144a;
+        border: 1px solid #b7cdda36;
+        padding: 6px 11px;
+      }
+      .exterior footer #elevator,
+      .exterior footer #cockpit,
+      .exterior footer #cruise {
+        position: static;
+        padding: 4px 7px;
+        background: none;
+      }
+      .inpod footer {
+        top: max(calc(var(--pad) * 0.79), env(safe-area-inset-top));
+        bottom: auto;
+        min-height: 42px;
+        align-items: center;
+        width: max-content;
+        left: 50%;
+        right: auto;
+        transform: translateX(-50%);
+      }
+      .inpod .veil {
+        background: linear-gradient(#0d121f33, transparent 18%);
+      }
+      @media (max-width: 1110px) {
+        .exterior footer .hint {
+          gap: 1px;
+          padding: 5px 7px;
+        }
+        .exterior footer .hint button {
+          font-size: 12px;
+          gap: 5px;
+        }
+        .exterior footer .hint kbd {
+          display: none;
+        }
+      }
+      @media (max-width: 680px) {
+        .exterior footer,
+        .inpod footer {
+          position: absolute;
+          top: 65px;
+          bottom: auto;
+          width: max-content;
+          left: 50%;
+          right: auto;
+          transform: translateX(-50%);
+          min-height: 33px;
+        }
+        .exterior footer > div:first-child {
+          position: fixed;
+          left: 0;
+          right: 0;
+          bottom: calc(99px - 86vh);
+          text-align: center;
+        }
+        .exterior footer .reading {
+          justify-content: center;
+        }
+        .exterior footer .hint {
+          gap: 0;
+          padding: 3px 6px;
+        }
+        .exterior #speed {
+          top: 107px;
+          font-size: 14px;
+        }
+      }
+      @media (max-width: 370px), (max-height: 460px) {
+        .exterior footer #elevator,
+        .exterior footer #cockpit,
+        .exterior footer #cruise,
+        .exterior footer .hint button {
+          font-size: 11px;
+          padding: 5px 5px;
+        }
+        .exterior footer .hint {
+          padding: 2px 6px;
+        }
+        .exterior footer > div:first-child {
+          display: none;
+        }
+      }
+      .inflight .reading {
+        display: flex;
+      }
+      .inflight #coords {
+        font-variant-numeric: tabular-nums;
+      }
+      @media (max-width: 650px) {
+        .inflight .context {
+          display: flex;
+          position: absolute;
+          right: 82px;
+          bottom: 85px;
+          gap: 5px;
+          white-space: nowrap;
+        }
+        .inflight .context button {
+          position: static !important;
+          padding-inline: 9px !important;
+          background: #14232baa;
+          border-radius: 16px;
+        }
+        .inflight #cruise {
+          width: 77px;
+          justify-content: center;
+          position: absolute;
+          bottom: 85px;
+          right: 0;
+          background: #14232baa;
+          border-radius: 16px;
+        }
+        .inflight #touch {
+          bottom: clamp(133px, 24vh, 160px);
+        }
+      }
+      @media (max-width: 650px) and (max-height: 540px) {
+        .inflight .context,
+        .inflight #cruise {
+          bottom: 76px;
+        }
+        .inflight #touch {
+          bottom: 134px;
+        }
+      }
+      @media (max-width: 390px) {
+        .inflight .reading {
+          gap: 3px;
+          font-size: 9px;
+        }
+      }
+      @media (max-height: 369px) and (max-width: 650px) {
+        .inflight #touch .disc {
+          width: 31px;
+          height: 31px;
+        }
+        .inflight #touch .row {
+          gap: 4px;
+        }
+        .inflight #touch {
+          bottom: 131px;
+        }
+      }
+      .pilot .veil {
+        background:
+          linear-gradient(#101b298a, transparent 21%),
+          radial-gradient(ellipse at bottom left, #07172199, transparent 34%);
+      }
+      .pilot .glass,
+      .pilot #now,
+      .pilot #compass {
+        display: none;
+      }
+      .pilot #toast {
+        bottom: auto;
+        top: max(calc(var(--pad) + 52px), 84px);
+        width: max-content;
+      }
+      .pilot #bearing {
+        top: 23%;
+      }
+      .pilot footer .stack {
+        position: fixed;
+        left: 50%;
+        transform: translateX(-50%);
+        top: max(calc(var(--pad) * 0.79), env(safe-area-inset-top));
+      }
+      .pilot footer .hint {
+        gap: 4px;
+        border-radius: 25px;
+        align-items: center;
+        white-space: nowrap;
+        background: #111e27a6;
+        box-shadow: 0 2px 8px #040a144a;
+        border: 1px solid #b7cdda36;
+        padding: 6px 11px;
+      }
+      .pilot footer .context {
+        display: contents;
+      }
+      .pilot footer #cruise,
+      .pilot footer #elevator,
+      .pilot footer #cockpit {
+        position: static;
+        background: transparent;
+        width: auto;
+      }
+      .pilot #place {
+        font-size: clamp(22px, 2.57vw, 41px);
+        margin: 9px 0;
+      }
+      .pilot #climate,
+      .pilot .reading .optional {
+        display: none;
+      }
+      @media (max-width: 945px) {
+        .pilot .brand span,
+        .pilot .hint kbd {
+          display: none;
+        }
+        .pilot footer .hint {
+          padding: 5px 8px;
+          gap: 2px;
+        }
+        .pilot footer .hint button {
+          font-size: 12px;
+        }
+      }
+      @media (max-width: 650px) {
+        .pilot footer .stack {
+          top: 62px;
+        }
+        .pilot footer .hint,
+        .pilot footer #cockpit,
+        .pilot footer #cruise,
+        .pilot footer #elevator {
+          padding: 4px 7px;
+        }
+        .pilot #compass {
+          display: block;
+        }
+        .pilot #toast {
+          top: 104px;
+        }
+        .pilot #place {
+          font-size: 21px;
+        }
+        .pilot #touch {
+          bottom: clamp(97px, 14vh, 137px);
+        }
+        .pilot #bearing {
+          top: 26%;
+        }
+      }
+      @media (max-width: 360px), (max-height: 453px) {
+        .pilot #place {
+          display: none;
+        }
+        .pilot .reading {
+          margin-top: 5px;
+        }
+        .pilot footer .hint button,
+        .pilot footer #cockpit,
+        .pilot footer #cruise,
+        .pilot footer #elevator {
+          font-size: 11px;
+          padding: 5px;
+        }
+      }
+      .atbat footer,
+      .atbat #touch,
+      .atbat #compass,
+      .atbat #bearing,
+      .atbat #toast {
+        display: none !important;
+      }
+      #scoreStrip {
+        position: absolute;
+        top: 24px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 16px;
+        padding: 10px 19px;
+        background: #0d1b20cd;
+        border-radius: 8px;
+        border: 1px solid #f7f7de32;
+        align-items: stretch;
+        font-variant-numeric: tabular-nums;
+      }
+      #scoreStrip div {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+      }
+      #scoreStrip em {
+        color: #c0cfc6;
+        letter-spacing: 1.5px;
+        font: normal 9px monospace;
+        text-transform: uppercase;
+      }
+      #scoreStrip strong {
+        font: 600 16px Arial;
+        white-space: nowrap;
+      }
+      #scoreStrip div:first-child {
+        padding-right: 17px;
+        border-right: 1px solid var(--hair);
+      }
+      #scoreStrip #turnNo {
+        color: #ffdc8b;
+      }
+      #hitting {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 11px;
+        position: absolute;
+        bottom: max(16px, 3.5vh);
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(317px, 90vw);
+        background: linear-gradient(163deg, #112322d9, #081419e8);
+        border-radius: 14px;
+        padding: 12px 18px;
+        gap: 9px;
+        border: 1px solid #fffae632;
+      }
+      #callout {
+        font: 500 23px Arial;
+        letter-spacing: -0.5px;
+      }
+      #shotNote {
+        font: 12px Arial;
+        color: #ccd6d0;
+        letter-spacing: 0.2px;
+        text-align: center;
+        white-space: pre;
+      }
+      #timing {
+        height: 8px;
+        background: linear-gradient(
+          to right,
+          #74858566 0 62%,
+          #729c86 62% 71%,
+          #ffd271 71% 81%,
+          #729c86 81% 90%,
+          #74858566 90% 100%
+        );
+        width: 100%;
+        border-radius: 10px;
+        position: relative;
+        margin: 4px 0 0;
+      }
+      #timing i {
+        position: absolute;
+        top: -4px;
+        bottom: -4px;
+        left: var(--meter);
+        width: 3px;
+        background: white;
+        box-shadow: 0 0 6px #051613;
+        border-radius: 3px;
+      }
+      #timing:after {
+        content: '';
+        position: absolute;
+        top: -5px;
+        bottom: -5px;
+        left: 76%;
+        background: #fce9b9aa;
+        width: 1px;
+      }
+      #ballHud button {
+        color: var(--ink);
+        padding: 11px 17px;
+        background: #0b1a20ce;
+        border-radius: 26px;
+        display: flex;
+        justify-content: center;
+        gap: 9px;
+        align-items: center;
+        border: 1px solid #a8b9b85e;
+        font-size: 13px;
+      }
+      #ballHud #swing {
+        color: #162326;
+        background: #f7f1dd;
+        min-width: 143px;
+        touch-action: none;
+        font-weight: 600;
+      }
+      #ballHud #swing kbd {
+        border-color: #1024215e;
+        font-weight: 500;
+      }
+      #ballHud #swing:disabled {
+        opacity: 0.52;
+      }
+      #derbyExit {
+        position: absolute;
+        bottom: 5vh;
+        left: 3.25vw;
+      }
+      #followBall {
+        position: absolute;
+        bottom: 5vh;
+        right: 3.25vw;
+      }
+      #trajectory {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        overflow: hidden;
+        fill: none;
+      }
+      #trail {
+        stroke: #fff4caab;
+        stroke-width: 1.35;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        filter: drop-shadow(1px 1px 1px #1a2429aa);
+      }
+      #tracking.inflight:after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: 4px;
+        height: 4px;
+        border-radius: 4px;
+        background: #fff9d7;
+        box-shadow: 0 1px 3px #212118aa;
+      }
+      #tracking {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        width: var(--size);
+        height: var(--size);
+        border: 1.5px solid #fff9dbd9;
+        box-shadow:
+          0 0 3px #263833b5,
+          inset 0 0 3px #17231886;
+      }
+      @media (max-width: 860px) {
+        .atbat header .brand,
+        .atbat #now {
+          display: none;
+        }
+        .atbat header {
+          justify-content: flex-end;
+        }
+        #scoreStrip {
+          left: 3vw;
+          top: 17px;
+          transform: none;
+          gap: 11px;
+        }
+      }
+      @media (max-width: 680px) {
+        #hitting {
+          bottom: calc(71px + env(safe-area-inset-bottom));
+          padding: 11px 14px;
+        }
+        #derbyExit,
+        #followBall {
+          bottom: calc(16px + env(safe-area-inset-bottom));
+        }
+        #scoreStrip {
+          padding: 7px 9px;
+          gap: 9px;
+        }
+        #scoreStrip div:first-child {
+          padding-right: 10px;
+        }
+        #scoreStrip strong {
+          font-size: 14px;
+        }
+        #scoreStrip em {
+          font-size: 8px;
+        }
+        #shotNote {
+          font-size: 11px;
+        }
+      }
+      @media (max-width: 460px) {
+        #scoreStrip div:last-child {
+          display: none;
+        }
+        .atbat #full {
+          display: none;
+        }
+      }
+      @media (max-height: 510px) {
+        #hitting {
+          gap: 5px;
+          padding: 8px 15px;
+          bottom: 14px;
+          width: min(285px, 52vw);
+        }
+        #callout {
+          font-size: 17px;
+        }
+        #ballHud #swing {
+          padding: 6px 12px;
+        }
+        #shotNote {
+          font-size: 10px;
+        }
+        #timing {
+          height: 6px;
+          margin: 0.3em 0;
+        }
+        #scoreStrip {
+          padding: 5px 12px;
+          top: 8px;
+        }
+        #scoreStrip strong {
+          font-size: 12px;
+        }
+        #ballHud button {
+          padding: 9px 11px;
+        }
+      }
+      /*POSTCARD*/
+      /*VIEWFINDER*/
+      #destinations button {
+        display: grid;
+        grid-template-columns: 21px 68px minmax(0, 1fr);
+        gap: 8px;
+        padding: 6px 7px;
+        text-align: left;
+        min-height: 51px;
+      }
+      #destinations button img {
+        display: block;
+        border-radius: 5px;
+        object-fit: cover;
+        width: 68px;
+        height: 39px;
+        background: #112831;
+        box-shadow: 0 0 0 1px #cad9e21c;
+      }
+      #destinations button div {
+        min-width: 0;
+        line-height: 1.25;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #destinations button small {
+        display: block;
+        line-height: 1.2;
+        margin: 3px 0 0;
+      }
+      #destinations button span {
+        text-align: center;
+      }
+      #destinations .chosen img {
+        box-shadow: 0 0 0 1px #ffd394a9;
+      }
+      @media (min-width: 681px) and (max-height: 649px), (max-width: 680px) and (max-height: 650px) {
+        #destinations button {
+          font-size: 13px;
+          grid-template-columns: 18px 57px minmax(0, 1fr);
+          min-height: 43px;
+          padding: 5px;
+          gap: 7px;
+        }
+        #destinations button img {
+          width: 57px;
+          height: 33px;
+        }
+        #destinations button small {
+          margin-top: 1px;
+        }
+      }
+      @media (max-height: 409px), (max-width: 339px) {
+        #destinations button {
+          font-size: 12px;
+          grid-template-columns: 16px 48px minmax(0, 1fr);
+          gap: 6px;
+          padding: 4px 5px;
+          min-height: 39px;
+        }
+        #destinations button img {
+          width: 48px;
+          height: 29px;
+        }
+        #destinations button small {
+          font-size: 10px;
+        }
+      }
+      /*HANDBOOK*/
+    </style>
+  </head>
+  <body>
+    <div id="rain" hidden></div>
+    <div id="grain"></div>
+
+    <div id="hud">
+      <div class="veil"></div>
+      <canvas id="horizon" width="512" height="320" aria-hidden="true" hidden></canvas>
+      <div id="ocular" hidden><span id="focal"></span></div>
+      <header>
+        <div class="brand"><i data-i="logo"></i><span>MERIDIAN</span></div>
+        <div id="compass"><canvas id="tape" width="720" height="90"></canvas></div>
+        <div class="row">
+          <div id="now"><i data-i="sun"></i><span id="time">15:30</span></div>
+          <button class="disc" id="audio" title="Sound (B)" aria-label="Sound">
+            <i data-i="mute"></i>
+          </button>
+          <button class="disc" id="tune" title="Environment and settings" aria-label="Settings">
+            <i data-i="sliders"></i>
+          </button>
+          <button class="disc" id="full" title="Fullscreen" aria-label="Fullscreen">
+            <i data-i="expand"></i>
+          </button>
+        </div>
+      </header>
+      <footer>
+        <div>
+          <div id="sector" class="eyebrow"></div>
+          <h1 id="place">Haven Ridge</h1>
+          <div class="reading">
+            <span><i data-i="alt"></i><span id="alt"></span></span><i class="sep"></i
+            ><span style="white-space: pre" id="coords"></span><i class="sep optional"></i
+            ><span id="climate" class="optional">Clear</span>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="hint">
+            <div class="context">
+              <button id="overboard" hidden><kbd>U</kbd><span>Dive</span></button
+              ><button id="elevator" hidden><kbd>X</kbd><span id="liftlabel">Lift</span></button>
+              <button id="cockpit" aria-label="Change driving camera" hidden>
+                <kbd>C</kbd> <span id="changeview">View</span>
+              </button>
+            </div>
+            <button id="cruise" hidden><kbd>R</kbd><span id="cruiselabel">Cruise</span></button
+            ><button id="atlasBtn"><kbd>M</kbd> Map</button
+            ><button id="helpBtn"><kbd>?</kbd> Controls</button>
+          </div>
+          <div class="glass">
+            <button id="walk" class="active" title="Walk (G)" aria-label="Walk">
+              <i data-i="walk"></i><span>Walk</span></button
+            ><button id="drive" title="Drive (V)" aria-label="Drive">
+              <i data-i="car"></i><span>Drive</span></button
+            ><button id="rail" title="Rail (N)" aria-label="Rail">
+              <i data-i="rail"></i><span>Rail</span></button
+            ><button id="fly" title="Fly (F)" aria-label="Fly">
+              <i data-i="plane"></i><span>Fly</span>
+            </button>
+          </div>
+        </div>
+      </footer>
+      <button id="bikeGauge" aria-label="Bicycle computer and bell" title="Ring bell (E)" hidden>
+        <span><strong id="bikeSpeed">0</strong> <small>KM/H</small></span>
+        <span id="gearNo">1</span><span id="bikeTrip">0 m</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 15a8 8 0 1 1 16 0H4v3h16v-3M12 4v3M9 3h6M7 18v3h10v-3M19 12l3-4" />
+        </svg>
+      </button>
+      <div id="courtHUD" hidden>
+        <i id="courtSpot" hidden></i>
+        <i id="matchBall" hidden></i>
+        <div id="courtScore">
+          <span id="matchKind">First to 5</span>
+          <div>You<strong id="leftScore">0</strong></div>
+          <div>Rival<strong id="rightScore">0</strong></div>
+        </div>
+        <button id="endMatch"><kbd>X</kbd>Leave</button>
+        <div id="courtHint">
+          <span id="courtStatus" role="status">Your serve</span>
+          <div id="rallyTime" hidden><i></i></div>
+          <span id="courtHelp"></span>
+        </div>
+        <div id="rallyPad" role="group" aria-label="Drag to aim"></div>
+        <button id="stroke"><kbd>Space</kbd><span id="strokeLabel">Serve</span></button>
+      </div>
+      <div id="ballHud" hidden>
+        <svg id="trajectory" viewBox="0 0 1000 1000" preserveAspectRatio="none">
+          <path id="trail" vector-effect="non-scaling-stroke" />
+        </svg>
+        <div id="scoreStrip">
+          <div><em>Pitch</em><strong id="turnNo"></strong></div>
+          <div><em>Hits</em><strong id="fairTotal"></strong></div>
+          <div><em>HR</em><strong id="runTotal"></strong></div>
+          <div><em>Long</em><strong id="farthest"></strong></div>
+        </div>
+        <i id="tracking" hidden></i>
+        <button id="derbyExit"><kbd>X</kbd>Leave</button>
+        <button id="followBall" aria-label="Follow the ball">
+          <kbd>C</kbd><span id="followLabel">Ball cam</span>
+        </button>
+        <div id="hitting">
+          <div id="callout" role="status">Get ready</div>
+          <div id="timing"><i></i></div>
+          <span id="shotNote"></span>
+          <button id="swing"><kbd>Space</kbd> <span id="swingAction">Swing</span></button>
+        </div>
+      </div>
+      <div id="speed" hidden><span></span><small id="unit">KM/H</small></div>
+      <div id="touch">
+        <div id="stick"><div id="nub"></div></div>
+        <div class="row">
+          <button class="disc" id="up" aria-label="Jump or ascend"><i data-i="up"></i></button
+          ><button class="disc" id="down" aria-label="Descend"><i data-i="down"></i></button
+          ><button class="disc" id="fast" aria-label="Boost"><i data-i="fast"></i></button>
+        </div>
+      </div>
+      <button id="bearing" aria-label="Clear bearing" hidden></button>
+      <div id="errand" hidden>
+        <svg aria-hidden="true" class="wicker" viewBox="0 0 24 24">
+          <path d="M2 10h20M3 10l2 11h14l2-11M6 10l5-7M18 10l-5-7M8 14l.6 3M12 14v3m4-3-.6 3" />
+        </svg>
+        <div>
+          <small>Orbit café &nbsp; <b id="errandCount"></b></small>
+          <div class="locator">
+            <span id="errandArrow"
+              ><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20V4M5 11l7-7 7 7" /></svg
+            ></span>
+            <span id="errandName"></span><span id="errandDistance"></span>
+          </div>
+        </div>
+        <button id="cancelOrder" title="Cancel delivery (Backspace)" aria-label="Cancel delivery">
+          <i data-i="close"></i>
+        </button>
+      </div>
+      <div id="encounter" hidden>
+        <b id="neighbour" hidden></b>
+        <div id="reply" role="status" hidden></div>
+        <button id="hello" hidden><kbd>E</kbd><span id="greeting">Say hello</span></button>
+      </div>
+      <div id="toast" role="status"></div>
+    </div>
+    <dialog id="menu">
+      <!--LETTERS-->
+      <!--HANDBOOK-->
+      <section class="panel" id="settings" hidden>
+        <div class="top">
+          <h2>Environment</h2>
+          <button aria-label="Close" data-close><i data-i="close"></i></button>
+        </div>
+        <p id="padHint" hidden>
+          ↑ ↓ Select &nbsp; ← → Adjust &nbsp; A Toggle &nbsp; RB Controls &nbsp; B Close
+        </p>
+        <label class="line"
+          >Station time<small id="hour"></small
+          ><input type="range" min="0" max="23.99" step=".01" value="15.5" id="tod"
+        /></label>
+        <label class="line"
+          >Day cycle<select id="cycle">
+            <option value="0">Fixed</option>
+            <option value="60">24 minutes</option>
+            <option value="12">2 hours</option>
+            <option value="1">Real time</option>
+          </select></label
+        >
+        <label class="line"
+          >Weather<select id="weather">
+            <option>Fair</option>
+            <option>Clear</option>
+            <option>Overcast</option>
+            <option>Rain</option>
+            <option>Mist</option>
+            <option title="Lightning and rolling thunder">Thunderstorm</option>
+          </select></label
+        >
+        <h3 class="eyebrow">Exploration</h3>
+        <label class="line"
+          >Flight speed<small id="rate"></small
+          ><input type="range" min="10" max="450" step="5" value="115" id="flySpeed"
+        /></label>
+        <label
+          class="line"
+          title="Shows heading, pitch, vertical speed and height above the local surface during free flight. Auto activates in low visibility."
+          >Flight instruments<select id="instruments">
+            <option value="auto">Auto</option>
+            <option value="on">Always</option>
+            <option value="off">Off</option>
+          </select></label
+        >
+        <label class="line"
+          >Field of view<small id="angle"></small><input type="range" min="42" max="92" value="65" id="fov"
+        /></label>
+        <label class="line"
+          >Render quality<select id="quality">
+            <option value="auto">Adaptive</option>
+            <option value=".4">Low</option>
+            <option value=".75">Balanced</option>
+            <option value="1">High</option>
+            <option value="1.5">Ultra</option>
+          </select></label
+        >
+        <label class="line">Flashlight on foot<input type="checkbox" id="torch" /></label>
+        <h3 class="eyebrow">Sound</h3>
+        <label class="line">Enable audio<input type="checkbox" id="sound" /></label>
+        <label class="line"
+          >Music<select id="music">
+            <option value="off">Off</option>
+            <option value="tour" selected>Guided tour</option>
+            <option value="all">Always</option>
+          </select></label
+        >
+        <label class="line"
+          >Music level<small id="musicAmt">57%</small
+          ><input type="range" id="musicVolume" min="0" max="100" value="57"
+        /></label>
+        <label class="line">Show frame rate<input type="checkbox" id="stats" /></label>
+        <button class="action" id="composePhoto">Photo mode</button>
+        <button class="action" id="photo">Save photograph</button>
+        <button class="action" id="albumBtn">Lightwell Gallery</button>
+        <button class="action" id="garageBtn">Garage</button>
+      </section>
+      <section class="panel" id="album" aria-labelledby="exhibitTitle" hidden>
+        <div class="top">
+          <h2 id="exhibitTitle">Lightwell Gallery</h2>
+          <span id="albumIndex"></span>
+          <button aria-label="Close" data-close><i data-i="close"></i></button>
+        </div>
+        <div id="printMat"><canvas id="printView" role="img"></canvas></div>
+        <div id="albumFooter">
+          <div id="albumText" aria-live="polite">
+            <h3 id="albumName"></h3>
+            <div id="albumDetails"></div>
+          </div>
+          <button id="albumGo" class="action primary">Visit location</button>
+        </div>
+        <div id="contacts">
+          <button id="albumPrev" aria-label="Previous photograph"><i data-i="up"></i></button>
+          <div id="thumbnails"></div>
+          <button id="albumNext" aria-label="Next photograph"><i data-i="up"></i></button>
+        </div>
+        <p id="albumNote">
+          Save a photograph with P or in Environment. Your five latest shots hang in the gallery for this
+          visit.
+        </p>
+      </section>
+      <section class="panel" id="garage" hidden>
+        <div class="top">
+          <h2>Garage</h2>
+          <span class="eyebrow" id="fleetNumber"></span>
+          <button aria-label="Close" data-close><i data-i="close"></i></button>
+        </div>
+        <div>
+          <figure id="showroom">
+            <canvas
+              id="turntable"
+              width="960"
+              height="480"
+              tabindex="0"
+              aria-label="3D vehicle preview. Drag or use arrow keys to rotate."
+            ></canvas>
+            <small id="rotateHint">Drag to rotate</small>
+          </figure>
+          <div id="carSpecs" aria-live="polite">
+            <span>0–100 km/h <strong id="launchTime"></strong></span>
+            <span>Boost <strong id="topSpeed"></strong></span>
+          </div>
+        </div>
+        <div>
+          <label class="line">Body<select id="model"></select></label>
+          <label class="line">Paint<select id="paint"></select></label>
+          <div id="colours" role="group" aria-label="Paint colours"></div>
+          <button class="action primary" id="chooseCar">Drive this car</button>
+        </div>
+      </section>
+      <section class="panel" id="atlas" hidden>
+        <div class="top">
+          <h2>Habitat map</h2>
+          <button data-close aria-label="Close"><i data-i="close"></i></button>
+        </div>
+        <div class="grid">
+          <div id="chartBoard">
+            <canvas
+              id="map"
+              tabindex="0"
+              role="application"
+              aria-label="Habitat map. Drag to pan. Use plus and minus to zoom, arrow keys to pan, Enter to select the center and Home to find yourself."
+              width="1228"
+              height="1303"
+            ></canvas>
+            <div class="mapTools">
+              <button id="zoomIn" aria-label="Zoom in" title="Zoom in">+</button>
+              <button id="zoomOut" aria-label="Zoom out" title="Zoom out">−</button>
+              <button id="locate" aria-label="Find my location" title="Find my location">
+                <i data-i="locate"></i>
+              </button>
+              <button id="zoomAll" aria-label="Reset map" title="Show entire habitat">
+                <i data-i="fit"></i>
+              </button>
+            </div>
+            <div class="north" aria-hidden="true"><i data-i="up"></i>N</div>
+          </div>
+          <div class="mapInfo">
+            <div class="mapHeader">
+              <div class="eyebrow">94.25 × 100 km</div>
+              <p id="mapHint">Zoom in for shops and parked cars. A gold edge marks a roof garden.</p>
+            </div>
+            <div id="destinations" aria-label="Landmarks"></div>
+            <div class="mapSelection">
+              <div aria-live="polite">
+                <div id="selected"></div>
+                <div id="survey"></div>
+              </div>
+              <button id="findChoice" aria-label="Zoom to selection"><i data-i="focus"></i></button>
+            </div>
+            <div class="row routes journey">
+              <button class="action primary" id="travel">Travel here</button
+              ><button class="action" id="roadTrip">Drive</button
+              ><button class="action" id="target">Set bearing</button>
+            </div>
+            <div class="row routes">
+              <button class="action" id="save">Save position</button
+              ><button class="action" id="recall" title="Recall saved position">Recall</button>
+            </div>
+            <select
+              id="saveName"
+              hidden
+              aria-label="Choose a position to recall. Most recent first."
+            ></select>
+          </div>
+        </div>
+      </section>
+    </dialog>
+    <div
+      id="fps"
+      hidden
+      style="
+        position: fixed;
+        left: 1em;
+        top: 8em;
+        font: 12px monospace;
+        background: #10212caa;
+        padding: 5px;
+      "
+    ></div>
+    <div id="tourbar" hidden>
+      <div id="tourbox" aria-live="polite"><span id="tourCount"></span><span id="shot"></span></div>
+      <div id="tourButtons">
+        <button id="tourPrev" aria-label="Previous stop" title="Previous stop (←)">
+          <svg viewBox="0 0 24 24"><path d="M5 5v14M18 5l-10 7 10 7z" /></svg>
+        </button>
+        <button id="tourPlay" aria-label="Pause" title="Pause (Space)">
+          <svg viewBox="0 0 24 24">
+            <path class="resume" d="M6 4L20 12 6 20Z" />
+            <path class="pause" d="M6 5h3v14H6ZM15 5h3v14h-3Z" />
+          </svg>
+        </button>
+        <button id="tourNext" aria-label="Next stop" title="Next stop (→)">
+          <svg viewBox="0 0 24 24"><path d="M19 5v14M6 5l10 7-10 7z" /></svg>
+        </button>
+      </div>
+      <div id="tourRight">
+        <button id="tourAudio" aria-label="Tour sound" title="Sound (B)" aria-pressed="false">
+          <i data-i="mute"></i>
+        </button>
+        <button id="take" class="action">Take control</button>
+      </div>
+      <input id="scrub" type="range" min="0" step=".01" value="0" aria-label="Tour timeline" />
+    </div>
+    <div id="loading">
+      <img alt="" id="approach" src="APPROACH_IMAGE" fetchpriority="high" />
+      <div class="approachInfo">
+        <span class="loadLogo"><i data-i="logo"></i> MERIDIAN</span>
+        <span class="mission">ORBITAL HABITAT</span>
+      </div>
+      <div class="loadingStrip">
+        <div class="statusLine">
+          <span class="beacon"></span><small id="loadmsg" role="status">Reading terrain and textures</small>
+        </div>
+        <span class="welcome">Drag to look around &nbsp; · &nbsp; Press J for the guided tour</span>
+      </div>
+    </div>
+    <script>
+      window.addEventListener('error', (e) => {
+        const message = document.getElementById('loadmsg')
+        if (!window.ready && message) {
+          message.style.cssText = 'max-width:330px;text-align:center;line-height:1.7;letter-spacing:.4px'
+          message.textContent = /webgl|context/i.test(e.message)
+            ? 'Meridian needs WebGL 2. Turn on hardware acceleration or use a browser with 3D graphics enabled.'
+            : 'The habitat could not load. Reload the page to try again.'
+        }
+      })
+    </script>
+    <!--STUDIO-->
+    <!--GAME-->
+  </body>
+</html>

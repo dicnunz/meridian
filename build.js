@@ -1,0 +1,114 @@
+import { survey, archive } from './tools/encode.js'
+import { build } from 'esbuild'
+import fs from 'node:fs'
+const res = await build({
+  entryPoints: ['src/main.js'],
+  bundle: true,
+  write: false,
+  minify: true,
+  legalComments: 'inline',
+  target: 'es2020',
+})
+const embedded = Object.fromEntries(
+  fs
+    .readdirSync('assets')
+    .filter(
+      (n) =>
+        /\.(jpg|png|webp)$/.test(n) &&
+        !['leafy_grass.jpg', 'grove.png', 'approach.jpg', 'height.png'].includes(n),
+    )
+    .map((n) => [
+      n,
+      'data:image/' +
+        (n.endsWith('png') ? 'png' : n.endsWith('webp') ? 'webp' : 'jpeg') +
+        ';base64,' +
+        fs.readFileSync('assets/' + n).toString('base64'),
+    ]),
+)
+embedded['height.png'] = survey(undefined, true)
+const stops = Array.from(
+  { length: 34 },
+  (_, i) =>
+    'data:image/webp;base64,' + fs.readFileSync('assets/landmarks/' + i + '.webp').toString('base64'),
+)
+const mail = Array.from(
+  { length: 5 },
+  (_, i) =>
+    'data:image/jpeg;base64,' + fs.readFileSync('assets/postcards/' + i + '.jpg').toString('base64'),
+)
+const broadcast = fs.readFileSync('assets/habitat.webm').toString('base64')
+const upholstered = archive('furnishings')
+const hides = archive('deer')
+const forest = archive('woodland')
+const props = archive('props')
+const trees = archive('trees')
+const score = fs.readFileSync('assets/acre.mp3').toString('base64')
+const market = archive('market')
+const clothes = archive('wardrobe')
+const head = archive('heads')
+const credits = ['CREDITS.md', 'THREE-LICENSE.txt', 'FFLATE-LICENSE.txt']
+  .map((n) => fs.readFileSync(n, 'utf8'))
+  .join('\n')
+const template = fs.readFileSync('src/index.html', 'utf8')
+for (const token of [
+  '<!--GAME-->',
+  '<!--HANDBOOK-->',
+  '<!--LETTERS-->',
+  '<!--STUDIO-->',
+  '/*HANDBOOK*/',
+  '/*POSTCARD*/',
+  '/*VIEWFINDER*/',
+  'APPROACH_IMAGE',
+]) {
+  if (template.split(token).length !== 2) throw Error('Expected one template marker ' + token)
+}
+const shell = template
+  .replace('<!--HANDBOOK-->', () => fs.readFileSync('src/handbook.html', 'utf8'))
+  .replace('/*HANDBOOK*/', () => fs.readFileSync('src/handbook.css', 'utf8'))
+  .replace('<!--LETTERS-->', () => fs.readFileSync('src/letters.html', 'utf8'))
+  .replace('/*POSTCARD*/', () => fs.readFileSync('src/postcard.css', 'utf8'))
+  .replace('<!--STUDIO-->', () => fs.readFileSync('src/studio.html', 'utf8'))
+  .replace('/*VIEWFINDER*/', () => fs.readFileSync('src/viewfinder.css', 'utf8'))
+  .replace(
+    'APPROACH_IMAGE',
+    () => 'data:image/jpeg;base64,' + fs.readFileSync('assets/approach.jpg').toString('base64'),
+  )
+const html = shell.replace(
+  '<!--GAME-->',
+  () =>
+    '<script>/*\n' +
+    credits +
+    '*/\nconst files=' +
+    JSON.stringify(embedded) +
+    ';const landmarkData=' +
+    JSON.stringify(stops) +
+    ';const mailData=' +
+    JSON.stringify(mail) +
+    ';const channelData=' +
+    JSON.stringify(broadcast) +
+    ';const furnitureData=' +
+    JSON.stringify(upholstered) +
+    ';const hideData=' +
+    JSON.stringify(hides) +
+    ';const forestData=' +
+    JSON.stringify(forest) +
+    ';const propData=' +
+    JSON.stringify(props) +
+    ';const treeData=' +
+    JSON.stringify(trees) +
+    ';const marketData=' +
+    JSON.stringify(market) +
+    ';const wardrobeData=' +
+    JSON.stringify(clothes) +
+    ';const headData=' +
+    JSON.stringify(head) +
+    ';const scoreData=' +
+    JSON.stringify(score) +
+    ';' +
+    res.outputFiles[0].text.replace(/<\/script/gi, '<\\/script') +
+    '</script>',
+)
+const out = process.env.MERIDIAN_BUILD || 'dist'
+fs.mkdirSync(out, { recursive: true })
+fs.writeFileSync(out + '/next.html', html)
+fs.renameSync(out + '/next.html', out + '/index.html')

@@ -1,0 +1,407 @@
+#studio {
+  --gutter: clamp(14px, 2.2vw, 35px);
+  --panel: clamp(240px, 23.2vw, 322px);
+  --background: #0b1318;
+  --divider: #d5e9f01c;
+  --panel-color: #121e25;
+  position: fixed;
+  width: 100vw;
+  height: 100dvh;
+  inset: 0;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr) var(--panel);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: var(--background);
+  font:
+    14px/1.2 Arial,
+    sans-serif;
+  color: #ecf1f2;
+}
+#studio[open] {
+  display: grid;
+}
+#studio::backdrop {
+  background: #0b1318;
+  backdrop-filter: none;
+}
+#studioHeader,
+#cameraGuide,
+.strip {
+  display: flex;
+  align-items: center;
+}
+#studioHeader {
+  grid-column: 1/-1;
+  position: relative;
+  z-index: 1;
+  padding: max(11px, env(safe-area-inset-top)) max(var(--gutter), env(safe-area-inset-right)) 11px
+    max(var(--gutter), env(safe-area-inset-left));
+  border-bottom: 1px solid var(--divider);
+  gap: 16px;
+  background: #101a20;
+}
+#studioHeader button {
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+#returnWorld {
+  width: 38px;
+  border: 1px solid #c2d7da47;
+  border-radius: 50%;
+  padding: 0;
+}
+#studioTitle {
+  font-size: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+  letter-spacing: -0.37px;
+}
+#freezeLocation {
+  padding-left: 16px;
+  border-left: 1px solid #b8c6c653;
+  color: #a7b4bd;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  font-size: 13px;
+}
+#takePhoto {
+  margin-left: auto;
+  gap: 9px;
+  background: #ffcf84;
+  padding: 0 19px;
+  color: #1a2831;
+  font-size: 14px;
+  font-weight: 600;
+  border: none;
+  border-radius: 25px;
+  white-space: nowrap;
+}
+#takePhoto:hover {
+  background: #ffdfae;
+}
+#takePhoto:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+#studioStage {
+  grid-column: 1;
+  grid-row: 2;
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  background: radial-gradient(ellipse at center, #19283044, transparent 72%);
+}
+#groundGlass {
+  position: relative;
+  box-shadow: 0 9px 36px #02070b8f;
+  overflow: hidden;
+}
+#contactPrint {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+  outline-offset: -3px;
+}
+#contactPrint:active {
+  cursor: grabbing;
+}
+#thirds,
+#meterMark {
+  position: absolute;
+  pointer-events: none;
+}
+#thirds {
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      transparent calc(33.333% - 0.5px),
+      #ffffff78 calc(33.333% - 0.5px),
+      #ffffff78 calc(33.333% + 0.5px),
+      transparent calc(33.333% + 0.5px),
+      transparent calc(66.667% - 0.5px),
+      #ffffff78 calc(66.667% - 0.5px),
+      #ffffff78 calc(66.667% + 0.5px),
+      transparent calc(66.667% + 0.5px)
+    ),
+    linear-gradient(
+      transparent calc(33.333% - 0.5px),
+      #ffffff78 calc(33.333% - 0.5px),
+      #ffffff78 calc(33.333% + 0.5px),
+      transparent calc(33.333% + 0.5px),
+      transparent calc(66.667% - 0.5px),
+      #ffffff78 calc(66.667% - 0.5px),
+      #ffffff78 calc(66.667% + 0.5px),
+      transparent calc(66.667% + 0.5px)
+    );
+}
+#meterMark {
+  width: 28px;
+  height: 28px;
+  border: 1px solid #ffdc8a;
+  transform: translate(-50%, -50%);
+  box-shadow:
+    0 0 2px #03091066,
+    inset 0 0 3px #03091044;
+}
+#meterMark:after {
+  content: '';
+  position: absolute;
+  inset: 12px;
+  background: #ffdc8a;
+  border-radius: 50%;
+}
+#cameraGuide {
+  grid-row: 3;
+  grid-column: 1;
+  gap: 18px;
+  color: #9fb2bb;
+  font-size: 12px;
+  justify-content: flex-start;
+  padding: 12px var(--gutter) max(17px, env(safe-area-inset-bottom));
+}
+#cameraGuide > span + span:not(:last-child) {
+  padding-left: 18px;
+  border-left: 1px solid #b8c6c64f;
+}
+#filmCounter {
+  margin-left: auto;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+#processing,
+#photoStatus:not(:empty) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  border-radius: 20px;
+  background: #081216dc;
+  border: 1px solid #cfe2ea30;
+  color: #f5f3e8;
+  font-size: 13px;
+  padding: 9px 15px;
+  max-width: 94%;
+  width: max-content;
+}
+#photoStatus:not(:empty) {
+  top: auto;
+  bottom: 11px;
+  transform: translateX(-50%);
+}
+#cameraTools {
+  grid-column: 2;
+  grid-row: 2/4;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 0 max(21px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) 22px;
+  border-left: 1px solid var(--divider);
+  background: var(--panel-color);
+  scrollbar-width: thin;
+  scrollbar-color: #46565e transparent;
+}
+.strip {
+  justify-content: space-between;
+  margin: 14px 0 11px;
+}
+#cameraTools h3 {
+  letter-spacing: 0.18em;
+  font-size: 10px;
+  color: #aec1ca;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+#cameraTools > h3 {
+  padding: 17px 0 12px;
+  border-top: 1px solid var(--divider);
+  margin-top: 12px;
+}
+#studioReset {
+  font-size: 13px;
+  color: var(--amber);
+  height: 30px;
+  background: none;
+  border-radius: 4px;
+  padding: 4px;
+}
+#studioReset:hover {
+  text-decoration: underline;
+}
+#cameraTools label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  cursor: pointer;
+}
+#cameraTools .dial {
+  margin: 5px 0 6px;
+  line-height: 20px;
+}
+#cameraTools .option {
+  min-height: 37px;
+  gap: 5px;
+}
+#cameraTools output {
+  font-size: 12px;
+  color: var(--amber);
+  font-variant-numeric: tabular-nums;
+}
+#cameraTools select {
+  background: #1b2b35;
+  color: var(--ink);
+  height: 31px;
+  font-size: 12px;
+  border: 1px solid #67798177;
+  max-width: 61%;
+  padding: 0 5px;
+  border-radius: 6px;
+}
+#cameraTools input[type='range'] {
+  width: 100%;
+  height: 23px;
+  margin: 0;
+  padding: 0;
+  touch-action: pan-y;
+}
+#cameraTools input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+}
+#cameraTools input:focus-visible,
+#cameraTools select:focus-visible,
+#studio button:focus-visible,
+#contactPrint:focus-visible {
+  outline: 2px solid #ffcf84;
+}
+@media (pointer: coarse), (max-width: 790px) {
+  #cameraGuide > span:nth-child(3) {
+    display: none;
+  }
+}
+@media (max-width: 678px), (max-height: 520px) {
+  #studio {
+    --panel: 202px;
+    --gutter: 11px;
+  }
+  #cameraTools {
+    padding-left: 13px;
+    padding-right: max(13px, env(safe-area-inset-right));
+  }
+  #studioHeader {
+    gap: 12px;
+    padding-top: max(7px, env(safe-area-inset-top));
+    padding-bottom: 7px;
+  }
+  #studioHeader button {
+    height: 33px;
+  }
+  #studioHeader #returnWorld {
+    width: 33px;
+  }
+  #studioTitle {
+    font-size: 17px;
+  }
+  #takePhoto {
+    padding: 0 13px;
+    font-size: 13px;
+  }
+  #cameraGuide {
+    font-size: 11px;
+    gap: 8px;
+    padding: 6px var(--gutter) max(8px, env(safe-area-inset-bottom));
+  }
+  #cameraGuide > span + span:not(:last-child) {
+    border: none;
+    padding: 0;
+  }
+  #filmCounter {
+    font-size: 10px;
+  }
+  #cameraTools label {
+    font-size: 12px;
+  }
+  #cameraTools select {
+    max-width: 58%;
+    font-size: 11px;
+    padding: 0 3px;
+  }
+  .strip {
+    margin: 8px 0;
+  }
+}
+@media (max-width: 680px) {
+  #freezeLocation {
+    display: none;
+  }
+}
+@media (max-width: 569px) {
+  #filmCounter {
+    display: none;
+  }
+}
+@media (max-aspect-ratio: 1/1), (max-width: 494px) and (min-height: 410px) {
+  #studio {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 41dvh);
+  }
+  #cameraTools {
+    grid-column: 1;
+    grid-row: 4;
+    border-left: none;
+    border-top: 1px solid var(--divider);
+    padding: 0 20px max(24px, env(safe-area-inset-bottom));
+  }
+  #cameraTools input[type='range'] {
+    height: 30px;
+  }
+  #cameraTools .option {
+    min-height: 42px;
+  }
+  #filmCounter {
+    display: inline;
+  }
+  #cameraGuide {
+    padding: 6px 14px 10px;
+  }
+}
+@media (max-width: 365px) {
+  #freezeLocation,
+  #filmCounter {
+    display: none;
+  }
+  #takePhoto {
+    font-size: 12px;
+    gap: 6px;
+    padding: 0 11px;
+  }
+}
+@media (max-height: 330px) {
+  #cameraGuide {
+    display: none;
+  }
+  #studio {
+    --panel: 181px;
+  }
+  #cameraTools select {
+    max-width: 52%;
+  }
+}

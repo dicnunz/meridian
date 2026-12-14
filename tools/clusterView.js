@@ -1,0 +1,184 @@
+// Render A/B/A with the clock and camera fixed. The second control image
+// identifies changes caused by other systems with their own frame state.
+import { chromium } from 'playwright'
+import { launchOptions } from './chromium.js'
+import fs from 'node:fs'
+import assert from 'node:assert/strict'
+
+const [root = 'dist', out = 'qa/clusterView', scale = '.46', turns = '3', count = '999'] =
+  process.argv.slice(2)
+fs.mkdirSync(out, { recursive: true })
+const browser = await chromium.launch(launchOptions())
+try {
+  const page = await browser.newPage({ viewport: { width: 992, height: 574 } })
+  page.setDefaultTimeout(420000)
+  const errors = []
+  page.on('console', (m) => {
+    if (m.type() === 'error') {
+      errors.push(m.text().slice(0, 2200))
+      console.error(errors.at(-1))
+    }
+  })
+  page.on('pageerror', (e) => errors.push(String(e)))
+  await page.route('http://127.0.0.1:3000/**', (r) =>
+    r.fulfill({ path: root + '/index.html', contentType: 'text/html' }),
+  )
+  await page.goto('http://127.0.0.1:3000/?still&site=22')
+  await page.waitForFunction(() => window.ready)
+  const rows = []
+  const sites = [
+    0,
+    1,
+    5,
+    28,
+    32,
+    27,
+    31,
+    14,
+    2,
+    19,
+    24,
+    21,
+    23,
+    25,
+    26,
+    11,
+    29,
+    3,
+    7,
+    30,
+    9,
+    10,
+    4,
+    8,
+    12,
+    15,
+    17,
+    18,
+    20,
+    16,
+    6,
+    22,
+    '0-drive',
+    '1-drive',
+    '5-drive',
+    '0-rail',
+    '27-rail',
+    '32-look',
+    'barn',
+    'pier',
+    'gallery',
+    'forest',
+  ]
+  for (const site of sites.slice(0, +count)) {
+    const record = await page.evaluate(
+      ({ site, scale, turns }) => {
+        const { p, frame, settings, visit, places, renderer, landAt, U } = check
+        const point = {
+          barn: [40.49, -25251.84, 3.17, -0.041],
+          pier: [36896.81, 49947.27, 2.956, 0.271],
+          gallery: [-22053, 29668, 1.839, -0.134],
+          forest: [-17438.8, -38956, 0.547, -0.061],
+        }
+        const [loc, mode] = String(site).split('-')
+        if (point[loc]) landAt(...point[loc])
+        else visit(places[+loc])
+        if (mode && mode !== 'look') document.getElementById(mode).click()
+        if (mode === 'drive') p.driveCam = 0
+        if (mode === 'look') {
+          p.z -= 3.41
+          p.x += 13.25
+        }
+        const gl = renderer.getContext()
+        const yaw = p.yaw,
+          initial = p.pitch
+        const views = []
+        const draw = (value, clock) => {
+          U.clusterView.value = value
+          const t = performance.now()
+          frame(performance.now(), undefined, clock)
+          const w = gl.drawingBufferWidth,
+            h = gl.drawingBufferHeight
+          const rgba = new Uint8Array(4 * w * h)
+          gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, rgba)
+          if (gl.isContextLost() || gl.getError()) throw Error('WebGL error')
+          return { rgba, t: performance.now() - t, tri: renderer.info.render.triangles }
+        }
+        Object.assign(settings, { scale, hour: 13.84, weather: 1, fov: 66 })
+        draw(true, 22.84)
+        for (let i = 0; i < turns; i++) {
+          const clock = 22.84 + 4.73 * i
+          p.yaw = yaw + i * ((Math.PI * 2.311) / turns)
+          p.pitch = i === 0 ? initial : i === 1 ? 0.344 : -0.265
+          if (i > 0)
+            Object.assign(settings, {
+              hour: i % 2 ? 18.721 : 10.61,
+              weather: i % 2 ? 0 : 3,
+              fov: i % 2 ? 77 : 52,
+            })
+          if (i) draw(false, clock)
+          const a = draw(false, clock),
+            b = draw(true, clock),
+            c = draw(false, clock)
+          let controls = 0,
+            pixels = 0,
+            maxError = 0,
+            total = 0
+          for (let q = 0; q < a.rgba.length; q += 4) {
+            let old = 0,
+              error = 0
+            for (let k = q; k < q + 3; k++) {
+              old = Math.max(old, Math.abs(a.rgba[k] - c.rgba[k]))
+              const diff = Math.min(Math.abs(a.rgba[k] - b.rgba[k]), Math.abs(b.rgba[k] - c.rgba[k]))
+              error = Math.max(error, diff)
+            }
+            if (old > 0) controls++
+            if (error > 0) pixels++
+            maxError = Math.max(error, maxError)
+            total += error
+          }
+          views.push({
+            i,
+            controls,
+            pixels,
+            maxError,
+            total,
+            original: a.tri,
+            compact: b.tri,
+            restored: c.tri,
+            full: (a.t + c.t) * 0.5,
+            clip: b.t,
+          })
+        }
+        return { site, views }
+      },
+      { site, scale, turns: +turns },
+    )
+    rows.push(record)
+    fs.writeFileSync(out + '/report.json', JSON.stringify(rows))
+    console.log(
+      site,
+      ...record.views.map(
+        (q) => q.pixels + 'px / ' + q.controls + ' varying · ' + q.original + '→' + q.compact,
+      ),
+    )
+    assert.deepEqual(errors, [])
+  }
+  const v = rows.flatMap((r) => r.views),
+    sum = (k) => v.reduce((n, q) => q[k] + n, 0)
+  const delta = v.filter((q) => q.total > 0)
+  console.log(
+    JSON.stringify({
+      views: v.length,
+      different: delta.length,
+      pixels: sum('pixels'),
+      max: Math.max(...v.map((q) => q.maxError)),
+      original: sum('original'),
+      compact: sum('compact'),
+      fraction: sum('compact') / sum('original'),
+    }),
+  )
+  assert(delta.every((q) => q.total < 9 || q.total < q.controls))
+} finally {
+  await browser.close()
+}

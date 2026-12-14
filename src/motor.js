@@ -1,0 +1,232 @@
+import * as T from 'three'
+import { U, shader, uni } from './render.js'
+import { woods, ground, smooth } from './land.js'
+import { autoColours } from './vehicles.js'
+import { clearCoat } from './chrome.js'
+
+// A small station registry with letterpress numbers for both bumpers.
+function registrations() {
+  const c = document.createElement('canvas')
+  c.width = 1024
+  c.height = 512
+  const g = c.getContext('2d')
+  const letters = 'ACDEFGHKMNPRSTVW'
+  g.textAlign = 'center'
+  for (let i = 0; i < 32; i++) {
+    const x = (i % 4) * 256,
+      y = Math.floor(i / 4) * 64
+    g.fillStyle = '#182431'
+    g.fillRect(x, y, 256, 64)
+    g.fillStyle = i % 5 ? '#e7e4cc' : '#e4ae4f'
+    g.fillRect(x + 2, y + 2, 252, 60)
+    g.fillStyle = '#223849'
+    g.fillRect(x + 2, y + 1, 252, 16)
+    g.fillStyle = '#f0e9c7'
+    g.font = 'bold 13px sans-serif'
+    g.fillText('M E R I D I A N', x + 128, y + 14)
+    g.fillStyle = '#202837'
+    g.font = 'bold 46px monospace'
+    g.fillText(
+      letters[i % 16] + letters[(i * 7 + 5) % 16] + ' · ' + (132 + ((i * 193) % 867)),
+      x + 128,
+      y + 55,
+    )
+    for (let a of [17, 239]) {
+      g.fillStyle = '#899498'
+      g.beginPath()
+      g.arc(x + a, y + 9, 3, 0, Math.PI * 2)
+      g.fill()
+    }
+  }
+  const tx = new T.CanvasTexture(c)
+  tx.anisotropy = 2
+  return tx
+}
+export function environment(p, range) {
+  const snow = smooth(410, 570, ground(p.x, p.z))
+  const city = (1 - snow) * (1 - smooth(258, 461, range))
+  const forest = (1 - snow - city) * smooth(0.466, 0.664, woods(p.x, p.z))
+  U.horizon.value.set(Math.max(0, 1 - snow - city - forest), city, forest, snow)
+}
+const moving = `
+    attribute vec4 tint;
+    uniform vec3 drive;
+    uniform float steering;
+    varying vec4 vc;
+    varying vec2 st;
+    varying vec3 local,worldN;
+    void main(){
+      vc=tint;st=uv;
+      vec3 q=position;
+      vec3 n=normal;
+      if(tint.w==55.){
+        vec2 axle=vec2(.37,sign(position.z)*1.44);
+        mat2 spin=mat2(drive.x,drive.y,-drive.y,drive.x);
+        q.yz=axle+spin*(position.yz-axle);
+        n.yz=spin*n.yz;
+        if(position.z>0.&&abs(steering)>.001){
+          mat2 turn=mat2(cos(steering),sin(steering),-sin(steering),cos(steering));
+          vec2 hub=vec2(sign(position.x)*.852,1.44);
+          q.xz=hub+turn*(q.xz-hub);
+          n.xz=turn*n.xz;
+        }
+      }
+      local=q;
+      worldN=mat3(modelMatrix)*n;
+      vec3 rel=modelMatrix[3].xyz-eye+mat3(modelMatrix)*q;
+      float a=rel.x/R,r=R-eye.y-rel.y,h=sin(.5*a);
+      vPos=vec3(r*sin(a),rel.y+2.*r*h*h,rel.z);
+      gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.);
+      if(casting){gl_Position=vec4(shadowLoc(vPos),1.);depth=1.;return;}
+      depth=gl_Position.w+1.;
+      placeDepth();
+    }
+  `
+const coating =
+  clearCoat +
+  `
+    varying vec4 vc;
+    varying vec2 st;
+    varying vec3 local,worldN;
+    uniform vec3 drive;
+    uniform vec4 enamel;
+    uniform float indicator;
+    uniform sampler2D registry;
+    uniform highp samplerCube streetCube;
+    uniform vec4 around;
+    uniform vec4 streetEmitters[8];
+    void main(){
+      float id=floor(vc.a+.5);
+      vec3 c=vc.rgb;
+      float d=length(vPos);
+      vec3 dir=normalize(vPos);
+      vec3 n=normalize(worldN);
+      if(dot(dir,n)>.0)n=-n;
+      vec3 reflection=reflect(dir,n);
+      float grazing=1.-clamp(-dot(dir,n),.0,1.);
+      float angle=grazing*grazing*grazing*grazing;
+      vec3 world=vPos+eye;
+      float illumination=.711+.213*n.y+.352*max(-.32,dot(n,sun));
+      vec3 emission=vec3(0.);
+      float alpha=1.;
+      bool chrome=id==53.||(id==55.&&c.r>.33);
+      if(id==50.||id==49.)c*=enamel.rgb;
+      if(id==50.||id==51.||chrome){
+        bool glass=id==51.;
+        float wet=storm>.71?1.:.0;
+        float rough=glass?.73:chrome?2.17:2.56;
+        rough+=.67*smoothstep(12.,102.,d)-.44*wet;
+        vec3 probe=reflection;
+        // Close reflected trees cross the curvature of moving bodywork.
+        probe.xz+=.12*vec2(sin(world.x*.416+world.z*.188),cos(world.z*.31+world.x*.213));
+        probe=normalize(probe);
+        vec3 paint=lightProbe(probe,rough);
+        #ifndef ECONOMY
+        if(around.w>.0){
+          // A box projection keeps lines reflected in adjacent panes
+          // continuous as they turn away from the viewer.
+          vec3 delta=vPos-around.xyz;
+          float influence=1.-smoothstep(3.12,7.81,length(delta));
+          if(influence>.0){
+            vec3 bound=vec3(13.,reflection.y>.0?26.:1.41,16.);
+            vec3 t=(bound-sign(reflection)*delta)/max(vec3(.001),abs(reflection));
+            float range=max(.01,min(t.x,min(t.y,t.z)));
+            vec3 sampleRay=delta+range*reflection;
+            vec3 live=textureLod(streetCube,sampleRay,max(0.,rough-.39)).rgb;
+            paint=mix(paint,live,around.w*influence*(glass?.973:.926));
+          }
+        }
+        #endif
+        float glint=pow(max(.0,dot(reflection,sun)),glass?467.:chrome?91.:184.);
+        float sheen=glass?.398+.497*angle:chrome?.572+.32*angle:.105+.52*angle;
+        if(!glass&&!chrome){
+          float coat=smoothstep(.045,.87,grazing);
+          sheen+=.086*coat+.069*wet;
+          c*=.937+.095*coat;
+        }
+        c*=1.-sheen;
+        emission=paint*sheen+glint*day*(1.-storm)*vec3(1.18,1.063,.856);
+        if(glass){
+          c*=vec3(.31,.41,.49);
+          #ifdef WINDSCREEN
+          alpha=.599+.358*angle;
+          emission*=1.19;
+          #endif
+        }
+        if(wet>.0&&d<9.5){
+          float drop=noise(vec2(local.x+local.z*.721,local.y+local.z*.56)*312.);
+          emission+=smoothstep(.864,.953,drop)*.146*day;
+        }
+        if(day<.78&&streetLights.x>.0){
+          float corona=0.;
+          for(int i=0;i<8;i++){
+            if(streetEmitters[i].w<.001)continue;
+            vec3 lamp=streetEmitters[i].xyz-world;
+            float r=length(lamp);
+            if(r>63.)continue;
+            vec3 heading=lamp/max(.001,r);
+            float same=max(.0,dot(reflection,heading));
+            float radiance=streetEmitters[i].w*(1.-smoothstep(28.,63.,r))/(.92+.0044*r*r);
+            float spec=pow(same,glass?362.:chrome?213.:82.);
+            float diffuse=.0078*max(.0,dot(n,heading));
+            corona+=radiance*(diffuse+sheen*spec+.027*pow(same,7.));
+          }
+          emission+=vec3(1.,.739,.457)*corona*(1.-day);
+        }
+      }
+      if(id==52.){
+        c*=.51;
+        emission=vec3(1.37,.067,.017)*(.141+.34*(1.-day)+drive.z);
+      }
+      if(id==54.)emission=vec3(1.21,1.235,1.24)*(.22+1.09*(1.-day));
+      if(id==57.)emission=vec3(.9,.29,.035)*(.119+.61*(1.-day));
+      if(drive.z<-.5&&(id==52.||id==54.||id==57.))emission=vec3(.0);
+      if((id==57.||id==52.||id==54.)&&local.x*indicator<-.625){
+        c*=.24;
+        emission=vec3(2.7,1.138,.047);
+      }
+      if(id==56.){
+        vec2 uv=(vec2(mod(enamel.w,4.),7.-floor(enamel.w*.25))+.01+.98*st)*vec2(.25,.125);
+        c=texture2D(registry,uv).rgb;
+        emission=c*.17*(1.-day);
+      }
+      float shade=direct(vPos);
+      float under=.582+.418*smoothstep(.004,.489,local.y);
+      if(id==58.)shade=.766+.234*shade;
+      vec3 colour=lit(c)*illumination*under*shade+emission;
+      colour+=streetBounce(c)*.79+.43*passingLights(vPos);
+      finish(atmos(colour,vPos),alpha);
+    }
+  `
+export function coachwork() {
+  uni('drive', new T.Vector3(1, 0, 0))
+  uni('steering', 0)
+  uni('indicator', 0)
+  uni('horizon', new T.Vector4(1, 0, 0, 0))
+  uni('enamel', new T.Vector4(1, 1, 1, 0))
+  uni('registry', registrations())
+  return {
+    body: shader(moving, coating, { mask: 'void main(){gl_FragColor=vec4(1.);}' }),
+    windows: shader(moving, '#define WINDSCREEN\n' + coating, { transparent: true, depthWrite: false }),
+  }
+}
+export function motion(ob, body) {
+  const state = body?.userData || ob.userData
+  if (!body) {
+    state.wheels = new T.Vector3()
+    state.enamel = new T.Vector4()
+    state.colour = (id) => {
+      const c = autoColours[id % 16]
+      state.enamel.set((c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255, id % 32)
+    }
+  }
+  ob.userData.kind = 'motor'
+  ob.userData.rigidRadius = 3.3
+  ob.onBeforeRender = (renderer, scene, camera, geometry, m) => {
+    U.drive.value = state.wheels
+    U.steering.value = state.steering || 0
+    U.indicator.value = state.indicator || 0
+    U.enamel.value = state.enamel
+    m.uniformsNeedUpdate = true
+  }
+}

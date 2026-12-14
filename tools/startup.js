@@ -1,0 +1,132 @@
+// Live (unpaused) startup, using real requestAnimationFrame timestamps.
+// Keep the viewport modest for CI software rendering.
+import { oneFile } from './isolated.js'
+import { chromium } from 'playwright'
+import { launchOptions } from './chromium.js'
+import fs from 'node:fs'
+import assert from 'node:assert/strict'
+const [root = 'dist', out = 'qa/boot'] = process.argv.slice(2)
+fs.mkdirSync(out, { recursive: true })
+const browser = await chromium.launch(launchOptions(['--enable-precise-memory-info']))
+const errors = []
+try {
+  const page = await browser.newPage({ viewport: { width: 960, height: 540 } })
+  page.setDefaultTimeout(420000)
+  page.on('console', (m) => {
+    let msg = m.text()
+    if (m.type() === 'error') errors.push(msg.slice(0, 500))
+    if (msg.startsWith('boot ')) console.log(msg)
+  })
+  page.on('pageerror', (e) => {
+    errors.push(String(e))
+    console.log(String(e))
+  })
+  await page.addInitScript(() => {
+    const ms = () => Math.round(performance.now())
+    let last = '',
+      count = 0
+    let stamp = 0,
+      draws = 0,
+      submits = 0
+    let stats = (window.timings = { frames: [], stages: [], api: {} })
+    const gl = WebGL2RenderingContext.prototype
+    for (const m of [
+      'compileShader',
+      'linkProgram',
+      'getProgramInfoLog',
+      'getShaderInfoLog',
+      'getProgramParameter',
+      'getShaderParameter',
+      'getActiveUniform',
+      'createTexture',
+      'texImage2D',
+      'texSubImage2D',
+      'generateMipmap',
+      'bufferData',
+      'bufferSubData',
+      'drawArrays',
+      'drawElements',
+    ]) {
+      const fn = gl[m],
+        meter = (stats.api[m] = { n: 0, sum: 0, peak: 0 })
+      gl[m] = function (...args) {
+        const t = performance.now()
+        const result = Reflect.apply(fn, this, args)
+        const cost = performance.now() - t
+        meter.sum += cost
+        meter.peak = Math.max(meter.peak, cost)
+        meter.n++
+        if (m === 'drawElements' || m === 'drawArrays') {
+          draws++
+          if (!submits) {
+            console.log('boot first geometry', ms())
+            submits = ms()
+          }
+        }
+        return result
+      }
+    }
+    const observer = new MutationObserver(() => {
+      const m = document.getElementById('loadmsg')
+      const label = window.ready ? 'first draw' : m?.innerText
+      if (label && last !== label) {
+        last = label
+        stats.stages.push([label, ms()])
+        console.log('boot ' + label, ms(), Math.round(performance.memory.usedJSHeapSize / 1048576) + ' MB')
+        if (window.ready) {
+          stats.first = structuredClone(stats.api)
+          observer.disconnect()
+        }
+      }
+    })
+    observer.observe(document, { childList: true, attributes: true, subtree: true })
+    function tick(t) {
+      if (window.ready) {
+        const c = document.getElementById('game')
+        const step = { draws, t: ms(), dt: ms() - stamp, w: c.width, h: c.height }
+        stamp = ms()
+        stats.frames.push(step)
+        if (count++ < 12) console.log('boot frame', count, step.w, step.dt, draws)
+        if (count > 120) return
+      }
+      draws = 0
+      requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
+  const isolation = process.argv.includes('--local') ? await oneFile(page, root + '/index.html') : null
+  if (!isolation)
+    await page.route('http://127.0.0.1:3000/**', (r) =>
+      r.fulfill({ path: root + '/index.html', contentType: 'text/html' }),
+    )
+  const start = Date.now()
+  await page.goto(isolation?.root || 'http://127.0.0.1:3000/', { waitUntil: 'commit' })
+  await page.waitForFunction(() => window.ready)
+  console.log('ready', Date.now() - start)
+  await page.waitForFunction(() => timings.frames.length >= 8)
+  await page.screenshot({ path: out + '/initial.jpg', quality: 95 })
+  await page.keyboard.down('w')
+  const move = await page.evaluate(() => timings.frames.length)
+  console.log('walk at', move)
+  await page.waitForFunction((i) => timings.frames.length > i + 14 || timings.frames.length > 120, move)
+  await page.keyboard.up('w')
+  await page.screenshot({ path: out + '/walk.jpg', quality: 95 })
+  const times = await page.evaluate(() => timings)
+  fs.writeFileSync(out + '/timings.json', JSON.stringify(times, null, 1))
+  const log = Object.entries(times.first).map(([k, { n, sum, peak }]) => [
+    k,
+    n,
+    Math.round(sum),
+    Math.round(peak),
+  ])
+  console.log('WebGL API first frame (calls, total ms, max ms)', log)
+  console.log(
+    'navigation ms',
+    times.frames.slice(move, move + 14).map((q) => q.dt),
+  )
+  console.log('errors', errors)
+  if (isolation) assert.deepEqual(isolation.requests, [isolation.root])
+  assert.deepEqual(errors, [])
+} finally {
+  await browser.close()
+}

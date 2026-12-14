@@ -1,0 +1,238 @@
+import { meshBytes } from './archive.js'
+// Bind the adult street clothes and shoes to the same limb lengths
+// used in the walking and seated animations. Vertices carry the two
+// strongest influences and a 1/255 weight from the preparation pass.
+import * as T from 'three'
+const cuts = [4, 6, 7, 5, 1, 3, 2, 0, 2, 6, 4, 1, 3, 5, 0, 1, 5, 7, 2, 1, 3, 2, 4, 6]
+const footwear = [2, 3, 1, 0, 0, 3, 0, 1, 0, 3, 2, 2, 1, 0, 1, 0, 0, 3, 0, 1, 1, 3, 2, 1]
+const dyes = [
+  0x606369, 0x773c43, 0x3371a1, 0x7196af, 0x97b3bc, 0xe4dbc9, 0x335764, 0x827368, 0x8e5140, 0xb99364,
+  0x585054, 0x9e6a69, 0x607463, 0x467370, 0x2a6273, 0x73623e, 0x6d787c, 0x994736, 0x586a52, 0x4c806f,
+  0x5f7c8f, 0x605a69, 0x495169, 0x35516e,
+]
+let rack = null
+function wardrobe() {
+  if (rack) return rack
+  let u = meshBytes(wardrobeData)
+  let at = 0
+  const read = (len, signed = false) => {
+    const v = new (signed ? Int16Array : Uint16Array)(u.buffer, at * 2, len)
+    at += len
+    return v
+  }
+  rack = Array.from({ length: 84 }, () => {
+    const [size, count] = read(2)
+    const vertices = read(size * 6, true)
+    return { size, vertices, idx: read(count * 3) }
+  })
+  if (2 * at !== u.length) throw new Error('Invalid clothing format')
+  return rack
+}
+const bind = [
+  [0, 0.904, 0],
+  [0, 0.904, 0],
+  [0, 1.464, 0.022],
+  [-0.094, 0.904, 0],
+  [-0.094, 0.467, 0],
+  [-0.094, 0.037, 0],
+  [0.094, 0.904, 0],
+  [0.094, 0.467, 0],
+  [0.094, 0.037, 0],
+  [-0.19, 1.335, 0.008],
+  [-0.19, 1.032, 0.008],
+  [-0.19, 0.773, 0.008],
+  [0.19, 1.335, 0.008],
+  [0.19, 1.032, 0.008],
+  [0.19, 0.773, 0.008],
+]
+// In the foot frame, floor level is 8.9 cm below the ankle.
+bind[5][1] = bind[8][1] = 0.089
+
+export function outfit(B, id, build, skin, cloth, trouser) {
+  const clothes = wardrobe()
+  const index = id % cuts.length
+  const style = cuts[index]
+  const short = [3, 5, 6, 7].includes(style)
+  cloth = dyes[index] || cloth
+  B.garments = []
+  const add = (slot, type) => {
+    const part = clothes[(2 - B.level) * 28 + (build ? 14 : 0) + slot]
+    const begin = B.pos.length / 3
+    const { size, vertices: v, idx } = part
+    B.garments.push({ begin, part })
+    for (let i = 0; i < size; i++) {
+      const k = i * 6,
+        mask = v[k + 5]
+      B.joint = mask & 15
+      const top = v[k + 1] >= 0
+      const height = Math.abs(v[k + 1]) * 0.00005
+      B.vertex(
+        v[k] * 0.00005,
+        height,
+        v[k + 2] * 0.00005,
+        type === 17 ? skin : type === 16 ? 0xdbc6aa : top ? cloth : trouser,
+        type === 15 && !top ? 15.32 : type,
+      )
+    }
+    for (const j of idx) B.index.push(begin + j)
+  }
+  add(style, 15)
+  add(8 + footwear[index], 16)
+  add(short ? 12 : 13, 17)
+  B.joint = 0
+  if (B.level !== 2)
+    B.shell(
+      [
+        [0.461, 0.059, 0.058, 0.003],
+        [0.518, 0.055, 0.052, 0.007],
+        [0.557, 0.046, 0.045, 0.011],
+        [0.587, 0.039, 0.042, 0.021],
+        [0.631, 0.033, 0.037, 0.025],
+      ],
+      skin,
+      1,
+    )
+  // Inside the neckline, feather from the shoulders to the throat.
+  B.shell(
+    [
+      [0.354, 0.081, 0.059, 0.033],
+      [0.413, 0.078, 0.056, 0.028],
+      [0.451, 0.069, 0.054, 0.023],
+      [0.483, 0.061, 0.049, 0.017],
+      [0.503, 0.055, 0.047, 0.012],
+      [0.527, 0.046, 0.043, 0.012],
+      [0.536, 0.033, 0.029, 0.012],
+    ],
+    skin,
+    1,
+  )
+}
+// Adjacent panels have separate atlas coordinates, but the light should
+// still roll across the same shoulder. Weld only for computing normals.
+// Keep the ridge at an actual fold or the edge of a lapel.
+function stitch(part, normals, start) {
+  let { size, vertices: v, idx } = part
+  if (!part.normals) {
+    const sum = normals.slice(start * 3, (start + size) * 3)
+    const values = new Float32Array(sum.length),
+      weights = new Uint16Array(size)
+    const groups = new Map()
+    for (let i = 0; i < size; i++) {
+      const k = i * 6,
+        key = (v[k] * 65536 + v[k + 1]) * 65536 + v[k + 2]
+      let list = groups.get(key)
+      if (!list) groups.set(key, [i])
+      else list.push(i)
+    }
+    for (const list of groups.values())
+      if (list.length > 1) {
+        for (const a of list)
+          for (const b of list)
+            if (a !== b) {
+              let dot = 0
+              for (let i = 0; i < 3; i++) dot += sum[a * 3 + i] * sum[b * 3 + i]
+              if (dot < 0.27) continue
+              weights[a]++
+              for (let i = 0; i < 3; i++) values[a * 3 + i] += sum[b * 3 + i]
+            }
+      }
+    for (let i = 0; i < size; i++)
+      if (weights[i]) {
+        for (let k = i * 3; k < i * 3 + 3; k++) sum[k] = (sum[k] + values[k]) / (1 + weights[i])
+      }
+    values.fill(0)
+    weights.fill(0)
+    for (let i = 0; i < idx.length; i++) {
+      const a = idx[i],
+        b = idx[3 * Math.floor(i / 3) + ((i + 1) % 3)]
+      let dot = 0
+      for (let k = 0; k < 3; k++) dot += sum[a * 3 + k] * sum[b * 3 + k]
+      if (dot < 0.41) continue
+      for (let k = 0; k < 3; k++) values[a * 3 + k] += sum[b * 3 + k]
+      weights[a]++
+    }
+    for (let i = 0; i < size; i++) {
+      const j = i * 3
+      const softness = v[6 * i + 1] > 23500 ? 0.39 : 0.15
+      if (weights[i])
+        for (let k = 0; k < 3; k++) sum[j + k] += (values[j + k] / weights[i] - sum[j + k]) * softness
+      const l = Math.hypot(sum[j], sum[j + 1], sum[j + 2]) || 1
+      for (let k = 0; k < 3; k++) sum[j + k] /= l
+    }
+    part.normals = sum
+  }
+  normals.set(part.normals, start * 3)
+}
+export function sew(g, garments) {
+  if (!garments) return
+  let total = g.attributes.position.count
+  if (!g.attributes.uv)
+    g.setAttribute('uv', new T.Uint16BufferAttribute(new Uint16Array(total * 2), 2, true))
+  const uv = g.attributes.uv.array
+  const position = g.attributes.position.array
+  const alternate = new Float32Array(total * 4)
+  for (const { begin, part } of garments) {
+    const { vertices: v, size } = part
+    stitch(part, g.attributes.normal.array, begin)
+    for (let i = 0; i < size; i++) {
+      const k = i * 6,
+        meta = v[k + 5],
+        j = begin + i
+      const a = meta & 15,
+        b = (meta >> 4) & 15
+      uv[j * 2] = v[k + 3]
+      uv[j * 2 + 1] = v[k + 4]
+      for (let m = 0; m < 3; m++) {
+        alternate[j * 4 + m] = position[j * 3 + m] - bind[b][m]
+        position[j * 3 + m] -= bind[a][m]
+      }
+      alternate[j * 4 + 3] = b + ((meta >> 8) & 255) / 255
+    }
+  }
+  g.setAttribute('alternate', new T.Float32BufferAttribute(alternate, 4))
+}
+
+export const tailoring = `
+uniform sampler2D wardrobe,creases;
+uniform vec4 variation;
+vec3 fabric(float part,vec3 tint,vec2 uv,inout vec3 n,float d,float marker){
+  // Build a local cotangent frame from the deformed silhouette. The
+  // same weave can now catch the sun on a bent sleeve and a flat cuff.
+  vec3 u=dFdx(vPos),v=dFdy(vPos);
+  vec2 da=dFdx(uv),db=dFdy(uv);
+  vec3 du=cross(v,n),dv=cross(n,u);
+  vec3 warp=du*da.x+dv*db.x,fill=du*da.y+dv*db.y;
+  float size=max(dot(warp,warp),dot(fill,fill));
+  vec3 texel=texture2D(wardrobe,uv).rgb;
+  vec3 relief=texture2D(creases,uv).rgb*2.-1.;
+  float close=1.-smoothstep(4.,22.,d);
+  float grain=(1.-relief.z)*.043+.131*dot(relief.xy,vec2(-.58,.79));
+  vec3 normalShift=(relief.x*warp+relief.y*fill)*inversesqrt(max(1.e-18,size));
+  n=normalize(n+.557*normalShift*close);
+  if(d<3.9){
+    float thread=noise(uv*vec2(14152.,15297.))-.5;
+    grain+=thread*.067*(1.-smoothstep(1.3,3.9,d));
+  }
+  vec3 rgb=texel;
+  float luminance=dot(rgb,vec3(.271,.624,.105));
+  if(part==15.){
+    // Dye, keeping local texture and the lighter thread of worn denim.
+    float washed=.83+.174*smoothstep(.391,.578,luminance);
+    vec3 pigment=normalize(tint+.0001)*1.424+.134;
+    float denim=smoothstep(.043,.232,texel.b-texel.r);
+    float printing=smoothstep(.163,.567,texel.r-texel.b);
+    float blank=smoothstep(.59,.85,luminance);
+    vec3 hue=mix(pigment,tint,.76*blank);
+    vec3 dyed=(.024+1.154*luminance)*hue;
+    rgb=mix(rgb,dyed,.632+.336*max(denim,blank));
+    rgb=mix(rgb,vec3(.928,.881,.778)*luminance*1.52,printing*.716);
+    rgb*=.877+.294*washed;
+    rgb*=max(vec3(.518),vec3(1.)+variation.xyz*vec3(.326,.279,.365));
+    // Keep the trousers relatively neutral as the shirt dye varies.
+    float trouser=smoothstep(.051,.283,marker);
+    vec3 muted=(.206+.577*luminance)*(normalize(tint+.0001)*.762+.251);
+    rgb=mix(rgb,muted,.723*trouser);
+  }
+  rgb=clamp(rgb,.032,1.)*(1.+grain);
+  return rgb;
+}`

@@ -1,0 +1,203 @@
+#help {
+  --space: clamp(17px, 2.5vw, 30px);
+  width: min(830px, 93vw);
+  padding: var(--space);
+  background: linear-gradient(135deg, #162931f9, #091820fa 77%);
+}
+#help .top {
+  margin: 0 0 22px;
+  gap: 14px;
+}
+#fieldSite {
+  margin-left: auto;
+  color: #bcd0d5;
+  font-size: 13px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#help .guideGrid {
+  display: grid;
+  gap: calc(var(--space) + 5px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+}
+#help h3 {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  margin: 0 0 12px;
+}
+#help .line {
+  padding: 6px 0;
+  line-height: 1.38;
+  font-size: 14px;
+  min-height: 37px;
+  color: #dce6ea;
+}
+#help .line span {
+  flex-shrink: 0;
+  gap: 4px;
+}
+#help kbd {
+  color: #f4f2ec;
+  border-color: #cce1e553;
+  height: 23px;
+  min-width: 24px;
+}
+#help .line:last-child {
+  border-bottom: 1px solid #ffffff19;
+}
+#help #fieldHint {
+  margin: 13px 0 19px;
+  line-height: 1.47;
+}
+#fieldActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+#fieldActions button {
+  min-height: 39px;
+  padding: 8px 5px;
+  font-size: 13.5px;
+  line-height: 1.31;
+  gap: 6px;
+  white-space: normal;
+  border-color: #cce1e543;
+}
+#fieldActions svg {
+  width: 16px;
+  height: 16px;
+}
+#help details {
+  border-top: 1px solid #ffffff24;
+  margin: 0;
+}
+#help details:last-child {
+  border-bottom: 1px solid #ffffff24;
+}
+#help details summary {
+  list-style: none;
+  display: flex;
+  cursor: pointer;
+  align-items: center;
+  justify-content: space-between;
+  color: #ecf1f3;
+  font-size: 14px;
+  min-height: 41px;
+  padding: 10px 6px 10px 0;
+}
+#help details summary:after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin-left: 10px;
+  border-right: 1.5px solid #c4d2d5;
+  border-bottom: 1.5px solid #c4d2d5;
+  transform: translateY(-2px) rotate(45deg);
+  flex: none;
+}
+#help details summary::-webkit-details-marker {
+  display: none;
+}
+#help details[open] > summary:after {
+  transform: translateY(2px) rotate(225deg);
+}
+#help details[open] > summary,
+#help details summary:hover {
+  color: var(--amber);
+}
+#help details p {
+  font-size: 13.5px;
+  margin: 5px 2px 14px;
+  line-height: 1.59;
+}
+#help .guidePins {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 18px;
+}
+#help .guidePins .action {
+  color: #d4e4ec;
+  padding: 8px 10px;
+  font-size: 13px;
+  white-space: normal;
+  gap: 6px;
+}
+#help .guidePins svg {
+  color: var(--amber);
+  width: 15px;
+  height: 15px;
+}
+#help #bindings {
+  margin: 0 0 20px;
+}
+#help #bindings .line {
+  font-size: 13px;
+  min-height: 36px;
+}
+#menu:has(#help:not([hidden])) {
+  touch-action: pan-y;
+  scroll-padding: 10px;
+}
+@media (min-width: 760px) and (min-height: 704px) {
+  #help .guidePlay {
+    position: sticky;
+    top: 10px;
+  }
+}
+@media (max-width: 819px) {
+  #help .guideGrid {
+    gap: 20px;
+  }
+  #help details summary {
+    font-size: 13.5px;
+  }
+}
+@media (max-width: 759px) {
+  #help {
+    width: min(476px, 93vw);
+  }
+  #help .guideGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  #help .top {
+    margin: 0 0 19px;
+  }
+  #help h2 {
+    font-size: 23px;
+  }
+  #help .line {
+    font-size: 13px;
+  }
+  #help details summary {
+    font-size: 14px;
+    min-height: 44px;
+  }
+  #fieldActions button {
+    min-height: 41px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 378px) {
+  #help .top {
+    gap: 9px;
+  }
+  #help #fieldSite {
+    font-size: 12px;
+  }
+  #help .line span {
+    gap: 3px;
+  }
+  #help #bindings kbd {
+    font-size: 11px;
+    min-width: 21px;
+  }
+  #fieldActions button {
+    font-size: 12.5px;
+  }
+}

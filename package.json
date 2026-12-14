@@ -1,0 +1,22 @@
+{
+  "name": "meridian",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node verify.js",
+    "serve": "python -m http.server 3000 --directory dist --bind 0.0.0.0",
+    "capture": "node test.js",
+    "format": "prettier --write src/*.js src/*.html src/*.css *.js tools/*.js lookouts/*.js lookouts/*.css",
+    "test:world": "node tools/validate.js world",
+    "test:browser": "node tools/validate.js browser"
+  },
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.66.0",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "prettier": "3.10.2"
+  }
+}

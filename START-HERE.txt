@@ -1,0 +1,49 @@
+MERIDIAN
+A rotating world to explore
+
+1. Extract the whole folder. Open Meridian.html in a recent desktop browser
+   with WebGL 2 and hardware acceleration enabled. All the game data is
+   embedded in this file. The first load has to prepare the 3D world.
+
+2. Drag the view and use W A S D to move. Open the map with M, then pick
+   a destination and choose Travel here. Try 34 for the balloon or 33 for
+   a launch into orbit. X boards, C changes view and X returns you.
+
+3. Press B for sound. J starts the guided tour. Take control keeps you
+   where the camera is. Press ? for controls or see the illustrated guide.
+
+Panoramas
+---------
+Open Meridian-360.html to look around eight locations without WebGL.
+Drag the landscape or use the arrow keys. Pinch or scroll to zoom. Press
+U to look straight up, Home to reset, or 1 through 8 to change places.
+Tap the scene or press H to hide or restore the controls. Press B for
+optional directional sound. The panoramas are still photographs. Open
+Meridian.html to travel freely through the world.
+
+If local HTML files are restricted
+----------------------------------
+The optional play.py launcher uses Python 3.9 or later. It needs no extra
+packages. Run the launcher from the extracted folder. On Windows you can run
+"py play.py" and on macOS or Linux use "python3 play.py". The launcher
+serves the game at http://127.0.0.1:8765/ on your computer and opens the
+address in your default browser. Keep the terminal open until you finish.
+Press Ctrl+C in the terminal to stop. To open the address yourself, add
+--no-browser to the command. Add --panoramas to open the 360 degree
+gallery with the same launcher.
+
+Use the same browser, profile and address each time to keep your saved map
+positions. Map positions marked Session and photographs in the gallery
+last until you close or reload the page. Keep downloaded photographs.
+
+On slow machines
+----------------
+Allow extra time on first load. If movement is choppy press T and choose
+Low or Balanced under Render quality. Software rendering can take a minute
+or longer to start and can be very slow in motion. Hardware acceleration
+makes the biggest difference.
+
+This download includes the game, eight panoramic photographs and a 16-page
+field guide. The separate video tour and development source archive are
+optional.
+

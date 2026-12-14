@@ -1,0 +1,32 @@
+import * as T from 'three'
+import { solve } from './joints.js'
+// Local cabin coordinates. Both hands grip the rim slightly above its
+// widest chord. Elbow bend is solved in cabin space after steering.
+export const hub = [0, -0.359, -0.492],
+  tilt = -0.267,
+  rimRadius = 0.191,
+  wrist = [0.028, -0.031, 0.107]
+const plane = new T.Matrix4().makeRotationX(tilt).setPosition(...hub)
+const turn = new T.Matrix4(),
+  joint = new T.Matrix4()
+const target = new T.Vector3(),
+  shoulder = new T.Vector3(),
+  pole = new T.Vector3()
+const lengths = [0.319, 0.31]
+export function driverPose(m, side, steer) {
+  const roll = side * 0.509 - 1.21 * steer
+  turn.makeRotationZ(roll)
+  joint.makeScale(side, 1, 1).setPosition(side * rimRadius, 0, 0)
+  m[0].copy(plane).multiply(turn).multiply(joint)
+  target.set(...wrist).applyMatrix4(m[0])
+  shoulder.set(0.223 * side, -0.204, 0.049)
+  const d = shoulder.distanceTo(target)
+  const limit = lengths[0] + lengths[1] - 0.015
+  if (d > limit) shoulder.lerp(target, 1 - limit / d)
+  pole.set(0.453 * side, -1, 0.433)
+  solve(m, 1, ...lengths, shoulder, target, pole)
+  return m
+}
+export function cabinRig() {
+  return Array.from({ length: 6 }, () => new T.Matrix4())
+}

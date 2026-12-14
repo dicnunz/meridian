@@ -1,0 +1,39 @@
+<section id="letters" hidden aria-labelledby="postTitle">
+  <div class="top">
+    <h2 id="postTitle">Mail for Haven Ridge</h2>
+    <button data-close aria-label="Close mail"><i data-i="close"></i></button>
+  </div>
+  <div id="letterPile">
+    <article id="letterPage" aria-live="polite" aria-atomic="true">
+      <div class="postPhoto">
+        <img id="cardScene" alt="" draggable="false" />
+        <h3 id="postLocation"></h3>
+      </div>
+      <div class="postNote">
+        <div class="postTop">
+          <div class="byAir">AIR MAIL</div>
+          <div class="stamp" aria-hidden="true">
+            <i data-i="logo"></i>
+            <strong>12</strong>
+          </div>
+          <div class="postmark" aria-hidden="true">
+            <div>MERIDIAN</div>
+            <strong id="sortCode"></strong>
+            <div>TRANSIT</div>
+          </div>
+        </div>
+        <p id="postMessage"></p>
+        <p id="postAuthor"></p>
+      </div>
+    </article>
+  </div>
+  <div id="postTray">
+    <div id="postArrows">
+      <button id="postPrev" aria-label="Previous postcard"><i data-i="up"></i></button>
+      <span id="mailCount"></span>
+      <button id="postNext" aria-label="Next postcard"><i data-i="up"></i></button>
+    </div>
+    <button id="postPin" class="action">Set bearing</button>
+    <button id="postVisit" class="action primary">Visit</button>
+  </div>
+</section>
