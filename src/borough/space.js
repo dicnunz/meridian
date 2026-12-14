@@ -36,12 +36,61 @@ export function clearance(pitch = 10, pad = 1.63) {
       Math.sin(yaw),
     ])
   }
+  // A convex outline retains clipped corners and the diagonal of a
+  // narrow lot. Store planes locally, for the same precision as boxes.
+  function prism(ring, bottom, top) {
+    let a = Infinity,
+      b = Infinity,
+      c = -Infinity,
+      d = -Infinity
+    for (let [x, z] of ring) {
+      a = Math.min(a, x)
+      b = Math.min(b, z)
+      c = Math.max(c, x)
+      d = Math.max(d, z)
+    }
+    const x = (a + c) * 0.5,
+      z = (b + d) * 0.5
+    const side = new Float32Array(3 * ring.length)
+    let [p, q] = ring.at(-1)
+    for (let i = 0; i < ring.length; i++) {
+      const [u, v] = ring[i]
+      const length = Math.hypot(u - p, v - q)
+      const nx = (v - q) / length,
+        nz = (p - u) / length
+      side[3 * i] = nx
+      side[3 * i + 1] = nz
+      side[3 * i + 2] = (p - x) * nx + (q - z) * nz
+      p = u
+      q = v
+    }
+    return register([
+      x,
+      (bottom + top) * 0.5,
+      z,
+      (c - a) * 0.5,
+      (top - bottom) * 0.5,
+      (d - b) * 0.5,
+      1,
+      0,
+      side,
+    ])
+  }
   function hit(x, y, z, r = 0) {
     const list = cells.get(at(bin(x), bin(z)))
     if (!list) return
-    for (let b of list) if (y > b[1] - b[4] && y - 1.561 < b[1] + b[4] && contact(b, x, z, r)) return b
+    test: for (let b of list) {
+      if (y <= b[1] - b[4] || y - 1.561 >= b[1] + b[4] || !contact(b, x, z, r)) continue
+      if (b.length === 9) {
+        const s = b[8],
+          dx = x - b[0],
+          dz = z - b[2]
+        for (let i = 0; i < s.length; i += 3) if (dx * s[i] + dz * s[i + 1] > s[i + 2] + r) continue test
+      }
+      return b
+    }
   }
-  return { cells, boxes, register, circle, block, hit }
+  return { cells, boxes, register, circle, block, prism, hit }
 }
 export const streets = clearance()
 export function streetBlocked(x, y, z, r) {

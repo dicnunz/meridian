@@ -2,6 +2,7 @@
 import { writeFileSync, readFileSync } from 'node:fs'
 import { circuit, atRail, platforms } from '../src/borough/line.js'
 import { bell } from '../src/bell/survey.js'
+import { titles } from '../src/borough/titles.js'
 import { cityNetwork } from '../src/borough/network.js'
 import { setHeightMap, ground } from '../src/land.js'
 import { count, contains, dist } from '../src/borough/axis.js'
@@ -69,23 +70,46 @@ for (let f of city.faces) {
 rect(-27, -48, 54, 96, '#367169')
 rect(-15, -48, 30, 96, '#234844')
 rect(-1, -48, 2, 96, '#efe7b8')
-for (let f of city.lots) {
-  const x = f.cx,
-    z = f.cz
-  let best = 0,
-    p
-  for (let u = x - 92; u < x + 94; u += 6)
-    for (let v = z - 90; v < z + 93; v += 6) {
-      let q = [u, v]
-      if (!contains(f.outline, q) || (Math.abs(u) < 35 && Math.abs(v) < 60)) continue
-      const r = Math.min(32, ...f.outline.map((y) => dist(y, q))) - 0.1 * dist(q, [x, z])
-      if (r > best) {
-        best = r
-        p = q
+if (process.argv.includes('--built')) {
+  const { stock } = titles(city)
+  for (let b of stock) {
+    const k =
+      b.type === 'tower'
+        ? '#3c5858'
+        : b.levels >= 9
+          ? '#475852'
+          : b.levels >= 6
+            ? '#83593c'
+            : b.levels >= 4
+              ? '#a77350'
+              : b.levels >= 3
+                ? '#c68455'
+                : '#cba370'
+    polygon(b.ring, k, 0.473, '#412f29')
+    const { a, b: v } = b.facade
+    out.push(
+      `<line x1="${a[0]}" y1="${a[1]}" x2="${v[0]}" y2="${v[1]}" stroke="#f6e0a8" stroke-width="1.42"/>`,
+    )
+  }
+  for (let b of stock) if (b.type === 'tower') label(b.c, b.levels, '#ffdeb4', 9)
+} else
+  for (let f of city.lots) {
+    const x = f.cx,
+      z = f.cz
+    let best = 0,
+      p
+    for (let u = x - 92; u < x + 94; u += 6)
+      for (let v = z - 90; v < z + 93; v += 6) {
+        let q = [u, v]
+        if (!contains(f.outline, q) || (Math.abs(u) < 35 && Math.abs(v) < 60)) continue
+        const r = Math.min(32, ...f.outline.map((y) => dist(y, q))) - 0.1 * dist(q, [x, z])
+        if (r > best) {
+          best = r
+          p = q
+        }
       }
-    }
-  if (p) label(p, f.index)
-}
+    if (p) label(p, f.index)
+  }
 for (let x = -1200; x < 900; x += 200) label([x, 831], x)
 for (let z = -800; z < 801; z += 200) label([862, z], z)
 const trace = count(Math.ceil(circuit / 3), (t) => atRail(t * circuit).p)

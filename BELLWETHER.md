@@ -50,3 +50,9 @@ The through roads remain part of the 64-by-64 regional network. Between them, 37
 - The waterfront curves continue through a new street on the west shore at +3.625 m. The rail approaches follow an eased embankment, then level off at the station ridge. Beyond the terraces the ground climbs to +58 m on the southeast road.
 - The north and south crescents follow large-radius bends around the ends of the central shopping streets. A pair of circles, Lily Circus and Victory Gardens, break the smaller grid. The eastern quarter has a long diagonal. There is space for a larger park on block 129.
 - Reproduce the internal working drawing with `node tools/boroughMap.js terrain.rgba plan.svg` after a terrain test. Numbers label blocks. The drawing is generated from the simulation graph.
+
+## Street walls
+
+The title plan provides 2,291 footprints on 133 building plots with courtyards, service yards, through paths and a building line suited to each quarter. Run the development drawing with `--built` after the width to see the arrangement from above. The bright line marks each principal frontage. The height numbers on 40 inner court towers are storeys.
+
+Set the old city around the Exchange and the glass dealers on the west slope. Curve or clip the shop window at a street corner and carry it around the return, fitting the buildings that share the rear wall to the change of angle. Put taller banks in the deep courts on the diagonal east of the Exchange. Seven prow buildings follow the triangular sites. Keep the outer rows of homes and the industrial sheds square even where the roads bend. Bring light into their gardens. Vary the roof line and give people small, individual reasons to care for these places.
