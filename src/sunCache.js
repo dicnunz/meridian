@@ -91,7 +91,9 @@ export function sunCache(renderer, scene, camera, U, target) {
         const g = ob.geometry
         // Locations of static plants and street props change as their LOD
         // rings move. Re-evaluate after any change to an instance list.
-        const count = g.isInstancedBufferGeometry ? g.instanceCount : 1
+        // A compacted view stream can change while its physical
+        // population and the shadowing objects stay the same.
+        const count = ob.userData.cachePopulation ?? (g.isInstancedBufferGeometry ? g.instanceCount : 1)
         if (!count) continue
         faces += (count * (g.index?.count || g.attributes.position.count)) / 3
         key = Math.imul(key ^ g.id, 16777619) ^ count
