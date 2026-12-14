@@ -249,7 +249,8 @@ export function surround(B, C, b, ring, first, last, next) {
   }
   if (hero) {
     braces(B, C, b, shape, low, high, first)
-    if (next) deck(B, C, b, ring, shape, last, high, 1.682, white)
+    if (next && first === 0) returnBand(B, ring, high - 0.262, 0.352, 0.82, white)
+    else if (next) deck(B, C, b, ring, shape, last, high, 1.682, white)
   }
   if (!next && hero) {
     let a = returnBand(B, ring, b.top - 1.423, 1.321, 1.96, sage)

@@ -18,6 +18,7 @@ export function spaces(ctx, master, noise, oscillator) {
   const drive = oscillator(73, 0, 'sine', car),
     bearing = oscillator(197, 0, 'sine', car)
   let lastLift = null,
+    lastDoor = 0,
     lastHall = null,
     next = 0,
     repeat = 0
@@ -57,11 +58,27 @@ export function spaces(ctx, master, noise, oscillator) {
     const lift = p.lift
     if (lift) {
       if (lastLift !== lift) {
+        lastDoor = 0
         adjust(car.gain, 1, 0.148)
         note(car, t, 131, 0.067, 0.193, 0.732)
         rustle(car, t + 0.041, 679, 0.091, 0.047, 0.531, 0.68)
       }
-      const power = smooth(0, 0.21, lift.age / p.deck.span) * smooth(0, 0.21, 1 - lift.age / p.deck.span)
+      if (lift.express) {
+        if (lastDoor < 2.777 && lift.age >= 2.777) {
+          rustle(car, t, 1263, 0.076, 0.16, 0.799, 0.483)
+          note(car, t + 0.786, 98, 0.071, 0.243, 0.743)
+          rustle(car, t + 0.755, 327, 0.148, 0.009, 0.313, 0.504)
+        }
+        if (lastDoor < 25.493 && lift.age >= 25.493) chime(t, lift.up)
+        if (lastDoor < 29.146 && lift.age >= 29.146) {
+          rustle(master, t, 949, 0.045, 0.138, 0.761, 0.407)
+          note(master, t + 0.807, 141, 0.036, 0.186, 0.728)
+        }
+        lastDoor = lift.age
+      }
+      const power = lift.express
+        ? smooth(3.24, 9.749, lift.age) * (1 - smooth(20.168, 26.303, lift.age))
+        : smooth(0, 0.21, lift.age / p.deck.span) * smooth(0, 0.21, 1 - lift.age / p.deck.span)
       const speed = clamp(Math.abs(p.v) / 21)
       const cycle = 0.91 + 0.069 * Math.sin(p.y * 1.641) + 0.03 * Math.sin(t * 7.941)
       adjust(rail.b.frequency, 162 + 193 * speed)
@@ -73,7 +90,8 @@ export function spaces(ctx, master, noise, oscillator) {
     } else if (lastLift) {
       adjust(car.gain, 0, 0.078)
       for (let v of [rail, drive, bearing]) adjust(v.g.gain, 0, 0.026)
-      if (p.mode === 'walk' && (p.deck || !lastLift.up)) chime(t, lastLift.up)
+      if (p.mode === 'walk' && (p.deck || !lastLift.up) && (!lastLift.express || lastDoor < 25.493))
+        chime(t, lastLift.up)
     }
     lastLift = lift
     const d = activePlot(p)

@@ -1,3 +1,5 @@
+import { cityGraphics } from './engraving.js'
+import { Vector3 } from 'three'
 import { publicCrossings } from './walkCall.js'
 import { lanternField, lightsNearby } from './lustre.js'
 import { halos } from './halos.js'
@@ -36,6 +38,8 @@ export function roadside() {
   readout.minFilter = readout.magFilter = NearestFilter
   readout.needsUpdate = true
   uni('streetAtlas', makeLegends())
+  uni('cityAtlas', cityGraphics())
+  uni('liftReadout', new Vector3())
   uni('trafficPhase', readout)
   const paint = shader(outdoorVertex, outdoorSurface, { mask: castSolid })
   const parts = [

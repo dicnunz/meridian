@@ -1,3 +1,5 @@
+import { dawn, atObservatory, expressInfo, gardenWalk } from './borough/dawn/design.js'
+import { arriveByAir, depart, moveCabin, arrive as dawnLanding } from './borough/dawn/express.js'
 import { south, terminalAt, enterTerminal, nearTerminal } from './south.js'
 import { onGangway } from './zenith.js'
 import { activePlot, approach, liftInfo, roofWalk, skyLobby, towerCall, roofById } from './cityPlans.js'
@@ -122,6 +124,7 @@ export function joinHelios(p) {
   })
 }
 export function info(d) {
+  if (d === dawn) return expressInfo()
   if (d.atrium) return liftInfo(d)
   if (d === helios) return d
   let u = Math.cos(d.angle),
@@ -134,6 +137,7 @@ export function info(d) {
   return { x, z, u, v, y, bottom: ground(x, z) + 0.44, top: y + d.height }
 }
 export function onDeck(d, x, z) {
+  if (d === dawn) return gardenWalk(x, z)
   if (d.atrium) return roofWalk(d, x, z)
   if (d === helios) return Math.abs(z) <= 7.69
   let dx = x - d.x,
@@ -181,6 +185,8 @@ export function toTerrace(p, d) {
   })
 }
 export function deckAction(p) {
+  if (atObservatory(p)) return dawn
+  if (p.deck === dawn) return null
   if (p.mode === 'fly') {
     const height = skyLobby(p)
     if (height) return height
@@ -267,6 +273,10 @@ export function landTower(p, d) {
   })
 }
 export function takeLift(p) {
+  if (atObservatory(p)) {
+    if (p.mode === 'fly') return arriveByAir(p)
+    return p.lift ? dawnLanding(p) : depart(p)
+  }
   if (p.deck === helios || nearHelios(p) || closeToHall(p)) return
   if (nearTerminal(p)) return enterTerminal(p)
   if (p.lift) {
@@ -291,6 +301,7 @@ export function takeLift(p) {
   p.zoom = 1
 }
 export function liftStep(p, dt) {
+  if (p.deck === dawn) return moveCabin(p, dt)
   const d = p.deck
   const a = info(d)
   let lift = p.lift
@@ -316,7 +327,7 @@ export function recallDeck(p, id) {
     p.z = z
     return
   }
-  let d = roofById(id, p.x, p.z) || decks.find((v) => v.id === id)
+  let d = id === dawn.id ? dawn : roofById(id, p.x, p.z) || decks.find((v) => v.id === id)
   if (!d || !onDeck(d, p.x, p.z)) return
   p.mode = 'walk'
   p.deck = d

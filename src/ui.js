@@ -751,6 +751,16 @@ export function input() {
       skip = p.lift
     takeLift(p)
     if (skip) return
+    if (p.deck?.observatory) {
+      say(
+        p.lift
+          ? on
+            ? 'Returning to the street · X to skip'
+            : 'Dawn express · Look west over the Exchange · X to skip'
+          : 'Dawn Garden · Panoramic terrace',
+      )
+      return
+    }
     if (p.deck === south)
       return say(on ? 'Descending to ground level' : 'South Terminal · Walk forward to the launch rail')
     if (p.deck?.atrium) {
@@ -1670,6 +1680,8 @@ export function hud(dt) {
     !cycling &&
     !p.pod &&
     !view &&
+    !p.scope &&
+    telescope(p) === undefined &&
     !boat &&
     !launchable &&
     !farm &&
@@ -1728,6 +1740,11 @@ export function hud(dt) {
   else if (boat || launchable) text('liftlabel', boat ? 'Return to pier' : 'Launch skiff')
   else if (p.scope || telescope(p) !== undefined)
     text('liftlabel', p.scope ? 'Step away' : p.deck?.railside ? 'Watch trains' : 'Telescope')
+  else if (view?.observatory)
+    text(
+      'liftlabel',
+      p.lift ? 'Skip ride' : p.deck ? 'Street lift' : p.mode === 'fly' ? 'Land in garden' : 'Dawn express',
+    )
   else if (view?.atrium)
     text(
       'liftlabel',

@@ -13,6 +13,7 @@ import { byWheel, actuation, turnWheel } from './pressure.js'
 import { bell, inBorough, inGarden } from './survey.js'
 
 export function localName(p) {
+  if (p.deck?.observatory) return p.lift ? 'Dawn express' : 'Dawn Garden'
   if (!inBorough(p.x, p.z) || p.y > bell.top + 179) return null
   if (inGarden(p.x, p.z)) {
     if (p.y > bell.top + 22) return 'Bellwether Central'

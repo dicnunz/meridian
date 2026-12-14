@@ -1,3 +1,4 @@
+import { fitDawn } from './dawn/install.js'
 import { installUtility, pots } from './roofKit.js'
 import { transition } from '../bell/veil.js'
 import { canopyModel } from './exchange.js'
@@ -120,8 +121,10 @@ export function placeCity(parts) {
   const kit = installStreetKit(signs, cover)
   cover.trees.push(...roofTrees)
   publicPlaces(kit)
+  const daybreak = fitDawn(collection, signs, cover)
   plantStands(cover.trees)
   return function cityStep(p, clock, fast) {
+    daybreak(p, clock)
     signs.step(p, clock)
     plate.update()
   }

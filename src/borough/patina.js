@@ -33,6 +33,13 @@ export const S = Object.freeze({
   skylight: 109,
   louver: 110,
   staves: 111,
+  city: 112,
+  cityLight: 113,
+  dashboard: 114,
+  woodcut: 115,
+  marble: 116,
+  porcelain: 117,
+  plaza: 118,
 })
 
 export const civicVaryings = `
@@ -92,7 +99,8 @@ void main(){
 `
 export const enamelSampling = `
 ${lux}
-uniform sampler2D streetAtlas,letterpress;
+uniform sampler2D streetAtlas,letterpress,cityAtlas;
+uniform vec3 liftReadout;
 vec3 namePlate(float id,vec2 u) {
    vec2 base=vec2(mod(id,4.)*512.,floor(id*.25)*128.);
    vec2 coord=(base+vec2(7.)+vec2(498.,114.)*vec2(u.x,1.-u.y))*(1./2048.);
@@ -152,6 +160,19 @@ void main(){
    if(dot(I,N)>.0)N=-N;
    vec2 scale=max(vec2(.0006),profile.xy);
    vec2 coords=clamp(m==91.?tex:tex/scale,vec2(.001),vec2(.999));
+   if(m==114.){
+      vec2 uv=vec2(6.,1.)*tex;
+      float column=min(5.,floor(uv.x));
+      float val=column<2.?liftReadout.x:column<5.?liftReadout.y:liftReadout.z;
+      float divider=column<2.?1.-column:column<5.?4.-column:0.;
+      float limit=divider>1.5?100.:divider>.5?10.:1.;
+      float digit=mod(floor(val/limit),10.);
+      vec2 glyph=vec2(fract(uv.x),uv.y);
+      float on=signTile(2.+digit,glyph).x;
+      float blank=(val<limit&&limit>1.)?.0:1.;
+      vec3 glow=mix(vec3(.039,.074,.077),vec3(.551,1.18,.92),on*blank);
+      finish(atmos(glow,vPos),1.);return;
+   }
    if(m==96.){
      float status=floor(signals.w*.5);
      vec3 colour=status>1.5?vec3(.01,1.16,.652):status>.5?vec3(1.22,.438,.01):lit(vec3(.103,.078,.049));
@@ -208,6 +229,42 @@ void main(){
       float dashes=(1.-smoothstep(.01,.067,abs(fract(a*5.729+.5)-.5)))*step(abs(a),1.18)*step(.714,r)*step(r,.82);
       float line=(1.-smoothstep(.011,.052,abs(u.x*cos(choice.z*2.-1.)-u.y*sin(choice.z*2.-1.))))*step(r,.761);
       base+=(arc+dashes)*vec3(.724,.938,.63)+line*vec3(.967,.262,.058);
+   }
+   if(m==112.||m==113.){
+      base=texture2D(cityAtlas,tex).rgb*brush.rgb;
+      spec=.066;
+      if(m==113.)emission=base*vec3(1.032,.944,.833)*(.347+.56*dark);
+      else emission=base*.275*dark;
+   }
+   if(m==115.){
+     vec2 q=tex*vec2(1.4,71.16);
+     q.y+=2.94*noise(q*vec2(.218,.034));
+     float stripe=noise(q)+.426*noise(q*vec2(4.9,1.522));
+     base*=.783+.231*stripe+.158*fleck;
+     spec=.138;
+   }
+   if(m==116.){
+     vec2 q=plot.xz+plot.y*vec2(1.321,.744);
+     float u=noise(q*3.92+.319*noise(q*16.));
+     float line=smoothstep(.519,.572,u)-smoothstep(.574,.603,u);
+     base*=.881+.181*u-.218*line+.136*fleck;
+     spec=.131;
+   }
+   if(m==117.){
+     base*=.957+.121*fleck;
+     spec=.167;
+   }
+   if(m==118.){
+      vec2 p=plot.xz*vec2(1.097,1.772);
+      p.x+=.5*mod(floor(p.y),2.);
+      vec2 edge=.5-abs(fract(p)-.5);
+      float fall=1.-smoothstep(.054,.278,max(fwidth(p.x),fwidth(p.y)));
+      float f=min(edge.x*.911,edge.y*.564);
+      float lip=1.-smoothstep(.002,.008,f);
+      float w=(.024*noise(p*1.241)+.087*noise(p*8.42)+.061*hash(floor(p))+.077*fleck);
+      float joint=fall*(.41*lip-.067*exp(-181.*abs(f-.012)));
+      base*=.846+w-joint;
+      spec=.038+.091*storm;
    }
    if(m==12.){
       vec2 p=tex*vec2(5.752,4.261);

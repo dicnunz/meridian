@@ -1,3 +1,5 @@
+import { atObservatory } from './borough/dawn/design.js'
+import { arriveByAir } from './borough/dawn/express.js'
 import { streetBlocked } from './borough/space.js'
 import { pullUp, engage, roadTrip } from './borough/driving.js'
 import { gardenLevel } from './bell/survey.js'
@@ -245,6 +247,8 @@ export function mode(name) {
   if (p.mode === 'tractor') dismount(p, blocked)
   const match = p.cruise?.train
   p.cruise = null
+  if (name === 'walk' && p.mode === 'fly' && atObservatory(p)) return arriveByAir(p)
+  if (name === 'fly' && p.deck?.observatory) p.y = Math.max(p.y + 5.16, p.deck.top + 8.11)
   if (name === 'walk' && skyLobby(p)) return landTower(p, skyLobby(p))
   if (name === 'walk' && nearTerrace(p)) return toTerrace(p, nearTerrace(p))
   if (name === 'walk' && nearHelios(p)) return joinHelios(p)
