@@ -1,3 +1,4 @@
+import { stepMotion } from './stepMotion.js'
 import { atObservatory } from './borough/dawn/design.js'
 import { arriveByAir } from './borough/dawn/express.js'
 import { streetBlocked } from './borough/space.js'
@@ -191,7 +192,7 @@ export function landAt(x, z, ang = 0, pitch = 0.04, alt = 0) {
   p.landing = !alt
   const shore = bridgeLevel(p.x, p.z) ?? floor(p.x, p.z)
   p.y = Math.max(poolLevel(p.x, p.z, shore), shore) + (alt || 1.72)
-  p.v = p.vx = p.vz = p.vy = p.roll = p.bob = 0
+  p.v = p.vx = p.vz = p.vy = p.roll = p.bob = p.stepOffset = p.stepSpeed = 0
 }
 export function submerge(depth = 1.21, resume = false) {
   const at = entryAt(p, resume)
@@ -301,7 +302,7 @@ export function mode(name) {
     p.landing = true
   }
   p.mode = name
-  p.v = p.vx = p.vz = p.vy = p.roll = p.bob = 0
+  p.v = p.vx = p.vz = p.vy = p.roll = p.bob = p.stepOffset = p.stepSpeed = 0
   if (name === 'drive') {
     p.x = wrap(p.x)
     p.wet = false
@@ -523,7 +524,9 @@ export function move(dt) {
   }
   const factor = fly || high ? R / (R - p.y) : 1
   const fromX = p.x,
-    fromZ = p.z
+    fromZ = p.z,
+    fromY = p.y,
+    grounded = p.vy === 0
   let x = wrap(p.x + vx * dt * factor),
     z = clamp(p.z + vz * dt, -49992, 49992)
   let r = drive ? 1 : 0.28
@@ -549,7 +552,7 @@ export function move(dt) {
         : Math.max(footing(p.x, p.z) + eye, water + 0.55)
     // Keep a planted foot on a descending grade. Over a real drop the
     // character leaves the road and falls as usual.
-    if (!drive && !p.wet && !p.deck && p.vy === 0 && p.y > low && p.y - low < 0.142) p.y = low
+    if (!drive && !p.wet && !p.deck && p.vy === 0 && p.y > low && p.y - low < 0.208) p.y = low
     if (!drive && !p.wet && rise > 0 && p.y <= low + 0.03 && p.vy <= 0)
       p.vy = orbital ? 2.24 : high ? 3.32 : 5.1
     p.vy -= dt * (high ? (9.81 * (R - p.y)) / R : 12.7)
@@ -571,6 +574,7 @@ export function move(dt) {
         orbital && (p.belt || p.y > helios.top + 1.76)
           ? 0
           : Math.sin(p.dist * 3.54) * 0.035 * clamp(p.v / 3)
+    p.bob += stepMotion(p, grounded && p.vy === 0 && !p.deck && !p.wet ? p.y - fromY : 0, dt)
   }
 }
 export function groundPitch() {

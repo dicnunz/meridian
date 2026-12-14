@@ -1,3 +1,4 @@
+import { entranceBay } from './shops/fitting.js'
 import { hash } from '../land.js'
 import { contains } from './axis.js'
 import { local } from './surveyor.js'
@@ -189,6 +190,7 @@ export function skin(block) {
               ? 5
               : middle
       q.door = door
+      if (primary && q.market) q.entrance = entranceBay(b, q, q.entrance)
       q.annex = annex
       q.seed = seed
     }

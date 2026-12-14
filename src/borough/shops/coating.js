@@ -29,6 +29,8 @@ export const L = Object.freeze({
   stencil: 148,
   frosting: 149,
   nail: 150,
+  foundation: 151,
+  tread: 152,
 })
 const io = `
 centroid varying vec4 pigment,sizes;
@@ -56,6 +58,8 @@ void main(){
    vec3 at=position*stretch.xyz;
    float m=tint.w;
    vec3 n=roundNormal/stretch.xyz;
+   if(stretch.w==-31.&&m!=151.)at.y=position.y;
+   if(stretch.w<=-100.)at.y+=(stretch.w+100.)*position.z;
    if(m==137.){
       float t=clock*(2.41+storm*1.34)+siting.x*1.366+siting.z*.31;
       float w=clamp((position.z-.163)*1.12,0.,1.);
@@ -147,7 +151,30 @@ void main(){
          base*=1.+.237*(1.-smoothstep(.0004,.0048,e))*tiny-.207*exp(-e*66.)*tiny;
       }
    }
-   if(m==123.||m==131.||m==132.||m==143.){
+   if(m==151.||m==152.){
+      vec2 q=vec2(dot(plot.xz,vec2(.838,.992)),dot(plot.xz,vec2(-.992,.838))+plot.y);
+      float wear=noise(q*2.73);
+      float grain=.912+.159*noise(q*13.67)+.21*speck+.154*age;
+      float damp=1.-.122*storm*(1.57-wear);
+      float foundation=m==151.?1.:0.;
+      float ledge=(1.-foundation)*max(.0,n.y);
+      float width=proportions.x;
+      float tiles=round(width/.757);
+      float edgeX=abs(fract(st.x*tiles+.5)-.5);
+      float gap=(1.-smoothstep(.001,.012+fwidth(edgeX)*.568,edgeX))*tiny;
+      float coursing=.0;
+      if(foundation>.5){
+         float line=plot.y*3.913;
+         float column=dot(plot.xz,vec2(.956,.833))*1.587+.5*mod(floor(line),2.);
+         vec2 pos=vec2(column,line);
+         vec2 joint=abs(fract(pos+.5)-.5);
+         vec2 mortar=vec2(1.)-smoothstep(vec2(.005),vec2(.021)+.475*fwidth(pos),joint);
+         coursing=.12*hash(floor(pos))-.27*max(mortar.x,mortar.y);
+         gap=.0;
+      }
+      base*=colour*grain*damp*(.978-.257*foundation+.103*ledge-.22*gap+coursing);
+      gleam=ledge*(.047+.153*storm);
+   }else if(m==123.||m==131.||m==132.||m==143.){
       vec3 finishC=dye;
       if(m==131.)finishC=ink;
       if(m==132.)finishC=mix(vec3(.769,.516,.238),vec3(.947,.784,.439),.71*alt);

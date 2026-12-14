@@ -1,3 +1,7 @@
+import { approaches } from './approach.js'
+import { assembleSteps, baluster, rail, slab } from './treads.js'
+import { registerGround } from '../feet.js'
+import { streets } from '../space.js'
 import { shader } from '../../render.js'
 import { repeat } from '../repeat.js'
 import { unit } from '../roadside.js'
@@ -29,7 +33,23 @@ const awnings = [
 export function fitShops(collection, lighting) {
   const paint = shader(paintingVertex, paintingSurface, { mask: castSolid })
   const ground = shops(collection.stock, lighting.field)
+  const doors = approaches(collection.stock, undefined, undefined, collection.stairs)
+  delete collection.stairs
+  ground.doors = doors
+  registerGround(doors.index.surface)
+  Object.assign(ground.rows, assembleSteps(doors.records, streets))
   for (let [name, build, tiers] of [
+    [
+      'slab',
+      slab,
+      [
+        [2, 9, 3, 0, 0],
+        [1, 37, 19, 9, 0],
+        [0, 128, 61, 91, 46],
+      ],
+    ],
+    ['rail', rail, signs],
+    ['baluster', baluster, signs],
     ['shade', shade, awnings],
     ['basket', basket, awnings],
     ['cornice', cornice, awnings],

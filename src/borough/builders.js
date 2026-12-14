@@ -1,3 +1,4 @@
+import { prepareStairs } from './shops/approach.js'
 import { shutters } from './trades.js'
 import { mirrorSurvey } from './mirrors.js'
 import { surround } from './pilasters.js'
@@ -108,7 +109,7 @@ export function raise(B, C, b, D = C) {
   roof(B, C, ring, b)
   finishSky(B, C, b)
 }
-export function cityShell() {
+export function cityShell(surface) {
   const { blocks, stock } = titles()
   for (let block of blocks) skin(block)
   const horizon = obstruction(stock)
@@ -124,6 +125,7 @@ export function cityShell() {
   subdivide(eaves, 43)
   stone.userData.utilities = rooftopPlant(stock)
   stone.userData.groves = stock.flatMap((b) => b.groves || [])
+  if (surface) stone.userData.stairs = prepareStairs(stock, surface)
   stone.userData.deeds = deeds(blocks)
   stone.userData.illumination = exposureTable(stock)
   stone.userData.horizon = horizon
