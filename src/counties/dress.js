@@ -1,3 +1,5 @@
+import { blocks as publicSquares, streetStock } from '../downtown/grid.js'
+import { streetItem } from '../downtown/furnish.js'
 import { center, plotsAt } from '../downtown/blocks.js'
 import { completeBlock } from '../downtown/facades.js'
 import { gate, inTrade } from './yards.js'
@@ -40,6 +42,7 @@ export function dressTile(i, j, a, b, detail) {
   if (!p && !core) return []
   const datum = p || core
   const row = core ? plotsAt(core, tileWidth).get(a + 64 * b) : null
+  const items = core ? streetStock(publicSquares(i, j), tileWidth).get(a + 64 * b) : null
   const B = new Batch(true),
     glass = detail ? new Batch() : null
   const plots = p ? parcels(p).get(a + 64 * b) : null
@@ -55,8 +58,9 @@ export function dressTile(i, j, a, b, detail) {
       }
     }
   if (row) for (let t of row) completeBlock(B, glass, t, detail)
+  if (items) for (const o of items) streetItem(B, glass, o, detail)
   const g = B.build()
-  if ((plots || row) && !detail && g) {
+  if ((plots || row || items) && !detail && g) {
     const map = footprint(datum.x + a * tileWidth, datum.z + b * tileWidth)
     for (let site of plots || []) if (site.sector != null) map.building(site)
     for (let tree of plots?.trees || []) map.tree(tree)

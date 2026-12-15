@@ -10,7 +10,7 @@ import { U, mesh, geo, shader } from './render.js'
 // Small, depth-tested light coronas, with a warmer scatter through rain.
 // Reuse the buffers as traffic moves, including the lights at intersections.
 export function cityLights() {
-  const capacity = 232
+  const capacity = 492
   const pos = new Float32Array(capacity * 12),
     colour = new Float32Array(capacity * 16)
   const uv = [],

@@ -1,3 +1,4 @@
+import { blocks } from '../downtown/grid.js'
 import { suburbs } from './form.js'
 import { nursery } from './boulevard.js'
 import { X, Z, ground } from '../land.js'
@@ -35,23 +36,28 @@ export function streetSources(p, U, put) {
   for (let i = ceil((x - 989) / X); i * X < x + 989; i++)
     for (let j = ceil((z - 912) / Z); j * Z < z + 912; j++) {
       const plan = suburbs(i, j)
-      if (!plan) continue
-      if (abs(plan.x - x) < 71 && abs(plan.z - z) < 84) continue
-      for (const q of positions(plan)) {
-        const dx = q[0] - x,
-          dz = q[2] - z
-        const d = dx * dx + dz * dz
-        if (d > 213 * 213) continue
-        nearby = true
-        const fall = 1 - max(0, (d - 111 * 111) / (213 * 213 - 111 * 111))
-        put(q[0], q[1], q[2], 1.37 * fall, 0.913 * fall, 0.539 * fall, q[3])
-        if (d > 8000) continue
-        let far = 0
-        for (let t = 1; t < 8; t++) if (distances[far] < distances[t]) far = t
-        if (d >= distances[far]) continue
-        local[far].set(q[0], q[1], q[2], q[3])
-        distances[far] = d
-      }
+      const a = abs(i * X - x),
+        b = abs(j * Z - z)
+      const centre = a < 651 && b < 529 ? blocks(i, j) : null
+      const ring = plan && (a >= 71 || b >= 84) ? positions(plan) : null
+      if (!centre && !ring) continue
+      for (const batch of [centre?.lamps, ring])
+        if (batch)
+          for (const q of batch) {
+            const dx = q[0] - x,
+              dz = q[2] - z
+            const d = dx * dx + dz * dz
+            if (d > 213 * 213) continue
+            nearby = true
+            const fall = 1 - max(0, (d - 111 * 111) / (213 * 213 - 111 * 111))
+            put(q[0], q[1], q[2], 1.37 * fall, 0.913 * fall, 0.539 * fall, q[3])
+            if (d > 8000) continue
+            let far = 0
+            for (let t = 1; t < 8; t++) if (distances[far] < distances[t]) far = t
+            if (d >= distances[far]) continue
+            local[far].set(q[0], q[1], q[2], q[3])
+            distances[far] = d
+          }
     }
   if (nearby) U.streetLights.value.set(2, y)
 }
@@ -87,6 +93,35 @@ vec3 kerbSpill(float d,float wet){
 }
 `
 export const pavingLight = `
+// Evaluate a staggered pair on each kerb. For the near foreground use
+// the measured light positions, shared by stone, glass and vehicle paint.
+float civicPool(vec2 r,vec2 offset){
+   const vec2 stepSize=vec2(64.,56.);
+   vec2 parcel=round((r-offset)/stepSize);
+   if(any(lessThan(abs(parcel),vec2(.5)))||any(greaterThan(abs(parcel),vec2(5.5))))return 0.;
+   vec2 local=r-offset-parcel*stepSize;
+   return exp(-.021*dot(local,local));
+}
+float overlapSpill(vec4 way){
+    return way.w>0.&&min(way.y-way.w,abs(way.x)-4.35)<=28.?1.:0.;
+}
+vec3 downtownSpill(vec4 way,vec2 p,vec2 r,float d,float g,vec3 albedo){
+   if(day>=.86||min(abs(r.x),abs(r.y))<15.||d>1285.)return vec3(0.);
+   float fade=1.-smoothstep(.007,.86,day);
+   float edge=smoothstep(15.,27.,min(abs(r.x),abs(r.y)));
+   float live=streetLights.x>1.5?1.-smoothstep(40.,83.,d):0.;
+   float pools=0.;
+   if(live<.999){
+     const vec2 side=vec2(28.21,-14.461),crossing=vec2(18.461,24.21);
+     pools=civicPool(r,side)+civicPool(r,-side)+civicPool(r,crossing)+civicPool(r,-crossing);
+   }
+   vec3 lit=vec3(.461,.319,.17)*fade*(1.-live)*pools;
+   if(live>.0&&overlapSpill(way)<.5){
+      float wet=smoothstep(.589,.944,storm)*smoothstep(-.39,.51,g*3.+noise(p*vec2(.62,1.27))-.44);
+      lit+=kerbSpill(d,wet);
+   }
+   return lit*(.494+.895*albedo.r)*edge*(1.-smoothstep(760.,1280.,d));
+}
 vec3 pavementSpill(vec4 way, vec2 p, float d, float g,vec3 albedo){
    if(way.w<0.||day>.86)return vec3(0.);
    float ring=abs(way.x)-4.35;

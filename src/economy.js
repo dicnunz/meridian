@@ -195,6 +195,7 @@ void main(){
      extra+=frontYard(p,r,c,d);
      if(dist<19.||way.w>0.)extra+=passingLights(vPos)*.77;
      if(way.w>0.&&h>1.)extra+=pavementSpill(way,p,d,grain,c);
+     if(city>.0&&h>1.)extra+=city*downtownSpill(way,p,r,d,grain,c);
      vec2 spot=vec2(abs(r.x)-7.5,mod(p.y+16.,32.)-16.);
      vec2 crossroad=abs(r)-vec2(7.36,8.03);
      vec2 row=vec2(mod(r.x+21.9,43.8)-21.9,abs(r.y)-3.65);

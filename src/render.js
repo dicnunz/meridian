@@ -1310,6 +1310,7 @@ function makeGrid(n, min, levels, compact = false) {
    }
  }
  if(way.w>0.&&h>1.)c+=pavementSpill(way,p,d,grain,unlit);
+ if(nearCity>.0&&h>1.)c+=nearCity*downtownSpill(way,p,r,d,grain,unlit);
  if(wetMirror>.001&&h>2.)c=wetPaving(c,p,ray,normal,nearestStreet,nearCity,d,grain,h);
  if(d<89.)c*=wardContact(p);
  if(d>775.)c=mix(c,distantLand(p,detail,r,survey,clumps,normal,ray,d),smoothstep(775.,1840.,d));
