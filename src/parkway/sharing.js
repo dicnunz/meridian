@@ -1,3 +1,4 @@
+import { closedTo } from './club/timing.js'
 // Local changes to the timetable. Cars move into the available space
 // to pass a slower vehicle, tuck in afterwards and queue on narrow
 // arms. Delay is measured in seconds on each driver's actual itinerary,
@@ -353,6 +354,7 @@ export function roadUsers(net) {
         drop(a)
         continue
       }
+      if (p.trial && closedTo(p.trial, u)) continue
       crossing(p, q, u, a)
       if (
         a.spawn &&
@@ -392,7 +394,7 @@ export function roadUsers(net) {
   function view(p, t, eye, range, put) {
     watch(p, t)
     fleet.read(eye, t, range, (car, d2) => {
-      if (!cache.has(car.uid)) put(car, d2)
+      if (!cache.has(car.uid) && !closedTo(p.trial, car)) put(car, d2)
     })
     for (let { car, skip } of local.near) {
       if (skip) continue

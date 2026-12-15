@@ -1,3 +1,4 @@
+import { raceDay } from './parkway/club/glow.js'
 import { rideCamera } from './parkway/windowSeat.js'
 import { fleetStock } from './parkway/depot.js'
 import { between } from './parkway/itinerary.js'
@@ -295,6 +296,7 @@ async function init() {
       finishTour()
       return
     }
+    p.trial?.retire()
     if (paused()) $('menu').close()
     if (document.pointerLockElement) document.exitPointerLock()
     touring = true
@@ -664,6 +666,7 @@ async function init() {
       blades(p, fast)
       groundCover(p, fast)
       wheat(p, fast)
+      raceDay(motorway, p)
       actors(p, clock)
       matches(p, clock, fast)
       steam(p)

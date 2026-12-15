@@ -105,7 +105,13 @@ const shell = template
   )
   .replace('<!--ROADBOOK-->', () => fs.readFileSync('src/parkway/book.html', 'utf8'))
   .replace('<!--ROADCUE-->', () => fs.readFileSync('src/parkway/HUD.html', 'utf8'))
-  .replace('/*ROADBOOK*/', () => fs.readFileSync('src/parkway/book.css', 'utf8'))
+  .replace(
+    '/*ROADBOOK*/',
+    () =>
+      fs.readFileSync('src/parkway/book.css', 'utf8') +
+      '\n' +
+      fs.readFileSync('src/parkway/club/paddock.css', 'utf8'),
+  )
   .replace('/*CIVICMAP*/', () => fs.readFileSync('src/borough/guides/chart.css', 'utf8'))
   .replace('/*DAYS*/', () =>
     ['guides/days', 'signshop/proofs', 'signshop/cradle']

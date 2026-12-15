@@ -1,3 +1,6 @@
+import { paddock } from './club/paddock.js'
+import { badges } from './club/courses.js'
+import { director } from './club/director.js'
 import { souvenir } from './lithograph.js'
 import { wrap, clamp } from '../land.js'
 import { infrastructure } from './rightOfWay.js'
@@ -53,12 +56,22 @@ export function driverBook({ p, settings, menu, relief, show, say, walk, move, d
     say(text)
   })
   const finder = wayfinder(net)
-  const cue = roadCue({ net, p, say, finder, show, ledger, walk })
   const scenic = touring(net)
+  const club = director({ net, p, settings, ledger, depart, menu, finder, show, say })
+  const cue = roadCue({ net, p, say, finder, show, ledger, walk, club })
   const tabs = [...document.querySelectorAll('[data-rb-tab]')]
   const cover = $('rbCover'),
     page = $('roadBook'),
     list = $('rbChoices')
+  const results = paddock({
+    club,
+    p,
+    menu,
+    net,
+    say,
+    redraw: () => populate(true),
+    resume: () => showTab('rally'),
+  })
   const press = souvenir($('rbProof'), net)
   $('rbPrint').onclick = () => press.show(crossings[spanIndex], ledger.archive[spanIndex])
   const from = $('rbFrom'),
@@ -227,13 +240,20 @@ export function driverBook({ p, settings, menu, relief, show, say, walk, move, d
   function listing(entries) {
     list.replaceChildren()
     const scenicList = mode === 'drives'
+    const race = mode === 'rally'
     for (let [i, d] of entries.entries()) {
       const q = document.createElement('button')
       const number = serial(i)
-      const note = scenicList
-        ? lengthText(d.plan.distance)
-        : net.roads[d.route].course.code + tiny + d.span + ' m'
-      const checked = !scenicList && ledger.archive[i]
+      const winner = race && club.registerBook.best(d)
+      const note = race
+        ? winner
+          ? badges[winner.medal]
+          : lengthText(d.plan.distance)
+        : scenicList
+          ? lengthText(d.plan.distance)
+          : net.roads[d.route].course.code + tiny + d.span + ' m'
+      const checked = !race && !scenicList && ledger.archive[i]
+      if (winner) q.dataset.medal = winner.medal
       const title = scenicList ? d.title : d.name
       q.innerHTML =
         '<canvas aria-hidden="true" width="176" height="100"></canvas><span><small><b>' +
@@ -245,9 +265,10 @@ export function driverBook({ p, settings, menu, relief, show, say, walk, move, d
         title +
         '</strong></span>'
       q.title = title + ' · ' + note + (checked ? ' · Crossed' : '')
-      picture(q.firstElementChild, scenicList ? d.photo : i, scenicList)
+      picture(q.firstElementChild, scenicList ? d.photo : i, race ? 'rally' : scenicList)
       q.onclick = () => {
-        if (scenicList) which = i
+        if (race) club.selected = i
+        else if (scenicList) which = i
         else if (i !== spanIndex) {
           spanIndex = i
           side = 1
@@ -261,6 +282,14 @@ export function driverBook({ p, settings, menu, relief, show, say, walk, move, d
   function selected(index) {
     for (let [i, b] of [...list.children].entries()) flag(b, i === index)
     const el = list.children[index]
+    bringIntoView(el)
+  }
+  if (typeof ResizeObserver === 'function')
+    new ResizeObserver(() => {
+      if (menu.open && !page.hidden && !list.hidden)
+        bringIntoView(list.querySelector('[aria-pressed="true"]'))
+    }).observe(list)
+  function bringIntoView(el) {
     if (!el) return
     const r = el.getBoundingClientRect(),
       a = list.getBoundingClientRect()
@@ -320,7 +349,15 @@ export function driverBook({ p, settings, menu, relief, show, say, walk, move, d
       ' traveled'
   }
   function preview() {
-    if (mode === 'drives') {
+    if (mode === 'rally') {
+      const item = club.current
+      selected(item.index)
+      picture(cover, item.index, 'rally')
+      $('rbPhotoLabel').textContent = 'Trial ' + serial(item.index)
+      $('rbKicker').textContent = item.sub
+      $('rbName').textContent = item.name
+      $('rbText').textContent = item.caption
+    } else if (mode === 'drives') {
       const item = scenic[which]
       selected(which)
       picture(cover, item.photo, true)
@@ -360,7 +397,10 @@ export function driverBook({ p, settings, menu, relief, show, say, walk, move, d
           (entry.mode === 'Cruise' ? 'Auto drive' : entry.mode)
         : 'Cross the main span to earn a print.'
     }
-    $('rbMiles').textContent = measured(net, plan)
+    $('rbMiles').textContent =
+      mode === 'rally'
+        ? lengthText(plan.distance) + tiny + club.current.gates.length + ' gates'
+        : measured(net, plan)
     $('rbStrip').innerHTML = kit.roads.map((n) => shield(net.roads[n].course)).join(arrow)
   }
   function actions() {
@@ -395,6 +435,7 @@ export function driverBook({ p, settings, menu, relief, show, say, walk, move, d
         controls()
       }
     } else if (mode === 'spans') plan = crossRoute(net, crossings[spanIndex], side)
+    else if (mode === 'rally') plan = club.current.plan
     else plan = scenic[which].plan
     kit = packPlan(net, plan)
     kit.here = planner && source === -1
@@ -402,7 +443,8 @@ export function driverBook({ p, settings, menu, relief, show, say, walk, move, d
     $('rbAbout').hidden = planner
     if (planner) instructions()
     else preview()
-    actions()
+    results.actions(mode === 'rally')
+    if (mode !== 'rally') actions()
     flip(keep)
   }
   function go(how) {
@@ -445,14 +487,17 @@ export function driverBook({ p, settings, menu, relief, show, say, walk, move, d
     list.hidden = planner
     if (planner) {
       routeOptions()
-    } else listing(value === 'drives' ? scenic : crossings)
+    } else listing(value === 'rally' ? club.stages : value === 'drives' ? scenic : crossings)
     populate(keep)
   }
   for (let t of tabs) t.onclick = () => showTab(t.dataset.rbTab)
 
   function open(options = {}) {
     if (!$('rbProof').hidden) press.close()
+    results.close()
     const opts = options || {}
+    if (opts.index != null) club.selected = opts.index
+    club.car = p.model
     base = playerOnRoad(p)
     ledger.save()
     $('rbCount').textContent = ledger.count + ' / ' + crossings.length
@@ -484,8 +529,16 @@ export function driverBook({ p, settings, menu, relief, show, say, walk, move, d
     if (opts.drive != null) which = opts.drive
     pickingStart = false
     showTab(
-      opts.panel || (opts.span != null ? 'spans' : opts.portal != null || goal != null ? 'plan' : 'drives'),
+      opts.panel ||
+        (opts.span != null
+          ? 'spans'
+          : opts.portal != null || goal != null
+            ? 'plan'
+            : p.trial
+              ? 'rally'
+              : 'drives'),
     )
+    if (opts.result) results.render(opts.result)
   }
   function fast(q) {
     const snap = q.roadway
@@ -506,6 +559,7 @@ export function driverBook({ p, settings, menu, relief, show, say, walk, move, d
   }
   function travel(dt) {
     ledger.advance(p, settings, dt)
+    if (p.trial) club.finish()
   }
   return {
     open,
@@ -516,6 +570,7 @@ export function driverBook({ p, settings, menu, relief, show, say, walk, move, d
     finder,
     cue,
     map,
+    club,
     get plan() {
       return plan
     },

@@ -20,7 +20,7 @@
     <button data-rb-tab="drives">Scenic drives</button>
     <button data-rb-tab="plan">Plan a route</button>
     <button data-rb-tab="spans">Bridges<span id="rbCount"></span></button>
-    <button data-rb-tab="rally" hidden>Time trials</button>
+    <button data-rb-tab="rally">Time trials</button>
   </nav>
   <div class="rbContent">
     <div class="rbSide">
@@ -83,6 +83,7 @@
             <div id="rbKicker"></div>
             <h3 id="rbName"></h3>
           </div>
+          <button id="rbBest" hidden title="Personal best and splits"><span></span><b></b></button>
           <button id="rbReverse" hidden title="Change direction"></button>
         </div>
         <p id="rbText"></p>
@@ -91,15 +92,65 @@
           <button id="rbPrint"></button>
           <span id="rbEntry"></span>
         </div>
-        <div id="rbRallyDetails" hidden></div>
+        <div id="rbRallyDetails" hidden aria-label="Medal times">
+          <span data-class="3"><em>Gold</em><strong></strong></span>
+          <span data-class="2"><em>Silver</em><strong></strong></span>
+          <span data-class="1"><em>Bronze</em><strong></strong></span>
+        </div>
       </div>
       <div class="rbActions">
         <div id="rbActionsInfo"></div>
         <button id="rbCoach"><i data-i="coach"></i>Coach</button>
         <button id="rbHand"><i data-i="wheel"></i>Drive</button>
         <button id="rbCruise"><i data-i="car"></i><span>Auto drive</span></button>
-        <button hidden id="rbTimeTrial">Start trial</button>
+        <label id="rbChoose" hidden>
+          <span>Car class</span
+          ><select id="rbModel" aria-label="Choose a car class"></select>
+        </label>
+        <button id="rbFollow" hidden aria-pressed="true" title="Replay a ghost of your best drive">
+          <span>Ghost</span>
+          <svg viewBox="0 0 20 20">
+            <path d="M4 16V7c0-7 12-7 12 0v9l-3-2-3 2-3-2-3 2z" />
+            <path d="M8 7v2m4-2v2" />
+          </svg>
+        </button>
+        <button hidden id="rbTimeTrial"><span>Start trial</span><i data-i="fast"></i></button>
       </div>
+    </div>
+  </div>
+  <div id="rbPodium" hidden>
+    <div class="mcBanner">
+      <button id="mcBack" aria-label="Time trials">
+        <svg viewBox="0 0 24 24"><path d="M18 12H5l7-7m-7 7 7 7" /></svg>
+      </button>
+      <b>Motor Club</b>
+      <span id="mcStage"></span>
+      <button data-close aria-label="Return to road" title="Return to road"><i data-i="close"></i></button>
+    </div>
+    <div class="mcSpread">
+      <section class="mcPicture">
+        <canvas width="960" height="540" id="mcImage" aria-hidden="true"></canvas>
+        <div class="mcOverlay">
+          <strong id="mcPrize"></strong>
+          <h3 id="mcTitle"></h3>
+          <div id="mcVenue"></div>
+          <b id="mcElapsed"></b>
+          <small id="mcCaption"></small>
+        </div>
+      </section>
+      <section class="mcReport">
+        <div class="mcSummary">
+          <span><b id="mcRaw"></b>Driving time</span>
+          <span><b id="mcFault"></b>Penalty</span>
+          <span><b id="mcHigh"></b>Best</span>
+        </div>
+        <div id="mcTable" tabindex="0" aria-label="Gate times"></div>
+      </section>
+    </div>
+    <div class="mcFooter">
+      <button id="mcPrint">Save card</button>
+      <button id="mcTry">Retry</button>
+      <button id="mcNext"><span>Next trial</span><i data-i="fast"></i></button>
     </div>
   </div>
   <div id="rbProof" hidden>

@@ -1,0 +1,820 @@
+#rcTrial {
+  --flag: #7ce4d3;
+  position: relative;
+  overflow: hidden;
+  width: 228px;
+  color: #fefbe9;
+  padding: 7px 13px 13px;
+  border-radius: 10px;
+  background: linear-gradient(110deg, #081e2ff5, #123648d9);
+  border: 1px solid #f4fbf769;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 20px #0b131b29;
+}
+#rcTrial[data-state='exit'] {
+  --flag: #ffd672;
+}
+.rcTop,
+.rcTiming,
+.rcMessage {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+#rcStage {
+  font: 700 11px/1.27 Arial;
+  color: #f3d291;
+  text-transform: uppercase;
+  letter-spacing: 0.84px;
+  padding: 6px 0;
+  white-space: pre;
+}
+#rcRetry {
+  height: 26px;
+  width: 26px;
+  margin-right: -4px;
+  padding: 4px;
+  color: #f5f2dc;
+  border-radius: 50%;
+}
+#rcRetry:hover {
+  background: #9ac9c54d;
+}
+#rcRetry svg {
+  width: 100%;
+  height: 100%;
+  stroke: currentColor;
+  stroke-width: 1.68;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.rcTiming {
+  margin-top: 2px;
+  align-items: baseline;
+}
+#rcTime {
+  font: 500 28px/1.08 monospace;
+  letter-spacing: -1.43px;
+}
+#rcPace {
+  font: 500 12px/1 monospace;
+  color: #fff6d9;
+}
+#rcPace.rcGain {
+  color: #98efd5;
+}
+#rcPace.rcLoss,
+#rcSplit.rcCost {
+  color: #ffa894;
+}
+.rcMessage {
+  margin: 7px 0 3px 0;
+  font: 600 15px/1.15 Arial;
+  color: var(--flag);
+}
+#rcDistance {
+  font: 600 13px/1.21 Arial;
+}
+#rcSplit {
+  font: 500 12px/1.4 Arial;
+  letter-spacing: 0.16px;
+  color: #dce7e8;
+}
+.rcBar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 3px;
+  background: #ffffff29;
+}
+.rcBar div {
+  height: 100%;
+  background: var(--flag);
+  transform-origin: left;
+}
+#rcLanes .rcGoal {
+  box-shadow: inset 0 0 0 1.5px #ffe194;
+}
+#rcLanes .rcGoal[aria-pressed='true'] {
+  box-shadow: none;
+}
+@media (max-width: 560px), (max-height: 501px) {
+  #rcTrial {
+    width: 191px;
+    padding: 5px 10px 10px;
+  }
+  #rcTime {
+    font-size: 23px;
+  }
+  #rcStage {
+    font-size: 10px;
+    letter-spacing: 0.41px;
+  }
+  #rcPace {
+    font-size: 11px;
+  }
+  .rcTiming {
+    margin-top: 0;
+  }
+  .rcMessage {
+    font-size: 13px;
+    margin-top: 5px;
+  }
+  #rcDistance {
+    font-size: 12px;
+  }
+  #rcSplit {
+    font-size: 11px;
+    line-height: 1.1;
+  }
+}
+@media (max-height: 440px) {
+  #rcTrial {
+    padding-top: 3px;
+    padding-bottom: 7px;
+  }
+  .rcTop {
+    height: 22px;
+  }
+  #rcRetry {
+    height: 22px;
+  }
+  #rcTime {
+    font-size: 19px;
+  }
+  .rcMessage {
+    margin: 3px 0;
+  }
+}
+
+#roadBook[data-panel='rally'] .rbTabs [aria-pressed='true'] {
+  background: linear-gradient(90deg, #24525d5c, #3c67665c);
+}
+#roadBook[data-panel='rally'] #rbChoices button[data-medal] small::after {
+  content: '';
+  display: inline-block;
+  margin-left: 3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--m, #8da199);
+  box-shadow:
+    inset 0 0 0 1.25px #473a1e55,
+    0 0 0 1px #fffa;
+}
+#roadBook [data-medal='3'],
+#rbRallyDetails [data-class='3'] {
+  --m: #ecb549;
+}
+#roadBook [data-medal='2'],
+#rbRallyDetails [data-class='2'] {
+  --m: #a5bcc6;
+}
+#roadBook [data-medal='1'],
+#rbRallyDetails [data-class='1'] {
+  --m: #c87e4e;
+}
+
+#rbChoose {
+  display: flex;
+  margin-right: auto;
+  align-items: center;
+  gap: 11px;
+  font: 600 13px Arial;
+}
+#rbChoose select {
+  appearance: auto;
+  height: 39px;
+  padding: 0 9px;
+  border: 1px solid #103a4d4f;
+  border-radius: 5px;
+  color: var(--rbInk);
+  background: var(--rbCream);
+  font: 600 14px Arial;
+  max-width: 173px;
+}
+#rbTimeTrial svg {
+  height: 17px;
+  width: 17px;
+}
+#rbFollow[aria-pressed='true'] {
+  background: #b8e6d7;
+}
+#rbFollow svg {
+  width: 17px;
+  height: 17px;
+}
+#rbBest {
+  flex: none;
+  flex-direction: column;
+  gap: 0;
+  border-radius: 6px;
+  font: 600 11px/1 Arial;
+  padding: 8px 11px;
+  color: #175344;
+  border: 1px solid #103a4d4f;
+}
+#rbBest:hover {
+  background: #fefcf2;
+}
+#rbBest b {
+  font: 600 15px/1.2 monospace;
+  padding-top: 2px;
+}
+#rbRallyDetails {
+  margin-top: 13px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+#rbRallyDetails span {
+  font: 600 14px/1.2 Arial;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+#rbRallyDetails span::before {
+  content: '';
+  width: 13px;
+  height: 13px;
+  display: block;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 1.22px #44371959,
+    0 0 0 1px #fffe;
+  background: radial-gradient(circle at 40% 30%, #fffc, transparent 45%), var(--m);
+}
+#rbRallyDetails span strong {
+  font: 600 15px monospace;
+}
+#rbRallyDetails span.mcEarned strong {
+  color: var(--rbTeal);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#rbRallyDetails em {
+  font: 500 13px Arial;
+}
+@media (max-width: 865px), (max-height: 581px) {
+  #roadBook[data-panel='rally'] #rbAbout {
+    padding-block: 9px;
+  }
+  #rbChoose span {
+    display: none;
+  }
+  #rbChoose select {
+    height: 34px;
+    font-size: 13px;
+    padding: 0 6px;
+  }
+  #rbRallyDetails {
+    gap: 12px;
+    margin-top: 9px;
+  }
+  #rbBest {
+    padding: 6px 8px;
+  }
+  #rbBest b {
+    font-size: 13.5px;
+  }
+  #rbTimeTrial {
+    min-width: 110px;
+  }
+}
+@media (max-width: 699px), (max-height: 450px) {
+  #rbRallyDetails {
+    gap: 10px;
+    margin-top: 9px;
+  }
+  #rbRallyDetails span {
+    gap: 4px;
+  }
+  #rbRallyDetails span strong {
+    font-size: 13px;
+  }
+  #rbRallyDetails em {
+    font-size: 12px;
+  }
+  #rbRallyDetails span::before {
+    width: 11px;
+    height: 11px;
+  }
+  #rbChoose select {
+    max-width: 115px;
+  }
+  #rbTimeTrial {
+    min-width: 0;
+  }
+  #rbFollow span {
+    display: none;
+  }
+  #rbFollow {
+    width: 34px;
+    padding: 0;
+    flex: none;
+  }
+  #rbTimeTrial svg {
+    display: none;
+  }
+  #roadBook[data-panel='rally'] .rbActions {
+    justify-content: space-between;
+  }
+}
+@media (max-width: 391px), (max-height: 421px) {
+  #rbRallyDetails {
+    gap: 9px;
+    margin-top: 7px;
+  }
+  #rbRallyDetails span {
+    gap: 3px;
+  }
+  #rbRallyDetails span strong {
+    font-size: 12.5px;
+  }
+  #rbRallyDetails em {
+    font-size: 11.5px;
+  }
+  #rbBest {
+    padding: 5px;
+  }
+  #rbChoose select {
+    max-width: 101px;
+  }
+  #roadBook[data-panel='rally'] #rbText {
+    font: 500 12.5px/1.28 Arial;
+    margin-top: 5px;
+  }
+  #roadBook[data-panel='rally'] #rbName {
+    font-size: 22px;
+  }
+  #roadBook[data-panel='rally'] #rbKicker {
+    font-size: 9.4px;
+    letter-spacing: 0.6px;
+  }
+  #roadBook[data-panel='rally'] .rbHeading {
+    gap: 3px;
+  }
+  #roadBook[data-panel='rally'] .rbActions {
+    gap: 5px;
+  }
+}
+@media (max-width: 341px) {
+  #rbRallyDetails {
+    gap: 6px;
+  }
+  #rbRallyDetails span::before {
+    width: 8px;
+    height: 8px;
+  }
+  #rbRallyDetails em {
+    font-size: 11px;
+  }
+  #rbRallyDetails span strong {
+    font-size: 12px;
+  }
+  #roadBook .rbTabs {
+    padding-inline: 0;
+  }
+  #roadBook .rbTabs button {
+    padding-inline: 2px;
+  }
+}
+@media (max-height: 410px) and (min-width: 586px) {
+  #roadBook[data-panel='rally'] #rbAbout {
+    padding-block: 6px;
+  }
+  #roadBook[data-panel='rally'] #rbText {
+    font-size: 12px;
+    line-height: 1.2;
+  }
+  #roadBook[data-panel='rally'] #rbCaption {
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+  #roadBook[data-panel='rally'] #rbPhotoLabel {
+    display: none;
+  }
+  #roadBook[data-panel='rally'] #rbFrameLabel {
+    justify-content: flex-end;
+  }
+  #roadBook[data-panel='rally'] #rbView {
+    height: 24px;
+  }
+  #roadBook[data-panel='rally'] .rbActions {
+    padding-block: 6px;
+  }
+}
+
+/* Timing report and souvenir */
+#rbPodium {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  isolation: isolate;
+  background: var(--rbSea);
+  color: var(--rbCream);
+}
+.mcBanner,
+.mcFooter {
+  display: flex;
+  align-items: center;
+  padding: 16px 22px;
+  gap: 20px;
+}
+.mcBanner {
+  border-bottom: 1px solid #edcd9491;
+  background: linear-gradient(108deg, #0c2837, #134558);
+}
+.mcBanner button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 33px;
+  height: 33px;
+  border-radius: 50%;
+  color: var(--rbCream);
+  border: 1px solid #eaf5f15f;
+  flex: none;
+}
+.mcBanner button:hover {
+  background: #2a535e;
+}
+.mcBanner svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+  fill: none;
+}
+.mcBanner b {
+  font: normal 29px/1.1 var(--rbFont);
+  letter-spacing: -0.86px;
+}
+#mcStage {
+  margin-left: auto;
+  font: 500 14px monospace;
+  color: var(--rbGold);
+}
+.mcSpread {
+  display: grid;
+  min-height: 0;
+  grid-template-columns: 1.28fr 1fr;
+}
+.mcPicture {
+  position: relative;
+  isolation: isolate;
+  min-height: 0;
+}
+#mcImage {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mcOverlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  padding: 32px 34px;
+  background: linear-gradient(180deg, #0c203646 0%, #0c203600 33%, #0a1c26bb 69%, #061a25f8);
+  text-shadow: 0 1px 3px #102534dd;
+}
+#mcTitle {
+  font: italic 47px/1 var(--rbFont);
+  letter-spacing: -1.38px;
+}
+#mcVenue {
+  font: 500 14px/1.3 Arial;
+  margin-top: 8px;
+}
+#mcElapsed {
+  font: 600 61px/1.16 monospace;
+  margin-top: 18px;
+  letter-spacing: -3px;
+  color: #ffcf76;
+}
+#mcCaption {
+  font: 600 14px/1.4 Arial;
+  margin-top: 6px;
+}
+#mcPrize {
+  position: absolute;
+  left: 29px;
+  top: 25px;
+  color: var(--medal);
+  background: linear-gradient(90deg, #072836db, #10283bd9);
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  padding: 11px 18px;
+  font: 700 15px Arial;
+  text-transform: uppercase;
+  letter-spacing: 1.05px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+#mcPrize.mcMedal::before {
+  content: '';
+  display: block;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 27%, #fff9, transparent 47%), var(--medal);
+  box-shadow:
+    inset 0 0 0 2px var(--medal),
+    inset 0 0 0 3.45px #28201d47;
+}
+.mcReport {
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: var(--rbCream);
+  color: var(--rbInk);
+}
+.mcSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 5px;
+  padding: 24px 8px;
+  background: var(--rbPaper);
+  border-bottom: 1px solid var(--rbEdge);
+}
+.mcSummary span {
+  text-align: center;
+  font: 500 12.5px/1.3 Arial;
+}
+.mcSummary b {
+  display: block;
+  font: 600 21px/1.14 monospace;
+  letter-spacing: -0.6px;
+  margin-bottom: 5px;
+}
+#mcFault {
+  color: #a04e26;
+}
+#mcHigh {
+  color: #1d664d;
+}
+#mcTable {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 0 17px 25px;
+}
+#mcTable table {
+  table-layout: auto;
+  width: 100%;
+  border-spacing: 0;
+  font: 400 14px/1.31 monospace;
+}
+#mcTable p {
+  padding: 20px 0;
+  font: 15px/1.4 Arial;
+}
+#mcTable td,
+#mcTable th {
+  border-bottom: 1px solid var(--rbEdge);
+  padding: 14px 6px;
+  text-align: right;
+  white-space: nowrap;
+}
+#mcTable th {
+  font: 600 13px Arial;
+  z-index: 1;
+  position: sticky;
+  top: 0;
+  background: var(--rbCream);
+  padding-block: 16px;
+}
+#mcTable tr > *:first-child {
+  text-align: left;
+}
+#mcTable td:first-child {
+  font: 600 14px Arial;
+}
+#mcTable td small {
+  margin-right: 6px;
+  font: 500 12px monospace;
+  color: #80501e;
+}
+#mcTable td b,
+#mcTable td.mcBehind {
+  color: #b44c25;
+}
+#mcTable td.mcAhead {
+  color: #006148;
+}
+.mcFooter {
+  border-top: 1px solid #dedac44f;
+  justify-content: flex-end;
+  gap: 11px;
+}
+.mcFooter button {
+  border-radius: 6px;
+  padding: 0 21px;
+  height: 40px;
+  border: 1px solid #cfdfda78;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #fff8e7;
+  font: 600 14px Arial;
+}
+.mcFooter button:hover {
+  background: #16495b;
+}
+#mcPrint {
+  margin-right: auto;
+}
+#mcTry {
+  background: #ffce70;
+  color: #0d2a37;
+  border-color: transparent;
+}
+#mcTry:hover {
+  background: #ffda9b;
+}
+#mcNext svg {
+  width: 14px;
+  height: 14px;
+}
+@media (max-width: 888px), (max-height: 568px) {
+  .mcSpread {
+    grid-template-columns: 1fr 1fr;
+  }
+  .mcBanner,
+  .mcFooter {
+    padding: 10px 13px;
+    gap: 11px;
+  }
+  .mcOverlay {
+    padding: 17px 19px;
+  }
+  #mcTitle {
+    font-size: 30px;
+  }
+  #mcVenue {
+    font-size: 12.5px;
+    margin-top: 5px;
+  }
+  #mcElapsed {
+    font-size: 38px;
+    margin-top: 12px;
+  }
+  #mcCaption {
+    font-size: 12px;
+  }
+  #mcPrize {
+    left: 17px;
+    top: 14px;
+    padding: 7px 11px;
+    font-size: 12px;
+  }
+  #mcPrize.mcMedal::before {
+    width: 18px;
+    height: 18px;
+  }
+  #mcTable {
+    padding: 0 8px 14px;
+  }
+  #mcTable table,
+  #mcTable td:first-child {
+    font-size: 12.5px;
+  }
+  #mcTable td,
+  #mcTable th {
+    padding: 9px 4px;
+  }
+  #mcTable th {
+    font-size: 12px;
+  }
+  #mcTable td small {
+    font-size: 11px;
+    margin-right: 3px;
+  }
+  .mcSummary {
+    padding: 15px 5px;
+  }
+  .mcSummary b {
+    font-size: 17px;
+  }
+  .mcSummary span {
+    font-size: 12px;
+  }
+  .mcFooter button {
+    height: 36px;
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 698px) and (orientation: portrait), (max-width: 585px) {
+  .mcSpread {
+    grid-template-columns: 100%;
+    grid-template-rows: minmax(0, 0.88fr) minmax(0, 1fr);
+  }
+  .mcBanner {
+    gap: 9px;
+  }
+  .mcBanner b {
+    font-size: 23px;
+  }
+  #mcStage {
+    font-size: 11px;
+  }
+  .mcSummary {
+    padding: 10px 6px;
+  }
+  .mcSummary b {
+    margin-bottom: 2px;
+  }
+  .mcFooter {
+    gap: 6px;
+    padding-inline: 12px;
+  }
+  .mcFooter button {
+    height: 36px;
+    font-size: 13px;
+    padding-inline: 11px;
+  }
+  #mcNext svg {
+    display: none;
+  }
+}
+@media (max-width: 370px), (max-height: 390px) {
+  .mcBanner {
+    gap: 8px;
+    padding: 8px 11px;
+  }
+  .mcBanner b {
+    font-size: 21px;
+  }
+  .mcBanner button {
+    width: 28px;
+    height: 28px;
+  }
+  .mcOverlay {
+    padding: 13px 13px;
+  }
+  .mcFooter button {
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+  #mcNext svg {
+    display: none;
+  }
+  #mcTitle {
+    font-size: 24px;
+  }
+  #mcElapsed {
+    font-size: 29px;
+    margin-top: 7px;
+  }
+  #mcVenue {
+    font-size: 11px;
+  }
+  #mcCaption {
+    font-size: 11px;
+  }
+  #mcPrize {
+    left: 12px;
+    top: 10px;
+    font-size: 11px;
+    padding: 5px 11px;
+  }
+  #mcPrize.mcMedal::before {
+    width: 13px;
+    height: 13px;
+  }
+  #mcTable table,
+  #mcTable td:first-child {
+    font-size: 11.5px;
+  }
+  #mcTable td,
+  #mcTable th {
+    padding: 8px 2px;
+  }
+  .mcSummary {
+    padding: 8px 5px;
+  }
+  .mcSummary b {
+    font-size: 15px;
+  }
+  .mcSummary span {
+    font-size: 11px;
+  }
+}

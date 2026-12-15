@@ -1,3 +1,4 @@
+import { rallyHud } from './club/navigator.js'
 import { clamp } from '../land.js'
 import { ink, projection } from './mapInk.js'
 import { lengthText } from './drives.js'
@@ -53,7 +54,8 @@ function cancel(p) {
     engageHighway(p)
   }
 }
-export function roadCue({ net, p, say, finder, show, ledger, walk }) {
+export function roadCue({ net, p, say, finder, show, ledger, walk, club }) {
+  const rally = rallyHud(p, club, show)
   const panel = $('roadCue')
   const button = $('rcRoute')
   const byHand = $('rcTurn')
@@ -129,6 +131,15 @@ export function roadCue({ net, p, say, finder, show, ledger, walk }) {
     timer = -Infinity
   }
   function draw(data, suppressed = false) {
+    if (p.trial && !suppressed) {
+      panel.hidden = false
+      button.hidden = byHand.hidden = clear.hidden = shift.hidden = true
+      selection(p.assist?.id < 4 && p.assist)
+      rally.draw(p.trial)
+      return
+    }
+    if (button.hidden) button.hidden = false
+    rally.close()
     if (!data || suppressed || $('navigation').value === 'off') return hide()
     if (p.mode === 'walk' || (p.mode === 'bike' && $('navigation').value !== 'on')) return hide()
     if (panel.hidden) panel.hidden = false

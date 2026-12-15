@@ -8,6 +8,18 @@
     </div>
     <div id="rcProgress" hidden><div></div></div>
   </button>
+  <div id="rcTrial" hidden>
+    <div class="rcTop">
+      <button id="rcStage" aria-label="Time trial information"></button>
+      <button id="rcRetry" title="Start over (Backspace)" aria-label="Restart time trial">
+        <svg viewBox="0 0 24 24"><path d="M4.5 10.5a8 8 0 1 1 1.1 6.1M4.5 4v6.5H11" /></svg>
+      </button>
+    </div>
+    <div class="rcTiming"><b id="rcTime"></b><small id="rcPace"></small></div>
+    <div class="rcMessage"><b id="rcDemand"></b><span id="rcDistance"></span></div>
+    <div id="rcSplit"></div>
+    <div class="rcBar"><div></div></div>
+  </div>
   <div class="rcControls">
     <div id="rcLanes" role="group" aria-label="Request a lane" hidden>
       <button aria-label="Left lane" title="Left lane" aria-pressed="false"><i></i></button>

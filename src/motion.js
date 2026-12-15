@@ -1,3 +1,4 @@
+import { tickClock } from './parkway/club/timing.js'
 import { wheelAssist } from './parkway/steering.js'
 import { coachBoard, nextChange, leaveCoach, walkAisle } from './parkway/windowSeat.js'
 import { engageHighway, highwayDrive, settleInto, placeCar } from './parkway/pilot.js'
@@ -186,6 +187,7 @@ export function settle() {
   return p.y !== actual
 }
 export function landAt(x, z, ang = 0, pitch = 0.04, alt = 0) {
+  p.trial?.retire()
   leaveCoach(p)
   trading()?.shut()
   p.shopUntil = 0
@@ -238,6 +240,7 @@ export function hire() {
     return 'Shared car · X to park when stopped'
 }
 export function mode(name) {
+  p.trial?.retire()
   if (leaveCoach(p) && name === 'drive') return
   returnToBay(p)
   if (p.aerostat) {
@@ -369,6 +372,10 @@ export function driveTo(schedule) {
   p.y = Math.max(0, footing(p.x, p.z)) + 1.51 + chassis[p.model][5]
 }
 export function cruise() {
+  if (p.trial) {
+    p.trial.retire()
+    return 'Trial ended'
+  }
   if (p.cruise?.passenger) return nextChange(p)
   if (p.aerostat) return winch(p)
   if (p.plane) return trimFlight(p)
@@ -437,6 +444,7 @@ export function look(dx, dy) {
 }
 export function move(dt) {
   p.now += dt
+  if (p.trial && (p.trial.status === 'done' || p.trial.status === 'out')) return
   if (p.pastime) return p.pastime.step(dt)
   if (p.chimes || p.yard) return
   const f = clamp(down('KeyW') - down('KeyS') - touch.y - analog.moveY, -1, 1),
@@ -665,6 +673,7 @@ export function move(dt) {
   }
   if (store && p.vy > 0) avoidLintel(store.r, p)
   if (!fly && !drive) advanceHiker(p, fromX, fromZ, dt)
+  if (p.trial) tickClock(p, dt)
   p.dist += Math.abs(p.v) * dt
   if (!fly && !drive) {
     if (p.hiker) {

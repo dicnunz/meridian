@@ -483,6 +483,7 @@ export function input() {
     atlas: () => show('atlas'),
     depart: (plan, how, same) => {
       target = null
+      p.trial?.retire()
       const q = same && p.mode === 'drive' && !p.cruise?.passenger && playerOnRoad(p)
       if (q && how !== 'coach') {
         const slot = q.r.closed ? closestLane(q.v) : 1
@@ -1077,6 +1078,8 @@ export function input() {
     say(on ? 'Descending to street level' : 'Glass lift · Look around during the ascent')
   }
   showGarage = garage(p, (label) => {
+    if (p.trial && p.model !== p.trial.model) p.trial.retire()
+    if (p.trial) p.trial.paint = p.paint
     p.driveCam = 3
     if (p.mode !== 'drive') travelMode('drive')
     p.yaw = p.heading
@@ -1319,6 +1322,10 @@ export function input() {
         if (p.mode === 'bike') $('bikeGauge').click()
         break
       case 'Backspace':
+        if (roadBook?.club.restart()) {
+          e.preventDefault()
+          break
+        }
         if (p.errand || onRun(p) || photoClub.direction() || p.picnic || p.picnicGoal != null) {
           e.preventDefault()
           $('cancelOrder').click()
@@ -2555,63 +2562,65 @@ export function hud(dt) {
   $('cruise').style.color = p.cruise || balloon?.auto ? 'var(--amber)' : ''
   text(
     'cruiselabel',
-    p.cruise?.passenger
-      ? p.cruise.finished
-        ? 'Alight'
-        : 'Skip'
-      : balloon
-        ? balloon.auto
-          ? 'Stop'
-          : balloon.resume > 0
-            ? 'Ascend'
-            : 'Descend'
-        : p.pod?.gate
-          ? 'Skip'
-          : plane
-            ? p.cruise
-              ? 'Manual'
-              : moored
-                ? 'Circuit'
-                : 'Cruise'
-            : p.streetcar
-              ? p.streetcar.training?.active
-                ? 'End & skip'
-                : p.streetcar.ticket != null
+    p.trial
+      ? 'End trial'
+      : p.cruise?.passenger
+        ? p.cruise.finished
+          ? 'Alight'
+          : 'Skip'
+        : balloon
+          ? balloon.auto
+            ? 'Stop'
+            : balloon.resume > 0
+              ? 'Ascend'
+              : 'Descend'
+          : p.pod?.gate
+            ? 'Skip'
+            : plane
+              ? p.cruise
+                ? 'Manual'
+                : moored
+                  ? 'Circuit'
+                  : 'Cruise'
+              : p.streetcar
+                ? p.streetcar.training?.active
+                  ? 'End & skip'
+                  : p.streetcar.ticket != null
+                    ? 'Skip ride'
+                    : 'Next stop'
+                : p.tram
                   ? 'Skip ride'
-                  : 'Next stop'
-              : p.tram
-                ? 'Skip ride'
-                : deep
-                  ? p.cruise
-                    ? 'Release'
-                    : 'Glide'
-                  : p.pod
+                  : deep
                     ? p.cruise
-                      ? 'Manual'
-                      : 'Orbit'
-                    : cycling
-                      ? p.cruise?.path && p.cruise.wait
-                        ? 'Waiting'
-                        : p.cruise
-                          ? 'Release'
-                          : 'Assist'
-                      : towing
-                        ? p.cruise
-                          ? 'Release'
-                          : 'Hold speed'
-                        : p.mode === 'rail'
-                          ? 'Change view'
-                          : p.cruise?.train
+                      ? 'Release'
+                      : 'Glide'
+                    : p.pod
+                      ? p.cruise
+                        ? 'Manual'
+                        : 'Orbit'
+                      : cycling
+                        ? p.cruise?.path && p.cruise.wait
+                          ? 'Waiting'
+                          : p.cruise
                             ? 'Release'
-                            : p.cruise?.guide?.parked
-                              ? 'Parked'
-                              : p.cruise?.wait
-                                ? 'Waiting'
-                                : p.cruise?.guide
-                                  ? 'Manual'
-                                  : p.cruise
-                                    ? 'Cruising'
-                                    : 'Cruise',
+                            : 'Assist'
+                        : towing
+                          ? p.cruise
+                            ? 'Release'
+                            : 'Hold speed'
+                          : p.mode === 'rail'
+                            ? 'Change view'
+                            : p.cruise?.train
+                              ? 'Release'
+                              : p.cruise?.guide?.parked
+                                ? 'Parked'
+                                : p.cruise?.wait
+                                  ? 'Waiting'
+                                  : p.cruise?.guide
+                                    ? 'Manual'
+                                    : p.cruise
+                                      ? 'Cruising'
+                                      : 'Cruise',
   )
   $('up').hidden = !!p.streetcar || p.mode === 'rail'
   $('down').hidden = !balloon && !plane && !deep && p.mode !== 'fly'

@@ -15,7 +15,7 @@ export function fillPhoto(g, img, id, x, y, w, h) {
   g.drawImage(img, u, v, take, height, x, y, w, h)
 }
 export function photos(road) {
-  const name = road ? 'journeys.webp' : 'bridges.webp'
+  const name = road === 'rally' ? 'trials.webp' : road ? 'journeys.webp' : 'bridges.webp'
   if (!pictures.has(name)) {
     const img = new Image()
     img.src = files[name]

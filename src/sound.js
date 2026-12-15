@@ -1,3 +1,5 @@
+import { pitBells } from './parkway/club/bell.js'
+let timingBell
 import { infrastructure } from './parkway/rightOfWay.js'
 import { movingSound } from './parkway/pavementSound.js'
 let freeway
@@ -338,6 +340,7 @@ function derbySound(t, e) {
 let jazzPlayer
 export function ambience(time, weather, day, ear = p) {
   if (!audio.on) {
+    p.resultBell = null
     jazzPlayer?.(null, time)
     if (p.sailing) p.sailing.noises.length = 0
     if (p.pastime?.football || p.pastime?.chess || p.pastime?.mural) p.pastime.sounds.length = 0
@@ -368,6 +371,8 @@ export function ambience(time, weather, day, ear = p) {
   const above = infrastructure()?.audible
   if (above?.length && !freeway) freeway = movingSound(ctx, master, noise, oscillator)
   freeway?.(p, t, above)
+  if (!timingBell && (p.trial || p.resultBell)) timingBell = pitBells(ctx, master, oscillator)
+  timingBell?.(p, t)
   if (!winchNoise && p.aerostat) winchNoise = balloonAudio(ctx, master, noise, oscillator)
   if (winchNoise) winchNoise(p, t)
   const concert = nearStage(p, ear)

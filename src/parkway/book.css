@@ -362,7 +362,9 @@
   bottom: 0;
   align-items: flex-end;
   justify-content: space-between;
-  background: linear-gradient(transparent, #061824c9);
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  background: linear-gradient(transparent, #061824d9);
   padding-top: 40px;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
@@ -383,6 +385,17 @@
   padding: 0 6px;
   font: 800 13px/1 Arial;
   text-shadow: none;
+}
+@media (max-width: 900px) {
+  #rbStrip {
+    gap: 4px;
+  }
+  #rbStrip .rbRoad {
+    min-width: 29px;
+    font-size: 12px;
+    padding: 0 4px;
+    height: 20px;
+  }
 }
 #rbStrip svg {
   height: 12px;
