@@ -1,3 +1,4 @@
+import { crests, capital } from './downtown/capitals.js'
 import { townBuildings } from './counties/shell.js'
 import { valance, readingRoom, housewares, china } from './homelife.js'
 import { atlas } from './transportUV.js'
@@ -417,14 +418,18 @@ export function settlement(i, j, level, layout = atlas) {
       if (bar.i.length) yards.push([bar.build(), null, 'coffeeHouse'])
     }
     const facades = new Map()
-    for (const lot of blocksOf(i, j, r)) {
+    const fields = blocksOf(i, j, r)
+    const landmarks = crests(fields, i, j)
+    for (const lot of fields) {
       let extra
       if (level === 2 && lot.h > 10.61) {
         const tile = [Math.floor(lot.u / 2), Math.floor(lot.v / 2)].join()
         if (!facades.has(tile)) facades.set(tile, new Batch(level === 2))
         extra = facades.get(tile)
       }
-      highrise(B, extra, lot, i, j, level)
+      const planned = landmarks.get(lot)
+      highrise(B, extra, lot, i, j, level, planned)
+      if (planned) capital(B, planned, level)
     }
     townBuildings(B, i, j, level)
     for (const row of facades.values()) yards.push([row.build(), null, 'frontage'])

@@ -9,6 +9,8 @@ export function gardenStrip(x, z) {
   const u = Math.abs(x - d.a),
     v = Math.abs(z - d.b)
   if (u < 5.65 || v > 19.49 || u > 22.931 || Math.abs(lane(x, z) - d.u * 64) > 23.392) return 0
+  // The side elevations now carry paved display galleries.
+  if (u >= d.width - 0.36 && v < d.depth + 0.14) return 0
   const away = Math.max(u - d.width, v - d.depth)
   if (away < 1.635) return 0
   if (d.lift && (x - d.a) * d.side > 0 && v < 2.861 && u < d.width + 4.693) return 0

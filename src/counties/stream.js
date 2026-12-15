@@ -70,7 +70,8 @@ export function streetDetail(mat) {
     const broad = high === 2 ? 183 : 288
     for (let i = Math.ceil((x - 824 - broad) / X); i * X <= x + 824 + broad; i++) {
       for (let j = Math.ceil((z - 747 - broad) / Z); j * Z <= z + 747 + broad; j++) {
-        if (!suburbs(i, j)) continue
+        if (Math.abs(j) > 31 || !urban(i, j)) continue
+        const expanded = !!suburbs(i, j)
         const u = x - i * X,
           v = z - j * Z
         const floorX = floor(max(-805, u - broad) / width),
@@ -81,7 +82,7 @@ export function streetDetail(mat) {
           for (let b = floorZ; b <= ceilZ; b++) {
             const dx = (a + 0.5) * width,
               dz = (b + 0.5) * width
-            if (abs(dx) < 264 && abs(dz) < 227) continue
+            if (!expanded && (abs(dx) > 511 || abs(dz) > 374)) continue
             const d = hypot(max(0, abs(dx - u) - step), max(0, abs(dz - v) - step))
             if (d > broad) continue
             for (let level = 0; level <= 1; level++) {

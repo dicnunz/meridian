@@ -1,3 +1,4 @@
+import { crests, shadowHeight } from '../src/downtown/capitals.js'
 // Compare the projected six-sided ground shadow against an independent
 // ray/box intersection. Also verify that the 23.5 m search can actually
 // retrieve the correct dimensions on both sides of the longitude seam.
@@ -45,14 +46,18 @@ function clipped(p, q, w, d, x, z) {
   return t2 >= t1 ? (t1 + t2) / 2 : null
 }
 for (let j = -31; j <= 31; j++)
-  for (let i = -32; i <= 31; i++)
-    for (const tower of blocksOf(i, j)) {
+  for (let i = -32; i <= 31; i++) {
+    const fields = blocksOf(i, j)
+    const upper = crests(fields, i, j)
+    for (const tower of fields) {
       const key = lookup(i, j, tower.u, tower.v)
       const h = texture[key + 3] - 4
       const a = texture[key + 1] / 16,
         b = texture[key + 2] / 14
       assert(
-        abs(a - tower.w * 0.5) < 0.032 && abs(b - tower.d * 0.5) < 0.036 && abs(h - tower.h + 4) <= 0.5,
+        abs(a - tower.w * 0.5) < 0.032 &&
+          abs(b - tower.d * 0.5) < 0.036 &&
+          abs(h - shadowHeight(tower, upper.get(tower)) + 4) <= 0.5,
       )
       assert(X * 0.5 - 440 > 281 && Z * 0.5 - 353 > 281)
       lots++
@@ -93,7 +98,7 @@ for (let j = -31; j <= 31; j++)
           let hit = false
           for (let sample = 0; sample < probes; sample++) {
             const s = sample * pitch
-            if (s > 194 * hypot(x, z) + 27) break
+            if (s > 244 * hypot(x, z) + 27) break
             const tx = u + (s * dx) / l,
               tz = v + (s * dz) / l
             const row = round((tz - iz * Z) / 56)
@@ -108,6 +113,7 @@ for (let j = -31; j <= 31; j++)
           if (hit) retrieved++
         }
     }
+  }
 console.log({ lots, tests, valid, checked, retrieved, seam, worst, edges })
 assert.equal(checked, retrieved)
 assert(seam > 0 && lots > 30000 && edges === 0)

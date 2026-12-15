@@ -63,7 +63,7 @@ float townShade(vec2 p,vec2 r,float d){
  if(abs(cell.y)<32.&&city>.5&&max(abs(r.x),abs(r.y))<713.&&shade<.98){
    float ratio=length(light);
    vec2 dir=light/ratio;
-   float reach=194.*ratio+27.;
+   float reach=244.*ratio+27.;
    // The centre of a 30 x 32 m tower is at least 32 x 28 m
    // from the edges of its query cell. Every crossing of a tower
    // has a sample within half of the 23.5 m interval.

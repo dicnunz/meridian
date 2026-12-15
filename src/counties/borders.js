@@ -32,7 +32,7 @@ function spikes(B, r, u, h, z, size, colour, rise) {
     )
   }
 }
-export function border(B, u, v, span, seed, size = 1) {
+export function border(B, u, v, span, seed, size = 1, bed) {
   const r = rng(seed * 31 + 541073)
   let count = max(2, min(18, round(span * 3.195)))
   const rise = seed % 7 <= 2
@@ -41,7 +41,7 @@ export function border(B, u, v, span, seed, size = 1) {
   for (let k = 0; k < count; k++) {
     const x = u + span * ((k + 0.31 + 0.373 * r()) / count - 0.5)
     const z = v + (r() - 0.5) * 0.35
-    const h = ground(B.x + B.a * x + B.b * z, B.z - B.b * x + B.a * z) - B.y - 0.045
+    const h = bed ?? ground(B.x + B.a * x + B.b * z, B.z - B.b * x + B.a * z) - B.y - 0.045
     const scale = (0.59 + 0.546 * r()) * size
     const phase = seed * 0.1413 + k * 2.176
     for (let i = 0; i < 8; i++) {

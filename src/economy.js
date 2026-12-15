@@ -1,3 +1,4 @@
+import { dial } from './downtown/clocks.js'
 import { hedgeFinish } from './counties/yards.js'
 import { printWork } from './printWork.js'
 import { indoorEnergy } from './irradiance.js'
@@ -222,6 +223,7 @@ export const quickSolid = `
 ${carriageLamp}
  uniform sampler2D oak_wood_planks,grey_roof_01,asphalt_02,boards,statusBoard,gallery,directory;
  ${causeway}
+ ${dial}
  uniform float aboard;
  varying vec4 vc;
  varying vec2 st;
@@ -311,6 +313,7 @@ ${carriageLamp}
    }
  }
  ${hedgeFinish}
+ if(m==565.)longHand(st,c,glow);
  vec3 fixtures=glow;
  if(d<24.){
    vec3 place=eye+vPos;

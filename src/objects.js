@@ -1,3 +1,4 @@
+import { dial } from './downtown/clocks.js'
 import { hedgeFinish } from './counties/yards.js'
 import { streetKey, streetDetail } from './counties/stream.js'
 import { setback } from './parkway/rightOfWay.js'
@@ -102,6 +103,7 @@ export function solid() {
  ${porchLamps}
  uniform sampler2D oak_wood_planks,grey_roof_01,bark_brown_02,asphalt_02,boards,statusBoard,gallery,directory;
  ${causeway}
+ ${dial}
  uniform float aboard;
  varying vec4 vc;
  varying vec2 st;
@@ -209,6 +211,7 @@ export function solid() {
  if(far<169.&&abs(n.y)<.88)c=sash(c,q,padding,seed,far,fitted?(m==392.?17.:m==391.||m==395.?39.:6.):m,emission);
  }
  ${hedgeFinish}
+ if(m==565.)longHand(st,c,emission);
  if(m==7.)emission=vc.rgb*1.25;
  if(m>=100.&&m<154.)emission=signalLight(m,st,c);
  if(m==208.)deckSurface(c,emission);

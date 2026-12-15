@@ -1,3 +1,5 @@
+import { center, plotsAt } from '../downtown/blocks.js'
+import { completeBlock } from '../downtown/facades.js'
 import { gate, inTrade } from './yards.js'
 import { footprint } from './underfoot.js'
 import { showcase, subject } from './showcase.js'
@@ -34,10 +36,13 @@ export function parcels(plan) {
 }
 export function dressTile(i, j, a, b, detail) {
   const p = suburbs(i, j)
-  if (!p) return []
+  const core = Math.abs(a + 0.5) < 7.5 && Math.abs(b + 0.5) < 5.5 ? center(i, j) : null
+  if (!p && !core) return []
+  const datum = p || core
+  const row = core ? plotsAt(core, tileWidth).get(a + 64 * b) : null
   const B = new Batch(true),
     glass = detail ? new Batch() : null
-  const plots = parcels(p).get(a + 64 * b)
+  const plots = p ? parcels(p).get(a + 64 * b) : null
   if (plots)
     for (const site of plots) {
       if (site.sector == null) fixture(B, site, detail)
@@ -49,11 +54,12 @@ export function dressTile(i, j, a, b, detail) {
           inTrade(B, site, p, site.kind === 'works' ? 'mill' : subject(pigments(site).stripe), detail)
       }
     }
+  if (row) for (let t of row) completeBlock(B, glass, t, detail)
   const g = B.build()
-  if (plots && !detail && g) {
-    const map = footprint(p.x + a * tileWidth, p.z + b * tileWidth)
-    for (let site of plots) if (site.sector != null) map.building(site)
-    for (let tree of plots.trees || []) map.tree(tree)
+  if ((plots || row) && !detail && g) {
+    const map = footprint(datum.x + a * tileWidth, datum.z + b * tileWidth)
+    for (let site of plots || []) if (site.sector != null) map.building(site)
+    for (let tree of plots?.trees || []) map.tree(tree)
     map.bounds(B)
     map.publish(g)
   }

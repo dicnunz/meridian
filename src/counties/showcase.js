@@ -295,7 +295,7 @@ function prints(B, r, x, y, z, w, col, type = 'poster', id = 0) {
   B.box(x, y + 0.141, z + 0.061, w * 0.468, 0.184, 0.137, brass, 14)
 }
 const bronze = 0x76603b
-const fit = {
+export const fit = {
   album: records,
   print: newsstand,
   pantry: dairyman,

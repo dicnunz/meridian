@@ -150,8 +150,8 @@ function balconies(B, w, d, h, key, col) {
       B.box(u + e * w * 0.212, h * 0.5 + 5.091, z + s * 0.871, 0.138, h - 10.511, 1.974, steel, 14)
   }
 }
-function crown(B, w, d, h, key, level) {
-  const bell = h > 68 && key % 2
+function crown(B, w, d, h, key, level, selected) {
+  const bell = !selected && h > 68 && key % 2
   const cut = Math.min(w, d) * 0.214
   bevel(B, w, d, 0, h, cut, finish[(key * 5) % 8], 17)
   B.block(0, h * 0.5, 0, w - 2 * cut, h, d)
@@ -181,7 +181,7 @@ function crown(B, w, d, h, key, level) {
   return h + (bell && level ? 3.67 : 0)
 }
 
-export function highrise(B, frontages, lot, i, j, level) {
+export function highrise(B, frontages, lot, i, j, level, selected) {
   const { a, b, u, v, w, d, h, color } = lot
   const { key, type } = towerStyle(lot, i, j)
   const atrium = level === 2 ? premise(i, j, u, v) : null
@@ -223,7 +223,7 @@ export function highrise(B, frontages, lot, i, j, level) {
     wx = w,
     dz = d
   if (type === 3 && level) {
-    cap = crown(B, w, d, h, key, level)
+    cap = crown(B, w, d, h, key, level, selected)
   } else if (type === 0 && h >= 32) {
     // Limestone setback tower. Keep floor rows aligned through both steps.
     const podium = 14.2,
@@ -354,7 +354,7 @@ export function highrise(B, frontages, lot, i, j, level) {
   if (!level) return
   if (h > 22) {
     if (type === 4) B.origin(a - (key & 8 ? 1 : -1) * w * 0.134, y, b - d * 0.049)
-    if (!atrium?.lift) rooftop(B, wx, dz, cap, key, type === 3, level)
+    if (!atrium?.lift && !selected) rooftop(B, wx, dz, cap, key, type === 3, level)
     B.origin(a, y, b)
   }
   if (atrium) podium(B, atrium, frontages)

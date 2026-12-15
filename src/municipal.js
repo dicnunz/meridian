@@ -1,3 +1,4 @@
+import { crests, shadowHeight } from './downtown/capitals.js'
 // Artificial light at landscape scale. A household and a street lamp
 // are smaller than one sample. Preserve their integrated intensity by
 // distributing it between the four closest points on the elevation map.
@@ -52,8 +53,10 @@ export function lightingField(pixels) {
       const buildings = blocksOf(i, j)
       if (!buildings.length) continue
       const scale = 0.52 + 1.15 * hash(i, j, 9843)
+      const upper = crests(buildings, i, j)
       for (const block of buildings) {
-        const { u, v, a, b, h } = block
+        const { u, v, a, b } = block
+        const h = shadowHeight(block, upper.get(block))
         const active = hash(n, u + 16 * v, 456)
         expose(a, b, scale * (0.32 + h * 0.068) * (0.29 + active))
         // Corners of the smaller commercial streets.

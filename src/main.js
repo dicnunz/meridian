@@ -526,6 +526,7 @@ async function init() {
       .normalize()
     showSwing(U.porchMotion.value, p)
     U.clock.value = clock
+    U.civicHour.value = settings.hour
     U.captive.value.w = 0
     paintLanding(motorway, p, U.landfall.value)
     U.eye.value.set(p.x, p.y + p.bob, p.z)

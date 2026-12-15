@@ -1,3 +1,4 @@
+import { crests, shadowHeight } from '../src/downtown/capitals.js'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import { setHeightMap, ground, X, Z, C, shift, urban, raw } from '../src/land.js'
@@ -73,11 +74,13 @@ for (let i = -32; i < 32; i++)
     }
     if (!city || j <= -32) continue
     towns++
-    for (const b of blocksOf(i, j)) {
+    const fields = blocksOf(i, j)
+    const upper = crests(fields, i, j)
+    for (const b of fields) {
       const x = read(64 + b.u + 6 + 13 * (b.v + 6))
       assert(Math.abs(districts[x + 1] / 8 - b.w) < 0.063)
       assert(Math.abs(districts[x + 2] / 7 - b.d) < 0.072)
-      assert(Math.abs(districts[x + 3] - b.h) <= 0.5)
+      assert(Math.abs(districts[x + 3] - shadowHeight(b, upper.get(b))) <= 0.5)
       towers++
     }
   }

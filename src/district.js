@@ -1,3 +1,4 @@
+import { crests, shadowHeight } from './downtown/capitals.js'
 import { suburbs, filePlan } from './counties/form.js'
 import { greens } from './commons.js'
 import { blocksOf, urban } from './land.js'
@@ -33,14 +34,19 @@ export function surveyBlocks() {
           table[offset + 1] = Math.round(seed * 255)
           table[offset + 3] = 250 + kind
         }
-      if (town && j > -32)
-        for (const { w, d, h, u, v } of blocksOf(i, j)) {
+      if (town && j > -32) {
+        const fields = blocksOf(i, j)
+        const landmarks = crests(fields, i, j)
+        for (const block of fields) {
+          const { w, d, u, v } = block
+          const h = shadowHeight(block, landmarks.get(block))
           const slot = 64 + u + 6 + 13 * (v + 6),
             offset = store(slot)
           table[offset + 1] = Math.round(w * 8)
           table[offset + 2] = Math.round(d * 7)
           table[offset + 3] = Math.round(h)
         }
+      }
     }
   return table
 }
