@@ -1,3 +1,4 @@
+import { civicPaving } from './gardens/slate.js'
 import { tramPools } from './lakeside/roadGlow.js'
 import { lux, drops } from './gleam.js'
 import { courts } from './pavers.js'
@@ -43,6 +44,7 @@ ${sidewalk}
 ${ironwork}
 ${stationSetts}
 ${courts}
+${civicPaving}
 ${lux}
 ${drops}
 ${tramPools}
@@ -63,8 +65,11 @@ void main(){
   if(mirroring&&wetMirror>.5&&N.y<-.21)discard;
   if(dot(I,N)>.0)N=-N;
   vec4 field=districtLight(p);
+  bool garden=type>=18.&&w>.8;
+  vec2 walk=garden?parkDistance(u):vec2(2.);
+  if(garden)type=min(walk.x,walk.y)<0.?20.:19.;
   if(d>435.){
-    vec3 base=parcelColour(type);
+    vec3 base=garden?lawnBase(walk,flags):parcelColour(type);
     float sunN=clamp(dot(N,sun),.0,1.);
     finish(atmos(lit(base*(.58+.628*sunN))*skylineShade(streetPoint(p),N,d)+lampColour(field,base,.847),vPos),1.);
     return;
@@ -122,7 +127,8 @@ void main(){
   else if(type==11.||type==12.){
       float seam=repeatLine(u.x,.022,1.072,a.x);
       c=vec3(.52,.508,.471)*(.703+rough+.151*large-.311*seam+.32*exp(-17.*abs(u.y)));
-  }else if(type>=18.)c=buildingPlot(p,a,large,rough,type,flags,d);
+  }else if(garden)c=publicPlot(p,a,large,rough,flags,d,walk);
+  else if(type>=18.)c=buildingPlot(p,a,large,rough,type,flags,d);
   else c=sett(u,a,rough,large,type,flags,d);
   float sunN=clamp(dot(N,sun),.0,1.);
   float view=clamp(-dot(I,N),.0,1.);
@@ -140,7 +146,7 @@ void main(){
     c+=spec*vec3(.113,.097,.089)*day*(1.-storm*.8);
   }
   if(d>316.){
-    vec3 base=parcelColour(type);
+    vec3 base=garden?lawnBase(walk,flags):parcelColour(type);
     c=mix(c,base,smoothstep(316.,435.,d));
   }
   c=max(c,vec3(.007));

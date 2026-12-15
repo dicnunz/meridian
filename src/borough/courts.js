@@ -49,7 +49,11 @@ function intervals(low, high, n) {
   for (let i = 1; i < n; i++) r.push(low + ((high - low) * i) / n)
   return r
 }
-function patch(ring, f, G) {
+function patch(ring, f, G, plate) {
+  // Keep metrical UVs. A translation puts the civic squares on a
+  // second atlas while preserving their derivatives in metres.
+  const shiftX = plate ? plate.u * plate.pitch - plate.x - plate.low : 0
+  const shiftZ = plate ? plate.v * plate.pitch - plate.z - plate.left : 0
   const [u, v, U, V] = f.box
   const xCuts = lines(u - 32, U + 32, dx),
     zCuts = lines(v - 32, V + 32, dz)
@@ -65,7 +69,7 @@ function patch(ring, f, G) {
     let key = round(x * 10000) + 33554432 * round(z * 10000)
     let old = known.get(key)
     if (old !== undefined) return old
-    const index = G.vertex(p, groundFill(f, x, z), x, z, kind, 0, 0, f.index)
+    const index = G.vertex(p, groundFill(f, x, z), x + shiftX, z + shiftZ, kind, plate ? 1 : 0, 0, f.index)
     known.set(key, index)
     return index
   }
@@ -96,12 +100,12 @@ function patch(ring, f, G) {
   }
   divide(ring, 0, xCuts, (stripe) => divide(stripe, 1, zCuts, square))
 }
-export function groundworks(city = cityNetwork()) {
+export function groundworks(city = cityNetwork(), parks) {
   const G = new Slip(38000)
   for (let f of city.faces) {
     if (f.outer) continue
     const ring = plotRing(f)
-    patch(ring, f, G)
+    patch(ring, f, G, parks?.byId.get(f.index))
   }
   return G.geometry()
 }

@@ -1,3 +1,4 @@
+import { gardens, pave } from './gardens/plate.js'
 import { cityShell } from './builders.js'
 import { groundworks } from './courts.js'
 import { pavingGrid, tiles } from './feet.js'
@@ -21,7 +22,10 @@ export function roadworks(field) {
   const { track, iron } = railDeck(paved)
   const railway = job(track, 'rails', 843, 440, true)
   job(iron, 'flange', 128, 81, false, 36)
-  const open = job(groundworks(), 'courtyard', 3220, 1540, true, 91)
+  const plan = gardens()
+  const fabric = groundworks(plan.city, plan)
+  fabric.userData.civic = pave(plan)
+  const open = job(fabric, 'courtyard', 3220, 1540, true, 91)
   const surface = (x, z) => open(x, z, railway(x, z, paved(x, z, grade(x, z))))
   return parts.concat(cityShell(surface))
 }

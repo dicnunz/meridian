@@ -15,6 +15,10 @@ export function loadCargo(parts) {
     if (!g) return null
     if (!g.boundingSphere) g.computeBoundingSphere()
     const { center, radius } = g.boundingSphere
+    if (g.userData.civic) {
+      transfer.push(g.userData.civic.buffer)
+      bytes += g.userData.civic.byteLength
+    }
     if (g.userData.mirrors) {
       const { tiles, planes } = g.userData.mirrors
       transfer.push(tiles.buffer, planes.buffer)

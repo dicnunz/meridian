@@ -13,7 +13,8 @@ import { installUtility, pots } from './roofKit.js'
 import { transition } from '../bell/veil.js'
 import { canopyModel } from './exchange.js'
 import { shadowPlate } from './shadowPlate.js'
-import { FrontSide } from 'three'
+import { FrontSide, DataTexture, RGFormat, LinearFilter, LinearMipmapLinearFilter } from 'three'
+import { side as plateSize } from './gardens/plate.js'
 import { readDeeds } from './titles.js'
 import { skin } from './bond.js'
 import { streets } from './space.js'
@@ -79,6 +80,17 @@ export function localMesh(g, material, tag) {
   return o
 }
 export function placeCity(parts) {
+  const ground = parts.find(([g]) => g.userData.civic)?.[0]
+  const mask = ground?.userData.civic
+  if (!mask) throw Error('Missing civic ground plan')
+  const paths = new DataTexture(mask, plateSize, plateSize, RGFormat)
+  paths.magFilter = LinearFilter
+  paths.minFilter = LinearMipmapLinearFilter
+  paths.generateMipmaps = true
+  paths.anisotropy = 2
+  paths.needsUpdate = true
+  uni('parkGround', paths)
+  delete ground.userData.civic
   const asphalt = shader(roadVertex, roadSurface)
   for (let [g, , t] of parts) if (t.surface === 'street') localMesh(g, asphalt, t)
   const signs = roadside()
