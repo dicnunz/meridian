@@ -1,3 +1,4 @@
+import { recordCar } from './borough/lakeside/resonance.js'
 import { fleetMeshes } from './borough/lakeside/model.js'
 import { furnishing } from './borough/suites/model.js'
 import { fabricate } from './borough/stores/fabricate.js'
@@ -52,7 +53,9 @@ self.onmessage = ({ data }) => {
           ? roadworks(data.profile).concat(fleetMeshes())
           : settlement(i, j, level)
     const { shipment, transfer, bytes } = loadCargo(parts)
-    self.postMessage({ id, shipment, bytes, elapsed: performance.now() - t }, transfer)
+    const notation = tailoring ? recordCar() : null
+    if (notation) for (let a of notation.values()) transfer.push(a.buffer)
+    self.postMessage({ id, shipment, bytes, notation, elapsed: performance.now() - t }, transfer)
   } catch (error) {
     self.postMessage({ id, error: String(error) })
   }

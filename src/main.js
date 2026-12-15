@@ -465,7 +465,7 @@ async function init() {
       ].join()
       if (stillId === id && t < nextStill && !renderer.getContext().isContextLost()) {
         holding = true
-        ambience(clock, settings.weather, U.day.value)
+        ambience(clock, settings.weather, U.day.value, U.eye.value)
         requestAnimationFrame(frame)
         return
       }
@@ -483,7 +483,7 @@ async function init() {
     )
     world(manual)
     hud(avg)
-    ambience(clock, settings.weather, U.day.value)
+    ambience(clock, settings.weather, U.day.value, U.eye.value)
     if (!frames++) {
       $('loading').hidden = true
       window.ready = true

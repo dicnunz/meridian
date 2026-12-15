@@ -1,3 +1,4 @@
+import { keepVoices } from './borough/lakeside/resonance.js'
 // Build the street wardrobe once beside the loading screen. The player
 // can turn into a market without decompressing a head and sewing sleeves
 // during that turn. Keep the browser's synchronous fallback for file
@@ -74,7 +75,10 @@ export function fittingRoom() {
     try {
       url = URL.createObjectURL(new Blob([WORKSHOP_SOURCE], { type: 'text/javascript' }))
       worker = new Worker(url, { name: 'Meridian wardrobe' })
-      worker.onmessage = ({ data }) => finish(data.shipment)
+      worker.onmessage = ({ data }) => {
+        keepVoices(data.notation)
+        finish(data.shipment)
+      }
       worker.onerror = (e) => {
         e.preventDefault()
         finish()

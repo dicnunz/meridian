@@ -1,7 +1,8 @@
+import { inEarshot, lakesideAudio } from './borough/lakeside/soundscape.js'
 import { footCall } from './borough/walkCall.js'
 import { exchangeAcoustics } from './bell/acoustics.js'
 import { inGarden } from './bell/survey.js'
-let footBus, arcade
+let footBus, arcade, hollis
 import { balloonAudio } from './capstan.js'
 import { launchSound } from './launchSound.js'
 import { hoofbeats } from './deerSound.js'
@@ -316,7 +317,7 @@ function derbySound(t, e) {
     }
   }
 }
-export function ambience(time, weather, day) {
+export function ambience(time, weather, day, ear = p) {
   if (!audio.on) {
     if (p.match) p.match.event.length = 0
     if (p.derby) p.derby.events.length = 0
@@ -328,6 +329,8 @@ export function ambience(time, weather, day) {
     s = Math.abs(p.v)
   if (!winchNoise && p.aerostat) winchNoise = balloonAudio(ctx, master, noise, oscillator)
   if (winchNoise) winchNoise(p, t)
+  if (!hollis && inEarshot(ear)) hollis = lakesideAudio(ctx, master, noise, oscillator)
+  if (hollis) hollis(p, t, weather, ear)
   if (!skyRide && p.tram) skyRide = makeTramAudio(ctx, master, noise, oscillator)
   if (skyRide) skyRide(p, t)
   if (!hangar && (p.pod?.gate || p.deck?.id === 'south'))
