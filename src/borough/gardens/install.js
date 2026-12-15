@@ -1,3 +1,7 @@
+import { lilyDraw } from './rainLily.js'
+import { flowerDraw } from './stocking.js'
+import { houseDraw } from './conservatory.js'
+import { planterDraw } from './botanic.js'
 import { sitIn } from './invite.js'
 import { summerPlayers } from './musicians.js'
 import { pavilionsDraw } from './bandstand.js'
@@ -78,7 +82,11 @@ export function installParks(plan, signs) {
     [1, 57, 25, 36, 19],
     [0, 421, 272, 187, 81],
   ])
-  makeHall(draw)
+  const greenGlass = makeHall(draw)
+  houseDraw(draw, greenGlass)
+  planterDraw(draw)
+  flowerDraw(draw, shader)
+  lilyDraw(draw, shader)
   garlands(draw)
   factoryDraw(draw)
   stockDraw(draw)

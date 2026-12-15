@@ -1,3 +1,5 @@
+import { specimens } from './stocking.js'
+import { houseSite } from './conservatory.js'
 import { bandstand } from './bandstand.js'
 import { chessSite } from './chessmen.js'
 import { footballGround } from './grounds.js'
@@ -40,6 +42,7 @@ function flight(s) {
 export function makePlaces(layout, kit, field) {
   const plan = sitePlan(layout, field)
   for (let s of plan.sites) {
+    if (s.type === 'glasshouse') houseSite(plan, s)
     if (s.type === 'market') pitchMarket(s)
     if (s.type === 'clock') standClock(s)
     if (s.type === 'arbour' || s.type === 'pergola') arbor(s)
@@ -62,6 +65,7 @@ export function makePlaces(layout, kit, field) {
     if (s.type === 'steps') selene(s)
     if (s.type === 'fountain' || s.type === 'basin') flight(s)
   }
+  specimens(plan)
   civicSites(plan)
   booths(plan)
   arrangeTerraces(plan)

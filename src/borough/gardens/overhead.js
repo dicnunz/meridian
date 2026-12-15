@@ -129,4 +129,5 @@ export function makeHall(draw) {
     panes,
     { order: 3.97 },
   )
+  return panes
 }

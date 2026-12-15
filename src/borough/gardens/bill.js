@@ -1,3 +1,4 @@
+import { handLetter } from './taxonomy.js'
 // A smaller sheet for outdoor scores, event bills and plant cards.
 // Unit tile on the illustrator's table is 512 × 256.
 import { CanvasTexture } from 'three'
@@ -121,6 +122,7 @@ export function townBills(uni) {
   northCommon(graph)
   warwick(graph)
   concert(graph)
+  handLetter(graph)
   const tx = new CanvasTexture(sheet)
   tx.anisotropy = 4
   tx.name = 'Fairfield playbills'
