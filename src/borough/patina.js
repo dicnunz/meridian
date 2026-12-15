@@ -74,6 +74,9 @@ export const S = Object.freeze({
   gamescore: 151,
   tessera: 152,
   staunton: 153,
+  enamelling: 154,
+  washing: 155,
+  petal: 156,
 })
 
 export const civicVaryings = `
@@ -128,6 +131,16 @@ void main(){
       if(tint.w==127.)reach=1.-uv.y;
       at.z+=reach*(.037+.086*storm)*sin(flutter);
       at.y+=reach*(.012+.019*storm)*sin(1.39*flutter);
+   }
+   if(tint.w==155.){
+      float waist=-.147+.0091875*position.x*position.x;
+      float drop=max(.0,waist-position.y);
+      float phase=clock*1.787+detail.x*52.6-position.x*1.673+drop*.722;
+      float pull=(.097+.122*storm)*drop;
+      float billow=sin(phase)+.248*cos(phase*1.96);
+      at.z+=pull*billow;
+      at.x+=.174*pull*cos(phase*.811);
+      at.y+=.335*pull*billow*billow;
    }
    if(tint.w==91.){
       float breeze=1.+.91*storm;
@@ -302,6 +315,26 @@ void main(){
       base*=.927+.174*noise(plot.xz*1.213+plot.y*.795)+.137*fleck;
       if(copper)baseHue=vec3(1.,.757,.423);
       spec=(m==18.? .379:copper?.334:.141)+.079*storm;
+   }
+   if(m==154.){
+      vec3 enamel=choice.x<.284?vec3(.217,.312,.296):choice.x<.731?vec3(.243,.239,.226):vec3(.366,.237,.172);
+      base*=2.017*enamel*(.872+.251*choice.y+.244*fleck);
+      emission+=base*(.078+.093*max(.0,N.y))*day;
+      spec=.126+.188*storm;
+   }
+   if(m==155.){
+      float selection=fract(1.183*choice.x+brush.r*6.11);
+      vec3 dye=selection<.234?vec3(.874,.375,.212):selection<.48?vec3(.339,.576,.775):
+         selection<.61?vec3(.611,.769,.638):vec3(1.092,1.102,1.119);
+      base*=dye*(.873+.216*choice.y+.145*fleck-.216*storm);
+      emission+=base*(.057+.248*max(.0,-dot(I,sun)))*day;
+      spec=.043;
+   }
+   if(m==156.){
+      vec3 dye=choice.x<.226?vec3(.948,1.291,.731):choice.x<.511?vec3(1.129,.153,.191):
+        choice.x<.683?vec3(.878,.619,1.621):vec3(1.123,.706,.088);
+      base*=dye;
+      emission+=base*.243*day;
    }
    if(m==97.||m==98.||m==99.||m==100.||m==101.||m==102.){base=signTile(m-71.,coords);spec=.081;}
    if(m==31.||m==32.){base=texture2D(letterpress,tex).rgb*brush.rgb;spec=.065;}

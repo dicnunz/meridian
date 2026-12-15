@@ -1,3 +1,4 @@
+import { streetElevations } from './upstairs/scope.js'
 import { arrangeHouse } from './suites/census.js'
 import { rearDoor, pictureWindow } from './suites/aperture.js'
 import { prepareStairs, entranceDimensions } from './shops/approach.js'
@@ -137,6 +138,7 @@ export function cityShell(surface) {
   subdivide(fins, 33)
   subdivide(stone, 69)
   subdivide(eaves, 43)
+  stone.userData.elevations = streetElevations(blocks)
   stone.userData.utilities = rooftopPlant(stock)
   stone.userData.groves = stock.flatMap((b) => b.groves || [])
   if (surface) stone.userData.stairs = prepareStairs(stock, surface)

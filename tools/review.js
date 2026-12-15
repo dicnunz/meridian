@@ -10,6 +10,10 @@ const [root = 'dist', out = 'qa/plates', path = 'tools/views.json', pick = '', w
 const opts = JSON.parse(readFileSync(path, 'utf8'))
 const views = opts.views.filter((e) => !pick || pick.split(',').includes(e.name))
 assert(views.length, 'No matching views')
+for (let view of views) {
+  const weather = view.weather ?? opts.weather ?? 0
+  assert(Number.isInteger(weather) && weather >= 0 && weather <= 5, 'Weather index at ' + view.name)
+}
 mkdirSync(out, { recursive: true })
 const browser = await chromium.launch(launchOptions())
 const errors = [],

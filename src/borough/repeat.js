@@ -32,7 +32,6 @@ function install() {
 // A zero-width interval skips an expensive tier, e.g. close engravings.
 export function repeat(rows, tiers, material, kind, options = {}) {
   if (!rows.length || !tiers.length) return []
-  install()
   const scope =
     options.scope ||
     scopeOf(
@@ -40,6 +39,10 @@ export function repeat(rows, tiers, material, kind, options = {}) {
       options.pad,
     )
   const layout = layoutRows(rows, scope, options.span)
+  return repeatLayout(layout, tiers, material, kind, options)
+}
+export function repeatLayout(layout, tiers, material, kind, options = {}) {
+  install()
   const out = []
   let start = options.start || [0, 0, 0, 0]
   for (let [g, full, quick = full, shade = 0, move = shade, m = material] of tiers) {

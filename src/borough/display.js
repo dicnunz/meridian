@@ -1,3 +1,4 @@
+import { installElevations } from './upstairs/view.js'
 import { registerSurvey } from './guides/paper.js'
 import { layTable } from './gardens/picnic.js'
 import { surveyRoofs } from './gardens/umbrellas.js'
@@ -133,6 +134,8 @@ export function placeCity(parts) {
         delete g.userData.mirrors
         delete g.userData.horizon
         delete g.userData.illumination
+        installElevations(g.userData.elevations, signs.paint)
+        delete g.userData.elevations
         installUtility(g.userData.utilities, signs.paint, signs.field)
         pots(g.userData.utilities.garden, roofTrees)
         roofTrees.push(...g.userData.groves)

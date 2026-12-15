@@ -19,6 +19,12 @@ export function loadCargo(parts) {
       transfer.push(g.userData.civic.buffer)
       bytes += g.userData.civic.byteLength
     }
+    if (g.userData.elevations) {
+      for (const { places, discs, spans } of Object.values(g.userData.elevations)) {
+        transfer.push(places.buffer, discs.buffer, spans.buffer)
+        bytes += places.byteLength + discs.byteLength + spans.byteLength
+      }
+    }
     if (g.userData.mirrors) {
       const { tiles, planes } = g.userData.mirrors
       transfer.push(tiles.buffer, planes.buffer)
