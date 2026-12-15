@@ -538,7 +538,7 @@ export function citizen(id, level, apron = false, outfit = null) {
   const shoes = outfit?.pants ?? pants[(id * 3) % pants.length]
   const hair = hairTones[id % hairTones.length]
   const build = id % 4 === 1 || id % 6 === 2 || id % 6 === 5
-  if (!outfit && !apron) wardrobeFit(B, id, build, skin, cloth, shoes)
+  if ((!outfit && !apron) || outfit?.pattern) wardrobeFit(B, id, build, skin, cloth, shoes, outfit?.pattern)
   else body(B, id, skin, cloth, shoes, build, outfit)
   if (apron) {
     B.joint = 0
@@ -563,7 +563,15 @@ export function citizen(id, level, apron = false, outfit = null) {
     B.box(0.065, 0.272, 0.152, 0.055, 0.008, 0.006, 0x373131, 5)
     B.box(0, 0.064, 0.143, 0.22, 0.111, 0.027, 0x2b6060, 4)
   }
-  portrait(B, id, skin, hair, outfit?.cap ?? (id % 5 === 3 ? cloth : null), build, !!outfit?.crew)
+  portrait(
+    B,
+    id,
+    skin,
+    hair,
+    outfit?.brim ?? outfit?.cap ?? (id % 5 === 3 ? cloth : null),
+    build,
+    !!outfit?.crew,
+  )
   if (outfit?.crew) epaulettes(B, id)
   else if (outfit?.sport) {
     B.joint = 0
@@ -589,6 +597,6 @@ export function citizen(id, level, apron = false, outfit = null) {
       )
       B.joint = 0
     }
-  } else if (outfit) expedition(B, cloth, outfit.cap, outfit.rider)
+  } else if (outfit && !outfit.pattern) expedition(B, cloth, outfit.cap, outfit.rider, !!outfit.brim)
   return B.finish()
 }

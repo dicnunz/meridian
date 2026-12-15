@@ -52,7 +52,7 @@ function patch(B, x, y, z, r) {
     chain(B, p, 0.00165, 0.00175, j ? 0xf2b963 : straw)
   }
 }
-export function expedition(B, colour, cap, rider) {
+export function expedition(B, colour, cap, rider, brim = false) {
   B.joint = 0
   // Folded hood and the roll at the nape of the neck.
   B.ellipse(0, 0.452, -0.093, 0.169, 0.082, 0.108, colour, 4)
@@ -294,6 +294,7 @@ export function expedition(B, colour, cap, rider) {
     B.ellipse(0, 0.174, -0.165, 0.046, 0.014, 0.01, 0xc64c2c, 4, 12, 7)
     return
   }
+  if (brim) return
   B.ellipse(0, 0.274, -0.003, 0.012, 0.009, 0.012, cap, 4, 10, 4)
   B.box(0, 0.174, -0.137, 0.07, 0.014, 0.011, hide, 4)
   B.box(0.016, 0.174, -0.144, 0.018, 0.014, 0.004, metal, 5)

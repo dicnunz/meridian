@@ -3,6 +3,7 @@ import { detailObject } from './macro.js'
 import { bound } from './ticket.js'
 import { drawAtlas } from './lettering.js'
 import { jackets } from './titles.js'
+import { fittingMirror } from './mirror.js'
 import { macroFragment, macroVertex } from './varnish.js'
 const { min, max, hypot, sin, cos, PI } = Math
 const clamp = (v, a, b) => min(b, max(a, v))
@@ -48,7 +49,7 @@ export function angleOf(kind) {
 // A separate, reusable context avoids resetting the game's render
 // pipeline, lens exposure, target and camera while the dial is open.
 // It produces frames only on manipulation, not on the world clock.
-export function carousel(canvas, hands) {
+export function carousel(canvas, hands, U) {
   const renderer = new T.WebGLRenderer({
     canvas,
     alpha: true,
@@ -96,7 +97,8 @@ export function carousel(canvas, hands) {
     side: T.DoubleSide,
   })
   const silent = new T.MeshBasicMaterial({ colorWrite: false, side: T.DoubleSide })
-  let current,
+  let mirror,
+    current,
     subject,
     aspect = 1,
     base = 1
@@ -119,8 +121,8 @@ export function carousel(canvas, hands) {
     subject = null
   }
   function normal() {
-    const [yaw, pitch] = angleOf(current.kind)
-    Object.assign(view, { yaw, pitch, zoom: 1 })
+    const [yaw, pitch] = current.outfit ? [-0.307, 0.019] : angleOf(current.kind)
+    Object.assign(view, { yaw, pitch, zoom: current.outfit ? (current.hat ? 2.306 : 1.625) : 1 })
     relight(0)
   }
   function imprint(variant) {
@@ -147,6 +149,17 @@ export function carousel(canvas, hands) {
   }
   function present(article) {
     release()
+    if (article.outfit) {
+      const changing = current?.outfit && article.retain
+      mirror ??= fittingMirror(U, uniforms)
+      subject = mirror.mount(article.outfit)
+      joint.scale.setScalar(1)
+      base = 1.046
+      joint.add(subject)
+      current = article
+      if (!changing) normal()
+      return
+    }
     const item = detailObject(article)
     subject = new T.Mesh(item.geometry, material)
     subject.position.y = -item.height * 0.5
@@ -171,15 +184,18 @@ export function carousel(canvas, hands) {
     const k = min(1, 766 / max(w, h))
     front.setSize(max(2, Math.floor(w * k)), max(2, Math.floor(h * k)))
   }
-  function show() {
+  function show(life = 1.25) {
     if (!subject || renderer.getContext().isContextLost()) return
+    const dressing = current.outfit
+    if (dressing) mirror.pose(life)
+    eye.position.y = dressing ? max(0, 0.957 * (1 - 1 / view.zoom)) * cos(view.pitch) : 0
     eye.zoom = view.zoom * min(1, aspect) * base * (1 + clamp((aspect - 1) * 0.46, 0, 0.082))
     eye.updateProjectionMatrix()
     uniforms.frustum.value.set(1 / eye.projectionMatrix.elements[0], 1 / eye.projectionMatrix.elements[5])
     joint.rotation.set(view.pitch, view.yaw, 0, 'XYZ')
     joint.updateMatrixWorld(true)
     uniforms.spin.value.setFromMatrix4(joint.matrixWorld).multiplyScalar(1 / joint.scale.x)
-    turntable.overrideMaterial = silent
+    turntable.overrideMaterial = dressing ? mirror.silhouette : silent
     renderer.setRenderTarget(shadow)
     renderer.render(turntable, lamp)
     renderer.setRenderTarget(front)
@@ -220,6 +236,7 @@ export function carousel(canvas, hands) {
       printer.dispose()
       material.dispose()
       silent.dispose()
+      mirror?.dispose()
       shadow.dispose()
       front.dispose()
       renderer.dispose()

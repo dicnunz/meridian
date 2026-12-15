@@ -1,7 +1,7 @@
 import { dyeColours, fabricAndGrain, inkAndGlaze } from './pigment.js'
 import { bookplateShader } from './press.js'
 
-const varyings = `
+export const varyings = `
 centroid varying vec2 st;
 centroid varying vec3 point,hint;
 flat varying vec4 mark,facetInfo;
@@ -25,7 +25,7 @@ void main(){
   lampPoint=(lampSpace*p).xyz*.5+.5;
   gl_Position=projectionMatrix*viewMatrix*p;
 }`
-export const macroFragment =
+export const tableLight =
   varyings +
   `
 uniform vec3 lampDir,edgeDir;
@@ -40,9 +40,6 @@ float noise(vec2 p){
  vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
 }
-${dyeColours}
-${fabricAndGrain}
-${bookplateShader}
 const mat2 spiral=mat2(-.73737,.67549,-.67549,-.73737);
 float grainAt(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
 // Two real depth passes. Estimate penumbra from the distance to the
@@ -175,6 +172,13 @@ vec3 studio(vec3 base,vec3 N,vec3 V,float gloss,vec3 tint,float conductor,float 
  vec3 rgb=pow(max(vec3(.00161),light),vec3(.469));
  return rgb*(.996+.011*seed);
 }
+`
+export const macroFragment =
+  tableLight +
+  `
+${dyeColours}
+${fabricAndGrain}
+${bookplateShader}
 void main(){
  vec3 V=normalize(cameraPosition-centre);
  float m=mark.w;

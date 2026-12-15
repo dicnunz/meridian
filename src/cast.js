@@ -27,6 +27,9 @@ function compact(attribute, kind) {
 }
 export function garment(id, lod, apron = false) {
   const g = id === 'traveller' ? citizen(12, 2, false, dayPack) : citizen(id, lod, apron)
+  return compactGarment(g)
+}
+export function compactGarment(g) {
   for (let key of ['normal', 'position', 'joint']) g.setAttribute(key, compact(g.attributes[key], key))
   return g
 }

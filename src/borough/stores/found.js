@@ -125,7 +125,7 @@ export function findings({ p, U, settings, service, go, pin, say }) {
   const drawer = service.cabinet,
     directory = service.directory
   const hands = U.gardenHands.value.clone()
-  const stage = viewer(hands)
+  const stage = viewer(hands, U)
   const menu = $('menu'),
     panel = $('found')
   const guide = gazetteer({ p, U, drawer, directory, pin, go })
@@ -255,6 +255,9 @@ export function findings({ p, U, settings, service, go, pin, say }) {
     button(null)
     const copy = $('foundCopy')
     copy.className = ''
+    copy.removeAttribute('tabindex')
+    copy.scrollTop = 0
+    $('proof').scrollTop = 0
     status()
     hands.copy(U.gardenHands.value)
     stage.display(article)

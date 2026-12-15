@@ -48,12 +48,12 @@ const bind = [
 // In the foot frame, floor level is 8.9 cm below the ankle.
 bind[5][1] = bind[8][1] = 0.089
 
-export function outfit(B, id, build, skin, cloth, trouser) {
+export function outfit(B, id, build, skin, cloth, trouser, pattern) {
   const clothes = wardrobe()
   const index = id % cuts.length
-  const style = cuts[index]
+  const style = pattern?.style ?? cuts[index]
   const short = [3, 5, 6, 7].includes(style)
-  cloth = dyes[index] || cloth
+  cloth = pattern?.color || dyes[index] || cloth
   B.garments = []
   const add = (slot, type) => {
     const part = clothes[(2 - B.level) * 28 + (build ? 14 : 0) + slot]
@@ -71,7 +71,7 @@ export function outfit(B, id, build, skin, cloth, trouser) {
         height,
         v[k + 2] * 0.00005,
         type === 17 ? skin : type === 16 ? 0xdbc6aa : top ? cloth : trouser,
-        type === 15 && !top ? 15.32 : type,
+        type === 15 ? (top ? (pattern?.material ?? 15) : 15.32) : type,
       )
     }
     for (const j of idx) B.index.push(begin + j)
@@ -194,6 +194,19 @@ export function sew(g, garments) {
 
 export const tailoring = `
 uniform sampler2D wardrobe,creases;
+#ifndef STREET_CAST
+uniform sampler2D printer;
+vec3 clothPrint(float pattern,vec2 uv) {
+  // Cut each seam from the actual printed bolt. Filter with the
+  // continuous coordinates to prevent the wrap line going blurry.
+  vec2 repeatAt=uv*vec2(13.9,10.425);
+  vec2 base=vec2((pattern-19.)*256.+8.,1288.);
+  vec2 res=vec2(2048.,2304.);
+  vec2 sampleAt=(base+fract(repeatAt)*240.)/res;
+  vec2 gradient=repeatAt*vec2(240.,-240.)/res;
+  return textureGrad(printer,vec2(sampleAt.x,1.-sampleAt.y),dFdx(gradient),dFdy(gradient)).rgb;
+}
+#endif
 uniform vec4 variation;
 vec3 fabric(float part,vec3 tint,vec2 uv,inout vec3 n,float d,float marker){
   // Build a local cotangent frame from the deformed silhouette. The
@@ -233,6 +246,19 @@ vec3 fabric(float part,vec3 tint,vec2 uv,inout vec3 n,float d,float marker){
     vec3 muted=(.206+.577*luminance)*(normalize(tint+.0001)*.762+.251);
     rgb=mix(rgb,muted,.723*trouser);
   }
+  #ifndef STREET_CAST
+  if(part>=18.){
+    vec3 dye=part>18.5?clothPrint(part,uv):tint;
+    // Preserve stitching, collar edges and the pale shirt inside a
+    // suit. Bring the same fold relief through the new fabric.
+    float cut=floor(uv.x*4.)+4.*floor(uv.y*3.);
+    float lift=cut==4.?1.237:cut==3.?.313:cut==5.?.777:.732;
+    float blank=cut==4.?smoothstep(.431,.609,luminance):.0;
+    vec3 base=dye*(.156+lift+.797*luminance);
+    base=base*(.327+.737*smoothstep(.0,.371,luminance));
+    rgb=mix(base,texel,blank*.946+.029);
+  }
+  #endif
   rgb=clamp(rgb,.032,1.)*(1.+grain);
   return rgb;
 }`

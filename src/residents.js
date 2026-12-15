@@ -53,10 +53,10 @@ export function articulated() {
       float fade=1.-smoothstep(5.,18.,d);
       float fiber=0.;
       float gloss=.051;
-      if(id==15.||id==16.){
+      if(id==15.||id==16.||id>=18.){
         c=fabric(id,c,portraitUV,n,d,materialTint.w-15.);
         directLight=max(0.,dot(sun,n));
-        gloss=id==15.?.036:.091;
+        gloss=id==16.?.091:.036;
       }else if(id>=10.5&&id<14.5){
         vec4 lock=texture2D(locks,portraitUV);
         if(lock.a<(id==11.?.317:id==12.?.296:.432))discard;
@@ -122,7 +122,7 @@ export function articulated() {
       float key=direct(vPos);
       float initialKey=key;
       if(id==9.||id==8.||(id>=10.&&id<14.)||(id==1.&&restPoint.y>.442))key=mix(.92,key,.243);
-      if(id==15.||id==16.||id==17.){
+      if(id>=15.){
         // Smooth out the changing slope of the shadow receiver across
         // small folds. Most of its fill light comes from the open sky.
         key=mix(.892,key,.524+.201*directLight);
@@ -237,7 +237,7 @@ export function articulated() {
   const stageColour = colour
     .replace('uniform vec4 variation;', 'varying vec4 variation;')
     .replace('uniform vec4 expression,fixation;', 'const vec4 expression=vec4(.0),fixation=vec4(.0);')
-  ensembleMaterial = shader(ensembleShader, stageColour, { mask })
+  ensembleMaterial = shader(ensembleShader, '#define STREET_CAST 1\n' + stageColour, { mask })
   for (let mat of [articulatedMaterial, articulatedMaterial.economy, articulatedMaterial.caster]) {
     mat.defaultAttributeValues.alternate = [0, 0, 0, 0]
     for (let name of channels) mat.defaultAttributeValues[name] = [0, 0, 0]

@@ -1,3 +1,5 @@
+import { wearable } from '../../closet.js'
+import { fitting } from './fitting.js'
 import { sampleText } from './excerpts.js'
 import { annotation } from './ticket.js'
 import { equipment } from '../../filmstock.js'
@@ -124,6 +126,7 @@ export function demonstration(s) {
     state()
   } else if (pottery.has(kind)) glaze(s)
   else if (kind === 'mantel' || kind === 'alarm') clock(s)
+  else if (wearable(kind)) fitting(s)
   else if (equipment(kind)) {
     const label = kind === 'film' ? 'Load film' : kind === 'telephoto' ? 'Fit long lens' : 'Use camera'
     button(label, () => {

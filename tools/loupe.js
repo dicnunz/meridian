@@ -1,4 +1,4 @@
-import { writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { build } from 'esbuild'
 import { catalogue } from '../src/borough/stores/wares.js'
 import { chromium } from 'playwright'
@@ -12,11 +12,22 @@ const pageCode = (
     stdin: {
       resolveDir: process.cwd(),
       contents: `
-import {Vector3} from 'three'
+import {Vector3,Texture} from 'three'
 import {carousel} from './src/borough/stores/loupe.js'
-window.capture=()=>{
+window.capture=async data=>{
+  const U={}
+  if(data){
+    window.headData=data.head
+    window.wardrobeData=data.garments
+    for(let [id,src] of Object.entries(data.textures)){
+      const im=new Image()
+      im.src='data:image/webp;base64,'+src
+      await im.decode()
+      U[id]={value:new Texture(im)}
+    }
+  }
   let surface=document.querySelector('canvas')
-  const stage=carousel(surface,new Vector3(4.93,1.02,3.26))
+  const stage=carousel(surface,new Vector3(4.93,1.02,3.26),U)
   let num=0
   window.snap=(row)=>{
     const start=performance.now()
@@ -70,13 +81,30 @@ try {
     '<body style="margin:0;background:radial-gradient(circle at 48% 51%,#56625a 0%,#253835 55%,#10252a 100%)"><canvas style="width:100%;height:100%;display:block"></canvas></body>',
   )
   await page.addScriptTag({ content: pageCode })
-  await page.evaluate(() => capture())
+  const image = (n) => readFileSync('assets/' + n).toString('base64')
+  const gear = opt.fitting
+    ? {
+        head: image('heads.dat'),
+        garments: image('wardrobe.dat'),
+        textures: Object.fromEntries(
+          ['complexion', 'wardrobe', 'creases', 'locks', 'printer'].map((id) => [id, image(id + '.webp')]),
+        ),
+      }
+    : null
+  await page.evaluate((data) => capture(data), gear)
   const names = keys ? keys.split(',') : Object.keys(catalogue)
   for (let name of names) {
-    let [kind, v, y, z] = name.split('@')
+    let [kind, v, y, z, cut, fabric, zoom, hat] = name.split('@')
     assert.ok(kind in catalogue)
     let variant = Number(v ?? names.indexOf(name) + 1)
     const row = { kind, variant, ...opt }
+    if (opt.fitting) {
+      row.outfit = {
+        top: +cut >= 0 ? { cut: +cut, fabric: +fabric } : null,
+        hat: hat ? { kind: hat, dye: variant % 12 } : null,
+      }
+      row.zoom = Number(zoom || 1)
+    }
     if (y != null) row.yaw = +y
     if (z != null) row.pitch = +z
     const result = await page.evaluate((a) => snap(a), row)

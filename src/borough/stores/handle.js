@@ -6,12 +6,13 @@ const tau = PI * 2
 // Shared motion for mouse, touch, keyboard and gamepad. Very small
 // drags stay precise. Grip with a second finger to zoom or use the
 // optical controls. Stop all draws once the object is still.
-export function viewer(hands) {
+export function viewer(hands, U) {
   const canvas = $('closer')
   const wait = $('caseWait')
   const fingers = new Map()
   const reduce = matchMedia('(prefers-reduced-motion:reduce)')
   let lens,
+    mirrorAt = null,
     queued = 0,
     last = 0,
     spin = 0,
@@ -31,12 +32,15 @@ export function viewer(hands) {
     let delta = min(0.046, max(0.00001, (now - last) * 0.001))
     last = now
     try {
-      if (!lens) lens = carousel(canvas, hands)
+      if (!lens) lens = carousel(canvas, hands, U)
       if (changed) {
         lens.resize()
         changed = false
       }
       if (opening) {
+        if (opening.outfit) {
+          if (!opening.retain || mirrorAt == null) mirrorAt = now
+        } else mirrorAt = null
         lens.present(opening)
         opening = null
         delta = 0
@@ -60,13 +64,14 @@ export function viewer(hands) {
       } else {
         spin = tilt = 0
       }
-      lens.show()
+      const elapsed = mirrorAt === null || reduce.matches ? 0 : (now - mirrorAt) * 0.001
+      lens.show(1.25 + Math.min(5.6, elapsed))
       if (first) {
         first = false
         wait.hidden = true
         canvas.style.opacity = '1'
       }
-      if (spin || tilt || snap) draw()
+      if (spin || tilt || snap || (mirrorAt !== null && !reduce.matches && elapsed < 5.6)) draw()
     } catch (error) {
       console.error('Inspection view', error)
       wait.hidden = false
@@ -211,6 +216,11 @@ export function viewer(hands) {
     lens?.release()
   }
   function display(article) {
+    if (article.outfit && article.retain && enabled) {
+      opening = { ...article }
+      draw()
+      return
+    }
     close()
     enabled = first = changed = true
     opening = { ...article }

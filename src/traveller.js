@@ -1,3 +1,5 @@
+import { clothes } from './closet.js'
+import { tailored } from './townwear.js'
 import { carrying, messenger } from './bell/parcelPose.js'
 import { tasting } from './bell/market/taste.js'
 import { serve } from './bell/market/serving.js'
@@ -31,7 +33,41 @@ function pilotPose(actor, p, time) {
 }
 
 export function traveller(bodyShape) {
-  let actor, arm, body, hands
+  const locker = clothes()
+  let revision = -1,
+    actor,
+    arm,
+    body,
+    hands,
+    garb = bodyShape
+  // Replace geometry only on an actual fitting. Keep the poses and
+  // the meshes. The copies show the first-person subset of the rig.
+  function change() {
+    revision = locker.revision
+    const next = locker.copy()
+    if (garb && garb !== bodyShape) garb.dispose()
+    garb = next.top || next.hat ? tailored(next) : (bodyShape ??= garment('traveller'))
+    if (actor) actor.geometry = garb
+    for (const part of [hands, arm, body]) {
+      if (!part) continue
+      const label = part.userData.kind
+      part.geometry.dispose()
+      part.geometry = visiblePart(label)
+    }
+  }
+  function visiblePart(label) {
+    const g = garb.clone(),
+      j = g.attributes.joint,
+      index = g.index.array,
+      keep = []
+    for (let t = 0; t < index.length; t += 3) {
+      const node = j.getX(index[t])
+      if (label === 'serving' ? node >= 9 : label === 'basket arm' ? node >= 13 : node !== 2)
+        keep.push(index[t], index[t + 1], index[t + 2])
+    }
+    g.setIndex(keep)
+    return g
+  }
   return (p, time, manual) => {
     if (actor) actor.visible = false
     if (arm) arm.visible = false
@@ -57,8 +93,9 @@ export function traveller(bodyShape) {
     const outside = rig || basket?.outside
     const downward = !seated && !outside && p.pitch < -0.365 && p.zoom < 1.43
     if (!outside && U.fast.value && !shopping && !downward && !eating && !post) return
+    if (revision !== locker.revision) change()
     if (!actor) {
-      actor = jointObject(bodyShape ?? garment('traveller'), articulated(), 'traveller')
+      actor = jointObject(garb, articulated(), 'traveller')
       actor.userData.rigidRadius = 2.14
     }
     actor.userData.joints.grasp = 0
@@ -76,14 +113,7 @@ export function traveller(bodyShape) {
         else p.serving = serve(actor.userData.joints, p, time, !!rig)
         if (!rig && !downward) {
           if (!hands) {
-            const g = actor.geometry.clone(),
-              j = g.attributes.joint,
-              index = g.index.array,
-              keep = []
-            for (let t = 0; t < index.length; t += 3)
-              if (j.getX(index[t]) >= 9) keep.push(index[t], index[t + 1], index[t + 2])
-            g.setIndex(keep)
-            hands = jointObject(g, articulated(), 'serving')
+            hands = jointObject(visiblePart('serving'), articulated(), 'serving')
             hands.userData.noCast = true
             hands.userData.joints = actor.userData.joints
           }
@@ -97,14 +127,7 @@ export function traveller(bodyShape) {
         if (!rig && !downward) {
           if (!arm) {
             // Retain just the supporting forearm and open hand in first person.
-            const g = actor.geometry.clone(),
-              j = g.attributes.joint,
-              index = g.index.array
-            const keep = []
-            for (let t = 0; t < index.length; t += 3)
-              if (j.getX(index[t]) >= 13) keep.push(index[t], index[t + 1], index[t + 2])
-            g.setIndex(keep)
-            arm = jointObject(g, articulated(), 'basket arm')
+            arm = jointObject(visiblePart('basket arm'), articulated(), 'basket arm')
             arm.layers.disable(1)
             arm.userData.joints = actor.userData.joints
           }
@@ -119,14 +142,7 @@ export function traveller(bodyShape) {
       // Looking down moves the eye forward as the neck bends. The torso
       // and both hands share the exact matrices used for the cast shadow.
       if (!body) {
-        const g = actor.geometry.clone(),
-          j = g.attributes.joint,
-          index = g.index.array
-        const keep = []
-        for (let t = 0; t < index.length; t += 3)
-          if (j.getX(index[t]) !== 2) keep.push(index[t], index[t + 1], index[t + 2])
-        g.setIndex(keep)
-        body = jointObject(g, articulated(), 'first person')
+        body = jointObject(visiblePart('first person'), articulated(), 'first person')
         body.layers.disable(1)
         body.userData.joints = actor.userData.joints
       }

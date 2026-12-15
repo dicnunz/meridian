@@ -152,6 +152,7 @@ export function portrait(B, id, skin, hair, hat, build, clearEyes = false) {
     if (near && build && id % 2) B.ellipse(0.079 * s, 0.074, 0.008, 0.003, 0.006, 0.004, 0xe4bb79, 5, 7)
   }
   fitHair(B, tables()[0].locks, mixShape, id, hair, hat, build)
+  if (typeof hat === 'function') return hat(B)
   if (hat) {
     B.shell(
       [
