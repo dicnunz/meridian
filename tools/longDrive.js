@@ -8,7 +8,7 @@ import { pose, bearing, available } from '../src/parkway/tape.js'
 const network = traceMotorways()
 const { roads, lanes, interchanges } = network
 
-import { between, navigate, leaveVia, approachLength } from '../src/parkway/itinerary.js'
+import { between, leaveVia, approachLength } from '../src/parkway/itinerary.js'
 import { onLine } from '../src/parkway/alignment.js'
 import {
   angleDelta,

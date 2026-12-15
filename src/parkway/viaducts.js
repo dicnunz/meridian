@@ -1,3 +1,4 @@
+import { roadUsers } from './sharing.js'
 import { longShadows } from './shade.js'
 import { brace, emitFrames } from './trestles.js'
 import { rig, emitRig } from './spanworks.js'
@@ -18,6 +19,7 @@ export function parkways() {
   rightOfWay(null)
   const net = motorSurvey(traceMotorways())
   rightOfWay(net)
+  roadUsers(net)
   const group = roadwayScene(swaths(net))
   const skin = shader(trackVertex, wearing, { mask: silhouette })
   const aerial = shader(trackVertex, motorwayHaze)

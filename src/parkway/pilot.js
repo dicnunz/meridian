@@ -26,6 +26,7 @@ export function settleInto(p, plan, lane = 1) {
     motorway: true,
     plan,
     lane,
+    homeLane: lane,
     bicycle,
     index: 0,
     t: 0,
@@ -48,7 +49,7 @@ export function settleInto(p, plan, lane = 1) {
   return point
 }
 export function pilotSeat(c) {
-  return onLine(infrastructure(), c.plan.legs[c.index], c.t, c.lane, c.bicycle, c.track)
+  return onLine(infrastructure(), c.plan.legs[c.index], c.t, c.lane, c.bicycle, c.track, c.transfer)
 }
 export function kmRemaining(c) {
   return (c.plan.distance - c.travel) * 0.001
@@ -87,6 +88,9 @@ export function skipAhead(p, section, offset) {
   c.travel = c.plan.legs[i].at + t
   c.finished = false
   c.change = 0
+  c.lane = c.homeLane
+  c.transfer = null
+  c.clearAfter = 0
   c.direction = 0
   c.velocity = 0
   c.skipped = true
@@ -127,7 +131,7 @@ function pace(p, c, net, boost) {
     limit = min(limit, sqrt(d * 5.02), 0.86 + d * 1.33)
   }
   c.blocked = false
-  if (net.leader) limit = min(limit, net.leader(p, c))
+  if (net.leader) limit = min(limit, net.leader(p, c, limit, boost))
   return limit
 }
 export function finale(p, c) {
@@ -152,6 +156,9 @@ export function progress(p, c, dt, metres) {
     }
     c.t -= g.length
     g = legs[++c.index]
+    c.transfer = null
+    c.lane = g.enter ? 2 : c.homeLane
+    c.clearAfter = 0
   }
   c.travel = g.at + c.t
   const at = pilotSeat(c)

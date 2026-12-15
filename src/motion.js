@@ -187,6 +187,8 @@ export function landAt(x, z, ang = 0, pitch = 0.04, alt = 0) {
   trading()?.shut()
   p.shopUntil = 0
   p.highwayGoal = p.rub = null
+  p.warnUntil = 0
+  infrastructure()?.traffic?.reset()
   returnToBay(p)
   endMatch(p)
   leaveScope(p)
@@ -505,6 +507,7 @@ export function move(dt) {
       steer = s * profile[2] * clamp(p.v / 6, -1, 1) * clamp(25 / (Math.abs(p.v) + 4), 0.46, 1.4)
       p.heading += dt * steer
       p.yaw += dt * steer
+      if (!p.cruise) infrastructure()?.traffic?.safeguard(p, dt, speed)
       vx = Math.sin(p.heading) * p.v
       vz = -Math.cos(p.heading) * p.v
     }
@@ -528,7 +531,12 @@ export function move(dt) {
     p.steer = mix(p.steer, clamp(p.cruise ? steer * 1.31 : s, -1, 1), 1 - Math.exp(-dt * 8.6))
     p.trip += Math.abs(p.v) * dt
     p.wheelTravel = (p.wheelTravel || 0) + p.v * dt
-    p.braking = !!(brake || f * p.v < -0.1 || (p.cruise && (p.v < 0.12 || p.v < speed - 0.58 * dt)))
+    p.braking = !!(
+      brake ||
+      p.now < p.warnUntil ||
+      f * p.v < -0.1 ||
+      (p.cruise && (p.v < 0.12 || p.v < speed - 0.58 * dt))
+    )
     animateFeet(p, f, dt)
     recenter(p, dt)
     p.roll = mix(p.roll, steer * p.v * 0.0016 * profile[3], 1 - Math.exp(-dt * 5))

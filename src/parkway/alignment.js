@@ -45,9 +45,11 @@ function offset(g, t, desired, bicycle) {
   }
   return v
 }
-function lateral(r, g, m, desired, bicycle) {
+function lateral(r, g, m, desired, bicycle, transfer) {
   const t = clamp(m, 0, g.length)
   if (!r.closed) return g.v * (1 - smooth(0, min(27, max(0.01, g.length)), t))
+  if (transfer)
+    desired = mix(stripes[transfer.from], stripes[transfer.to], smooth(transfer.begin, transfer.end, t))
   const v = offset(g, t, desired, bicycle)
   const probe = clamp(t, 0.001, max(0.001, g.length - 0.001))
   const s = loopS(r, g.start + g.dir * probe)
@@ -58,14 +60,15 @@ function lateral(r, g, m, desired, bicycle) {
 }
 // Tangent and speed correction follow the driven line rather than
 // the highway axis, e.g. a lane on the outside of a tight curve.
-export function onLine(net, g, t, slot = 1, bicycle = false, out = {}) {
+export function onLine(net, g, t, slot = 1, bicycle = false, out = {}, transfer = null) {
   const r = net.lanes[g.id],
     d = g.dir
   const x = bicycle ? bikeLine : stripes[slot]
-  const v = lateral(r, g, t, x, bicycle)
+  const v = lateral(r, g, t, x, bicycle, transfer)
   const a = max(0.0, t - 0.101),
     b = min(g.length, t + 0.101)
-  const change = (lateral(r, g, b, x, bicycle) - lateral(r, g, a, x, bicycle)) / max(0.0001, b - a)
+  const change =
+    (lateral(r, g, b, x, bicycle, transfer) - lateral(r, g, a, x, bicycle, transfer)) / max(0.0001, b - a)
   const s = g.start + d * t
   pose(r, s, d * v, out)
   const bend = curve(r, out.k)
