@@ -1,0 +1,58 @@
+<section id="days" aria-labelledby="dayTitle" hidden>
+  <div class="dayHeader">
+    <svg viewBox="0 0 60 58" class="dayClock" aria-hidden="true">
+      <path
+        d="M4 53h52M8 49V31a22 22 0 0 1 44 0v18m-40 0V31a18 18 0 0 1 36 0v18M30 2v6M3 31h9m36 0h9M12 13l5 5m26 0 5-5M4 23l9 3m34 0 9-3M20 7l4 8M40 7l-4 8M5 43h7m36 0h7M17 49v-4h26v4M23 44l3-5m11 5-3-5"
+      />
+      <circle cx="30" cy="29" r="10" />
+      <path d="M30 22v7l5-3M28 5h4M22 29h1m14 0h1M30 36v1" />
+    </svg>
+    <h2 id="dayTitle">Days in <em>Bellwether</em></h2>
+    <button id="dayBook" title="View your passport" aria-label="View your passport" aria-expanded="false">
+      <svg viewBox="0 0 22 24" aria-hidden="true">
+        <rect x="3" y="2" width="16" height="20" rx="2" />
+        <circle cx="11" cy="10" r="4" />
+        <path d="M7 10h8M11 6q-3 4 0 8 3-4 0-8M7 18h8" />
+      </svg>
+      <span id="dayTally">0 / 24</span><span class="dayStamps">stamps</span>
+    </button>
+    <button id="dayClose" data-close aria-label="Close guide"><i data-i="close"></i></button>
+  </div>
+  <div id="dayPages">
+    <nav aria-label="Outing categories" id="dayTopics"></nav>
+    <div class="daySpread">
+      <nav id="dayList" aria-label="Outings"></nav>
+      <article class="dayPage" aria-live="polite">
+        <div class="dayCasing">
+          <div id="dayScene" class="dayPlate"></div>
+          <span id="dayDate" hidden></span>
+          <div id="dayCaption"><span></span><span></span></div>
+        </div>
+        <div class="dayWriting">
+          <h3 id="dayName"></h3>
+          <p id="dayCopy"></p>
+          <div id="dayAction"></div>
+        </div>
+        <div class="dayBottom">
+          <button id="dayMap"><i data-i="map"></i>Map</button>
+          <button id="dayPin">Set bearing</button>
+          <button id="dayVisit">
+            Visit <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-6-6 6 6-6 6" /></svg>
+          </button>
+        </div>
+      </article>
+    </div>
+  </div>
+  <div id="dayPassport" hidden>
+    <div class="dayOverview">
+      <h3>Visitor’s passport</h3>
+      <p id="dayDetails"></p>
+    </div>
+    <div id="dayMarks"></div>
+    <div class="dayBottom">
+      <button id="dayBack">Back to guide</button>
+      <button id="dayCollect">Save print</button>
+      <button id="dayNext">Next outing</button>
+    </div>
+  </div>
+</section>

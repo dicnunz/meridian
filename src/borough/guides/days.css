@@ -1,0 +1,916 @@
+/* Varnished green cloth, warm stock, and a single set of plates. */
+#cityBtn {
+  display: flex;
+  gap: 7px;
+  border: 1px solid var(--hair);
+  background: var(--glass);
+  padding: 0 14px;
+  border-radius: 30px;
+  height: 35px;
+  font: 600 13px Arial;
+  letter-spacing: 0.1px;
+  backdrop-filter: blur(14px);
+}
+#cityBtn:hover {
+  background: #143d42d9;
+}
+#cityBtn svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.6;
+}
+#cityBtn kbd {
+  font: 11px monospace;
+  padding: 2px 5px;
+  border-color: #ffffff60;
+}
+#atlas #cityMap {
+  margin-left: auto;
+  border-radius: 18px;
+  padding: 0 15px;
+  width: auto;
+  font-size: 14px;
+}
+@media (max-width: 1180px) {
+  #cityBtn kbd {
+    display: none;
+  }
+  .brand {
+    gap: 9px;
+  }
+}
+@media (max-width: 1000px) {
+  .brand span {
+    display: none;
+  }
+}
+@media (max-width: 730px) {
+  #cityBtn {
+    padding: 0;
+    width: 35px;
+    font-size: 0;
+    gap: 0;
+  }
+  #atlas #cityMap {
+    font-size: 12px;
+    padding: 0 10px;
+  }
+}
+@media (max-width: 400px) {
+  #atlas .top {
+    gap: 6px;
+  }
+  #atlas h2 {
+    font-size: 16px;
+  }
+  #cityBtn {
+    position: relative;
+  }
+}
+#days {
+  --cream: #f7f0df;
+  --pine: #123e37;
+  --warm: #eacf96;
+  --pen: #203f39;
+  --serif: Georgia, 'Times New Roman', serif;
+  --hairline: #3d402f2f;
+  --side: clamp(14px, 2.3vw, 29px);
+  --gutter: clamp(11px, 1.45vw, 19px);
+  --headline: clamp(26px, 3vw, 38px);
+  color: var(--pen);
+  overflow: hidden;
+  background: linear-gradient(95deg, #123e38, #20574a 67%, #123f37);
+  width: min(1020px, 93.7vw, 147dvh);
+  min-width: min(93vw, 740px);
+  border: 1px solid #ebd5a567;
+  box-shadow: 0 18px 50px #06161670;
+  border-radius: 13px;
+}
+#days button {
+  gap: 7px;
+  touch-action: manipulation;
+}
+#days button:focus-visible {
+  outline: 3px solid #cb8528;
+  outline-offset: -3px;
+  z-index: 2;
+}
+.dayHeader {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--cream);
+  padding: 14px var(--side) 11px;
+  border-bottom: 1px solid #d9b7739f;
+  background: repeating-linear-gradient(90deg, #ffffff02 0 1px, #031f1905 1px 2px);
+}
+.dayClock {
+  width: 51px;
+  height: 51px;
+  stroke-width: 1.65;
+  color: var(--warm);
+}
+.dayHeader h2 {
+  font: 400 var(--headline)/1 var(--serif);
+  letter-spacing: -0.9px;
+  text-wrap: balance;
+}
+#dayBook {
+  border: 1px solid #eccf906b;
+  color: var(--warm);
+  font-size: 14px;
+  border-radius: 5px;
+  margin-left: auto;
+  padding: 9px 14px;
+}
+#dayTally {
+  font-variant-numeric: tabular-nums;
+}
+#dayBook[aria-expanded='true'] {
+  color: var(--pine);
+  background: var(--warm);
+}
+#dayClose {
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+  padding: 0;
+}
+#dayClose svg {
+  width: 26px;
+  height: 26px;
+}
+#dayTopics {
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+  background: #0828205c;
+  padding: 0 var(--side);
+}
+#dayTopics button {
+  letter-spacing: 2.4px;
+  text-transform: uppercase;
+  font-size: 11.8px;
+  color: #fff4df;
+  padding: 14px 0 12px;
+  flex: 1;
+  border-bottom: 3px solid transparent;
+}
+#dayTopics button[aria-pressed='true'] {
+  color: var(--warm);
+  border-color: #e9bb75;
+  background: linear-gradient(#edcf8e03, #edcf8e1f);
+}
+.daySpread {
+  display: grid;
+  grid-template-columns: 34% 66%;
+  background: var(--cream);
+  min-height: 0;
+}
+#dayList {
+  display: grid;
+  grid-template-rows: repeat(6, minmax(0, 1fr));
+  padding: 11px 0;
+  background:
+    linear-gradient(to left, #5043231a, transparent 25px),
+    repeating-linear-gradient(0deg, #ddd4b60f 0 1px, #fffffa05 1px 4px), #f0e8d6;
+  border-right: 1px solid #38331c31;
+}
+#dayList button {
+  border-bottom: 1px solid var(--hairline);
+  border-left: 4px solid transparent;
+  justify-content: flex-start;
+  padding: 6px clamp(9px, 1.3vw, 18px);
+  text-align: left;
+  min-width: 0;
+  position: relative;
+}
+#dayList button:last-child {
+  border-bottom: 0;
+}
+#dayList button:hover,
+#days .dayBottom button:hover,
+#days #dayMarks button:hover {
+  background-color: #ccc09b5c;
+}
+#dayList button[aria-pressed='true'] {
+  border-left-color: #b97b37;
+  background: #fffaf0;
+  box-shadow: 0 3px 14px #7155360c;
+}
+.dayPlate {
+  display: block;
+  background-image: var(--cards);
+  background-color: var(--pine);
+  background-size: 400% 600%;
+  background-repeat: no-repeat;
+  aspect-ratio: 16/9;
+  pointer-events: none;
+}
+#dayList .dayPlate {
+  width: 28.8%;
+  flex-shrink: 0;
+  margin-right: 0.4vw;
+  box-shadow: 0 1px 5px #3226113d;
+  outline: 1px solid #ffffff;
+}
+#dayList button > span:nth-child(2) {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+#dayList button small {
+  white-space: pre;
+  color: #68694b;
+  font: 11px/1.3 Arial;
+}
+#dayList button strong {
+  font: 500 clamp(16px, 1.5vw, 19px)/1.06 var(--serif);
+  letter-spacing: -0.21px;
+  white-space: normal;
+  text-wrap: pretty;
+}
+#dayList b {
+  margin-left: auto;
+  justify-self: end;
+  transform: rotate(-8deg);
+}
+#dayList b svg {
+  width: 21px;
+  height: 21px;
+}
+.dayPage,
+#dayPassport {
+  background: linear-gradient(105deg, #e7dcbf26, #ffffff38 44%, #eadabb33), var(--cream);
+}
+.dayPage {
+  display: flex;
+  flex-direction: column;
+  padding: var(--gutter) var(--side) var(--gutter) var(--gutter);
+  min-width: 0;
+}
+.dayCasing {
+  position: relative;
+  border: 5px solid #fffcf3;
+  box-shadow: 0 2px 7px #34231330;
+}
+#dayScene {
+  width: 100%;
+}
+#dayCaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: linear-gradient(transparent, #060d0fea);
+  color: white;
+  font-size: 14px;
+  letter-spacing: 0.34px;
+  padding: 40px 18px 14px;
+  position: absolute;
+  inset: auto 0 0;
+}
+#dayCaption span:first-child {
+  white-space: pre;
+}
+#dayCaption span:last-child {
+  color: #ffdfa7;
+}
+#dayDate {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  background: #fffae7;
+  border-radius: 50%;
+  box-shadow: 0 2px 5px #0d100a55;
+  outline: 2px solid currentColor;
+  outline-offset: -5px;
+  border: 1px solid #c6b998;
+  font: bold 10px Arial;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  width: 76px;
+  height: 76px;
+  transform: rotate(11deg);
+}
+#dayDate svg {
+  width: 33px;
+  height: 33px;
+}
+#dayDate small {
+  border-top: 1px solid currentColor;
+  padding: 3px 1px;
+}
+.dayWriting {
+  padding: 15px 3px 12px;
+}
+#days h3 {
+  font: normal clamp(28px, 2.62vw, 34px)/1.05 var(--serif);
+  letter-spacing: -1px;
+}
+#days p {
+  color: #404941;
+  font: 15px/1.43 Arial;
+  padding: 6px 0;
+  text-wrap: pretty;
+}
+#dayAction {
+  font: bold 14px/1.44 Arial;
+  color: #87502c;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 26px;
+}
+#dayAction kbd {
+  font: bold 12px monospace;
+  border-radius: 4px;
+  border: 1px solid #99511873;
+  background: #f7ebd0;
+  padding: 3px 6px;
+}
+.dayBottom {
+  margin-top: auto;
+  padding-top: 13px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-top: 1px solid var(--hairline);
+}
+.dayBottom button {
+  border-radius: 5px;
+  border: 1px solid #65776183;
+  min-height: 41px;
+  font: 600 14px Arial;
+  padding: 0 clamp(12px, 1.45vw, 23px);
+}
+#days .dayBottom button:last-child {
+  margin-left: auto;
+  min-width: 31%;
+  border-color: var(--pine);
+  background: var(--pine);
+  color: var(--cream);
+}
+#days .dayBottom button:last-child:hover {
+  background: #236055;
+}
+#dayPassport {
+  padding: var(--gutter) var(--side);
+}
+#dayMarks {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+  margin: 8px 0 16px;
+}
+#dayMarks button {
+  border: dashed 1px #706a4b55;
+  flex-direction: column;
+  background: #e9e2cd52;
+  color: var(--pen);
+  padding: 10px 3px;
+  border-radius: 5px;
+  min-width: 0;
+}
+#dayMarks button.embossed {
+  border: solid 1px #9080516b;
+  background: #fffaf1;
+}
+#dayMarks span {
+  display: grid;
+  place-items: center;
+  width: clamp(42px, 6.4dvh, 66px);
+  aspect-ratio: 1;
+  border: 1px solid #b7ad9499;
+  color: #b7ad94;
+  border-radius: 50%;
+  transform: rotate(-10deg);
+}
+#dayMarks svg {
+  width: 65%;
+  height: 65%;
+}
+#dayMarks .embossed span {
+  color: var(--stamp);
+  outline: 2px solid currentColor;
+  border-color: currentColor;
+  outline-offset: 2px;
+}
+#dayMarks strong {
+  font: 500 clamp(13px, 1.18vw, 17px)/1.03 var(--serif);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#dayMarks small {
+  font: 10.7px/1.2 Arial;
+  color: #666752;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#dayMarks .embossed small {
+  font-weight: bold;
+  color: var(--stamp);
+  letter-spacing: 0.8px;
+}
+@media (max-height: 773px), (max-width: 960px) {
+  #days {
+    --headline: 30px;
+    --side: 16px;
+    --gutter: 13px;
+  }
+  .dayHeader {
+    padding-block: 10px;
+    gap: 11px;
+  }
+  .dayClock {
+    width: 39px;
+    height: 39px;
+  }
+  #dayBook {
+    padding: 7px 10px;
+    font-size: 13px;
+  }
+  #dayTopics button {
+    padding: 11px 0 9px;
+    letter-spacing: 2px;
+  }
+  #dayList button {
+    padding: 6px 11px;
+  }
+  #dayList .dayPlate {
+    width: 25.4%;
+    margin: 0;
+  }
+  #dayList button strong {
+    font-size: 16px;
+  }
+  .dayWriting {
+    padding: 12px 2px 8px;
+  }
+  #days h3 {
+    font-size: 28px;
+  }
+  #days p {
+    font-size: 14px;
+  }
+  .dayBottom {
+    padding-top: 10px;
+  }
+  .dayBottom button {
+    font-size: 14px;
+    min-height: 38px;
+  }
+}
+@media (min-width: 690px) and (max-height: 679px) {
+  #days {
+    width: min(887px, 93vw);
+    min-width: 0;
+    --side: 13px;
+    --gutter: 10px;
+  }
+  .dayHeader {
+    padding-block: 6px;
+  }
+  .dayClock {
+    height: 34px;
+  }
+  #dayTopics button {
+    padding: 10px 0 7px;
+  }
+  .dayPage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: min-content 1fr auto;
+    align-items: center;
+  }
+  .dayCasing {
+    width: min(100%, 76dvh);
+    justify-self: center;
+  }
+  #dayList {
+    padding-block: 3px;
+  }
+  #dayList button {
+    padding-block: 4px;
+  }
+  .dayWriting {
+    padding: 8px 0;
+  }
+  #dayAction {
+    font-size: 13px;
+    min-height: 19px;
+  }
+  #days h3 {
+    font-size: 25px;
+  }
+  #days p {
+    font-size: 13.5px;
+    line-height: 1.31;
+  }
+  #dayMarks {
+    gap: 4px;
+    margin-block: 4px 8px;
+  }
+  #days #dayMarks button {
+    padding-block: 6px;
+    gap: 4px;
+  }
+  .dayBottom {
+    padding-top: 7px;
+  }
+}
+@media (max-width: 689px) and (min-height: 520px), (max-width: 560px) {
+  #days {
+    --side: 14px;
+    --gutter: 12px;
+    min-width: 0;
+    width: min(94vw, 485px);
+    --headline: clamp(19px, 5.3vw, 27px);
+  }
+  #dayBook {
+    padding: 8px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .dayStamps {
+    display: none;
+  }
+  #dayBook svg {
+    width: 15px;
+    height: 16px;
+  }
+  .dayHeader {
+    gap: 7px;
+    padding: 9px 6px 9px 11px;
+  }
+  .dayClock {
+    width: 32px;
+    height: 32px;
+  }
+  #dayClose {
+    width: 31px;
+  }
+  #dayClose svg {
+    width: 22px;
+    height: 22px;
+  }
+  #dayTopics {
+    padding: 0 7px;
+    gap: 4px;
+  }
+  #dayTopics button {
+    font-size: 11px;
+    letter-spacing: 1px;
+    padding: 14px 3px 11px;
+  }
+  .daySpread {
+    display: block;
+  }
+  #dayList {
+    display: flex;
+    gap: 3px;
+    padding: 10px 10px 6px;
+    border: 0;
+    background: #f2ead7;
+  }
+  #dayList button {
+    flex: 1;
+    padding: 2px;
+    display: block;
+    border: none;
+    min-width: 0;
+  }
+  #dayList .dayPlate {
+    width: 100%;
+    outline: 0;
+  }
+  #dayList button > span:nth-child(2),
+  #dayList b {
+    display: none;
+  }
+  #dayList button[aria-pressed='true'] {
+    box-shadow: 0 0 0 2px #ae682d;
+  }
+  .dayPage {
+    padding: 7px 12px 12px;
+  }
+  #dayCaption {
+    font-size: 12.5px;
+    padding: 26px 10px 10px;
+  }
+  #dayDate {
+    right: 0;
+    top: 0;
+    transform: scale(0.76) rotate(11deg);
+    transform-origin: 82% 25%;
+  }
+  #dayAction {
+    font-size: 13px;
+  }
+  .dayBottom {
+    gap: 6px;
+  }
+  .dayBottom button {
+    min-height: 42px;
+    font-size: 13.5px;
+    padding: 0 13px;
+  }
+  #dayMarks {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 3px 0 10px;
+  }
+  #days #dayMarks button {
+    padding: 6px 2px;
+    gap: 4px;
+  }
+  #dayMarks span {
+    width: 37px;
+  }
+  #dayMarks strong {
+    font-size: 12px;
+    letter-spacing: -0.32px;
+  }
+  #dayMarks small {
+    font-size: 9px;
+  }
+  #dayPassport {
+    padding-inline: 9px;
+  }
+  #dayPassport .dayBottom button {
+    flex: auto;
+    padding: 0 7px;
+    min-width: 0;
+  }
+}
+@media (max-width: 380px) {
+  #days .dayClock,
+  #dayMap svg {
+    display: none;
+  }
+  #dayTopics button {
+    letter-spacing: 0;
+  }
+  .dayBottom button {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+  #dayPassport .dayBottom button {
+    font-size: 12px;
+  }
+}
+@media (max-height: 519px) and (min-width: 561px) {
+  #days {
+    width: min(1000px, 93vw);
+    --headline: 25px;
+    --side: 12px;
+  }
+  .dayHeader {
+    gap: 9px;
+    padding-block: 5px;
+  }
+  .dayClock {
+    height: 30px;
+    width: 30px;
+  }
+  #dayTopics button {
+    padding: 9px 0 6px;
+    letter-spacing: 1px;
+    font-size: 11px;
+  }
+  #dayBook {
+    padding-block: 5px;
+  }
+  .daySpread {
+    grid-template-columns: 29% 71%;
+  }
+  #dayList .dayPlate {
+    width: 22.5%;
+  }
+  #dayList button small {
+    display: none;
+  }
+  #dayList button strong {
+    font-size: 15px;
+  }
+  #dayList button {
+    min-height: 38px;
+    padding: 3px 6px;
+  }
+  #dayList b {
+    display: none;
+  }
+  .dayPage {
+    grid-template-columns: 41% 1fr;
+    grid-template-rows: 1fr auto;
+    gap: 8px 12px;
+    padding: 9px 11px;
+  }
+  .dayCasing {
+    border: 2px solid #fffcf3;
+  }
+  #dayCaption {
+    font-size: 11px;
+    letter-spacing: 0;
+    padding: 6px;
+    position: relative;
+    color: var(--cream);
+    background: var(--pine);
+    flex-direction: column;
+    gap: 3px;
+  }
+  #dayDate {
+    right: 0;
+    top: 0;
+    transform-origin: 100% 0;
+    transform: scale(0.56) rotate(8deg);
+  }
+  .dayWriting {
+    padding: 5px 0;
+  }
+  #days h3 {
+    font-size: 23px;
+  }
+  #days p {
+    font-size: 13px;
+  }
+  .dayBottom {
+    grid-column: 1/-1;
+  }
+  .dayBottom button {
+    min-height: 34px;
+    font-size: 13px;
+  }
+  #dayMarks span {
+    width: 36px;
+  }
+  #dayMarks small {
+    display: none;
+  }
+  #dayMarks strong {
+    font-size: 12px;
+  }
+}
+
+@media (min-width: 690px) and (max-height: 773px) {
+  #dayMarks {
+    margin-block: 3px 8px;
+  }
+}
+@media (max-height: 700px) and (min-width: 561px) {
+  #dayMarks span {
+    width: clamp(32px, 6dvh, 46px);
+  }
+  #days #dayMarks button {
+    gap: 3px;
+    padding-block: 6px;
+  }
+  #dayPassport {
+    padding-block: 8px;
+  }
+}
+@media (max-height: 519px) and (min-width: 561px) {
+  #dayPassport {
+    padding-block: 6px;
+  }
+  #dayPassport h3 {
+    display: none;
+  }
+  #dayDetails {
+    padding: 2px 0 6px !important;
+  }
+  #dayMarks span {
+    width: clamp(24px, 6.55dvh, 33px);
+  }
+  #days #dayMarks button {
+    padding-block: 5px;
+    gap: 2px;
+  }
+  #dayMarks strong {
+    font-size: 11px;
+  }
+  #dayMarks .embossed span {
+    outline-width: 1px;
+    outline-offset: 1px;
+  }
+  #dayPassport .dayBottom {
+    padding-top: 5px;
+  }
+}
+@media (max-height: 519px) and (min-width: 561px) and (max-width: 739px) {
+  #dayList .dayPlate {
+    display: none;
+  }
+  #dayList button {
+    min-height: 34px;
+    justify-content: flex-start;
+  }
+  #dayList button > span:nth-child(2) {
+    display: block;
+  }
+  #dayList button strong {
+    font-size: 14px;
+  }
+  #dayTopics button {
+    padding-block: 9px 6px;
+  }
+  .dayPage {
+    grid-template-columns: 36% 1fr;
+  }
+}
+@media (max-width: 560px) and (max-height: 810px) {
+  #dayPassport {
+    padding-block: 7px;
+  }
+  #dayMarks span {
+    width: clamp(24px, 4.3dvh, 36px);
+  }
+  #days #dayMarks button {
+    padding-block: 6px;
+    gap: 3px;
+  }
+  #dayMarks .embossed span {
+    outline-width: 1px;
+    outline-offset: 1px;
+  }
+  #dayMarks {
+    gap: 3px;
+    margin-block: 3px 6px;
+  }
+  #dayPassport h3 {
+    font-size: 22px;
+  }
+  #dayPassport p {
+    font-size: 13px;
+    padding-block: 4px;
+  }
+  #dayPassport .dayBottom {
+    padding-top: 6px;
+  }
+}
+@media (max-width: 560px) and (max-height: 670px) {
+  #dayMarks small {
+    display: none;
+  }
+  #dayMarks strong {
+    font-size: 11px;
+  }
+  #dayPassport .dayBottom button {
+    min-height: 37px;
+  }
+  #dayPassport h3 {
+    display: none;
+  }
+}
+
+@media (max-height: 420px) and (min-width: 561px) {
+  #dayMarks {
+    gap: 3px;
+    margin: 0 0 4px;
+  }
+  #days #dayMarks button {
+    padding-block: 4px;
+  }
+  #dayPassport {
+    padding: 4px 12px;
+  }
+  #dayDetails {
+    padding-block: 2px 5px !important;
+    font-size: 12px !important;
+  }
+}
+@media (max-height: 353px) and (min-width: 561px) {
+  #dayPassport .dayOverview {
+    display: none;
+  }
+  #dayMarks span {
+    width: 21px;
+  }
+  .dayBottom button {
+    min-height: 31px;
+  }
+  #dayList {
+    padding-block: 0;
+  }
+  .dayWriting {
+    padding-block: 0;
+  }
+}
+@media (max-height: 624px) and (max-width: 560px) {
+  #dayPassport {
+    padding: 5px 8px;
+  }
+  #dayMarks span {
+    width: 23px;
+  }
+  #days #dayMarks button {
+    padding-block: 5px;
+  }
+  #dayPassport p {
+    font-size: 12px;
+  }
+}

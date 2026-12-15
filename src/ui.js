@@ -1,8 +1,9 @@
+import { fieldGuide, inGallery } from './borough/guides/days.js'
 import { galleryGames } from './borough/gardens/pastimes.js'
 import { invitations } from './borough/gardens/invitations.js'
 import { guidance, release as emptyBasket } from './borough/gardens/picnic.js'
 import { cabHUD, clearHandles, installHandles } from './borough/lakeside/duty.js'
-import { lineMenu, lineHUD } from './borough/lakeside/waybill.js'
+import { stopPins, lineMenu, lineHUD } from './borough/lakeside/waybill.js'
 import {
   saveRide,
   restoreRide,
@@ -15,7 +16,7 @@ import { lensNote } from './filmstock.js'
 import { findings } from './borough/stores/found.js'
 import { trading } from './borough/stores/visit.js'
 import { startRental } from './borough/wheels.js'
-import { inBorough } from './bell/survey.js'
+import { inBorough, bell as station } from './bell/survey.js'
 import { onRun, deliveryGuide, post as postRound } from './bell/dispatch.js'
 import { switches } from './bell/yard/play.js'
 import { duet } from './bell/song/duet.js'
@@ -59,7 +60,7 @@ import { indicate, distanceTo } from './directions.js'
 import { itinerary } from './network.js'
 import { terraces, terracePin } from './viaduct.js'
 import { inLab, radio, narrowBand, tuningPosition, consolePin, local as labPoint } from './receiver.js'
-import { courts, nearestCourt, startMatch, endMatch, changeAim, strike } from './tennis.js'
+import { fairfield, courts, nearestCourt, startMatch, endMatch, changeAim, strike } from './tennis.js'
 import { mountCycle, leaveCycle, bikeView } from './cycle.js'
 import { garage } from './garage.js'
 import { nearDirectory } from './directory.js'
@@ -115,6 +116,8 @@ import {
 import { nearWater, launch, moor } from './sailing.js'
 const $ = (id) => document.getElementById(id)
 const icons = {
+  book: '<path d="M3 5q5-2 9 2 4-4 9-2v14q-5-2-9 1-4-3-9-1zM12 7v13M6 9l3 1m-3 3 3 1m9-5-3 1m3 3-3 1"/>',
+  map: '<path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15m6-12v15"/>',
   logo: '<circle cx="20" cy="20" r="16"/><ellipse cx="20" cy="20" rx="9" ry="16" transform="rotate(37 20 20)"/><path d="M4 26C-6 39 21 24 33 15Q43 7 35 9M9 20Q22 20 31 8"/><circle cx="34" cy="14" r="2.4" fill="currentColor"/>',
   sun: '<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>',
   mute: '<path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m-5 0 5-5"/>',
@@ -172,7 +175,7 @@ export function resetInputs() {
   touch.x = touch.y = 0
   $('nub').style.transform = ''
 }
-let showHelp, showGarage, showPhotos, showLetters, showFound, showLine, showSupper
+let showHelp, showGarage, showPhotos, showLetters, showFound, showLine, showSupper, guideBook
 function show(id, local = null) {
   tabletop?.exit()
   outings?.leave()
@@ -194,6 +197,7 @@ function show(id, local = null) {
   if (id === 'found') showFound(local)
   if (id === 'letters') showLetters()
   if (id === 'lineGuide') showLine(local)
+  if (id === 'days') guideBook.open(local)
   if (id === 'tableBook') showSupper(local)
   menu.scrollTop = 0
   if (id === 'atlas') $('destinations').querySelector('.chosen')?.scrollIntoView({ block: 'nearest' })
@@ -283,6 +287,7 @@ const bindings = [
   ['Walk · Drive · Rail · Fly', 'G V N F'],
   ['Cruise or change rail view', 'R'],
   ['Garage', 'Y'],
+  ['City guide · 24 outings & passport', '5'],
   ['Bellwether shops & cabinet', '1'],
   ['Gantry shift · Use the controls at either freight crane', 'X'],
   ['Steer trolley · Lower onto green pad · Change view', 'WASD · Space · V'],
@@ -373,6 +378,36 @@ export function input() {
       say('Pinned · ' + site.name)
     },
   })
+  guideBook = fieldGuide({
+    p,
+    wrap,
+    ground,
+    say,
+    service: trading(),
+    stops: stopPins,
+    courts: fairfield,
+    go: (v) => {
+      target = null
+      visit(v)
+    },
+    set: (v) => {
+      if (p.cruise?.guide) p.cruise = null
+      if (p.pod) visit(p.pod.home || places[10])
+      target = v
+      pin()
+      if (target) say('Pinned · ' + v.name)
+    },
+    map: (v) => show('atlas', { ...v, zoom: 108 }),
+  })
+  $('cityBtn').onclick = () => show('days')
+  $('cityMap').onclick = () => {
+    menu.close()
+    show('days', choice?.outing)
+  }
+  $('dayBtn').onclick = () => {
+    menu.close()
+    show('days')
+  }
   showSupper = invitations({
     p,
     game,
@@ -1107,6 +1142,9 @@ export function input() {
     )
       tapped.add(e.code)
     switch (e.code) {
+      case 'Digit5':
+        show('days')
+        break
       case 'Digit4':
         show('tableBook')
         break
@@ -1335,7 +1373,9 @@ function pin() {
     )
     angle = mod(Math.atan2(dx, -dz) - p.yaw + Math.PI, Math.PI * 2) - Math.PI
   }
-  if (dist < (target.walkup ?? 18)) {
+  const wrongFloor = target.upper && !inGallery(p)
+  if (wrongFloor && dist < 24) dist = Math.hypot(dist, station.top + station.gallery + 1.72 - p.y)
+  if (!wrongFloor && dist < (target.walkup ?? 18)) {
     target = null
     $('bearing').hidden = true
     say('Destination reached')
@@ -1350,6 +1390,7 @@ function pin() {
     icon('up') +
     '</span> ' +
     (target.name || 'Waypoint') +
+    (wrongFloor && dist < 110 ? ' · Upper Gallery' : '') +
     ' · ' +
     (dist > 1000 ? (dist / 1000).toFixed(1) + ' km' : Math.round(dist) + ' m') +
     ' ×'
@@ -1377,6 +1418,7 @@ function bookmark() {
     storey: storey(p),
     pod: p.pod ? savePod(p) : null,
     deck: p.deck?.id,
+    upper: inGallery(p) || undefined,
     ...suiteBookmark(p),
     name: nearby().label,
     ...p.scope?.back,
@@ -1399,6 +1441,7 @@ function boardingPoint() {
     streetcar: saveRide(p),
     plane: p.plane ? saveFlight(p) : null,
     deck: p.deck?.id,
+    upper: inGallery(p) || undefined,
     ...suiteBookmark(p),
     alt: p.mode === 'fly' ? Math.max(0.2, p.y - Math.max(0, ground(p.x, p.z))) : 0,
     ...p.scope?.back,
@@ -1411,6 +1454,7 @@ export function visit(v) {
     const at = labPoint(0, 1.27)
     landAt(at.x, at.z, v.yaw, -0.112)
   } else landAt(v.x, v.z, v.yaw, v.pitch, v.alt)
+  if (v.upper) p.y = station.top + station.gallery + 1.72
   if (v.pod) {
     placeExplorer(p, v.pod, v.pod.terminal ? terminalDoor : back)
     if (v.pod.terminal) p.pod.terminal = true
@@ -1538,9 +1582,17 @@ function openMap(local = null) {
     dive: p.dive ? -p.y : null,
     alt: p.mode === 'fly' ? Math.max(1, p.y - Math.max(0, ground(p.x, p.z))) : 0,
     deck: p.deck?.id,
+    upper: inGallery(p) || undefined,
     ...suiteBookmark(p),
   }
-  control = chart({ U, p, places, initial: local ? home || own : target || home || own, selected, local })
+  control = chart({
+    U,
+    p,
+    places,
+    initial: local?.outing != null ? local : local ? home || own : target || home || own,
+    selected,
+    local,
+  })
   $('roadTrip').onclick = () => {
     if (!schedule) return
     target = choice
@@ -1819,6 +1871,7 @@ function nearby() {
 }
 const metresHUD = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 export function hud(dt) {
+  guideBook?.watch(dt)
   if (p.pastime) return p.pastime.display?.()
   if (tabletop?.open()) {
     tabletop.display()

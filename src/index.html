@@ -3273,6 +3273,7 @@
       /*LUCENT*/
       /*FOUND*/
       /*SUPPER*/
+      /*DAYS*/
       /*POSTCARD*/
       /*VIEWFINDER*/
       #destinations button {
@@ -3355,7 +3356,7 @@
       <canvas id="horizon" width="512" height="320" aria-hidden="true" hidden></canvas>
       <div id="ocular" hidden><span id="focal"></span></div>
       <header>
-        <div class="brand"><i data-i="logo"></i><span>MERIDIAN</span></div>
+        <div class="brand"><i data-i="logo"></i><span>MERIDIAN</span><button id="cityBtn" title="City guide (5)" aria-label="City guide"><i data-i="book"></i>City guide <kbd>5</kbd></button></div>
         <div id="compass"><canvas id="tape" width="720" height="90"></canvas></div>
         <div class="row">
           <div id="now"><i data-i="sun"></i><span id="time">15:30</span></div>
@@ -3530,6 +3531,7 @@
       <!--LUCENT-->
       <!--FOUND-->
       <!--SUPPER-->
+      <!--DAYS-->
       <!--LETTERS-->
       <!--HANDBOOK-->
       <section class="panel" id="settings" hidden>
@@ -3606,6 +3608,7 @@
         <button class="action" id="composePhoto">Photo mode</button>
         <button class="action" id="photo">Save photograph</button>
         <button class="action" id="foundBtn">Bellwether shops &amp; cabinet</button>
+        <button class="action" id="dayBtn">Days in Bellwether · City guide</button>
         <button class="action" id="supperBtn">The Saturday Table &amp; picnic cards</button>
         <button class="action" id="lakesideBtn">Lakeside Line &amp; travel pass</button>
         <button class="action" id="albumBtn">Lightwell Gallery</button>
@@ -3668,6 +3671,7 @@
       <section class="panel" id="atlas" hidden>
         <div class="top">
           <h2>Habitat map</h2>
+          <button id="cityMap"><i data-i="book"></i>City guide</button>
           <button data-close aria-label="Close"><i data-i="close"></i></button>
         </div>
         <div class="grid">

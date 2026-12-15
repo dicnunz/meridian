@@ -138,7 +138,13 @@ export async function textures() {
         uni('height', tx)
         return
       }
-      if (n === 'suite.webp' || n === 'suiteField.webp' || n === 'roomCards.webp') return
+      if (
+        n === 'suite.webp' ||
+        n === 'suiteField.webp' ||
+        n === 'roomCards.webp' ||
+        n === 'outingCards.webp'
+      )
+        return
       let im = new Image()
       im.src = url
       await im.decode()

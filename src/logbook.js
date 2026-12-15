@@ -13,7 +13,7 @@ function same(a, b) {
   // Compare passenger state too, e.g. standing and sitting in the same train.
   return (
     ['x', 'z', 'yaw', 'pitch', 'alt'].every((k) => Math.abs(a[k] - b[k]) < 0.00001) &&
-    ['aerostat', 'tram', 'plane', 'rail', 'dive', 'boat', 'storey', 'deck', 'pod'].every(
+    ['aerostat', 'tram', 'plane', 'rail', 'dive', 'boat', 'storey', 'upper', 'deck', 'pod'].every(
       (k) => JSON.stringify(a[k] ?? null) === JSON.stringify(b[k] ?? null),
     )
   )

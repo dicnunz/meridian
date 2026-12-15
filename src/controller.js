@@ -91,6 +91,21 @@ export function gamepad({ p, open, toast, swing, musical, tabletop }) {
     }
     if (hit(8)) return openPanel('atlas')
     if (hit(9)) return openPanel('settings')
+    if ($('days') && !$('days').hidden) {
+      const open = !$('dayPassport').hidden
+      const group = hit(4) ? -1 : hit(5) ? 1 : 0
+      if ((dir && (hor || vert)) || group)
+        $('days').dispatchEvent(
+          new CustomEvent('turn', { detail: [open ? hor || vert * 6 : vert, group || (open ? 0 : hor)] }),
+        )
+      if (hit(11)) click('dayBook')
+      else if (hit(0)) {
+        if (open && $('dayMarks').contains(document.activeElement)) document.activeElement.click()
+        else click(open ? 'dayNext' : 'dayVisit')
+      } else if (hit(2)) click(open ? 'dayCollect' : 'dayMap')
+      else if (hit(3)) click(open ? 'dayBack' : 'dayPin')
+      return
+    }
     if ($('lineGuide') && !$('lineGuide').hidden) {
       const entries = [...$('stopList').children]
       const j = entries.indexOf($('stopList').querySelector('[aria-pressed=true]'))

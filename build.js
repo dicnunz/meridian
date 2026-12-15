@@ -62,6 +62,8 @@ const credits = ['CREDITS.md', 'THREE-LICENSE.txt', 'FFLATE-LICENSE.txt']
 const template = fs.readFileSync('src/index.html', 'utf8')
 for (const token of [
   '<!--GAME-->',
+  '<!--DAYS-->',
+  '/*DAYS*/',
   '<!--HANDBOOK-->',
   '<!--LETTERS-->',
   '<!--PASS-->',
@@ -88,6 +90,8 @@ const shell = template
   .replace('/*YARD*/', () => fs.readFileSync('src/bell/yard/panel.css', 'utf8'))
   .replace('<!--DUET-->', () => fs.readFileSync('src/bell/song/duet.html', 'utf8'))
   .replace('/*DUET*/', () => fs.readFileSync('src/bell/song/duet.css', 'utf8'))
+  .replace('<!--DAYS-->', () => fs.readFileSync('src/borough/guides/days.html', 'utf8'))
+  .replace('/*DAYS*/', () => fs.readFileSync('src/borough/guides/days.css', 'utf8'))
   .replace('<!--SUPPER-->', () => fs.readFileSync('src/borough/gardens/table.html', 'utf8'))
   .replace('/*SUPPER*/', () => fs.readFileSync('src/borough/gardens/table.css', 'utf8'))
   .replace('<!--FOUND-->', () => fs.readFileSync('src/borough/stores/found.html', 'utf8'))
