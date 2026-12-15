@@ -1,3 +1,4 @@
+import { setback } from './parkway/rightOfWay.js'
 import { marketCover } from './borough/gardens/umbrellas.js'
 import { roofOfCar } from './borough/lakeside/passage.js'
 import { shelterRoof } from './borough/lakeside/platform.js'
@@ -424,7 +425,12 @@ function roadside(x, z, s, rnd) {
           B.box(a + u, h + 8.82, b, 0.13, 0.33, 0.13, 0x465459)
           let prev = [a + u, h + 8.98, b],
             end = at(j + 48, 8.98)
-          if (end[1] < 12) continue
+          if (
+            end[1] < 12 ||
+            openInterval(end[0], j + 48, k) ||
+            setback((a + end[0]) * 0.5, j + 24, 2.4, 11.08)
+          )
+            continue
           for (let l = 1; l <= 8; l++) {
             let f = l / 8,
               next = [

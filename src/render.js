@@ -1,3 +1,4 @@
+import { landscapeShadow } from './parkway/shade.js'
 import { lightVolume } from './bell/radiance.js'
 import { bell, inGarden } from './bell/survey.js'
 import { softLight } from './penumbra.js'
@@ -214,6 +215,33 @@ export async function textures() {
       uni(n.split('.')[0], tx)
     }),
   )
+  // The field ripple needs one channel. Preserve its full resolution
+  // in the unused grass alpha to keep terrain below sixteen fragment
+  // textures with all three shadow ranges enabled.
+  const pasture = U.grass_ground.value
+  const ripple = U.aerial_grass_rock.value
+  const canvas = document.createElement('canvas')
+  const { width, height } = pasture.image
+  canvas.width = width
+  canvas.height = height
+  const surface = canvas.getContext('2d', { willReadFrequently: true })
+  function read(texture) {
+    surface.drawImage(texture.image, 0, 0, width, height)
+    return surface.getImageData(0, 0, width, height).data
+  }
+  const grass = read(pasture),
+    wave = read(ripple)
+  for (let i = 0; i < grass.length; i += 4) grass[i + 3] = wave[i]
+  const packed = new T.DataTexture(new Uint8Array(grass.buffer), width, height)
+  packed.generateMipmaps = true
+  packed.minFilter = pasture.minFilter
+  packed.magFilter = pasture.magFilter
+  packed.wrapT = packed.wrapS = T.RepeatWrapping
+  packed.flipY = true
+  packed.anisotropy = pasture.anisotropy
+  packed.needsUpdate = true
+  U.grass_ground.value = packed
+  delete U.aerial_grass_rock
 }
 export const base = `
 uniform vec3 eye,sun,car,boat;
@@ -435,6 +463,7 @@ const movingShadows = staticLighting(renderer, scene, camera, U)
 const polish = streetReflections(U, camera, scene, renderer, visibility)
 export function draw(fast = false, balanced = false, driver = null) {
   movingShadows.clear()
+  scene.userData.valley?.draw(fast)
   fine.visible = !fast
   coarse.visible = fast
   U.fast.value = fast
@@ -657,12 +686,16 @@ float filteredSun(sampler2D map,vec3 q,float size,float bias,vec2 slope){
 }
 ${softLight}
 ${shadowMotion}
+${landscapeShadow}
 float direct(vec3 p){
  if(casting)return 1.;
  if(fast)return movingSun(p);
  vec3 light=sunSpace(p);
  vec3 q=(sunProjection*vec4(p,1.)).xyz*.5+.5;
- float fade=smoothstep(.4,.49,max(abs(q.x-.5),abs(q.y-.5)));
+ // Flying high places the water beyond the light's depth interval.
+ // The back wall must fade as gently as the four sides. Sampling past
+ // it otherwise paints a square underneath the camera at low sun.
+ float fade=smoothstep(.4,.49,max(max(abs(q.x-.5),abs(q.y-.5)),abs(q.z-.5)));
  vec3 plane=cross(dFdx(q),dFdy(q));
  vec2 slope=abs(plane.z)>1.e-15?clamp(-plane.xy/plane.z,vec2(-3.),vec2(3.)):vec2(0.);
  if(fade>=1.)return 1.;
@@ -959,7 +992,7 @@ function makeGrid(n, min, levels, compact = false) {
  uniform sampler2D mirrorMap;
  uniform float reflectance;
  uniform vec2 pixels;
- uniform sampler2D grass_ground,aerial_grass_rock,aerial_rocks_01,asphalt_02;
+ uniform sampler2D grass_ground,aerial_rocks_01,asphalt_02;
  ${paving}
  ${reflections}
  void main(){
@@ -978,7 +1011,7 @@ function makeGrid(n, min, levels, compact = false) {
  vec3 clumps=canopyUV(p);
  vec2 detail=elevation(p);
  float indirect=townShade(p,r,d);
- if(d>1840.){finish(atmos(min(indirect,linenShade(vPos))*distantLand(p,detail,r,survey,clumps,normal,ray,d)+nightRoutes(p,r,detail.x,d),vPos),1.);return;}
+ if(d>1840.){finish(atmos(min(groundShadow(vPos),min(indirect,linenShade(vPos)))*distantLand(p,detail,r,survey,clumps,normal,ray,d)+nightRoutes(p,r,detail.x,d),vPos),1.);return;}
  float dist=min(abs(r.x),abs(r.y));
  float haze=noise(p*.00043+clock*.001);
  float n=noise(p*.012);
@@ -987,7 +1020,7 @@ function makeGrid(n, min, levels, compact = false) {
  float k=fieldID(q);
  float sunlit=clamp(.62+.73*dot(normal,sun),.62,1.18);
  float forest=smoothstep(.525,.635,terr.y+.09*(n-.5));
- float a=groundTex(aerial_grass_rock,p,42.).r;
+ float a=groundTex(grass_ground,p,42.).a;
  float grass=groundTex(grass_ground,p,6.).g;
  float grain=(a-.42)*.52+(grass-.345)*.85;
  vec3 c=landCrop(k);
@@ -1033,7 +1066,7 @@ function makeGrid(n, min, levels, compact = false) {
  c*=sunlit*(.68+.4*smoothstep(.2,.64,haze));
  if(h<=.296){
  vec3 bankBed=c;
- float ripple=texture2D(aerial_grass_rock,p*vec2(.021,.104)+clock*.017).r;
+ float ripple=texture2D(grass_ground,p*vec2(.021,.104)+clock*.017).a;
  float f1=noise(p*vec2(.48,1.88)-clock*.68)-.5;
  float f2=noise(p*vec2(.19,.77)+clock*.31)-.5;
  float f3=noise(p*vec2(.09,.27)+clock*.1)-.5;
@@ -1197,7 +1230,7 @@ function makeGrid(n, min, levels, compact = false) {
  c*=tractorAO(p);
  if(d<15.25&&shoeCount>0)c=pressSoles(c,uvw,d,grain);
  vec3 unlit=c;
- c=lit(c)*min(direct(vPos),linenShade(vPos));
+ c=lit(c)*min(groundShadow(vPos),min(direct(vPos),linenShade(vPos)));
  if(h>1.&&day<.812)c+=frontYard(p,r,unlit,d);
  if(h>1.&&dist<19.&&day<.9)c+=passingLights(vPos)*(.56+.53*unlit.r);
  if(day<.9&&abs(p.y-home+33.)<52.&&abs(p.x-23.)<43.){

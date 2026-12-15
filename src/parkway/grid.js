@@ -27,7 +27,7 @@ export function adjacent(collection, k, id) {
 export function arcGrid(lanes) {
   const grid = new Map()
   for (let r of lanes) {
-    let widen = r.closed ? 25.3 : 9.311
+    let widen = r.closed ? 28.3 : 12.311
     for (let i = 0; i < r.n; i++) {
       const a = r.x[i],
         b = r.x[i + 1],

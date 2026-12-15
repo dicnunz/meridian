@@ -1,3 +1,4 @@
+import { setback } from './parkway/rightOfWay.js'
 import { farBranch, farCrown, farLight, treeRange } from './overstory.js'
 import { roomToBuild, charge, fullView } from './streaming.js'
 import { bendStems } from './footfall.js'
@@ -159,7 +160,7 @@ function spritemat() {
    opacity=1.;
  }
  vec3 col=pigment(c);
- finish(atmos(lit(col)+streetBounce(col),vPos),opacity);
+ finish(atmos(lit(col)*groundShadow(vPos)+streetBounce(col),vPos),opacity);
  }`,
     {
       alphaToCoverage: true,
@@ -203,6 +204,7 @@ export function vegetation() {
           Math.abs(b - Z * Math.round(b / Z)) < 7.35
         )
           return
+        if (setback(a, b, Math.min(8.85, w * 0.374), w, h)) return
         if (!planted && (pasture(a, b, 1.4) || developed(a, b, 3) || crop(a, b))) return
         let i = pts.length / 3,
           brightness = 0.72 + rnd() * 0.6

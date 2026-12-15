@@ -1,3 +1,4 @@
+import { setback } from './parkway/rightOfWay.js'
 import { districts } from './borough/feet.js'
 import { fillRidge, gardenPaving, inBorough } from './bell/survey.js'
 import { aerodrome, onLawn, boardingHeight } from './fairground.js'
@@ -281,6 +282,7 @@ export function driveDistance(x, z) {
   return Math.sqrt(dist)
 }
 export function developed(x, z, pad = 0) {
+  if (setback(x, z, pad)) return true
   if (inBorough(x, z, pad)) return true
   if (Math.abs(z - aerodrome.z) < 28 + pad && onLawn(wrap(x), z, pad)) return true
   if (z > 49775 && southApron(x, z, pad)) return true
@@ -315,6 +317,7 @@ export function developed(x, z, pad = 0) {
   return Math.abs(dx) < 65 + pad && garden(x, z, pad)
 }
 export function crop(x, z) {
+  if (setback(x, z, 0.49, 2.19)) return false
   if (inBorough(x, z)) return false
   if (Math.abs(z - falls.z) < 192 && reserve(wrap(x), z)) return false
   let rx = Math.abs(lane(x, z)),

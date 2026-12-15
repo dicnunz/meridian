@@ -89,7 +89,7 @@ void main(){
    }
    float road=1.-smoothstep(2.4,9.2,dist);
    c=mix(c,vec3(.357,.36,.348),.77*road);
-   finish(atmos(min(townShade(p,r,d),linenShade(vPos))*lit(c)+extra+nightRoutes(p,r,h,d),vPos),1.);
+   finish(atmos(min(groundShadow(vPos),min(townShade(p,r,d),linenShade(vPos)))*lit(c)+extra+nightRoutes(p,r,h,d),vPos),1.);
    return;
  }
  if(h<=0.){
@@ -111,6 +111,7 @@ void main(){
    }
    float attenuation=0.;
    impact(p,c,attenuation);
+   c*=groundShadow(vPos);
  }else{
    vec2 q=fieldGrid(p);
    float k=fieldID(q);
@@ -176,7 +177,7 @@ void main(){
    c*=tractorAO(p);
    if(d<15.25&&shoeCount>0)c=pressSoles(c,uvw,d,grain);
    c*=clamp(.58+.72*dot(normal,sun),.56,1.12)*(.79+.25*noise(p*.00043));
-   c*=min(direct(vPos),linenShade(vPos));
+   c*=min(groundShadow(vPos),min(direct(vPos),linenShade(vPos)));
    if(day<.72){
      extra+=frontYard(p,r,c,d);
      if(dist<19.)extra+=passingLights(vPos)*.77;

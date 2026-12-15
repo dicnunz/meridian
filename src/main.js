@@ -1,3 +1,4 @@
+import { parkways } from './parkway/viaducts.js'
 import { streetcarCamera, syncRide } from './borough/lakeside/passage.js'
 import { trading } from './borough/stores/visit.js'
 import { advanceSun } from './borough/dawn/hours.js'
@@ -122,7 +123,8 @@ async function init() {
   sky()
   seaWalls()
   await showStage('Preparing streets and transport')
-  const cloud = clouds(),
+  const motorway = parkways(),
+    cloud = clouds(),
     plants = vegetation(),
     grass = meadow(),
     turf = sward(),
