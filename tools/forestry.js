@@ -18,7 +18,9 @@ const solid = clearance(),
   get = (x, z, h) => districts(x + bell.x, z + bell.z, h)
 const plan = streetPlan(get, solid, signals()),
   trees = treeWalk(get, solid, plan)
-const stock = crownModels(new Int16Array(new Uint8Array(readFileSync('assets/trees.dat')).buffer))
+const stock = crownModels(
+  new Int16Array(new Uint8Array(readFileSync(process.argv[3] || 'assets/trees.dat')).buffer),
+)
 assert.equal(stock.length, 12)
 let fails = 0,
   bins = {}

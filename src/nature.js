@@ -1,4 +1,4 @@
-import { farBranch } from './overstory.js'
+import { farBranch, farCrown, farLight, treeRange } from './overstory.js'
 import { roomToBuild, charge, fullView } from './streaming.js'
 import { bendStems } from './footfall.js'
 import { parkTrees } from './commons.js'
@@ -103,7 +103,9 @@ export function stream(size, range, generate, mat, order, casts = true) {
 }
 function spritemat() {
   return shader(
-    `
+    farCrown +
+      treeRange +
+      `
  attribute vec4 detail;
  varying vec3 leaf;
  varying vec4 above;
@@ -123,6 +125,7 @@ function spritemat() {
  float slope=elevationView*smoothstep(.05,.31,elevationView);
  vec3 p=position;
  vec2 aside=vec2(-dir.y,dir.x);
+ formCrown(position.xz,aside,detail.w,length(rel));
  vec2 sweep=aside*(uv.x-.5)+dir*(uv.y-.5);
  p.xz+=(aside*(uv.x-.5)+dir*slope*(uv.y-.5))*size;
  p.y+=(.5+sqrt(max(.0,1.-slope*slope))*(uv.y-.5))*size;
@@ -134,9 +137,9 @@ function spritemat() {
  // The margins of the overhead texture are transparent. Sample their
  // edge even for the outer corners of a rotated card.
  above=vec4((tile+panel+vec2(0.,3.))/vec2(4.,6.),(tile+crown)/vec2(4.,6.));
- float distance=length(bend(position));
- fade=fast?smoothstep(9.,12.,distance):smoothstep(28.,35.,distance);
+ fade=changeover(position+vec3(.0,.16,.0));
  #ifdef ECONOMY
+ float distance=length(bend(position));
  vec3 tint=vec3(.851*detail.z,.903*(detail.z*.4+.6),.922)*(.736+.214*uv.y);
  wood=vec4(foliage(tint,position),min(.96,distance*(.000378+storm*.00091+smoothstep(.8,1.,storm)*.0036)));
  #endif
@@ -145,20 +148,17 @@ function spritemat() {
     `
  uniform bool coverage;
  ${farBranch}
+ ${farLight}
  void main(){
+ if(fade<=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))))discard;
  vec4 c=canopySample();
- if(c.a<.221||fade<.001)discard;
- float opacity=smoothstep(.229,.486,c.a)*fade;
+ if(c.a<.221)discard;
+ float opacity=smoothstep(.229,.486,c.a);
  if(fast||!coverage){
-   if(c.a<.36||fade<fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))))discard;
+   if(c.a<.36)discard;
    opacity=1.;
  }
- float top=fract(leaf.y*3.);
- vec3 col=c.rgb/max(c.a,.96);
- col*=vec3(.851*leaf.z,.903*(leaf.z*.4+.6),.922);
- col*=.759+.224*top+.078*dot(-normalize(vPos),sun);
- col+=vec3(.013,.022,.021);
- col=foliage(col,vPos+eye);
+ vec3 col=pigment(c);
  finish(atmos(lit(col)+streetBounce(col),vPos),opacity);
  }`,
     {
@@ -168,8 +168,8 @@ function spritemat() {
  varying vec4 wood;
  void main(){
    vec4 tile=canopySample();
-   if(tile.a*fade<.36)discard;
-   vec3 c=tile.rgb*wood.rgb+vec3(.013,.022,.021);
+   if(tile.a<.36||fade<=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))))discard;
+   vec3 c=tile.rgb*wood.rgb/max(.468,tile.a)+vec3(.013,.022,.021);
    finish(mix(lit(c),mix(vec3(.05,.078,.122),vec3(.778,.834,.889)*(1.-storm*.37),day),wood.a),1.);
  }
  `,
@@ -183,6 +183,8 @@ function spritemat() {
 }
 export const treeCollisions = []
 export function vegetation() {
+  const observer = new THREE.Vector3()
+  uni('forestObserver', observer)
   let trees = stream(
     C / 512,
     5,
@@ -288,6 +290,7 @@ export function vegetation() {
   )
   let near = saplings(treeCollisions)
   return (p, fast) => {
+    observer.set(p.x, p.y, p.z)
     trees(p, fast)
     near(p, trees.all(), fast)
   }

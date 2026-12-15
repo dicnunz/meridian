@@ -1,4 +1,4 @@
-import { farBranch } from '../overstory.js'
+import { farBranch, farCrown, farLight, twigLight, againstLight } from '../overstory.js'
 import { streetProjection } from './bitumen.js'
 import { lux } from './gleam.js'
 // The same bound and cut planes as the two culling lists. Bring high
@@ -25,13 +25,14 @@ centroid varying vec2 st;
 flat varying float kind;
 vec4 foliageSample(){
    vec2 cell=vec2(mod(kind,4.),1.-floor(kind*.25));
-   vec4 plume=texture2D(boughs,(cell+st)*vec2(.25,.5));
+   vec4 plume=texture2D(boughs,(cell+st)*vec2(.25,.5),fast||casting?.0:-.49);
    if(plume.a<.218)discard;
    return plume;
 }
 `
 export const canopyVertex =
   stems +
+  twigLight +
   `
 attribute vec2 info;
 centroid varying vec3 spray;
@@ -65,10 +66,8 @@ void main(){
      float light=dot(norm,sun);
      if(kind>=0.){
        float radius=length(position.xz);
-       float exposure=clamp(.431+position.y*.616+radius*.662,.35,1.168);
-       float away=dot(sun,normalize(position-vec3(0.,.458,.0)));
-       float lobe=.722+.235*abs(light)+.24*max(.0,away);
-       float shade=info.y*lobe*exposure;
+       float open=clamp(.431+position.y*.616+radius*.662,.35,1.168);
+       float shade=exposure(p-vec3(.0,crownHeight(.458),.0),norm,open,info.y);
        spray=vec3(detail.x,.537+detail.x*.469,.927+detail.w*.116)*shade;
      }else{
        float occl=mix(.452,1.,smoothstep(.0,.681,p.y));
@@ -102,6 +101,7 @@ vec3 cityCanopy(vec3 c,vec4 stem){
 `
 export const canopySurface =
   leaves +
+  againstLight +
   leafLight +
   `
 uniform sampler2D bark_brown_02;
@@ -114,10 +114,8 @@ void main(){
    if(fast||!coverage){
       if(tex.a<.364)discard;
    }else a=smoothstep(.225,.52,tex.a);
-   c=foliage(tex.rgb*spray/max(.885,tex.a),eye+vPos);
-   c+=vec3(.009,.021,.012);
-   float sunWard=max(.0,dot(normalize(vPos),sun));
-   c+=c*vec3(.343,.272,.161)*sunWard*sunWard*day;
+   c=foliage(tex.rgb*spray/max(.473,tex.a),eye+vPos);
+   c=transmission(c+vec3(.014,.024,.019),normalize(vPos));
  }else{
    c=texture2D(bark_brown_02,st*.561).rgb*spray;
    float lichen=1.-smoothstep(.157,.81,noise(st*vec2(7.,2.13)+twig.z*.17));
@@ -138,6 +136,7 @@ void main(){
 // the pivot. The hinge preserves the long clear stem of a street tree.
 export const profileVertex =
   stems +
+  farCrown +
   `
 varying vec4 above;
 varying vec3 leaf;
@@ -148,6 +147,7 @@ void main(){
   vec3 sight=casting?-sun:rel;
   vec2 dir=normalize(sight.xz+vec2(.00001,.0));
   vec2 side=vec2(-dir.y,dir.x);
+  formCrown(siting.xz,side,detail.y,length(rel));
   elevationView=clamp(-sight.y/max(.0001,length(sight)),.0,1.);
   float slope=elevationView*smoothstep(.05,.31,elevationView);
   float across=uv.x-.5,vertical=uv.y-.5;
@@ -172,6 +172,7 @@ void main(){
 `
 export const profileSurface =
   farBranch +
+  farLight +
   leafLight +
   `
 varying vec4 twig;
@@ -184,13 +185,7 @@ void main(){
  if(fast||!coverage){
    if(c.a<.36)discard;
  }else a=smoothstep(.227,.513,c.a);
- float top=fract(leaf.y*3.);
- vec3 col=c.rgb/max(c.a,.954);
- col*=vec3(.884*leaf.z,.921*(leaf.z*.435+.565),.978);
- col*=.754+.296*top+.154*dot(normalize(vPos),sun);
- col+=vec3(.011,.021,.014);
- col=foliage(col,vPos+eye);
- finish(cityCanopy(col,twig),a);
+ finish(cityCanopy(pigment(c),twig),a);
 }
 `
 export const profileMask =

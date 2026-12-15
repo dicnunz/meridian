@@ -1,3 +1,4 @@
+import { twigLight, againstLight, treeRange } from './overstory.js'
 import { treeStock } from './crown.js'
 import * as T from 'three'
 import { mesh, shader } from './render.js'
@@ -14,13 +15,15 @@ const test = `
   vec4 leaves(){
     float tile=floor(kind+.5);
     vec2 cell=vec2(mod(tile,4.),1.-floor(tile*.25));
-    vec4 packet=texture2D(boughs,(cell+st)*vec2(.25,.5));
+    vec4 packet=texture2D(boughs,(cell+st)*vec2(.25,.5),fast||casting?.0:-.49);
     if(packet.a<.232)discard;
     return packet;
   }`
 function closeMaterial() {
   return shader(
-    `
+    twigLight +
+      treeRange +
+      `
     attribute vec2 info;
     attribute vec4 plant,adjust;
     varying vec2 st;
@@ -32,8 +35,7 @@ function closeMaterial() {
       mat2 spin=mat2(adjust.y,adjust.x,-adjust.x,adjust.y);
       p.x*=adjust.z;norm.x*=adjust.z;
       p.xz=spin*p.xz;norm.xz=spin*norm.xz;
-      float dist=length(bend(plant.xyz));
-      fade=fast?smoothstep(12.,16.,dist):smoothstep(35.,44.,dist);
+      fade=changeover(plant.xyz);
       if(fade>.999){gl_Position=vec4(2.,2.,2.,1.);return;}
       float diameter=max(.0,position.y);
       kind=floor(info.x+.5);
@@ -49,8 +51,7 @@ function closeMaterial() {
         st=uv;
         float radius=length(position.xz);
         float open=clamp(.38+diameter*.65+radius*.65,.35,1.18);
-        float light=.765+.224*abs(facing)+.19*max(.0,dot(sun,normalize(position-vec3(0.,.42,0.))));
-        float diffusion=info.y*open*light;
+        float diffusion=exposure(p-vec3(.0,.42*plant.w,.0),norm,open,info.y);
         scatter=vec3(strength,strength*.52+.51,.941)*diffusion;
       }else{
         p.y-=.22*(1.-smoothstep(.0,.019,position.y));
@@ -62,23 +63,25 @@ function closeMaterial() {
     }
     `,
     test +
+      againstLight +
       `
     varying vec3 scatter;
     uniform sampler2D bark_brown_02;
     uniform bool coverage;
     void main(){
       vec3 c;
-      float opacity=1.-fade;
+      if(fade>fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))))discard;
+      float opacity=1.;
       if(kind>=.0){
         vec4 tex=leaves();
         opacity*=smoothstep(.235,.507,tex.a);
-        c=foliage(tex.rgb*scatter/max(.911,tex.a),eye+vPos);
-        c+=vec3(.008,.024,.011);
+        c=foliage(tex.rgb*scatter/max(.473,tex.a),eye+vPos);
+        c=transmission(c+vec3(.015,.026,.018),normalize(vPos));
       }else{
         c=texture2D(bark_brown_02,st*.57).rgb*scatter;
       }
       if(fast||!coverage){
-        if(opacity<.39||fade>fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))))discard;
+        if(opacity<.39)discard;
         opacity=1.;
       }
       float shade=min(direct(vPos),linenShade(vPos));

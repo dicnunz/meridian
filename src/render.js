@@ -197,6 +197,9 @@ export async function textures() {
         tx.format = T.RedFormat
       }
       if (n === 'biomes.jpg') tx.wrapT = T.ClampToEdgeWrapping
+      // Average colour and coverage together. Without this, fully
+      // transparent texels create a black edge around each tiny leaf.
+      if (n === 'boughs.webp' || n === 'stand.webp' || n === 'overstory.webp') tx.premultiplyAlpha = true
       if (n === 'prairie.webp' || n === 'hothouse.webp' || n === 'flats.webp') {
         tx.anisotropy = 1
         tx.premultiplyAlpha = true
