@@ -41,10 +41,10 @@ export function specimens(plan) {
         for (let j = 0; j < 3; j++) {
           const solitary = species === 2 && j === 1
           const size = solitary ? 1.068 : species === 0 ? 1.041 + spread(0.19) : 0.786 + spread(0.142)
-          const dir = inwards + (species === 0 ? spread(0.421) : spread(PI))
+          const dir = inwards + (species === 0 ? spread(0.421) : spread(j === 1 ? 0.528 : PI))
           const place = plant(
             species,
-            spread(0.151) - 0.22,
+            spread(0.127) - (j === 1 ? 0.361 : 0.247),
             (j - 1) * 1.435 + spread(0.114),
             dir,
             size,
@@ -57,7 +57,7 @@ export function specimens(plan) {
           const s = kind === 2 ? random(0.924, 1.095) : random(0.87, 1.283)
           plant(
             kind,
-            0.364 + spread(0.139),
+            0.591 + spread(0.129),
             (j - 1.5) * 1.122 + spread(0.097),
             inwards + spread(0.763),
             s,

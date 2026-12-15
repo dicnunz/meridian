@@ -1,3 +1,4 @@
+import { closeFocus } from './macroLens.js'
 import { gatherLight, printResponse, indirectResolve, opticalResolve } from './photometry.js'
 import { homeZ, smooth } from './land.js'
 import { exposureMeter, darkAdaptation } from './afterdark.js'
@@ -172,6 +173,9 @@ export function optics(renderer, U, floatDepth = false) {
     spray: { value: new T.Vector3() },
     bloom: { value: 1 },
     filterEdge: { value: 0 },
+    macroPlane: { value: 0 },
+    macroIris: { value: 0.019 },
+    proof: { value: null },
   }
   function material(source) {
     return new T.ShaderMaterial({
@@ -182,6 +186,7 @@ export function optics(renderer, U, floatDepth = false) {
       depthWrite: false,
     })
   }
+  let proof, adapter
   const mobile = material(mobileClouds)
   const expose = exposureMeter(uniforms, material)
   const shade = material(gatherLight),
@@ -282,6 +287,21 @@ export function optics(renderer, U, floatDepth = false) {
       }
       expose(renderer, screen, film, camera)
       screen.material = display
+      if (uniforms.macroPlane.value > 0 && uniforms.macroIris.value > 0) {
+        if (!proof) {
+          proof = new T.WebGLRenderTarget(1, 1, { depthBuffer: false })
+          proof.texture.generateMipmaps = true
+          proof.texture.minFilter = T.LinearMipmapLinearFilter
+          uniforms.proof.value = proof.texture
+          adapter = material(closeFocus)
+        }
+        proof.setSize(buffer.width, buffer.height)
+        renderer.setRenderTarget(proof)
+        renderer.render(film, camera)
+        screen.material = adapter
+      } else if (proof?.width > 1) {
+        proof.setSize(1, 1)
+      }
       renderer.setRenderTarget(still.target())
       renderer.render(film, camera)
       renderer.info.autoReset = true

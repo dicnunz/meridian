@@ -338,7 +338,7 @@ export function ambience(time, weather, day, ear = p) {
     if (p.sailing) p.sailing.noises.length = 0
     if (p.pastime?.football || p.pastime?.chess) p.pastime.sounds.length = 0
     pitchCalls.length = 0
-    if (p.pastime?.optical) p.pastime.sounds.length = 0
+    if (p.pastime?.optical || p.pastime?.naturalist) p.pastime.sounds.length = 0
     if (p.match) p.match.event.length = 0
     if (p.derby) p.derby.events.length = 0
     return
@@ -352,7 +352,7 @@ export function ambience(time, weather, day, ear = p) {
     if (!chessSound) chessSound = boxwood(ctx, master, noise, oscillator)
     chessSound(p.pastime.sounds, ctx.currentTime)
   }
-  if (p.pastime?.optical && p.pastime.sounds.length) {
+  if ((p.pastime?.optical || p.pastime?.naturalist) && p.pastime.sounds.length) {
     if (!objectiveNotes) objectiveNotes = opticalSounds(ctx, master, noise, oscillator)
     objectiveNotes(p.pastime.sounds, ctx.currentTime)
   }

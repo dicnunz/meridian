@@ -642,6 +642,8 @@ async function init() {
       )
       const droplets = p.spill ? 0.51 : Math.min(1, nearSpray * 0.92 + drench)
       lens.uniforms.spray.value.set(clock, droplets, drench)
+      lens.uniforms.macroPlane.value = p.pastime?.macroPlane || 0
+      lens.uniforms.macroIris.value = p.pastime?.iris ?? 0.019
       U.volume.value = settings.weather !== 1 && settings.weather !== 4 ? 1 : 0
       cloud.visible = settings.weather === 4
       skyLayer(settings.weather, fast, U.volume.value)

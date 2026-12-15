@@ -207,9 +207,10 @@ function soundBtn() {
   $('tourAudio').setAttribute('aria-pressed', String(audio.on))
   $('sound').checked = audio.on
 }
-export function savePrint(source, angles) {
+export function savePrint(source, angles, subject) {
   const climate = $('climate').textContent || $('weather').options[settings.weather].text
   const spot = bookmark()
+  if (subject?.name) spot.name = subject.name
   if (angles && (p.mode === 'walk' || p.mode === 'fly') && !p.scope && !p.pod && !p.cafeSeat && !p.deck) {
     spot.yaw = angles.yaw
     spot.pitch = angles.pitch
@@ -225,7 +226,7 @@ export function savePrint(source, angles) {
       shotMessage = photoClub?.record(item)
       if (shotMessage) say(shotMessage)
     },
-    angles ? lensNote(angles) : '',
+    subject?.label || (angles ? lensNote(angles) : ''),
   )
 }
 function photo() {
@@ -409,7 +410,7 @@ export function input() {
     menu.close()
     show('found', 'guide')
   }
-  outings = galleryGames(p, resetInputs)
+  outings = galleryGames(p, resetInputs, savePrint)
   tabletop = switches(p, camera, U, resetInputs)
   musical = duet(p, resetInputs)
   pollPad = gamepad({ p, open: show, toast: say, swing, musical, tabletop })

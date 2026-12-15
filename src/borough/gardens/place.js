@@ -1,3 +1,4 @@
+import { butterflyBeds } from './lepidoptera.js'
 import { specimens } from './stocking.js'
 import { houseSite } from './conservatory.js'
 import { bandstand } from './bandstand.js'
@@ -66,6 +67,7 @@ export function makePlaces(layout, kit, field) {
     if (s.type === 'fountain' || s.type === 'basin') flight(s)
   }
   specimens(plan)
+  butterflyBeds(plan)
   civicSites(plan)
   booths(plan)
   arrangeTerraces(plan)

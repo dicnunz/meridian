@@ -1,3 +1,5 @@
+import { naturalists } from './macro.js'
+import { butterflies } from './papillon.js'
 import { lilyDraw } from './rainLily.js'
 import { flowerDraw } from './stocking.js'
 import { houseDraw } from './conservatory.js'
@@ -87,6 +89,8 @@ export function installParks(plan, signs) {
   planterDraw(draw)
   flowerDraw(draw, shader)
   lilyDraw(draw, shader)
+  butterflies(draw, shader)
+  naturalists(plan)
   garlands(draw)
   factoryDraw(draw)
   stockDraw(draw)

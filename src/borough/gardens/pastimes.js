@@ -156,7 +156,7 @@ export function controls(panel) {
   }
   return input
 }
-export function galleryGames(p, reset) {
+export function galleryGames(p, reset, savePrint) {
   const root = $('pastime'),
     input = controls(root)
   let earlier
@@ -198,6 +198,7 @@ export function galleryGames(p, reset) {
       $,
       input,
       leave,
+      savePrint,
       root,
       text: (id, v) => {
         const el = $(id)
