@@ -1,7 +1,7 @@
 import { shadeHeight } from './terrace.js'
 import { bell } from '../../bell/survey.js'
 import { DataTexture, Vector4, RedFormat, LinearFilter } from 'three'
-const { min, max, abs, floor, ceil, hypot, cos, sin } = Math
+const { min, max, abs, floor, ceil, cos, sin } = Math
 const span = 96,
   width = 512,
   step = span / width,
@@ -73,6 +73,10 @@ export function canopyMap(plan) {
       }
   }
   for (let s of plan.sites) {
+    for (let c of s.canopies ?? []) {
+      const [x, z] = s.world(c.u, c.v)
+      add(x, s.y + c.h, z, c.w, c.d, s.a + (c.angle || 0), c.at)
+    }
     if (!s.canopy) continue
     add(s.x, s.y, s.z, s.canopy.w, s.canopy.d, s.a, s.canopy.at)
   }

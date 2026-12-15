@@ -1,0 +1,465 @@
+#pastime.shootout {
+  color: #fffbed;
+  --ink: #19242c;
+  --glow: #ffcf64;
+  --side: #df4b38;
+  --side2: #29aacc;
+  background: linear-gradient(#07131860, transparent 22%, transparent 65%, #04111291);
+}
+#pastime.shootout.west {
+  --side: #29aacc;
+  --side2: #df4b38;
+}
+#tally,
+#fcEnd,
+#fcResult,
+#fcDeck,
+#fcLegend,
+#fcNote {
+  position: absolute;
+}
+#tally {
+  top: var(--top);
+  left: var(--gap);
+  pointer-events: none;
+}
+#tally,
+#fcDeck,
+#fcOptions,
+#fcEnd {
+  font-weight: 700;
+  font-size: 13px;
+}
+#fcLine,
+#fcEnd,
+#fcOptions,
+#fcSpin,
+#fcDeck {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#fcLine {
+  gap: 0;
+  align-items: stretch;
+  box-shadow: 0 4px 15px #15212933;
+}
+#clubNames,
+.shootout #fcPause,
+.shootout #fcExit,
+.shootout #fcReplay,
+#fcSpin,
+#fcForce {
+  background: linear-gradient(118deg, #172731f7, #19252bea);
+  color: #fffef1;
+}
+#clubNames {
+  border-radius: 6px 0 0 6px;
+  overflow: hidden;
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0.6px;
+}
+.club {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 29px;
+}
+.club + .club {
+  border-top: 1px solid #ffffff18;
+}
+.club b {
+  background: var(--side);
+  width: 6px;
+  height: 100%;
+}
+#fcAway b {
+  background: var(--side2);
+}
+.club span:first-of-type {
+  min-width: 38px;
+}
+.club span:last-of-type {
+  display: flex;
+  gap: 4px;
+  margin: 0 11px 0 1px;
+}
+.club i {
+  height: 7px;
+  width: 7px;
+  border: 1px solid #9aa6a8;
+  border-radius: 100%;
+}
+.club i.now {
+  border-color: #fffdf1;
+  box-shadow: 0 0 0 2px #ffc34f99;
+}
+.club i.in {
+  background: #95e3a4;
+  border-color: #95e3a4;
+}
+.club i.miss {
+  background: #df4b38;
+  border-color: #ec735d;
+}
+.club em {
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  font-weight: 740;
+  font-style: normal;
+  width: 28px;
+  background: #fefefe14;
+  height: 100%;
+}
+#fcTurn {
+  display: grid;
+  place-items: center;
+  min-width: 46px;
+  background: #e8e8df;
+  color: #17242b;
+  border-radius: 0 6px 6px 0;
+}
+#fcCaption {
+  display: table;
+  margin: 5px 0 0;
+  padding: 5px 9px 4px;
+  background: #15232ccc;
+  font-size: 10px;
+  letter-spacing: 1.64px;
+  text-transform: uppercase;
+  border-radius: 4px;
+}
+#fcEnd {
+  top: var(--top);
+  right: var(--gap);
+  z-index: 2;
+}
+#pastime.shootout button {
+  border: 1px solid #ffffff29;
+  color: #fffdf1;
+  font-weight: 700;
+  font-size: 13px;
+  min-height: 40px;
+  min-width: 41px;
+  padding: 0 15px;
+  border-radius: 6px;
+}
+#pastime.shootout #fcPause {
+  padding: 0;
+}
+#fcPause i {
+  width: 10px;
+  height: 13px;
+  border-left: 3px solid;
+  border-right: 3px solid;
+  box-sizing: border-box;
+}
+#fcDeck,
+#fcLegend,
+#fcNote,
+#fcResult {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: var(--bottom);
+  max-width: calc(100% - 16px);
+}
+#fcDeck {
+  gap: 8px;
+  white-space: nowrap;
+}
+#fcSpin,
+#fcForce,
+#pastime.shootout #fcGo {
+  height: 46px;
+  box-sizing: border-box;
+  border-radius: 7px;
+  border: 1px solid #f2f2da31;
+}
+#fcSpin {
+  gap: 0;
+  text-align: center;
+}
+#fcCurve {
+  min-width: 50px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+#pastime.shootout #fcSpin button {
+  border: none;
+  padding: 0;
+  min-width: 42px;
+  font-size: 23px;
+  font-weight: 500;
+  background: none;
+}
+#fcForce {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 196px;
+  padding: 0 15px;
+}
+#fcForce > div {
+  flex: auto;
+  position: relative;
+  background: #f4f0d033;
+  height: 7px;
+  border-radius: 6px;
+}
+#fcForce b,
+#fcForce i {
+  display: block;
+  position: absolute;
+}
+#fcPower {
+  height: 100%;
+  width: 100%;
+  border-radius: 6px;
+  transform-origin: left center;
+  background: linear-gradient(90deg, #fff8dc, var(--glow));
+}
+#fcForce i {
+  left: 62%;
+  top: -3px;
+  bottom: -3px;
+  width: 1.5px;
+  background: #fffdf6;
+}
+#fcPace {
+  min-width: 64px;
+  text-align: right;
+  font-size: 12px;
+  letter-spacing: 0.15px;
+}
+#pastime.shootout :is(#fcGo, #fcResume, #fcContinue) {
+  background: #ffcf64;
+  color: #172831;
+  min-width: 111px;
+  font-size: 15px;
+  border: 1px solid #ffe098;
+}
+#pastime.shootout #fcGo.now {
+  background: #93edb5;
+}
+#pastime.shootout .guard #fcGo {
+  min-width: 203px;
+}
+#pastime.shootout button:is(:hover, :focus-visible) {
+  filter: brightness(1.22);
+  box-shadow: inset 0 0 0 2px #ffffee73;
+}
+#fcLegend,
+#fcNote,
+#fcResult {
+  pointer-events: none;
+  text-align: center;
+  text-shadow:
+    0 1px 6px #06110e,
+    0 1px 15px #07180b;
+}
+#fcLegend {
+  bottom: calc(var(--bottom) + 61px);
+  width: max-content;
+}
+#fcLegend strong,
+#fcVerdict {
+  display: block;
+  font:
+    bold 24px/1.1 Georgia,
+    serif;
+  letter-spacing: -0.5px;
+}
+#fcLegend small,
+#fcDetail,
+#fcNote {
+  display: block;
+  letter-spacing: 0.34px;
+  font-size: 13px;
+  font-weight: 500;
+  margin-top: 5px;
+}
+#fcResult {
+  width: max-content;
+}
+#fcVerdict {
+  font-size: 34px;
+}
+#fcOptions {
+  justify-content: center;
+  margin-top: 15px;
+  pointer-events: auto;
+}
+#pastime.shootout #fcOptions button {
+  min-width: 131px;
+  height: 45px;
+  font-size: 14px;
+}
+#fcMark,
+#fcPath {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 0;
+  width: 0;
+  pointer-events: none;
+}
+#fcMark::before,
+#fcMark::after,
+#fcPath::before {
+  position: absolute;
+  box-sizing: border-box;
+  content: '';
+  transform: translate(-50%, -50%);
+  height: 24px;
+  width: 24px;
+  border: 2px solid #ffffef;
+  border-radius: 50%;
+  box-shadow:
+    0 0 4px #101513ea,
+    inset 0 0 4px #14283477;
+}
+#fcMark::after {
+  background: #fffdf2;
+  height: 5px;
+  width: 5px;
+  box-shadow: 0 1px 3px #132222cc;
+}
+#fcPath::before {
+  background: #ffbc464f;
+  border-color: #ffbd3d;
+  height: 39px;
+  width: 39px;
+  border-width: 4px;
+}
+#fcStop {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0;
+  background: #0a171b85;
+  z-index: 3;
+}
+@media (max-width: 530px) {
+  #pastime.shootout {
+    --top: max(10px, env(safe-area-inset-top));
+    --gap: max(10px, env(safe-area-inset-left));
+  }
+  #fcDeck {
+    gap: 5px;
+  }
+  #fcTurn {
+    min-width: 36px;
+    font-size: 11px;
+  }
+  .club {
+    gap: 6px;
+    height: 24px;
+  }
+  .club span:first-of-type {
+    min-width: 33px;
+  }
+  .club span:last-of-type {
+    gap: 3px;
+    margin-right: 7px;
+  }
+  #clubNames {
+    font-size: 10px;
+  }
+  .club em {
+    font-size: 14px;
+    width: 22px;
+  }
+  #fcCaption {
+    font-size: 9px;
+  }
+  #fcForce {
+    min-width: 82px;
+    padding: 7px 8px;
+    flex-direction: column;
+    gap: 5px;
+    justify-content: center;
+  }
+  #fcForce > div {
+    width: 100%;
+    height: 6px;
+  }
+  #fcPace {
+    font-size: 11px;
+    text-align: center;
+  }
+  #fcCurve {
+    min-width: 39px;
+    font-size: 10px;
+  }
+  #pastime.shootout button {
+    min-width: 36px;
+    padding: 0 11px;
+  }
+  #pastime.shootout #fcSpin button {
+    min-width: 36px;
+  }
+  #pastime.shootout #fcGo {
+    min-width: 86px;
+    font-size: 14px;
+  }
+  #fcLegend small,
+  #fcDetail {
+    font-size: 12px;
+  }
+  #fcLegend strong {
+    font-size: 20px;
+  }
+}
+@media (max-height: 560px) {
+  #pastime.shootout {
+    --top: max(9px, env(safe-area-inset-top));
+    --bottom: max(9px, env(safe-area-inset-bottom));
+    --gap: max(9px, env(safe-area-inset-left));
+  }
+  #fcLegend {
+    bottom: calc(var(--bottom) + 52px);
+  }
+  #fcLegend strong {
+    font-size: 16px;
+  }
+  #fcLegend small,
+  #fcDetail {
+    font-size: 11px;
+    margin-top: 3px;
+  }
+  #fcSpin,
+  #fcForce,
+  #pastime.shootout #fcGo {
+    height: 41px;
+  }
+  #fcOptions {
+    margin-top: 7px;
+  }
+  #fcVerdict {
+    font-size: 22px;
+  }
+  .club {
+    height: 22px;
+  }
+  #fcCaption {
+    display: none;
+  }
+}
+@media (max-width: 340px) {
+  #fcForce {
+    min-width: 75px;
+  }
+  #fcCurve {
+    min-width: 30px;
+    letter-spacing: 0;
+  }
+}
+@media (max-height: 385px) {
+  #fcLegend small {
+    display: none;
+  }
+}

@@ -118,8 +118,43 @@ export function townBills(uni) {
   const graph = graphics(g)
   graph.rect(0, 0, 2048, 2048, black)
   lawnTennis(graph)
+  northCommon(graph)
   const tx = new CanvasTexture(sheet)
   tx.anisotropy = 4
   tx.name = 'Fairfield playbills'
   uni('playbills', tx)
+}
+
+function northCommon({ sheet, type, rect, circle, outline, poly }) {
+  for (let i = 0; i < 2; i++)
+    sheet(6 + i, i ? '#164550' : '#9a372c', () => {
+      const yellow = '#fcd36d',
+        letter = '#fff2d0'
+      outline(10, 10, 492, 236, 9, letter, 3)
+      poly(
+        [
+          [40, 53],
+          [93, 40],
+          [147, 53],
+          [147, 127],
+          [125, 164],
+          [93, 188],
+          [61, 164],
+          [40, 127],
+          [40, 53],
+        ],
+        letter,
+        5,
+      )
+      type(i ? 'W' : 'E', 94, 137, 85, letter, 'Georgia,serif', 700, 83)
+      type(i ? 'WEST' : 'EAST', 322, 135, 78, letter, 'Georgia,serif', 500, 291, 6)
+      type('NORTH COMMON', 326, 187, 23, yellow, 'Arial', 600, 283, 4)
+      for (let j = -1; j <= 1; j++) circle(93 + j * 22, 211, 6, yellow)
+    })
+  sheet(8, leaf, () => {
+    outline(9, 9, 494, 238, 7, white, 3)
+    type('NORTH COMMON', 256, 55, 24, yellow, 'Arial', 600, 444, 6)
+    type('Penalty kicks', 256, 137, 61, white, 'Georgia,serif', 400, 422)
+    type('JOIN AT EITHER END', 256, 201, 24, white, 'Arial', 600, 422, 4)
+  })
 }

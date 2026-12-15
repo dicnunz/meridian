@@ -1,3 +1,6 @@
+import { fixtures } from './shootout.js'
+import { lastEleven, onField } from './lastEleven.js'
+import { pitchWorks } from './chalk.js'
 import { townBills } from './bill.js'
 import { courtsInPlay } from './grass.js'
 import { opticsAt } from './relay.js'
@@ -51,6 +54,9 @@ export function installParks(plan, signs) {
   civicDraw(draw, plan, signs, repeat)
   townBills(uni)
   courtsInPlay(plan, draw, shader, uni)
+  const field = onField(plan.pitch)
+  fixtures(field)
+  const soccer = lastEleven(plan.pitch, pitchWorks(plan, draw, shader, uni), field)
   draw('victory', gate, [
     [2, 34, 14, 0, 0],
     [1, 108, 54, 67, 32],
@@ -150,5 +156,6 @@ export function installParks(plan, signs) {
   return (p, clock) => {
     craneStep(p, clock)
     sailStep(p, clock)
+    soccer(p, clock)
   }
 }

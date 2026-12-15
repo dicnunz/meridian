@@ -205,6 +205,7 @@ function body(B, id, skin, cloth, leg, build, outfit) {
     },
   )
   if (sport) B.nodes.fill(1, belt, belt + (mid ? 3 : 1) * B.n)
+  if (mid && outfit?.screen) outfit.screen(B, belt)
   if (mid) {
     B.shell(
       [
@@ -380,7 +381,7 @@ function body(B, id, skin, cloth, leg, build, outfit) {
       )
     }
     B.joint++
-    const shoe = sport ? satin : id % 2 ? leather : navy
+    const shoe = outfit?.boot ?? (sport ? satin : id % 2 ? leather : navy)
     if (mid) {
       B.shell(
         [
@@ -498,7 +499,11 @@ function body(B, id, skin, cloth, leg, build, outfit) {
       }
     }
     B.joint++
-    if (sport && k === 0) {
+    if (outfit?.gloves) {
+      outfit.gloves(B, side)
+      continue
+    }
+    if (sport && k === 0 && !outfit.fineHands) {
       B.ellipse(0, -0.049, 0.001, 0.041, 0.051, 0.036, skin, 1, 13, 7)
       for (let j = 0; j < 4; j++)
         B.ellipse(-0.023, -0.02 - j * 0.02, -0.004, 0.022, 0.012, 0.022, skin, 1, 9, 6)
@@ -558,7 +563,7 @@ function body(B, id, skin, cloth, leg, build, outfit) {
 }
 export function citizen(id, level, apron = false, outfit = null) {
   let B = new Figure(level)
-  if (outfit && !outfit.crew) B.n = 28
+  if (outfit && !outfit.crew) B.n = outfit.sport ? [7, 14, 28][level] : 28
   const skin = skinTones[id % skinTones.length]
   const cloth = outfit?.jacket ?? coats[(id * 5 + 7) % coats.length]
   const shoes = outfit?.pants ?? pants[(id * 3) % pants.length]
@@ -631,6 +636,7 @@ export function citizen(id, level, apron = false, outfit = null) {
       B.joint = 0
     }
   } else if (outfit && !outfit.pattern) expedition(B, cloth, outfit.cap, outfit.rider, !!outfit.brim)
+  if (outfit?.cleats) outfit.cleats(B)
   const geo = B.finish()
   if (!outfit && !apron) geo.userData.neck = split
   return geo
