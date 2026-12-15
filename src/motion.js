@@ -1,3 +1,5 @@
+import { joinLocal, engageLocal, roundTrip } from './counties/rounds.js'
+import { localTraffic } from './counties/flow.js'
 import { bridgeHeight } from './downtown/link.js'
 import { frontWall } from './counties/lots.js'
 import { tickClock } from './parkway/club/timing.js'
@@ -130,7 +132,7 @@ export function blocked(x, y, z, r = 0.29, skipTool = false) {
   if (rack(x, y, z, r) || frontWall(x, y, z, r)) return true
   if (gardenBlocked(x, y, z, r) || streetBlocked(x, y, z, r)) return true
   if (balloonFence(x, y, z, r)) return true
-  if (carBlocks(x, y, z, r)) return true
+  if (carBlocks(x, y, z, r) || localTraffic.barrier(x, y, z, r)) return true
   if (pillar(x, z, r) || atEntrance(x, z, r)) return true
   if (roadsideBarrier(x, y, z, r)) return true
   for (const b of counters) {
@@ -196,6 +198,7 @@ export function landAt(x, z, ang = 0, pitch = 0.04, alt = 0) {
   p.turnQueue = p.assist = p.highwayGoal = p.rub = null
   p.warnUntil = 0
   infrastructure()?.traffic?.reset()
+  localTraffic.reset()
   returnToBay(p)
   endMatch(p)
   leaveScope(p)
@@ -308,7 +311,7 @@ export function mode(name) {
   if (p.mode === 'rail' && name === 'fly') return trackTrain(p)
   p.rail = null
   if (name === 'drive') {
-    if (!findLane(p) && !pullUp(p)) {
+    if (!findLane(p) && !pullUp(p) && !joinLocal(p)) {
       let a = lane(p.x, p.z),
         b = p.z - Z * Math.round(p.z / Z)
       if (Math.abs(a) < Math.abs(b) || Math.abs(p.z) > 49000) {
@@ -403,6 +406,8 @@ export function cruise() {
   }
   const joined = engage(p)
   if (joined) return joined
+  const local = engageLocal(p)
+  if (local) return local
   // Lock to one road family and preserve a continuous heading through each junction.
   let along = Math.abs(Math.cos(p.heading)) > 0.707
   let dir = Math.sign(along ? -Math.cos(p.heading) : Math.sin(p.heading))
@@ -446,6 +451,7 @@ export function look(dx, dy) {
 }
 export function move(dt) {
   p.now += dt
+  localTraffic.observe(p)
   if (p.trial && (p.trial.status === 'done' || p.trial.status === 'out')) return
   if (p.pastime) return p.pastime.step(dt)
   if (p.chimes || p.yard) return
@@ -513,14 +519,16 @@ export function move(dt) {
     const profile = chassis[p.model]
     let steer = 0
     const city = p.cruise?.urban
-    const guided = city || p.cruise?.guide || p.cruise?.motorway
+    const guided = city || p.cruise?.guide || p.cruise?.motorway || p.cruise?.local
     if (guided) {
       p.assist = null
-      const next = p.cruise.motorway
-        ? highwayDrive(p, dt, boost && !p.cruise.passenger)
-        : city
-          ? roadTrip(p, dt)
-          : driveTrip(p, boost, dt)
+      const next = p.cruise.local
+        ? roundTrip(p, dt, boost)
+        : p.cruise.motorway
+          ? highwayDrive(p, dt, boost && !p.cruise.passenger)
+          : city
+            ? roadTrip(p, dt)
+            : driveTrip(p, boost, dt)
       const turn = Math.atan2(Math.sin(next.heading - before), Math.cos(next.heading - before))
       p.heading += turn
       p.yaw += turn
@@ -533,7 +541,10 @@ export function move(dt) {
       steer = wheelAssist(p, s, dt, rack, speed) ?? s * rack
       p.heading += dt * steer
       p.yaw += dt * steer
-      if (!p.cruise) infrastructure()?.traffic?.safeguard(p, dt, speed)
+      if (!p.cruise) {
+        infrastructure()?.traffic?.safeguard(p, dt, speed)
+        localTraffic.limit(p, dt)
+      }
       vx = Math.sin(p.heading) * p.v
       vz = -Math.cos(p.heading) * p.v
     }

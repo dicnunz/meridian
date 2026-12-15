@@ -1,3 +1,4 @@
+import { localTraffic } from '../counties/flow.js'
 import * as T from 'three'
 import { wrap } from '../land.js'
 import { U, camera } from '../render.js'
@@ -34,7 +35,25 @@ export function vehiclesAbove(cars, lamps, spray, mat, batches) {
       return
     }
     const c = (pool[near.length] ??= {})
-    Object.assign(c, u)
+    // The analytic schedules may carry a lane and an entire road plan.
+    // Retain just the pose, lights, size and identity in the draw pool.
+    c.x = u.x
+    c.y = u.y
+    c.z = u.z
+    c.uid = u.uid
+    c.id = u.id
+    c.variant = u.variant
+    c.mileage = u.mileage
+    c.width = u.width
+    c.length = u.length
+    c.speed = u.speed
+    c.brake = u.brake
+    c.signal = u.signal
+    c.curve = u.curve
+    c.pitch = u.pitch
+    c.camber = u.camber
+    c.fx = u.fx
+    c.fz = u.fz
     c.d2 = d2
     near.push(c)
   }
@@ -49,6 +68,7 @@ export function vehiclesAbove(cars, lamps, spray, mat, batches) {
     range = quick ? (night ? 3316 : 1993) : night ? 9592 : 5577
     split = min(quick ? 394 : 814, (quick ? 161 : 314) / zoom) ** 2
     traffic.view(p, t, eye, range, put)
+    localTraffic.view(p, t, eye, quick ? 902 : night ? 2671 : 1724, split, put)
     near.sort(byDistance)
     net.audible.length = 0
     for (let u of near) {

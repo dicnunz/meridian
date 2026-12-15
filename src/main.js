@@ -1,3 +1,4 @@
+import { localTraffic } from './counties/flow.js'
 import { paintLanding } from './parkway/landfalls.js'
 import { raceDay } from './parkway/club/glow.js'
 import { rideCamera } from './parkway/windowSeat.js'
@@ -720,6 +721,7 @@ async function init() {
       cruise,
       motorway,
       fleetStock,
+      localTraffic,
       motoring,
       motorwayTrip,
       pose,

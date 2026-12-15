@@ -1,3 +1,4 @@
+import { streetEdge } from './counties/form.js'
 import { progress } from './parkway/pilot.js'
 import { tarLevel, motoring, roadAxis } from './parkway/surface.js'
 import { guidance } from './driver.js'
@@ -93,10 +94,11 @@ export function pedal(p, dt, f, side, boost, brake, blocked, terrain = surface) 
   const c = p.cruise
   if (c?.path && Math.abs(side) > 0.063) c.path = false
   if (c?.path && (c.update == null || p.now >= c.update || c.update > p.now + 0.116)) guidance(p, false)
-  const rough = motoring(p)
-    ? 0
-    : smooth(4.4, 7.96, Math.min(Math.abs(lane(p.x, p.z)), Math.abs(p.z - Z * Math.round(p.z / Z)))) *
-      smooth(1.51, 4.23, driveDistance(p.x, p.z))
+  const rough =
+    motoring(p) || streetEdge(p.x, p.z) < 3.13
+      ? 0
+      : smooth(4.4, 7.96, Math.min(Math.abs(lane(p.x, p.z)), Math.abs(p.z - Z * Math.round(p.z / Z)))) *
+        smooth(1.51, 4.23, driveDistance(p.x, p.z))
   const press = brake ? 1 : Math.max(0, -f)
   const resistance = 0.132 + 0.139 * rough + (0.0137 + 0.0054 * rough) * v * v
   let climbing = 9.81 * Math.sin(b.grade)

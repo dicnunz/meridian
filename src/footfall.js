@@ -1,3 +1,4 @@
+import { streetEdge } from './counties/form.js'
 import { bell, inGarden } from './bell/survey.js'
 // The same stance phase drives the shoe, its impression and the sound.
 // Coordinates are metres in the chart. Convert to view-relative metres
@@ -54,6 +55,8 @@ export function treadAt(p, x, z) {
     return p.street ? 'tile' : 'wood'
   }
   if (road < 4.961) return 'road'
+  const delta = streetEdge(x, z)
+  if (delta < 3.12) return delta < 0 ? 'road' : 'tile'
   if (
     rx < 444 &&
     rz < 421 &&

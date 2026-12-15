@@ -101,7 +101,7 @@ export function boulevard(cars, lights, spray) {
         const variant = (style >> 4) & 7
         if (car && d < 92) {
           if (!p.pass || p.pass.d > d) p.pass = { d, x: x - p.x, z: z - p.z, angle: ang }
-          if (speed > 1.4) spray.vehicle(x, y, z, ang, speed, d)
+          if (speed > 1.4) spray.vehicle(x, y, z, ang, speed, d, 0)
         }
         if (where && d < 52 && U.autoCount.value < 12)
           U.autoPose.value[U.autoCount.value++].set(x - eye.x, z - eye.z, where.s, -where.c)

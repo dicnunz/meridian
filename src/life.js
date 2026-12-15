@@ -1,3 +1,4 @@
+import { streetEdge } from './counties/form.js'
 import { bridgeCompany } from './downtown/company.js'
 import { afternoon } from './counties/crowd.js'
 import { coachLean } from './parkway/windowSeat.js'
@@ -246,7 +247,8 @@ export function life(cast) {
           ? p.cruise.direction
           : (p.assist?.direction ?? blink(p.cruise?.guide, t))
       lights.vehicle(focus, body, angle, rider ? 8 : p.model, d, p.braking)
-      spray.vehicle(p.x, surface, p.z, angle, p.v, d, motorway ? -body.rotation.x : null)
+      const paved = motorway || inTraffic(p) || streetEdge(p.x, p.z) < 3.113
+      spray.vehicle(p.x, surface, p.z, angle, p.v, d, paved ? -body.rotation.x : null)
     }
     sideStreets(p, t)
     if (p.y - ground(p.x, p.z) < 500) {

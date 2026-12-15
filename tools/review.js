@@ -121,6 +121,7 @@ try {
           lost: gl.isContextLost(),
           workshop: check.workshopStats,
           commerce: check.trading?.()?.details(),
+          local: check.localTraffic?.stats,
         }
         return { image, stats }
       },

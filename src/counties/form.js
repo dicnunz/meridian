@@ -78,6 +78,26 @@ export function roadEdges(plan, u, v) {
   const through = min(x, z) - 4.55
   return min(ends, boulevard, through)
 }
+// Match the pavement and parallel parking strip painted in paving.js.
+// The same distance tells a bicycle, a shoe and a trailing wheel what
+// material is underneath, without loading a render tile.
+export function streetEdge(x, z) {
+  const local = x - shift(z)
+  const i = round(local / X),
+    j = round(z / Z)
+  const u = local - i * X,
+    v = z - j * Z
+  const a = abs(u),
+    b = abs(v)
+  if ((a < 339 && b < 294) || a > 709 || b > 728) return 1e6
+  const plan = suburbs(i, j)
+  if (!plan) return 1e6
+  const dist = roadEdges(plan, u, v)
+  if (min(a, b) > 11 || max(a, b) < 398 || max(a, b) > 661) return dist
+  const ring = abs(ringDistance(quarter(plan.q, u, v), a, b))
+  if (ring <= 12.83) return dist
+  return min(dist, min(a, b) - 7.45)
+}
 export function spur(q, axis, k) {
   const offset = axis ? 96 + 128 * k : 84 + 112 * k
   const cross = axis ? q.w : q.h
