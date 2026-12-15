@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { filmNames, lensCase } from './filmstock.js'
+import { mountedPrint } from './photoTags.js'
 import {
   stops,
   fieldAngle,
@@ -31,6 +33,8 @@ export function photoStudio(p, redraw, resume, record, resetKeys) {
     returnButton = $('returnWorld')
   const frame = $('filmFormat'),
     size = $('filmSize')
+  const travel = lensCase()
+  for (let name of filmNames.slice(4)) $('emulsion').add(new Option(name))
   const pointers = new Map()
   const preset = { f: 4, ev: 0, wb: 5500, grain: false, roll: 0, profile: 0, focus: 100, format: 0 }
   let base,
@@ -164,13 +168,15 @@ export function photoStudio(p, redraw, resume, record, resetKeys) {
       }
     })
   }
-  function reset() {
-    if (busy) return
+  function reset(loaded = false) {
+    if (busy || !shell.open) return
+    if (!loaded) travel.empty()
     opt = {
       ...preset,
       mm: clamp(focalLength(initial.fov, initial.aspect), 8, 280),
       pitch: base.x,
       yaw: -base.y,
+      ...travel.setup(),
     }
     manualFocus = false
     mark.hidden = true
@@ -178,16 +184,20 @@ export function photoStudio(p, redraw, resume, record, resetKeys) {
     $('filmTemp').value = opt.wb
     $('filmEV').value = opt.ev
     $('rollFilm').value = opt.roll
-    $('filmGrain').checked = false
-    $('emulsion').selectedIndex = 0
-    frame.selectedIndex = 0
+    $('filmGrain').checked = opt.grain
+    $('emulsion').selectedIndex = opt.profile
+    frame.value = String(opt.format)
+    $('freezeLocation').textContent = [opt.model, $('place').textContent].filter(Boolean).join(' · ')
+    $('studioReset').title = travel.name()
+      ? 'Remove saved lens and film and reset the view'
+      : 'Reset lens, focus and colour'
     $('filmGrid').checked = false
     $('thirds').hidden = true
     formats()
     readouts()
     request(true)
   }
-  function open() {
+  function open(fitted = false) {
     if (shell.open || !window.ready) return
     resetKeys()
     if (document.pointerLockElement) document.exitPointerLock()
@@ -200,12 +210,13 @@ export function photoStudio(p, redraw, resume, record, resetKeys) {
     holdVideo(true)
     plate.active = true
     plate.cockpit(p.mode === 'drive' && p.driveCam === 0)
-    $('freezeLocation').textContent = $('place').textContent
     $('photoStatus').textContent = ''
     shell.showModal()
     session++
     processing('Preparing the frame…')
-    reset()
+    reset(true)
+    if (fitted && travel.name())
+      status(travel.name() + (travel.saved ? ' · Kept until Reset' : ' · This session'))
     canvas.focus({ preventScroll: true })
   }
   function dismiss() {
@@ -228,8 +239,11 @@ export function photoStudio(p, redraw, resume, record, resetKeys) {
     dismiss()
   })
   returnButton.onclick = dismiss
-  $('studioReset').onclick = reset
-  $('composePhoto').onclick = open
+  $('studioReset').onclick = () => reset()
+  $('composePhoto').onclick = () => open()
+  shell.addEventListener('mountCamera', (e) => {
+    if (!shell.open && travel.install(e.detail)) open(true)
+  })
   function lock(yes) {
     busy = yes
     save.disabled = returnButton.disabled = yes
@@ -252,7 +266,8 @@ export function photoStudio(p, redraw, resume, record, resetKeys) {
       const [w, h] = [canvas.width, canvas.height]
       const blob = await new Promise((ok) => canvas.toBlob(ok, 'image/jpeg', 0.969))
       if (!blob || blob.size < 96) throw Error('Image encoding failed')
-      const url = URL.createObjectURL(blob)
+      const file = await mountedPrint(blob, opt, w, h)
+      const url = URL.createObjectURL(file)
       const a = document.createElement('a')
       a.href = url
       a.download = 'Meridian-' + w + 'x' + h + '-' + Date.now() + '.jpg'

@@ -31,7 +31,7 @@ export function nearestPrint(p, d = activePlot(p)) {
   return closest
 }
 
-export function expose(source, spot, time, weather, onPhoto) {
+export function expose(source, spot, time, weather, onPhoto, lens) {
   const image = document.createElement('canvas')
   const k = Math.min(1, 1752 / Math.max(source.width, source.height))
   image.width = Math.max(1, Math.round(k * source.width))
@@ -39,7 +39,7 @@ export function expose(source, spot, time, weather, onPhoto) {
   const g = image.getContext('2d')
   g.imageSmoothingQuality = 'high'
   g.drawImage(source, 0, 0, image.width, image.height)
-  const photo = { image, title: spot.name, spot, time, weather }
+  const photo = { image, title: spot.name, spot, time, weather, lens }
   onPhoto?.(photo)
   return hangPrint(photo)
 }
@@ -62,7 +62,7 @@ export function exhibition(places, onVisit) {
     const item = picture(selected)
     $('albumName').textContent = item.title
     const text = item.spot
-      ? 'Your photograph · ' + item.time + ' · ' + item.weather
+      ? ['Your photograph', item.lens, item.time, item.weather].filter(Boolean).join(' · ')
       : 'Habitat collection · ' + places[item.site].kind
     $('albumDetails').textContent = text
     $('albumIndex').textContent = '0' + (selected + 1) + ' / 05'

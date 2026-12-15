@@ -1,3 +1,4 @@
+import { lensNote } from './filmstock.js'
 import { findings } from './borough/stores/found.js'
 import { trading } from './borough/stores/visit.js'
 import { startRental } from './borough/wheels.js'
@@ -197,10 +198,17 @@ export function savePrint(source, angles) {
   }
   p.photoCount = (p.photoCount || 0) + 1
   shotMessage = null
-  return expose(source, spot, formatTime(settings.hour), climate, (item) => {
-    shotMessage = photoClub?.record(item)
-    if (shotMessage) say(shotMessage)
-  })
+  return expose(
+    source,
+    spot,
+    formatTime(settings.hour),
+    climate,
+    (item) => {
+      shotMessage = photoClub?.record(item)
+      if (shotMessage) say(shotMessage)
+    },
+    angles ? lensNote(angles) : '',
+  )
 }
 function photo() {
   let a = document.createElement('a')

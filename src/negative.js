@@ -81,6 +81,96 @@ const develop = `
     vec3 result=mix(color/weight,fore/max(.0001,cover),clamp(frontArea/count,0.,1.));
     return mix(original,sqrt(max(vec3(.0),result)),smoothstep(.71,1.773,search));
   }
+  // A small circle through the red-sensitive layers and a broader
+  // scatter through the backing. Its extent tracks the film plane.
+  vec3 transmission(vec3 color){
+    float radius=max(.0053/texel.y,1.85);
+    float mip=log2(radius);
+    vec2 p=vec2(.814,.581);
+    vec3 flux=vec3(0.);
+    for(int i=0;i<8;i++){
+      float w=.34+.139*float(i);
+      vec3 sampleC=textureLod(stillImage,st+texel*p*radius*w,max(0.,mip-.71)).rgb;
+      flux+=sampleC*sampleC*smoothstep(.598,.91,dot(luma,sampleC));
+      p=mat2(-.73737,.67549,-.67549,-.73737)*p;
+    }
+    vec3 distant=textureLod(stillImage,st,mip+1.52).rgb;
+    vec3 surround=.09375*flux+.25*distant*distant*smoothstep(.37,.77,dot(luma,distant));
+    // Preserve bright letters and do not scatter light into a
+    // defocused shadow if the entire neighbourhood is equally bright.
+    return max(vec3(0.),surround-color*color*.793);
+  }
+  float crystal(vec2 p){
+    vec3 v=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
+    v+=dot(v,v.yzx+33.33);
+    return fract((v.x+v.y)*v.z)-.5;
+  }
+  float cloud(vec2 p){
+    vec2 q=floor(p),f=fract(p);
+    f=f*f*(3.-2.*f);
+    return mix(mix(crystal(q),crystal(q+vec2(1.,0.)),f.x),
+               mix(crystal(q+vec2(0.,1.)),crystal(q+1.),f.x),f.y);
+  }
+  vec3 film(vec3 c,float stock){
+    float mask=dot(c,luma);
+    float h=smoothstep(.39,.941,mask);
+    float s=1.-smoothstep(.071,.496,mask);
+    vec3 dist=c*(1.-c);
+    vec3 bleach=transmission(c);
+    float flux=dot(bleach,luma);
+    float grainLevel=1.;
+    float crystalRadius=1.;
+    float mono=0.;
+    vec3 rgb=c;
+    if(stock<4.5) {
+      // A forgiving, slightly green daylight negative with warm skin.
+      rgb+=.504*(c-.456)*dist;
+      rgb=mix(vec3(mask),rgb,1.083);
+      rgb+=vec3(.023,.034,.036)*s+vec3(.021,.01,-.015)*h;
+      float warm=smoothstep(.0,.291,c.r-c.b);
+      rgb.g+=warm*(1.-h)*.023;
+      rgb+=flux*vec3(.113,.051,.029);
+      grainLevel=.931;
+    }else if(stock<5.5) {
+      // Reversal stock, late-day golds and deep cool shadows.
+      rgb+=.751*(c-.469)*dist;
+      rgb=mix(vec3(mask),rgb,1.171);
+      rgb+=vec3(-.013,.013,.042)*s+vec3(.048,.002,-.081)*h;
+      rgb+=dist*vec3(.109,-.01,-.039);
+      rgb+=flux*vec3(.184,.061,.023);
+      grainLevel=.724;
+      crystalRadius=.83;
+    }else if(stock<6.5) {
+      // Fine-grained fibre print. The yellow filter lightens skin and
+      // clouds and separates them from blue skies.
+      float f=dot(c,vec3(.426,.542,.032));
+      f+=f*(1.-f)*(f-.478)*1.311;
+      rgb=vec3(.019,.022,.023)+vec3(.986,.974,.947)*f+flux*.055;
+      grainLevel=.591;
+      crystalRadius=.707;
+      mono=1.;
+    }else{
+      // Tungsten stock, lifted blue shadows and a red halation fringe
+      // around small bright sources like the route numerals.
+      rgb+=.621*(c-.41)*dist;
+      rgb=mix(vec3(mask),rgb,.942);
+      rgb+=vec3(.003,.026,.053)*s+vec3(.031,.002,-.027)*h;
+      rgb+=vec3(-.058,.067,.096)*dist;
+      rgb+=min(vec3(.26),vec3(.363,.069,.032)*flux+bleach*vec3(.041,.038,.009));
+      crystalRadius=1.334;
+      grainLevel=1.114;
+    }
+    if(settings.w>.0) {
+      float r=crystalRadius*max(.874,.000971/texel.y);
+      vec2 pos=gl_FragCoord.xy/r;
+      float g=cloud(pos)+.29*cloud(pos*.556+151.);
+      vec3 tri=vec3(crystal(gl_FragCoord.xy),crystal(gl_FragCoord.yx+793.),crystal(gl_FragCoord.xy+37.));
+      vec3 grains=1.13*vec3(g)+mix(tri,vec3(tri.x),.453+.547*mono)*.51;
+      rgb+=grains*grainLevel*.067*(.421+2.38*mask*(1.-mask));
+    }
+    vec2 edge=(st-.5)*1.46;
+    return rgb*(1.-.078*pow(dot(edge,edge),1.46));
+  }
   void main(){
     vec3 c=lens();
     float ev=settings.x,kelvin=settings.y;
@@ -91,7 +181,9 @@ const develop = `
     vec3 rgb=raw*gain/(1.+raw*max(0.,gain-1.)*.924);
     rgb=sqrt(max(vec3(0.),rgb));
     float brightness=dot(rgb,luma);
-    if(settings.z>.5&&settings.z<1.5){
+    if(settings.z>3.5){
+      rgb=film(rgb,settings.z);
+    }else if(settings.z>.5&&settings.z<1.5){
       rgb=mix(vec3(brightness),rgb,1.116);
       rgb+=rgb*(1.-rgb)*(rgb-.493)*.471;
       rgb+=vec3(-.012,.006,.031)*(1.-brightness)+vec3(.063,.018,-.017)*brightness;
@@ -104,7 +196,7 @@ const develop = `
       silver+=silver*(1.-silver)*(silver-.48)*.736;
       rgb=vec3(.014)+vec3(.992,.987,.976)*silver;
     }
-    if(settings.w>.0){
+    if(settings.w>.0&&settings.z<3.5){
       float grain=fract(52.982*fract(dot(gl_FragCoord.yx,vec2(.06711,.005837))))-.5;
       rgb+=grain*settings.w*.078*(.43+brightness*(1.-brightness)*2.);
     }

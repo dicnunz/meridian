@@ -1,5 +1,6 @@
 import { sampleText } from './excerpts.js'
 import { annotation } from './ticket.js'
+import { equipment } from '../../filmstock.js'
 
 const lamps = new Set(['shade', 'opal', 'libraryLamp', 'lantern'])
 const pottery = new Set(['cup', 'blackCup', 'carafe', 'teapot', 'bowl', 'vase', 'urn'])
@@ -123,6 +124,15 @@ export function demonstration(s) {
     state()
   } else if (pottery.has(kind)) glaze(s)
   else if (kind === 'mantel' || kind === 'alarm') clock(s)
-  else return false
+  else if (equipment(kind)) {
+    const label = kind === 'film' ? 'Load film' : kind === 'telephoto' ? 'Fit long lens' : 'Use camera'
+    button(label, () => {
+      const { variant } = article
+      s.perform()
+      document
+        .getElementById('studio')
+        .dispatchEvent(new CustomEvent('mountCamera', { detail: { kind, variant } }))
+    })
+  } else return false
   return true
 }
