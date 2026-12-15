@@ -1,3 +1,5 @@
+import { millSite } from './smock.js'
+import { generator } from './faraday.js'
 import { derrick } from './gantry.js'
 import { workshop } from './works.js'
 import { arbor } from './wisteria.js'
@@ -32,6 +34,8 @@ export function makePlaces(layout, kit, field) {
     if (s.type === 'market') pitchMarket(s)
     if (s.type === 'clock') standClock(s)
     if (s.type === 'arbour' || s.type === 'pergola') arbor(s)
+    if (s.type === 'mill') millSite(s)
+    if (s.type === 'turbine') generator(s)
     if (s.type === 'derrick') derrick(plan, s)
     if (s.type === 'depot') workshop(plan, s)
     if (s.type === 'arch') victory(s)

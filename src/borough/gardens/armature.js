@@ -6,11 +6,30 @@ const { abs, cos, sin, hypot, min, max } = Math
 let sites = []
 export function shaftLocations(plan) {
   sites = plan.cranes.map((r) => ({ x: r.x + bell.x, y: r.y + 10.352, z: r.z + bell.z, i: r.i }))
+  for (let s of plan.sites)
+    if (s.type === 'mill' || s.type === 'turbine')
+      sites.push({
+        x: bell.x + s.x,
+        y: s.y + (s.type === 'turbine' ? 6.21 : 3.317),
+        z: s.z + bell.z,
+        i: s.type === 'mill' ? 2 : 3,
+      })
 }
 export function trolleyTone(p, time, ear) {
-  if (!p.hoist && (abs(ear.x - bell.x + 648.63) > 236 || abs(ear.z - bell.z) > 111)) return
+  if (!p.hoist && (abs(ear.x - bell.x + 608.63) > 305 || abs(ear.z - bell.z - 88) > 206)) return
   for (let r of sites) {
     if (abs(r.x - ear.x) > 56 || abs(r.z - ear.z) > 56) continue
+    if (r.i >= 2) {
+      const dx = r.x - ear.x,
+        dz = r.z - ear.z,
+        d = hypot(dx, dz, r.y - ear.y)
+      if (d > 49) continue
+      const gain = (1 - (d / 49) ** 2) ** 2 / (1 + 0.078 * d + 0.003 * d * d)
+      const pan = (cos(p.yaw) * dx + sin(p.yaw) * dz) / (d + 1.34)
+      const angle = time + 1.06 * sin(time * 0.246)
+      const gust = 1 + 0.26076 * cos(time * 0.246)
+      return { pan, gain, angle, gust, i: r.i, side: 0.2, lift: 0.2 }
+    }
     const active = p.hoist?.i === r.i
     let q = active ? p.hoist : cycleYard(time, r.i, {})
     let yaw = active ? 0 : p.yaw
@@ -63,6 +82,7 @@ export function induction(ctx, destination, noise, oscillator) {
       g.disconnect()
     }
   }
+  let tooth = -1
   let last = null,
     hits = 0,
     load = false,
@@ -77,6 +97,32 @@ export function induction(ctx, destination, noise, oscillator) {
     logged = true
     const { pan: p, gain: k, side: a, lift: b, shift: q } = v
     pan.pan.setTargetAtTime(p, t, 0.076)
+    if (v.i >= 2) {
+      const mill = v.i === 2,
+        s = v.gust,
+        w = v.angle
+      const beat = mill ? 0.4972 * w * 40 : w * 1.371 * 3
+      const lobe = 0.5 + 0.5 * sin(beat)
+      const swish = 0.48 + 0.244 * sin(w * 1.9888 + 2.168)
+      field.o.frequency.setTargetAtTime(mill ? 61 + 6.2 * s : 86 + 52 * s, t, 0.122)
+      gear.o.frequency.setTargetAtTime(mill ? 113 + 8 * s : 332 + 38 * s, t, 0.088)
+      bell.o.frequency.setTargetAtTime(mill ? 339 + 92 * s : 683 + 66 * s, t, 0.086)
+      shoe.b.frequency.setTargetAtTime(mill ? 248 + 166 * lobe : 419 + 311 * lobe, t, 0.071)
+      line.b.frequency.setTargetAtTime(mill ? 720 + 273 * swish : 1311 + 447 * lobe, t, 0.093)
+      const values = mill
+        ? [0.222 * lobe + 0.093, 0.014 * swish, 0.022 + 0.018 * swish, 0.002, 0.064 * swish]
+        : [0.062 + 0.119 * lobe, 0.009, 0.051 + 0.016 * lobe, 0.004, 0.027 + 0.037 * lobe]
+      for (let j = 0; j < values.length; j++) lamps[j].g.gain.setTargetAtTime(k * values[j], t, 0.061)
+      const notch = Math.floor(beat / (Math.PI * 2))
+      if (mill && tooth !== notch) {
+        sound(134 + 12 * sin(tooth * 1.623), t, 0.049 * k, 0.216, 0.729)
+        sound(213, t + 0.017, 0.037 * k, 0.131, 0.843)
+        if (!(notch % 4)) sound(484, t + 0.038, 0.013 * k, 0.154, 0.91)
+        tooth = notch
+      }
+      load = false
+      return
+    }
     const power = max(a, b)
     const amount = k * (v.i ? 0.968 : 1)
     const whir = 71.2 + power * 48

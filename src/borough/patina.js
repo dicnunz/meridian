@@ -1,3 +1,4 @@
+import { windDrive, axles } from './gardens/bearing.js'
 import { gantryVertex } from './gardens/hoist.js'
 import { pitches } from './gardens/fair.js'
 import { lux } from './gleam.js'
@@ -59,6 +60,8 @@ export const S = Object.freeze({
   gable: 138,
   target: 139,
   control: 140,
+  clap: 141,
+  duck: 142,
 })
 
 export const civicVaryings = `
@@ -87,6 +90,7 @@ void main(){
      at.xy=mat2(c,-s,s,c)*at.xy;
    }
    ${gantryVertex}
+   ${windDrive}
    if(stretch.w==-3.){
       float l=cos(detail.y),t=sin(detail.y);
       at.yz=mat2(l,-t,t,l)*at.yz;
@@ -138,6 +142,7 @@ void main(){
        float l=cos(detail.y),t=sin(detail.y);
        castNormal.yz=mat2(l,-t,t,l)*castNormal.yz;
      }
+     ${axles}
      castNormal.xz=turn*castNormal.xz;
      signals=vec4(0.);
      if((tint.w>=80.&&tint.w<88.)||tint.w==96.)signals=floor(texture2D(trafficPhase,vec2((stretch.w+.5)/1024.,.5))*255.+.5);
@@ -414,6 +419,32 @@ void main(){
       baseHue=mix(vec3(.564,.848,.737),vec3(1.,.739,.391),rubbed);
       spec=(.043+.137*rubbed+.168*edge+.124*storm)*(.149+.806*cavity);
       emission=base*(.076+.181*dark)+baseHue*(edge*.064*cavity+.041*rubbed*dark);
+   }
+   if(m==141.){
+     vec2 a=tex*vec2(.347,4.44);
+     float h=fract(a.y);
+     float v=fract(a.x+floor(a.y)*.471);
+     float near=1.-smoothstep(35.,122.,d);
+     vec2 w=fwidth(a);
+     float lap=(1.-smoothstep(.044,.062+w.y,h))*near;
+     float seam=(1.-smoothstep(.0,.009+w.x,v))*near;
+     float stain=noise(floor(a)*3.17);
+     float vein=noise(a*vec2(2.57,28.123));
+     base*=.918+.163*stain-.273*lap-.204*seam+(.046*vein-.157*h)*near+.179*fleck;
+     spec=.094+.104*storm;
+   }
+   if(m==142.){
+     float v=tex.x,b=tex.y,edge=min(v,1.-v);
+     float ribs=1.-smoothstep(.013,.047,abs(fract(b*12.+.5)-.5));
+     float stripe=1.-smoothstep(.009,.016,abs(b-.113));
+     stripe+=1.-smoothstep(.007,.012,abs(b-.146));
+     float stitch=abs(fract(v*4.+.5)-.5);
+     float fold=(1.-smoothstep(.0,.061,stitch))*.116;
+     vec3 flax=base*(.791+.157*noise(tex*vec2(23.,123.))+.137*fleck-ribs*.121-fold);
+     base=mix(flax,vec3(.641,.162,.059),clamp(stripe+1.-smoothstep(.017,.035,edge),.0,1.));
+     float back=max(.0,-dot(N,sun));
+     emission=base*(.076+.306*back*day+.041*dark);
+     spec=.027;
    }
    if(m==139.){
       vec2 p=abs(tex-.5);

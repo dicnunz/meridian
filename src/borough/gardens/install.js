@@ -1,3 +1,5 @@
+import { windmill } from './smock.js'
+import { faraday } from './faraday.js'
 import { shaftLocations } from './armature.js'
 import { rigging } from './loadmaster.js'
 import { gantryDraw, gantryDrive } from './gantry.js'
@@ -51,6 +53,8 @@ export function installParks(plan, signs) {
   factoryDraw(draw)
   stockDraw(draw)
   gantryDraw(draw)
+  windmill(draw)
+  faraday(draw)
   rigging(plan)
   shaftLocations(plan)
   furnishings(draw)
