@@ -1,5 +1,7 @@
 import * as T from 'three'
-import { mesh, trimBatch, U, uni, shader } from '../../render.js'
+import { porches } from './passage.js'
+import { firstVisit } from '../stores/warm.js'
+import { mesh, trimBatch, U, uni, shader, renderer } from '../../render.js'
 import { loadCargo, unloadCargo } from '../../cargo.js'
 import { guildMeshes } from './model.js'
 import { frameVertex, frameFragment } from './finish.js'
@@ -55,6 +57,10 @@ export function guildRooms(registry) {
   const tint = (name, c) => U[name].value.set(c >>> 16, (c >> 8) & 255, c & 255).multiplyScalar(1 / 255)
   const mask = 'void main(){gl_FragColor=vec4(.0);}'
   const recipe = shader(frameVertex, frameFragment, { mask })
+  const portal = porches(list)
+  const warm = firstVisit(renderer, { gate: portal.material, suite: recipe }, U, {
+    install: portal.prepare,
+  })
   const all = []
   let waiting = null,
     ready = false,
@@ -71,6 +77,7 @@ export function guildRooms(registry) {
       stats.threaded = worker.threaded
       for (let [g, , tag] of cargo) {
         const o = roomMesh(g, recipe, tag.kind)
+        if (active) pose(o, active)
         all.push(o)
         stats.triangles += g.index.count / 3
       }
@@ -91,6 +98,7 @@ export function guildRooms(registry) {
   registry.guest = {
     summon,
     stats,
+    warm: warm.status,
     get ready() {
       return ready
     },
@@ -102,18 +110,19 @@ export function guildRooms(registry) {
       (r ||
         (p.mode === 'walk' &&
           inBorough(p.x, p.z) &&
-          list.some((g) => Math.hypot(g.porch.x - p.x, g.porch.z - p.z) < 29)))
+          list.some((g) => Math.hypot(g.porch.x - p.x, g.porch.z - p.z) < 52)))
     )
       summon()
+    if (waiting) warm.step(p, fast)
     if (!r) {
       if (active) {
         for (let o of all) o.visible = false
+        portal(null)
         U.guildWindow.value = 0
         active = null
       }
       return
     }
-    if (!ready) return
     if (active !== r) {
       active = r
       U.guildWindow.value = r.trade + 1
@@ -124,6 +133,7 @@ export function guildRooms(registry) {
       for (let o of all) pose(o, r)
     }
     const t = stateFor(r, p.lift)
+    portal(r, t)
     U.roomTime.value.set(0, clock, r.trade, r.floor)
     for (let o of all) o.visible = t.t >= r.dock - 0.471
   }

@@ -1,3 +1,4 @@
+import { arrangeHouse } from '../suites/census.js'
 import { directory } from './merchants.js'
 import { orders } from '../orders.js'
 import { hash } from '../../land.js'
@@ -167,7 +168,10 @@ export function shops(stock, field) {
     const facade = b.facade
     const left = facade.entrance < (facade.n - 1) * 0.5 ? 1 : -1
     let ornaments = 0
+    const rear = arrangeHouse(b)?.rear
+    // The second entrance has its own transom, pilasters and lamps.
     for (let q of b.shape) {
+      if (q.i === rear) continue
       if (!q.market || q.w < 2.286) continue
       const primary = q === facade
       const along = primary ? streetEntry(b) : 0

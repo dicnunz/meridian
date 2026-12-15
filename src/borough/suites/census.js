@@ -121,7 +121,7 @@ export function residence(book, trade) {
   return book.find((r) => r.trade === trade)
 }
 export const stopOutside = (r, d = lobbyStop(r)) => ({
-  ...suitePoint(r, 0, r.gate - d, Math.PI, 0.244),
+  ...suitePoint(r, 0, r.gate - d, Math.PI, 0.277 + 0.174 * (2.26 - d)),
   y: r.bottom + 1.655,
   walkup: 1.76,
   name: r.name,

@@ -84,7 +84,29 @@ export function spaces(ctx, master, noise, oscillator) {
         note(car, t, 131, 0.067, 0.193, 0.732)
         rustle(car, t + 0.041, 679, 0.091, 0.047, 0.531, 0.68)
       }
-      if (lift.express) {
+      if (lift.house) {
+        const r = p.deck
+        const crossed = (k) => lastDoor < k && lift.age >= k
+        // A latch, the steel carriage doors and the lantern chime are
+        // heard at their actual landings, including on the return journey.
+        for (let [age, close] of [
+          [0.024, 0],
+          [1.847, 1],
+          [r.walk - 2.088, 0],
+          [r.walk + 0.086, 1],
+          [r.dock + 0.081, 0],
+          [r.span - 0.87, 1],
+        ]) {
+          let a = lift.up ? age : r.span - age - 0.803
+          if (crossed(a)) {
+            rustle(car, t, close ? 1148 : 1734, 0.044, 0.096, 0.68, 0.517)
+            note(car, t + 0.019, close ? 142 : 181, 0.034, 0.121, 0.413)
+            rustle(car, t + 0.661, 351, 0.053, 0.021, 0.193, 0.373)
+          }
+        }
+        if (crossed(lift.up ? r.dock - 0.249 : r.span - r.rise - 0.211)) chime(t, lift.up)
+        lastDoor = lift.age
+      } else if (lift.express) {
         if (lastDoor < 2.777 && lift.age >= 2.777) {
           rustle(car, t, 1263, 0.076, 0.16, 0.799, 0.483)
           note(car, t + 0.786, 98, 0.071, 0.243, 0.743)
@@ -97,9 +119,13 @@ export function spaces(ctx, master, noise, oscillator) {
         }
         lastDoor = lift.age
       }
-      const power = lift.express
-        ? smooth(3.24, 9.749, lift.age) * (1 - smooth(20.168, 26.303, lift.age))
-        : smooth(0, 0.21, lift.age / p.deck.span) * smooth(0, 0.21, 1 - lift.age / p.deck.span)
+      const rideTime = lift.house ? (lift.up ? lift.age : p.deck.span - lift.age) : 0
+      const power = lift.house
+        ? smooth(p.deck.rise - 0.113, p.deck.rise + 1.279, rideTime) *
+          (1 - smooth(p.deck.dock - 1.262, p.deck.dock, rideTime))
+        : lift.express
+          ? smooth(3.24, 9.749, lift.age) * (1 - smooth(20.168, 26.303, lift.age))
+          : smooth(0, 0.21, lift.age / p.deck.span) * smooth(0, 0.21, 1 - lift.age / p.deck.span)
       const speed = clamp(Math.abs(p.v) / 21)
       const cycle = 0.91 + 0.069 * Math.sin(p.y * 1.641) + 0.03 * Math.sin(t * 7.941)
       adjust(rail.b.frequency, 162 + 193 * speed)
@@ -111,7 +137,12 @@ export function spaces(ctx, master, noise, oscillator) {
     } else if (lastLift) {
       adjust(car.gain, 0, 0.078)
       for (let v of [rail, drive, bearing]) adjust(v.g.gain, 0, 0.026)
-      if (p.mode === 'walk' && (p.deck || !lastLift.up) && (!lastLift.express || lastDoor < 25.493))
+      if (
+        p.mode === 'walk' &&
+        (p.deck || !lastLift.up) &&
+        !lastLift.house &&
+        (!lastLift.express || lastDoor < 25.493)
+      )
         chime(t, lastLift.up)
     }
     lastLift = lift
