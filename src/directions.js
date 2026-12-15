@@ -1,8 +1,10 @@
+import { cityInk } from './borough/guides/itinerary.js'
 import { X, Z, C, wrap, shift, clamp, mod } from './land.js'
 
 // Draw one contiguous road even when the camera or road crosses the
 // unwrapped edge of the habitat map. Coordinates are relative to the viewer.
 export function trace(ctx, plan, x, z, sx, sy, halfW, halfH, weight, first = 0) {
+  if (plan.civic) return cityInk(ctx, plan, x, z, sx, sy, weight, first)
   ctx.save()
   ctx.beginPath()
   const bottom = z + halfH / sy + 5,
@@ -52,9 +54,13 @@ export function trace(ctx, plan, x, z, sx, sy, halfW, halfH, weight, first = 0) 
 export const distanceTo = (d) =>
   d >= 999.5 ? (d / 1000).toFixed(1) + ' km' : Math.max(0, Math.round(d)) + ' m'
 export const codeFor = (leg) =>
-  (leg.along ? 'N' : 'E') + ' ' + String(mod(leg.index + 32, 64) + 1).padStart(2, '0')
+  leg.street || (leg.along ? 'N' : 'E') + ' ' + String(mod(leg.index + 32, 64) + 1).padStart(2, '0')
 export const blink = (g, t) =>
-  g && g.leg.turn && g.gap < 117 ? (Math.floor(t * 2.72) % 2 ? g.leg.turn : 0) : 0
+  g && g.leg.turn && g.gap < (g.schedule?.civic ? 31 : 117)
+    ? Math.floor(t * 2.72) % 2
+      ? g.leg.turn
+      : 0
+    : 0
 
 let last = ''
 export function indicate(node, g, name) {
@@ -69,6 +75,7 @@ export function indicate(node, g, name) {
   if (node.dataset.route === id && last === id) return
   last = node.dataset.route = id
   node.setAttribute('aria-label', top + toward + '. ' + sub + '. Cancel route.')
+  node.classList.toggle('streetRoute', !!g.schedule.civic)
   node.replaceChildren()
   const glyph = document.createElement('div')
   const path = turn
@@ -80,7 +87,7 @@ export function indicate(node, g, name) {
   text.textContent = top
   if (toward) {
     const code = document.createElement('b')
-    code.textContent = toward
+    code.textContent = g.schedule.civic ? codeFor(next) : toward
     text.append(code)
   }
   const subline = document.createElement('small')

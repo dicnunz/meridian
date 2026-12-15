@@ -3454,6 +3454,9 @@
           <button id="swing"><kbd>Space</kbd> <span id="swingAction">Swing</span></button>
         </div>
       </div>
+      <button id="streetDial" hidden title="Street navigator (8) · Open map" aria-label="Street navigator, open map">
+       <canvas width="320" height="320" aria-hidden="true"></canvas><span></span>
+      </button>
       <div id="speed" hidden><span></span><small id="unit">KM/H</small></div>
       <div id="touch">
         <div id="stick"><div id="nub"></div></div>
@@ -3579,6 +3582,12 @@
             <option value="off">Off</option>
           </select></label
         >
+        <label class="line" title="A small heading-up map inside Bellwether. Auto shows it on a city route and in the chase camera."
+          >Street navigator<select id="navigation">
+            <option value="auto">Auto</option>
+            <option value="on">In Bellwether</option>
+            <option value="off">Off</option>
+          </select></label>
         <label class="line"
           >Field of view<small id="angle"></small><input type="range" min="42" max="92" value="65" id="fov"
         /></label>

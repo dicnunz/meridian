@@ -59,7 +59,7 @@ export function pose(d, frac) {
   }
 }
 function wanted(d, t, walkers) {
-  if (d.granted) return false
+  if (d.granted || (d.arrival && d.visits === d.arrival.visit)) return false
   const f = d.run
   const lead = f.length - f.stop - d.s
   const range = clamp(2.14 * d.speed, 3.67, 23.47)
@@ -256,6 +256,8 @@ export function trafficControl(network = cityRoutes(), amount = 1) {
         if (!d.granted) free = max(0, r - f.stop)
         const gate = f.gate
         const walker = approach(d, viewer)
+        const arrival = d.arrival && d.visits === d.arrival.visit
+        if (arrival) free = min(free, max(0, d.arrival.s - d.s))
         if (gate && !d.tGate) {
           const to = gate.where - d.s - gate.stop
           if (to < -0.13) d.tGate = true
@@ -300,6 +302,10 @@ export function trafficControl(network = cityRoutes(), amount = 1) {
         let velocity = max(0, v0 + instant * accel)
         let ds = min((v0 + velocity) * 0.5 * instant, free)
         if (ds + 1e-5 < v0 * instant && free === ds) velocity = min(velocity, ds / instant)
+        if (arrival && free < 0.036 && d.arrival.s - d.s < 0.036 && velocity < 0.1) {
+          ds = free
+          velocity = 0
+        }
         d.increment = ds
         d.oldSpeed = v0
         d.speed = velocity

@@ -1,3 +1,4 @@
+import { planStreets, chartProgress, advanceGuide } from './guides/itinerary.js'
 import { bell, inBorough } from '../bell/survey.js'
 import { cityRoutes } from './routes.js'
 import { pose, trafficControl, driver } from './dispatch.js'
@@ -109,6 +110,46 @@ export function engage(p) {
   world.bind(car)
   return 'City cruise · Steer to take over'
 }
+// Snapshot the real lane queues for the map. A rear driver at speed
+// needs more room than the tail of a stationary queue.
+export function vacantKerbs(world, frac) {
+  const gaps = new Map()
+  function mark(run, s, speed) {
+    const row = gaps.get(run) || []
+    row.push([s - 7.9, s + 7.91 + speed * 0.64])
+    gaps.set(run, row)
+  }
+  for (const d of world.drivers) {
+    if (d.hero) continue
+    const u = d.s - (1 - frac) * d.increment
+    mark(d.run, u, d.speed)
+    if (d.granted) mark(d.choice.dest, u - d.end, d.speed)
+  }
+  return gaps
+}
+export function cityDrive(p, v, world = carDistrict()) {
+  const fraction = world.sync(p.now || 0, null, p.cruise?.urban?.car || null)
+  return planStreets(p, v, vacantKerbs(world, fraction))
+}
+export function guideCar(p, schedule, world = carDistrict()) {
+  const { begin, finish, choices, origin } = schedule
+  const car = driver(begin.f, 7300701, begin.s, 0, true, choices)
+  car.arrival = { visit: choices.length, s: finish.s }
+  const clock = p.now || 0
+  world.sync(clock)
+  world.bind(car)
+  p.x = origin.x
+  p.z = origin.z
+  p.heading = p.yaw = origin.heading
+  p.v = 0
+  p.cruise = {
+    urban: { car, offset: [0, 0], adjust: 0, time: clock, start: car.travel },
+    wait: false,
+    road: car.run.link.edge.name,
+    guide: chartProgress(schedule),
+  }
+  return car
+}
 export function roadTrip(p, dt) {
   const c = p.cruise,
     u = c.urban,
@@ -124,7 +165,8 @@ export function roadTrip(p, dt) {
   p.v = active.speed
   c.wait = d.wait > 0.395
   c.road = d.run.link.edge.name
-  c.direction = indicator(d, clock)
+  if (c.guide) advanceGuide(c.guide, active.travel - u.start, p.v)
+  c.direction = d.arrival && d.visits === d.arrival.visit ? 0 : indicator(d, clock)
   return { x: bell.x + point[0], z: bell.z + point[1], heading }
 }
 export function indicator(d, t) {

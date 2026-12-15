@@ -1,3 +1,5 @@
+import { localScreen, roadLabel } from './borough/guides/roadScreen.js'
+import { inBorough } from './bell/survey.js'
 import { trace, distanceTo, blink } from './directions.js'
 import { gearbox, revs } from './powertrain.js'
 import * as T from 'three'
@@ -121,7 +123,8 @@ export function cluster() {
     if (id === last) return
     last = id
     latest = clock
-    landscape(p)
+    const city = inBorough(p.x, p.z, 28) && (!guide || guide.schedule.civic)
+    if (!city) landscape(p)
     const light = '#f3fcf4',
       aqua = '#7cdbdc',
       amber = '#ffc077',
@@ -177,10 +180,12 @@ export function cluster() {
     ctx.rect(0, 320, 558, 320)
     ctx.clip()
     ctx.translate(282, 493)
-    ctx.rotate(-p.heading)
-    ctx.scale(2.17, 2.17)
-    ctx.drawImage(atlas, -200 - (p.x - centerX) * scale, -200 - (p.z - centerZ) * scale)
-    if (guide) trace(ctx, guide.schedule, p.x, p.z, scale, scale, 200, 200, 5.2, guide.index)
+    if (!city || !localScreen(ctx, p, 1.812, true)) {
+      ctx.rotate(-p.heading)
+      ctx.scale(2.17, 2.17)
+      ctx.drawImage(atlas, -200 - (p.x - centerX) * scale, -200 - (p.z - centerZ) * scale)
+      if (guide) trace(ctx, guide.schedule, p.x, p.z, scale, scale, 200, 200, 5.2, guide.index)
+    }
     ctx.restore()
     ctx.fillStyle = amber
     ctx.beginPath()
@@ -207,6 +212,15 @@ export function cluster() {
       )
       label(distanceTo(guide.gap), 592, 537, 38, amber, 'left', true)
       label(distanceTo(guide.remaining) + ' left', 592, 598, 29, slate, 'left')
+    } else if (city) {
+      const item = roadLabel(p)
+      const tokens = (item?.name || 'Bellwether').split(' ')
+      const code = tokens.pop()
+      const head = tokens.length ? tokens.join(' ') : code
+      const title = tokens.length ? code.toUpperCase() : 'BELLWETHER'
+      label(head, 592, 477, Math.min(51, 427 / head.length), light, 'left', true)
+      label(title, 592, 523, Math.min(29, 390 / title.length), amber, 'left')
+      label(item?.limit ? item.limit + ' km/h limit' : 'City streets', 592, 600, 28, slate, 'left')
     } else {
       label(code, 592, 484, 68, light, 'left', true)
       label(road ? 'AXIAL ROUTE' : 'RING ROUTE', 592, 526, 24, amber, 'left')

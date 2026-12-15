@@ -1,3 +1,6 @@
+import { navigation } from './borough/guides/roadScreen.js'
+import { cityPair } from './borough/guides/itinerary.js'
+import { cityDrive } from './borough/driving.js'
 import { stopTime } from './borough/guides/placeNames.js'
 import { walks as outingsList } from './borough/guides/town.js'
 import { fieldGuide, inGallery } from './borough/guides/days.js'
@@ -177,7 +180,15 @@ export function resetInputs() {
   touch.x = touch.y = 0
   $('nub').style.transform = ''
 }
-let showHelp, showGarage, showPhotos, showLetters, showFound, showLine, showSupper, guideBook
+let showHelp,
+  showGarage,
+  showPhotos,
+  showLetters,
+  showFound,
+  showLine,
+  showSupper,
+  guideBook,
+  navigatorControl
 function show(id, local = null) {
   tabletop?.exit()
   outings?.leave()
@@ -290,6 +301,7 @@ const bindings = [
   ['Cruise or change rail view', 'R'],
   ['Garage', 'Y'],
   ['City guide · 24 outings & passport', '5'],
+  ['Street navigator in Bellwether', '8'],
   ['Bellwether shops & cabinet', '1'],
   ['Gantry shift · Use the controls at either freight crane', 'X'],
   ['Steer trolley · Lower onto green pad · Change view', 'WASD · Space · V'],
@@ -1026,6 +1038,8 @@ export function input() {
     photo()
   }
   guideOptions($('instruments'), settings)
+  navigatorControl = navigation({ node: $('streetDial'), select: $('navigation'), p, say })
+  $('streetDial').onclick = () => show('atlas')
   $('flySpeed').oninput = (e) => (p.flySpeed = +e.target.value)
   $('quality').onchange = (e) => (settings.scale = e.target.value)
   $('weather').onchange = (e) => (settings.weather = e.target.selectedIndex)
@@ -1154,6 +1168,9 @@ export function input() {
     )
       tapped.add(e.code)
     switch (e.code) {
+      case 'Digit8':
+        navigatorControl.toggle()
+        break
       case 'Digit5':
         show('days')
         break
@@ -1543,7 +1560,11 @@ function openMap(local = null) {
     if (v.plot) level = v.roof ? 'Entrance + roof garden' : 'Street entrance'
     let alt = v.alt ? ' · Fly +' + v.alt + ' m' : ''
     schedule =
-      v.zenith != null || p.tram || p.streetcar || (p.plane && v.air != null) ? null : itinerary(p, v)
+      v.zenith != null || p.tram || p.streetcar || (p.plane && v.air != null)
+        ? null
+        : cityPair(p, v)
+          ? cityDrive(p, v)
+          : itinerary(p, v)
     $('roadTrip').disabled = !schedule
     $('roadTrip').title = schedule
       ? 'Automatic drive · ' +
@@ -1623,7 +1644,11 @@ function openMap(local = null) {
     target = choice
     driveTo(schedule)
     menu.close()
-    say('Auto drive · Steer or brake to take over')
+    say(
+      schedule.civic
+        ? 'City route · Steer or brake to take over'
+        : 'Auto drive · Steer or brake to take over',
+    )
   }
   $('target').onclick = () => {
     if (p.cruise?.guide) p.cruise = null
@@ -1897,6 +1922,7 @@ function nearby() {
 const metresHUD = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 export function hud(dt) {
   guideBook?.watch(dt)
+  navigatorControl?.draw(target)
   if (p.pastime) return p.pastime.display?.()
   if (tabletop?.open()) {
     tabletop.display()

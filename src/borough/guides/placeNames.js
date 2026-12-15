@@ -261,8 +261,8 @@ export function placenames({
       const title = r.name.toUpperCase()
       ctx.font = 'bold ' + fontsize + 'px Arial'
       const width = ctx.measureText(title).width
-      const a = Math.abs(cos(r.theta)),
-        b = Math.abs(sin(r.theta))
+      const a = abs(cos(r.theta)),
+        b = abs(sin(r.theta))
       if (width > s * r.span - 36 || crowded(x, y, a * width + b * fontsize, b * width + a * fontsize))
         continue
       ctx.save()

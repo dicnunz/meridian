@@ -6,7 +6,7 @@ import { stepMotion } from './stepMotion.js'
 import { atObservatory } from './borough/dawn/design.js'
 import { arriveByAir } from './borough/dawn/express.js'
 import { streetBlocked } from './borough/space.js'
-import { pullUp, engage, roadTrip } from './borough/driving.js'
+import { pullUp, engage, roadTrip, guideCar } from './borough/driving.js'
 import { gardenLevel } from './bell/survey.js'
 import { gardenBlocked } from './bell/clearance.js'
 import { rock } from './veranda.js'
@@ -330,7 +330,8 @@ export function driveTo(schedule) {
   const { x, z } = schedule.origin
   landAt(x, z)
   mode('drive')
-  startDrive(p, schedule)
+  if (schedule.civic) guideCar(p, schedule)
+  else startDrive(p, schedule)
   p.zoom = 1
   p.landing = false
   p.y = Math.max(0, footing(p.x, p.z)) + 1.51 + chassis[p.model][5]

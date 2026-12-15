@@ -1,3 +1,12 @@
+#atlas .top {
+  gap: 8px;
+}
+@media (max-width: 550px) {
+  #hud #compass {
+    left: calc(50% - 18px);
+    width: min(32vw, calc(100vw - 240px));
+  }
+}
 #citySpot,
 #atlas #cityMap {
   gap: 6px;
@@ -96,5 +105,121 @@
   }
   #atlas #citySpot {
     padding: 0 7px;
+  }
+}
+
+#streetDial {
+  --diameter: clamp(124px, 17.42dvh, 188px);
+  position: absolute;
+  left: max(var(--pad), env(safe-area-inset-left));
+  bottom: calc(var(--pad) + 115px);
+  display: flex;
+  gap: 0;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 50%;
+  padding: 0;
+  color: var(--ink);
+  background: transparent;
+}
+#streetDial canvas {
+  width: var(--diameter);
+  height: var(--diameter);
+  border-radius: 50%;
+  box-shadow: 0 3px 19px #0615124a;
+  border: 1px solid #ffffff54;
+}
+#streetDial span {
+  margin-top: -9px;
+  font-size: 12px;
+  padding: 6px 10px;
+  background: #0a2228;
+  border: 1px solid #e5f7ea4d;
+  border-radius: 12px;
+}
+#streetDial:hover canvas {
+  border-color: var(--amber);
+}
+.routing #bearing.streetRoute > div:nth-child(2) {
+  min-width: 0;
+}
+.routing #bearing.streetRoute b {
+  display: block;
+  font-size: 12px;
+  line-height: 1.35;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  margin: 3px 0;
+}
+@media (max-width: 768px), (max-height: 576px) {
+  #streetDial {
+    --diameter: 105px;
+    bottom: calc(var(--pad) + 93px);
+  }
+  #streetDial span {
+    font-size: 11px;
+  }
+}
+@media (pointer: coarse) {
+  #streetDial {
+    --diameter: 109px;
+    bottom: 284px;
+  }
+  .routing #bearing.streetRoute b {
+    margin: 1px 0;
+  }
+}
+@media (max-height: 540px) and (pointer: coarse) {
+  #streetDial {
+    --diameter: 92px;
+    top: calc(var(--pad) + 54px);
+    bottom: auto;
+  }
+  #streetDial span {
+    display: none;
+  }
+}
+@media (max-height: 425px) and (pointer: coarse), (max-height: 375px) {
+  #streetDial {
+    --diameter: 80px;
+  }
+}
+@media (max-width: 555px) {
+  .routing #bearing.streetRoute b {
+    display: none;
+  }
+}
+@media (max-height: 376px) and (pointer: coarse) {
+  #streetDial {
+    display: none;
+  }
+}
+
+@media (min-width: 1150px) and (min-height: 618px) and (pointer: fine) {
+  .incar #streetDial {
+    left: clamp(154px, 14vw, 290px);
+  }
+}
+@media (max-width: 606px) and (pointer: fine) {
+  #streetDial:not([hidden]) ~ #toast {
+    bottom: auto;
+    top: 26%;
+    width: max-content;
+    max-width: 77%;
+    font-size: 12px;
+  }
+}
+@media (max-height: 575px) and (pointer: fine) {
+  #streetDial:not([hidden]) ~ #toast {
+    bottom: auto;
+    top: calc(var(--pad) + 137px);
+    font-size: 12px;
+    padding: 8px 12px;
+  }
+}
+@media (min-width: 551px) and (pointer: coarse) {
+  .routing #streetDial:not([hidden]) ~ #toast {
+    top: calc(var(--pad) + 147px);
   }
 }
