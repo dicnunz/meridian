@@ -7,7 +7,8 @@ import { alignCar } from './zenith.js'
 import { pickupSpot, curbside } from './carshare.js'
 import { models } from './garage.js'
 import { nearbyPlot, premise, shopPin } from './cityPlans.js'
-import { trace } from './directions.js'
+import { trace, distanceTo } from './directions.js'
+import { walking, traceWalk } from './borough/guides/walking.js'
 import { terraces, supportX } from './viaduct.js'
 import { contours } from './contour.js'
 import { falls, brook, breadth, trail, walkway } from './ravine.js'
@@ -25,7 +26,6 @@ import {
   clamp,
   mix,
   shift,
-  ground,
   urban,
   hash,
   piers,
@@ -155,6 +155,41 @@ export function chart({ U, p, places, initial, selected, local }) {
   let layer = layerFor(initial) || 'outings',
     city
   const bar = $('cityLayers')
+  const preview = $('streetPreview'),
+    onFoot = $('footPreview'),
+    byRoad = $('drivePreview')
+  let walk,
+    showFoot = true
+  // Tapping either distance also fits the whole walk or drive. Include
+  // every bend. Two near addresses can be on opposite sides of the tracks.
+  function frameTrip(foot) {
+    showFoot = foot
+    if (!walk) return draw()
+    let left = Math.min(p.x, choice.x),
+      top = Math.min(p.z, choice.z)
+    let right = Math.max(p.x, choice.x),
+      bottom = Math.max(p.z, choice.z)
+    const points = foot ? walk.frame.line.points : trip?.ink
+    const distances = foot && walk.frame.line.metres
+    if (points)
+      for (let i = 0; i < points.length; i++) {
+        if (distances && distances[i] < walk.s) continue
+        const x = points[i][0] + bell.x,
+          z = points[i][1] + bell.z
+        left = Math.min(left, x)
+        right = Math.max(right, x)
+        top = Math.min(top, z)
+        bottom = Math.max(bottom, z)
+      }
+    const s = clamp(
+      Math.min((C * 0.753) / (right - left + 14), (L * 0.576) / (bottom - top + 13)),
+      20,
+      1024,
+    )
+    center({ x: (left + right) * 0.5, z: (top + bottom) * 0.5 - (0.027 * L) / s }, s)
+  }
+  onFoot.onclick = () => frameTrip(true)
+  byRoad.onclick = () => frameTrip(false)
   const limit = () => (inBorough(centerX, centerZ, 146) ? 1024 : 128)
   const cityOverview = () => center({ x: bell.x - 185, z: bell.z }, 37.35)
   const lineOverview = () => center({ x: bell.x - 484, z: bell.z }, 57.3)
@@ -322,6 +357,22 @@ export function chart({ U, p, places, initial, selected, local }) {
     center({ x: d.x + 0.488 * wrap(q.x - d.x), z: d.z + 0.484 * (q.z - d.z) }, n ? 11.25 : 9.882)
   }
   function route() {
+    const foot = !!walk && (showFoot || !trip)
+    preview.hidden = !walk || !city
+    if (!preview.hidden) {
+      onFoot.setAttribute('aria-pressed', String(foot))
+      byRoad.setAttribute('aria-pressed', String(!foot))
+      byRoad.hidden = !trip
+      onFoot.lastElementChild.textContent = distanceTo(walk.remaining)
+      if (trip) byRoad.lastElementChild.textContent = distanceTo(trip.total)
+    }
+    if (foot && city) {
+      ctx.save()
+      ctx.translate(cx, cy)
+      traceWalk(ctx, walk, centerX, centerZ, (w * zoom) / C, (h * zoom) / L, 5.524, true)
+      ctx.restore()
+      return
+    }
     if (p.plane && choice.air != null) return
     if (p.tram && choice.zenith != null) return
     if (trip) {
@@ -886,6 +937,8 @@ export function chart({ U, p, places, initial, selected, local }) {
     choice = v
     layer = layerFor(v) || layer
     trip = selected(v)
+    walk = walking(p, v)
+    if (walk && v === initial && local?.pinned) return frameTrip(true)
     if (v === exchange && focus) {
       layer = 'outings'
       cityOverview()

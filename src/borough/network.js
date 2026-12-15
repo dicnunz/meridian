@@ -59,7 +59,11 @@ function crossroad(n) {
   for (let a of n.links) {
     const start = Math.max(a.right.da, a.left.db, 0)
     a.cut = start + (full ? 2.03 : n.rotary ? 0.871 : 0.64)
-    a.zebra = full && !a.edge.trunk && a.edge.line.length >= 58
+    // The waterfront and workshop footways meet the centre across
+    // West Highway. These three junctions have long overlapping
+    // gaps in both directions of the regional traffic timetable.
+    const quay = n.i === -7 && (n.j === 0 || Math.abs(n.j) === 5) && a.edge.name === 'West Highway'
+    a.zebra = full && (!a.edge.trunk || quay) && a.edge.line.length >= 58
   }
 }
 function edgeOf(a) {

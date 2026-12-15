@@ -85,7 +85,7 @@ import { ladder, useLadder } from './loft.js'
 import { mount, byTractor } from './tiller.js'
 import { telescope, useScope, pointScope, opticsTargets } from './scope.js'
 import { chart } from './chart.js'
-import { C, L, X, Z, mod, wrap, ground, woods, shift, clamp, smooth, homeZ, hash, piers } from './land.js'
+import { C, L, X, Z, mod, wrap, ground, woods, shift, clamp, piers } from './land.js'
 import {
   p,
   mode,
@@ -101,7 +101,7 @@ import {
   look,
   start,
 } from './motion.js'
-import { camera, renderer, U } from './render.js'
+import { camera, U } from './render.js'
 import { setMusic } from './score.js'
 import { audio, bell, snapSwitch, toggle, handleParcel } from './sound.js'
 import { available } from './commute.js'
@@ -135,6 +135,7 @@ const icons = {
   car: '<path d="M3 17v-5l2-2 2-5h10l2 5 2 2v5H3zm2-7h14M6 14h2m8 0h2M5 17v2m14-2v2"/>',
   rail: '<rect x="5" y="2" width="14" height="16" rx="4"/><path d="M5 6h14M5 12h14M8 18l-3 4m11-4 3 4M7 20h10M9 15h.1M15 15h.1"/>',
   plane: '<path d="M10 9V5q2-6 4 0v4l8 5v2l-8-2v4l2 2v1l-4-1-4 1v-1l2-2v-4l-8 2v-2z"/>',
+  point: '<path fill="currentColor" d="M12 2 20 21 12 17 4 21Z"/>',
   up: '<path d="m5 14 7-7 7 7"/>',
   down: '<path d="m5 9 7 7 7-7"/>',
   fast: '<path d="M4 6l6 6-6 6m9-12 6 6-6 6"/>',
@@ -1371,10 +1372,12 @@ function pin() {
   document.body.classList.toggle('routing', routing)
   if (routing) {
     node.hidden = false
+    node.classList.remove('onPavement')
     return indicate(node, guide, target.name)
   }
   if (node.dataset.route) {
     delete node.dataset.route
+    node.classList.remove('streetRoute')
     node.setAttribute('aria-label', 'Clear bearing')
   }
   if (guide?.parked && !guide.announced) {
@@ -1402,27 +1405,28 @@ function pin() {
     )
     angle = mod(Math.atan2(dx, -dz) - p.yaw + Math.PI, Math.PI * 2) - Math.PI
   }
-  const wrongFloor = target.upper && !inGallery(p)
-  if (wrongFloor && dist < 24) dist = Math.hypot(dist, station.top + station.gallery + 1.72 - p.y)
-  if (!wrongFloor && dist < (target.walkup ?? 18)) {
+  const upper = inGallery(p)
+  const wrongFloor = target.upper ? !upper : upper && Math.abs(dx) < 54 && Math.abs(dz) < 108
+  if (wrongFloor && dist < 24)
+    dist = Math.hypot(dist, station.top + (target.upper ? station.gallery : 0) + 1.72 - p.y)
+  if (!wrongFloor && dist < (target.walkup ?? (target.stop != null ? 4.82 : 18))) {
     target = null
-    $('bearing').hidden = true
+    node.hidden = true
+    navigatorControl?.draw(null)
     say('Destination reached')
     return
   }
-  let el = $('bearing')
-  el.hidden = false
-  el.innerHTML =
-    '<span style="transform:rotate(' +
-    angle +
-    'rad)">' +
-    icon('up') +
-    '</span> ' +
-    (target.name || 'Waypoint') +
-    (wrongFloor && dist < 110 ? ' · Upper Gallery' : '') +
-    ' · ' +
-    (dist > 1000 ? (dist / 1000).toFixed(1) + ' km' : Math.round(dist) + ' m') +
-    ' ×'
+  const walk = navigatorControl?.bearing(target)
+  const floor = wrongFloor && dist < 110 ? (target.upper ? ' · Upper Gallery' : ' · Ground floor') : ''
+  const detail = (target.name || 'Waypoint') + floor + ' · ' + distanceTo(walk?.remaining ?? dist) + ' ×'
+  if (!node.querySelector('.wayArrow')) {
+    node.innerHTML = '<span class="wayArrow">' + icon('point') + '</span><span class="wayLabel"></span>'
+  }
+  const label = node.lastElementChild
+  if (label.textContent !== detail) label.textContent = detail
+  node.classList.toggle('onPavement', !!walk)
+  node.firstElementChild.style.transform = 'rotate(' + (walk?.angle ?? angle) + 'rad)'
+  node.hidden = false
 }
 function diveHint() {
   return matchMedia('(pointer:coarse)').matches
@@ -1629,7 +1633,12 @@ function openMap(local = null) {
   const view =
     local ||
     (!p.pod && inBorough(initial.x, initial.z) && !initial.deck
-      ? { x: initial.x, z: initial.z, zoom: initial.shopId != null || initial.guildId != null ? 249 : 108 }
+      ? {
+          x: initial.x,
+          z: initial.z,
+          pinned: initial === target,
+          zoom: initial.shopId != null || initial.guildId != null ? 249 : 108,
+        }
       : null)
   control = chart({
     U,
@@ -1663,7 +1672,11 @@ function openMap(local = null) {
     if (p.pod) visit(p.pod.home || places[10])
     target = choice
     menu.close()
-    say('Bearing set · Select the marker to clear')
+    say(
+      navigatorControl?.bearing(target)
+        ? 'Follow the dotted line · Select the bearing to clear'
+        : 'Bearing set · Select the marker to clear',
+    )
   }
   const selector = $('saveName')
   const updateRecall = () => {

@@ -3,11 +3,13 @@
 // cached for the next few blocks. Only nearby traffic and the route
 // need to change as the car rounds a bend.
 import { bell, inBorough } from '../../bell/survey.js'
-import { boroughSheet } from './paper.js'
+import { boroughSheet, containsParcel } from './paper.js'
 import { cityInk } from './itinerary.js'
 import { atRail, fleet } from '../line.js'
 import { serviceEvent } from '../lakeside/intervals.js'
 import { lineTime } from '../lakeside/conductor.js'
+import { walking, traceWalk } from './walking.js'
+import { courtDetail, inCourt } from './concourse.js'
 import { walks } from './town.js'
 const { max, min, hypot, abs, cos, sin, PI } = Math
 const white = '#fff9e3',
@@ -112,15 +114,16 @@ export function roadLabel(p) {
       d = hit.d
     }
   }
+  const zone = p.mode === 'drive' ? null : sheet.zones.find((t) => containsParcel(t.ring, u, v))
   tick = p.now || 0
   return (previous = {
     x: p.x,
     z: p.z,
-    name: p.cruise?.road || q?.name || 'Bellwether',
+    name: p.cruise?.road || zone?.name || q?.name || 'Bellwether',
     limit: d > 16 ? 0 : q.life,
   })
 }
-export function localScreen(g, p, scale, dashboard = false, target = null) {
+export function localScreen(g, p, scale, dashboard = false, target = null, walk = null) {
   if (!inBorough(p.x, p.z, 28) || p.y > 253) return false
   const sheet = boroughSheet()
   if (!sheet) return false
@@ -132,6 +135,7 @@ export function localScreen(g, p, scale, dashboard = false, target = null) {
   const dx = cache.x - p.x,
     dz = cache.z - p.z
   g.drawImage(cache.image, dx - width * 0.5, dz - width * 0.5)
+  if (walk && Math.hypot(p.x - bell.x, p.z - bell.z) < 154) courtDetail(g, p)
   const route = p.cruise?.guide
   if (route?.schedule.civic) {
     cityInk(g, route.schedule, p.x, p.z, 1, 1, 4.14, route.index)
@@ -159,7 +163,8 @@ export function localScreen(g, p, scale, dashboard = false, target = null) {
     g.restore()
   }
   if (!dashboard) {
-    if (!p.cruise)
+    if (walk) traceWalk(g, walk, p.x, p.z, 1, 1, 5.93 / scale)
+    if (!p.cruise && !walk)
       for (let { pin: q } of walks()) {
         const u = q.x - p.x,
           v = q.z - p.z
@@ -204,6 +209,9 @@ export function navigation({ node, select, p, say }) {
     select.onchange()
     say(pref === 'on' ? 'Street navigator on · Bellwether' : 'Street navigator off')
   }
+  function bearing(target) {
+    return pref !== 'off' && target ? walking(p, target) : null
+  }
   function draw(target) {
     const drive = p.mode === 'drive'
     const street =
@@ -218,7 +226,8 @@ export function navigation({ node, select, p, say }) {
       !p.pastime &&
       !p.dive &&
       !p.scope
-    const auto = !!p.cruise?.guide?.schedule?.civic || (drive && p.driveCam === 3)
+    const walk = street && !drive ? bearing(target) : null
+    const auto = !!p.cruise?.guide?.schedule?.civic || (drive && p.driveCam === 3) || !!walk
     const show =
       street &&
       (drive || p.mode === 'bike' || p.mode === 'walk') &&
@@ -234,12 +243,13 @@ export function navigation({ node, select, p, say }) {
     if (now >= previousTime && now - previousTime < 0.075) return
     previousTime = now
     const angle = drive ? p.heading : p.yaw
-    const scale = drive ? 1.25 : 1.78
+    const court = walk && inCourt([p.x - bell.x, p.z - bell.z])
+    const scale = drive ? 1.25 : court ? 5.02 : walk ? 2.35 : 1.78
     g.save()
     g.fillStyle = '#142d31'
     g.fillRect(0, 0, 320, 320)
     g.translate(160, 160)
-    if (!localScreen(g, p, scale, false, target)) {
+    if (!localScreen(g, p, scale, false, target, walk)) {
       g.restore()
       return
     }
@@ -273,10 +283,21 @@ export function navigation({ node, select, p, say }) {
     g.textAlign = 'center'
     g.fillText('N', x, z + 7.43)
     g.restore()
-    const { name } = roadLabel(p)
+    const signal = walk?.signal
+    const name = signal
+      ? signal.clear
+        ? 'Cross · ' + signal.seconds + ' s'
+        : 'Wait to cross'
+      : court
+        ? p.y > bell.top + 4.83
+          ? 'Upper Gallery'
+          : 'Palm Court'
+        : roadLabel(p).name
     const label = node.lastElementChild
+    const status = signal ? (signal.clear ? 'go' : 'wait') : ''
+    if (status !== (label.dataset.signal || '')) label.dataset.signal = status
     if (name !== label.textContent) label.textContent = name
     node.hidden = false
   }
-  return { toggle, draw }
+  return { toggle, draw, bearing }
 }

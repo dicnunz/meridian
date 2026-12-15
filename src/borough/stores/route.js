@@ -1,10 +1,12 @@
 import { dist } from '../axis.js'
-const { abs, ceil, min, max, floor } = Math
+const { abs, ceil, floor } = Math
 // A short visibility walk from a footway to the bottom step. Search
 // through courtyards only when the straight approach is obstructed.
 export function traceApproach(e, solid, base, walker) {
   const a = e.stair
-  const start = a.at(0, a.length + 0.439)
+  return traceFrom(a.at(0, a.length + 0.439), solid, base, walker)
+}
+export function traceFrom(start, solid, base, walker) {
   let tests = 0
   function free(x, z, y) {
     tests++

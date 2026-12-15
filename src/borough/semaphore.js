@@ -33,6 +33,12 @@ export function interval(l, t, limit = 39) {
   if (!l.junction.signal || !l.zebra) return limit
   if (state(l, t) !== 0 || state(l, t - 0.932) !== 0) return 0
   let r = rule(l.junction)
+  // On a trunk road we cross *between* scheduled vehicle platoons.
+  // Both directions must remain clear for the full time on the dial.
+  if (l.edge.trunk && r.major) {
+    const gap = Math.min(...r.pass.map((first) => mod(first - 5.54 - t, 48)))
+    return Math.max(0, Math.min(limit, Math.floor(gap)))
+  }
   let left = r.major ? throughInterval(r, t) : mod(r.phase.get(l) - t, r.limit)
   if (r.rail !== null && l.edge.type !== 'rail') {
     const x = relativePass(serviceClock(t), r.rail)

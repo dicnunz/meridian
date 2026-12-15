@@ -63,7 +63,7 @@ export function motorwaySigns() {
         const dir = -Math.sign(arm.dir[axis])
         const lane = axis ? (n.i < 0 ? -13 : -12) : n.j < 0 ? 5 : 6
         const centre = n.p[axis]
-        const stop = arm.point(arm.cut + 5.28, -2.1)[axis]
+        const stop = arm.point(arm.cut + (arm.zebra ? 7.95 : 5.28), -2.1)[axis]
         out.push({ arm, axis, dir, lane, centre, stop, rail: rule(n).rail })
       }
   }
