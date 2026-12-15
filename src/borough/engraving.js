@@ -87,9 +87,10 @@ export function graphics(g) {
 }
 export function cityGraphics() {
   const a = document.createElement('canvas')
-  a.width = a.height = 2048
+  a.width = 2048
+  a.height = 3072
   const graph = graphics(a.getContext('2d', { alpha: false }))
-  graph.rect(0, 0, 2048, 2048, '#1b272b')
+  graph.rect(0, 0, 2048, 3072, '#1b272b')
   directory(graph)
   printDial(graph)
   gardenSigns(graph)
@@ -100,9 +101,9 @@ export function cityGraphics() {
 }
 export function panelUV(B, i, cols = 1, rows = 1, pad = 6) {
   const x = (512 * (i % 4) + pad) / 2048,
-    y = 1 - (floor(i / 4) * 256 + pad) / 2048
+    y = 1 - (floor(i / 4) * 256 + pad) / 3072
   const u = x + (cols * 512 - 2 * pad) / 2048,
-    v = y - (rows * 256 - 2 * pad) / 2048
+    v = y - (rows * 256 - 2 * pad) / 3072
   remap(B, x, v, u, v, u, y, x, y)
 }
 export function board(B, i, x, y, z, w, h, light = false, cols = 1, rows = 1) {

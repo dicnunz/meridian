@@ -1,0 +1,67 @@
+// Stall, trade, awning dye, front crates (left to right when inside),
+// and the person who runs the pitch. Two counters carry lights after
+// dark for the workers arriving on the last tram.
+export const pitches = [
+  ['Perry & Sons', 'HILL ORCHARDS', '#914137', ['apple', 'pear', 'apple', 'pomegranate'], 'Silas'],
+  ['Sol', 'CITRUS  •  PRESERVES', '#216753', ['lime', 'lemon', 'avocado', 'lemon'], 'Rey'],
+  ['Caraway', 'ROOTS & SHOOTS', '#b35b29', ['yam', 'onion', 'ginger', 'onion'], 'Gia'],
+  ['South Glass', 'UNDER GLASS', '#355666', ['kiwi', 'lychee', 'pomegranate', 'lime'], 'Nilan'],
+  ['Bracken', 'MORNING BREAD', '#734633', ['buns', 'carrot', 'chocolate', 'buns'], 'Lou'],
+  ['Peony', 'THE CUTTING SHED', '#905577', ['gazania', 'periwinkle', 'heliophila', 'gazania'], 'Marion'],
+  ['Keepsake', 'KILN  •  STUDIO', '#18656b', ['pitcher', 'glaze', 'pot', 'pitcher'], 'Yura'],
+  ['Quarter Cup', 'ESPRESSO BAR', '#50443e', ['buns', 'chocolate', 'buns', 'carrot'], 'Ada'],
+  ['Honey Lane', 'TEA & CAKES', '#ad6535', ['carrot', 'buns', 'chocolate', 'carrot'], 'Fen'],
+  ['The Long Bed', 'GROWN ON THE EAST HILL', '#596b2e', ['avocado', 'apple', 'ginger', 'yam'], 'Ally'],
+  ['Poplar', 'POTTERY  •  LEAF', '#6d5b79', ['succulent', 'pot', 'glaze', 'succulent'], 'Dara'],
+  ['Oriole', 'FLOWERS TO TAKE HOME', '#ad4643', ['periwinkle', 'gazania', 'gazania', 'heliophila'], 'Kori'],
+]
+export const descriptions = {
+  apple: ['Apples', '2.90', 'kg'],
+  pear: ['Pears', '3.20', 'kg'],
+  pomegranate: ['Pomegranate', '1.95', 'each'],
+  lime: ['Limes', '1.20', 'each'],
+  lemon: ['Lemons', '1.00', 'each'],
+  avocado: ['Avocados', '2.10', 'each'],
+  yam: ['Yams', '2.30', 'kg'],
+  onion: ['Onions', '1.85', 'kg'],
+  ginger: ['Ginger', '4.50', 'kg'],
+  kiwi: ['Kiwi', '1.40', 'each'],
+  lychee: ['Lychee', '5.50', 'kg'],
+  buns: ['Rolls', '2.60', 'for 3'],
+  carrot: ['Carrot cake', '3.80', 'slice'],
+  chocolate: ['Berry cake', '4.10', 'slice'],
+  gazania: ['Gazania', '9.00', 'bunch'],
+  periwinkle: ['Periwinkle', '8.00', 'bunch'],
+  heliophila: ['Blue flax', '8.50', 'bunch'],
+  pitcher: ['Jugs', '12.50', 'each'],
+  glaze: ['Vases', '16.50', 'each'],
+  pot: ['Pots', '8.00', 'each'],
+  succulent: ['Succulents', '6.50', 'each'],
+}
+export const names = Object.keys(descriptions)
+export const isFlower = (name) => ['gazania', 'periwinkle', 'heliophila'].includes(name)
+export const isBake = (name) => ['buns', 'chocolate', 'carrot'].includes(name)
+export const isPot = (name) => ['pitcher', 'glaze', 'pot', 'succulent'].includes(name)
+export const cropTone = {
+  apple: 0xaf3724,
+  pear: 0xb0993e,
+  pomegranate: 0xb23820,
+  avocado: 0x5c7229,
+  lime: 0x75992b,
+  lemon: 0xecbe20,
+  lychee: 0x9d4a2f,
+  kiwi: 0x967047,
+  yam: 0xa57043,
+  onion: 0xc88b4d,
+  ginger: 0xc09b69,
+  buns: 0xd69a52,
+  carrot: 0xd59d72,
+  chocolate: 0x784632,
+  pitcher: 0xa66844,
+  glaze: 0x467273,
+  pot: 0x995237,
+  gazania: 0xe2b42a,
+  periwinkle: 0x9c83cd,
+  heliophila: 0x5b8fda,
+  succulent: 0x73805a,
+}

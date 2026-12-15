@@ -1,3 +1,5 @@
+import { standClock } from './horloge.js'
+import { booths } from './booths.js'
 import { sitePlan } from './sites.js'
 import { tau } from '../axis.js'
 
@@ -19,7 +21,9 @@ function flight(s) {
 export function makePlaces(layout, kit, field) {
   const plan = sitePlan(layout, field)
   for (let s of plan.sites) {
+    if (s.type === 'clock') standClock(s)
     if (s.type === 'fountain' || s.type === 'basin') flight(s)
   }
+  booths(plan)
   return plan
 }

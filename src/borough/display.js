@@ -166,12 +166,13 @@ export function placeCity(parts) {
   const works = makePlaces(plots, kit, signs.field)
   installParks(works, signs)
   publicPlaces(kit)
-  installFootways(signs.field.data, trading().directory, stopPins, carDistrict().walkers)
+  installFootways(signs.field.data, trading().directory, stopPins, carDistrict().walkers, works)
   const daybreak = fitDawn(collection, signs, cover)
   windowSurvey(uni, mirrors, cover.trees)
   plantStands(cover.trees)
   plantBeds(plots, signs)
   return function cityStep(p, clock, fast, settings) {
+    U.marketHour.value = settings.hour
     stores(p, clock, fast)
     daybreak(p, clock, settings)
     suiteStep(p, clock, fast, settings)

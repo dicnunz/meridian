@@ -1,3 +1,4 @@
+import { pitches } from './gardens/fair.js'
 import { lux } from './gleam.js'
 import { streetProjection } from './bitumen.js'
 export const S = Object.freeze({
@@ -44,6 +45,11 @@ export const S = Object.freeze({
   vine: 120,
   bloom: 121,
   lotus: 122,
+  cotton: 123,
+  merchant: 124,
+  fare: 125,
+  enamel: 126,
+  bunting: 127,
 })
 
 export const civicVaryings = `
@@ -58,13 +64,18 @@ export const outdoorVertex =
   `
 attribute vec4 tint,facet,siting,stretch,detail;
 attribute vec3 roundNormal;
-uniform float rentedCycle;
+uniform float rentedCycle,marketHour;
 
 uniform sampler2D trafficPhase;
 void main(){
    float sn=sin(siting.w),cs=cos(siting.w);
    mat2 turn=mat2(cs,-sn,sn,cs);
    vec3 at=position*stretch.xyz;
+   if(tint.w==129.||tint.w==130.){
+     float theta=marketHour*(tint.w==129.?.5235987756:6.28318531);
+     float s=sin(theta),c=cos(theta);
+     at.xy=mat2(c,-s,s,c)*at.xy;
+   }
    if(stretch.w==-3.){
       float l=cos(detail.y),t=sin(detail.y);
       at.yz=mat2(l,-t,t,l)*at.yz;
@@ -80,6 +91,13 @@ void main(){
       float q=(.021+storm*.047)*smoothstep(.023,.71,abs(at.y));
       at.x+=q*(sin(f)+.361*cos(2.47*f+at.x*2.5));
       at.z+=q*.572*cos(f*.802+clock*1.31);
+   }
+   if(tint.w==123.||tint.w==127.){
+      float flutter=clock*2.7+at.x*4.72+siting.z*.642;
+      float reach=1.-smoothstep(2.271,2.682,at.y);
+      if(tint.w==127.)reach=1.-uv.y;
+      at.z+=reach*(.037+.086*storm)*sin(flutter);
+      at.y+=reach*(.012+.019*storm)*sin(1.39*flutter);
    }
    if(tint.w==91.){
       float breeze=1.+.91*storm;
@@ -158,10 +176,24 @@ vec3 crossNow(float m,vec2 uv,float d){
 }
 `
 
+const dye =
+  pitches
+    .map((p, i) => {
+      const code = parseInt(p[2].slice(1), 16)
+      const c = [(code >> 16) & 255, (code >> 8) & 255, code & 255]
+        .map((n) => (n / 255).toFixed(4))
+        .join(',')
+      return 'j<' + i + '.5?vec3(' + c + '):'
+    })
+    .join('') + 'vec3(.12,.36,.41)'
 export const outdoorSurface =
   civicVaryings +
   enamelSampling +
   `
+vec3 stallColour(float j){return ${dye};}
+vec3 shopMark(vec2 p,vec2 origin,vec2 extent){
+   return texture2D(cityAtlas,(origin+mix(vec2(6.),extent-6.,vec2(p.x,1.-p.y)))*vec2(1./2048.,-1./3072.)+vec2(0.,1.)).rgb;
+}
 void main(){
    float m=floor(brush.w+.5);
    float d=length(vPos);
@@ -247,6 +279,38 @@ void main(){
       spec=.066;
       if(m==113.)emission=base*vec3(1.032,.944,.833)*(.347+.56*dark);
       else emission=base*.275*dark;
+   }
+   if(m>=123.&&m<=127.){
+     vec3 cloth=stallColour(choice.x);
+     if(m==123.||m==126.){
+       vec3 tone=cloth;
+       if(m==123.) {
+         float fabric=(.877+.084*noise(tex*216.)+.061*fleck);
+         base=mix(vec3(.978,.916,.796),tone,step(-.049,brush.g-brush.r))*fabric;
+         emission+=base*(.091+.143*max(.0,-dot(sun,N))+.263*dark);
+         spec=.021;
+       }else{
+         base*=tone;
+         spec=.157;
+       }
+     }else if(m==124.){
+       vec2 origin=vec2(mod(choice.x,4.)*512.,2048.+256.*floor(choice.x*.25));
+       base=shopMark(tex,origin,vec2(512.,256.));
+       emission=base*(.151+.597*dark);
+     }else if(m==125.){
+       float ix=choice.w;
+       vec2 origin=vec2(floor(ix/8.)*512.+128.*mod(ix,4.),2816.+128.*mod(floor(ix*.25),2.));
+       base=shopMark(tex,origin,vec2(128.));
+       emission=base*(.174+.459*dark);
+     }else{
+       base*=1.+.11*fleck;
+       emission+=.182*base;
+     }
+   }
+   if(m==128.){
+     base*=choice.xyz;
+     spec=.12;
+     emission=base*(.253+dark*.639);
    }
    if(m==115.){
      vec2 q=tex*vec2(1.4,71.16);

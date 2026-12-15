@@ -1,3 +1,4 @@
+import { prepareTraders } from '../gardens/barter.js'
 import { hash } from '../../land.js'
 import { bell, inBorough } from '../../bell/survey.js'
 import { equip } from '../../bell/baggage.js'
@@ -71,7 +72,8 @@ function seat(site) {
   return { x: spot.x, z: spot.z, a: site.a, pose, id, early: 29.539 * hash(actor, 4697), item }
 }
 let display
-export function installFootways(data, directory, pins, crossings) {
+export function installFootways(data, directory, pins, crossings, works) {
+  const sellers = works && prepareTraders(works)
   const story = directions(directory, pins)
   const district = footDistrict()
   const regulars = placesInUse().locals.map(seat)
@@ -127,6 +129,7 @@ export function installFootways(data, directory, pins, crossings) {
       if (!wet || pose.hood || hash(actor, 621, 308) < 0.156)
         equip(person, pose.item, time, speed, d.shop, false, false, p, fast)
     }
+    sellers?.(p, t, people, px, pz, range, story)
     district.visit(px, pz, range, t, U.day.value, walkDelay, walk, true)
     crossings?.visit(px, pz, range, t, walk)
     for (let { x, z, a, pose, id, early, item } of regulars) {

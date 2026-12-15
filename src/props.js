@@ -18,7 +18,10 @@ import { homeLight } from './farm.js'
 
 import { propNames, unpack } from './packed.js'
 export { propNames } from './packed.js'
-let records
+let records, bushels
+export function harvestRecords() {
+  return (bushels ??= unpack(meshBytes(marketData), marketModels))
+}
 export function library() {
   if (!records) records = unpack(meshBytes(propData))
   return records
@@ -254,7 +257,7 @@ export function decorations() {
   let marketMat, marketItems
   const loadStalls = () => {
     if (marketItems) return marketItems
-    records.push(...unpack(meshBytes(marketData), marketModels))
+    records.push(...harvestRecords())
     marketMat = material(true)
     marketItems = []
     groceries(
