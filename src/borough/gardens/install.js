@@ -1,3 +1,5 @@
+import roosts from './roosts.json' with { type: 'json' }
+import { installFlocks } from './pigeons.js'
 import { setMarket } from './picnic.js'
 import { furnishings } from './cafe.js'
 import { dinnerTables } from './terrace.js'
@@ -16,6 +18,7 @@ import { runningWater, waterCourse, waterLight } from './jets.js'
 export function installParks(plan, signs) {
   uni('marketHour', 12)
   cisterns(plan)
+  installFlocks(roosts, plan.layout.get)
   const { pieces } = plan
   const draw = (key, build, ranges, material = signs.paint, options = {}, name = key) => {
     return repeat(pieces[key], unit(build, ranges), material, 'square-' + name, options)

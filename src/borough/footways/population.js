@@ -1,3 +1,4 @@
+import { passing } from '../gardens/pigeons.js'
 import { visitorCircuit, suggestion } from '../gardens/visitors.js'
 import { browsing } from '../../bell/handwork.js'
 import { prepareTraders, prepareTables } from '../gardens/barter.js'
@@ -123,6 +124,7 @@ export function installFootways(data, directory, pins, crossings, works) {
         item: group.customer ? group.basket : handProps[floor(handProps.length * hash(actor, 7112))],
         hood: which !== 0,
       })
+      if (d.garden && distance < 1819) passing(x, z, speed, t)
       pose.indoors = d.indoors
       pose.base = h
       pose.look = d.look

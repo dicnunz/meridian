@@ -6,7 +6,7 @@ import { birdGeometry } from './plumage.js'
 function feathers() {
   return shader(
     `
-   attribute vec4 tint,anchor,pose,timing;
+   attribute vec4 tint,anchor,pose,timing,track;
    varying vec3 light;
    mat2 turn(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
    void main(){
@@ -16,6 +16,9 @@ function feathers() {
      float power=timing.y;
      float reach=abs(q.x),dir=sign(q.x);
      float peck=timing.w;
+     bool dove=track.z>.0;
+     float lift=track.y;
+     vec3 pigment=tint.rgb;
      if(tint.w==1.){
        // Humerus, wrist and outer feathers are offset in phase. The wrist
        // folds on the upstroke and straightens on the power stroke.
@@ -36,13 +39,29 @@ function feathers() {
        mat2 look=turn(-timing.z);
        q.xz=look*(q.xz-vec2(0.,.173))+vec2(0.,.173);
        n.xz=look*n.xz;
-       q.yz=turn(peck*.65)*(q.yz-vec2(.024,.097))+vec2(.024,.097);
+       mat2 tilt=turn(peck*(dove?.944:.65));
+       q.yz=tilt*(q.yz-vec2(.024,.097))+vec2(.024,.097);
+       n.yz=tilt*n.yz;
+       q.z+=.034*lift*sin(track.x*2.-.297);
      }else if(tint.w==3.){
+       float stride=track.x+(dir>0.?3.141593:0.);
+       float shin=clamp((-.051-q.y)*6.54,0.,1.);
+       q.z+=cos(stride)*lift*.073*shin;
+       q.y+=max(0.,sin(stride))*lift*.044*shin;
        q.yz=turn(1.38*flight)*(q.yz-vec2(-.051,-.043))+vec2(-.051,-.043);
      }
      if(tint.w!=3.){
-       q.yz=turn(.471*peck)*q.yz;
-       n.yz=turn(.471*peck)*n.yz;
+       q.y+=.008*lift*cos(2.*track.x);
+       mat2 nod=turn((dove?.607:.471)*peck);
+       q.yz=nod*q.yz;
+       n.yz=nod*n.yz;
+       if(dove){
+         float chalk=smoothstep(.866,.947,track.z);
+         float ochre=1.-smoothstep(.103,.226,track.z);
+         pigment*=mix(.895,1.37,smoothstep(.14,.701,track.z));
+         pigment*=mix(vec3(1.),vec3(1.91,1.17,.781),ochre);
+         if(tint.w<1.5)pigment=mix(pigment,pigment*.311+vec3(.58,.562,.536),chalk);
+       }
      }
      mat2 pitch=turn(-pose.y),roll=turn(pose.z),heading=turn(-pose.x);
      q.yz=pitch*q.yz;n.yz=pitch*n.yz;
@@ -57,7 +76,17 @@ function feathers() {
      placeDepth();
      if(dot(n,vPos)>.0)n=-n;
      float diffuse=.693+.164*n.y+.341*max(-.173,dot(n,sun));
-     light=tint.rgb*diffuse;
+     if(dove){
+       float rim=pow(1.-clamp(dot(n,normalize(-vPos)),.0,1.),2.7);
+       pigment+=vec3(.042,.039,.061)*rim*smoothstep(-.15,.12,position.y);
+     }
+     if(dove && position.z>.069 && position.y>0.018 && tint.w==0.){
+       // A narrow wash of amethyst across the green of the hackles.
+       float f=clamp(dot(n,normalize(-vPos)),.0,1.);
+       float hue=.5+.5*sin(12.27*f+track.z*18.);
+       pigment+=mix(vec3(.096,.016,.038),vec3(.004,.112,.063),hue)*sin(f*3.14);
+     }
+     light=pigment*diffuse;
    }`,
     `
      varying vec3 light;
@@ -68,7 +97,7 @@ function feathers() {
     { mask: 'void main(){gl_FragColor=vec4(1.);}' },
   )
 }
-const names = ['anchor', 'pose', 'timing']
+const names = ['anchor', 'pose', 'timing', 'track']
 function batch(type, near, material) {
   const model = birdGeometry(type, near)
   const g = new T.InstancedBufferGeometry()
@@ -131,7 +160,24 @@ export function birds() {
       p,
       t,
       fast,
-      (type, x, y, z, yaw, pitch, bank, size, flight, phase, strength, look, peck = 0) => {
+      (
+        type,
+        x,
+        y,
+        z,
+        yaw,
+        pitch,
+        bank,
+        size,
+        flight,
+        phase,
+        strength,
+        look,
+        peck = 0,
+        step = 0,
+        walk = 0,
+        variant = 0,
+      ) => {
         const d = Math.hypot(x - p.x, y - p.y, z - p.z)
         if (d > (fast ? 415 : 620) || (flight < 0.54 && d > focus * 84)) return
         const close = d < Math.min(122, focus * Math.max(0.86, size) * (fast ? 14 : 46))
@@ -145,6 +191,7 @@ export function birds() {
         v.anchor.setXYZW(k, x, y, z, size)
         v.pose.setXYZW(k, yaw, pitch, bank, flight)
         v.timing.setXYZW(k, phase, strength, look, peck)
+        v.track.setXYZW(k, step, walk, variant, 0)
         g.instanceCount++
       },
     )

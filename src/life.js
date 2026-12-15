@@ -276,7 +276,6 @@ export function life(cast) {
     if (p.y > 121 && p.y < 276) gardenGuests(p, t, people)
     if (p.y > 968 && p.y < 1144) terraceGuests(p, t, people, terraces)
     if (p.mode === 'rail') passengers(p, t, people, p.x + wrap(p.rail.head - p.x), coachHeight)
-    gulls(p, t, U.fast.value)
     environment(
       p,
       inTraffic(p) ? 0 : p.street ? Math.hypot(p.x - a * X - shift(p.z), p.z - b * Z) : Infinity,
@@ -295,6 +294,7 @@ export function life(cast) {
     serveVisitors(p, t, people)
     pianoPlayer(p, t, people)
     townGuests(p, t, people, U)
+    gulls(p, t, U.fast.value)
     packBags()
     people.end()
   }

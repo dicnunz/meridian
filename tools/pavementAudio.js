@@ -7,6 +7,11 @@ const crowd = fs.readFileSync('assets/court.mp3').toString('base64')
 const js = await build({
   stdin: {
     contents: `
+  import { answer } from './src/borough/gardens/coo.js'
+  window.courtyard = (ctx)=>{
+    const ear={x:0,z:0,y:1.71}
+    for(let i=0;i<4;i++) answer(ctx,ctx.destination,ear,i===1?Math.PI:0,{x:i===3?24:i===2?12:3,y:.16,z:.13,id:33241},.12+i*2)
+  }
   import { streetVoices,hear,clearHearing } from './src/borough/footways/ears.js'
   import { loudspeaker } from './src/bell/walla.js'
   import { bell } from './src/bell/survey.js'
@@ -84,6 +89,25 @@ try {
   assert(distant.left < 0.00002 && distant.right < 0.00002)
   assert(res.peak < 0.791 && res.peak > 0.027 && res.loudest <= 8)
   assert(res.steps[4] === 0 && res.steps[3] > 167)
+  const coos = await page.evaluate(async () => {
+    const hz = 48000
+    const ctx = new OfflineAudioContext(2, hz * 8, hz)
+    courtyard(ctx)
+    const wave = await ctx.startRendering()
+    return Array.from({ length: 4 }, (_, k) =>
+      [0, 1].map((c) => {
+        const d = wave.getChannelData(c)
+        let power = 0
+        for (let j = 0; j < hz * 2; j++) power += d[j + k * hz * 2] ** 2
+        return Math.sqrt(power / (hz * 2))
+      }),
+    )
+  })
+  console.log('Calls', coos)
+  assert(coos[0][1] > 0.002 && coos[0][0] < coos[0][1] * 0.45)
+  assert(coos[1][0] > 0.002 && coos[1][1] < coos[1][0] * 0.45)
+  assert(coos[2][1] < coos[0][1] * 0.72 && coos[2][1] > 0.001)
+  assert(coos[3].every((v) => v < 1e-6))
 } finally {
   await browser.close()
 }

@@ -1,3 +1,4 @@
+import { wingbeat } from './borough/gardens/pigeons.js'
 import { ground, urban, hash, piers, X, Z, C, mod, smooth, shift, wrap, clamp } from './land.js'
 const tau = 2 * Math.PI
 const spacing = C / 144
@@ -39,6 +40,7 @@ export function flock() {
   let previous = 0
   return (p, t, fast, put) => {
     p.flutter = 0
+    p.dove=null
     if (t < previous) startled.clear()
     previous = t
     if (p.y - ground(p.x, p.z) > 618 || p.deck) return
@@ -155,6 +157,7 @@ export function flock() {
         )
       }
     }
+    wingbeat(p, t, fast, put)
     if (!p.street) return
     const z0 = Math.round(p.z / Z) * Z,
       x0 = Math.round((p.x - shift(z0)) / X) * X

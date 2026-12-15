@@ -1,3 +1,4 @@
+import { answer as doveCall } from './borough/gardens/coo.js'
 import { gardenWater, mistAudio } from './borough/gardens/springs.js'
 import { streetVoices, voicesNear } from './borough/footways/ears.js'
 import { inEarshot, lakesideAudio } from './borough/lakeside/soundscape.js'
@@ -605,6 +606,7 @@ export function ambience(time, weather, day, ear = p) {
   }
   if (t > chirp && day > 0.3 && !rainy(weather) && p.mode === 'walk' && !indoors && !p.wet) {
     chirp = t + 3 + Math.random() * 9
+    if (p.dove) return doveCall(ctx, master, ear, p.yaw, p.dove, t)
     const pan = ctx.createStereoPanner()
     pan.pan.value = Math.random() * 2 - 1
     pan.connect(master)
