@@ -10,7 +10,7 @@ import { cityNetwork } from '../network.js'
 import { drawPlot } from './drawing.js'
 const { min, max, abs, round, ceil, cos, sin, floor, sqrt, PI } = Math
 export const pitch = 0.375
-export const side = 2048
+export const side = 1800
 export const reach = 2.012
 const apron = 8
 const gain = 127 / reach
@@ -113,27 +113,51 @@ export class Plot {
     this.furniture.push({ type, x, z, angle, variant })
   }
 }
+// Prepack the twenty-two drawings without turning their metre grids.
+// Coordinates include the eight-texel apron at every edge. The same
+// texel density in a smaller RG8 image saves 1,908,608 bytes before
+// mipmaps. tools/civicGardens checks all extents and pair overlaps.
+const layout = {
+  2: [1282, 213],
+  15: [1245, 1584],
+  23: [566, 0],
+  24: [0, 0],
+  31: [857, 1190],
+  43: [1553, 213],
+  50: [1519, 662],
+  59: [0, 1376],
+  68: [1553, 433],
+  73: [946, 0],
+  86: [1471, 0],
+  87: [946, 489],
+  89: [1196, 690],
+  90: [1148, 0],
+  96: [258, 1376],
+  106: [678, 690],
+  121: [678, 1190],
+  129: [0, 683],
+  145: [1245, 891],
+  149: [455, 1376],
+  155: [1148, 213],
+  156: [1148, 347],
+}
 // Preserve the drawing on the main thread for the planting and views.
 // The worker builds its own copy and transfers just the RG8 image.
 let saved
 export function gardens(city = cityNetwork()) {
   if (saved && city === saved.city) return saved
   const lots = city.faces.filter((f) => publicSpace(f) && f.index !== 88).map((f) => new Plot(f))
-  const rows = []
   let y = 0
   const byId = new Map()
-  for (let plot of lots.slice().sort((a, b) => b.h - a.h)) {
-    let band = rows.find((q) => q.w + plot.w <= side)
-    if (!band) {
-      rows.push((band = { y, w: 0 }))
-      y += plot.h
-    }
-    plot.u = band.w
-    plot.v = band.y
-    band.w += plot.w
+  for (const plot of lots) {
+    const origin = layout[plot.id]
+    if (!origin || origin[0] + plot.w > side || origin[1] + plot.h > side)
+      throw Error('No space for garden ' + plot.id)
+    plot.u = origin[0]
+    plot.v = origin[1]
+    y = max(y, plot.v + plot.h)
     byId.set(plot.id, plot)
   }
-  if (y > side) throw Error('Garden plates exceed image ' + y)
   for (const plot of lots) drawPlot(plot)
   return (saved = { city, lots, byId, used: y })
 }
