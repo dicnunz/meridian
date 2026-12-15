@@ -1,3 +1,4 @@
+import { crossingParties } from './footways/cross.js'
 import { crossingReserved } from './semaphore.js'
 import { hash } from '../land.js'
 import { clamp } from './axis.js'
@@ -57,13 +58,14 @@ export function pose(d, frac) {
     speed: d.oldSpeed + frac * (d.speed - d.oldSpeed),
   }
 }
-function wanted(d, t) {
+function wanted(d, t, walkers) {
   if (d.granted) return false
   const f = d.run
   const lead = f.length - f.stop - d.s
   const range = clamp(2.14 * d.speed, 3.67, 23.47)
   if (lead > range) return false
   if (f.gate && !d.tGate && d.s < f.gate.where - 0.024 && gateClosed(t, f.gate.pass)) return false
+  if (walkers.has(f.link.back) || walkers.has(d.choice.dest.link)) return false
   if (crossingReserved(f.link.back, t) || crossingReserved(d.choice.dest.link, t)) return false
   const signal = state(f.link.back, t)
   d.yieldTurn =
@@ -162,6 +164,7 @@ export function trafficControl(network = cityRoutes(), amount = 1) {
     return []
   })
   const requests = []
+  const walkers = crossingParties(network)
   let tick = 0,
     latest = NaN,
     birth = 0
@@ -171,6 +174,7 @@ export function trafficControl(network = cityRoutes(), amount = 1) {
     latest = t
     tick = 0
     birth = t
+    walkers.reset(t)
     if (heroes) {
       heroes.granted = false
       drivers.push(heroes)
@@ -182,6 +186,7 @@ export function trafficControl(network = cityRoutes(), amount = 1) {
       for (let i = 0; i < number; i++) {
         let id = 93713 + f.id * 100 + i
         let s = 4.27 + ((f.length - 15.19) * (i + 0.121 + 0.707 * random(id, 83))) / number
+        if (walkers.has(f.link)) s = max(6.982, s)
         if (f.gate && abs(s - f.gate.where) < f.gate.stop + 1) s = f.gate.where - f.gate.stop - 1.36
         if (heroes && heroes.run === f && abs(heroes.s - s) < 8.1) continue
         const speed = min(
@@ -211,13 +216,14 @@ export function trafficControl(network = cityRoutes(), amount = 1) {
     for (let d of drivers) population[d.run.id].push(d)
     requests.length = 0
     for (let row of locks) if (row.length) prune(row)
+    walkers.advance(t, locks, population)
     hold.fill(null)
     for (let row of population) {
       if (!row.length) continue
       if (row.length > 1) row.sort(sorted)
       for (let car of row) {
         if (car.granted) continue
-        if (wanted(car, t)) {
+        if (wanted(car, t, walkers)) {
           if (!car.yieldTurn) car.pause += instant
           requests.push(car)
         }
@@ -249,12 +255,17 @@ export function trafficControl(network = cityRoutes(), amount = 1) {
         target = min(target, sqrt(5.681 * max(0, r - 1.63) + d.corner * d.corner))
         if (!d.granted) free = max(0, r - f.stop)
         const gate = f.gate
+        const walker = approach(d, viewer)
         if (gate && !d.tGate) {
           const to = gate.where - d.s - gate.stop
           if (to < -0.13) d.tGate = true
           else if (
             gateClosed(t, gate.pass) ||
-            (front && front.s < gate.where + gate.stop + spacing && front.speed < 3.9)
+            // A briskly moving queue can still stop with its last car
+            // astride the rails. Make sure there is a whole space on
+            // the far side before leaving the stop line.
+            (front && front.s < gate.where + gate.stop + spacing) ||
+            d.s + walker < gate.where + gate.stop
           )
             free = min(free, max(0, to))
         }
@@ -275,7 +286,6 @@ export function trafficControl(network = cityRoutes(), amount = 1) {
             }
           }
         }
-        const walker = approach(d, viewer)
         if (walker < free) {
           free = walker
           tail = 0
@@ -322,6 +332,7 @@ export function trafficControl(network = cityRoutes(), amount = 1) {
   }
   return {
     drivers,
+    walkers,
     network,
     reset,
     simulate,

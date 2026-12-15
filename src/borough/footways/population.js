@@ -71,7 +71,7 @@ function seat(site) {
   return { x: spot.x, z: spot.z, a: site.a, pose, id, early: 29.539 * hash(actor, 4697), item }
 }
 let display
-export function installFootways(data, directory, pins) {
+export function installFootways(data, directory, pins, crossings) {
   const story = directions(directory, pins)
   const district = footDistrict()
   const regulars = placesInUse().locals.map(seat)
@@ -116,7 +116,7 @@ export function installFootways(data, directory, pins) {
       })
       pose.base = h
       pose.look = d.look
-      pose.quiet = distance > 13 || !nearby(p, x, h, z)
+      pose.quiet = (d.crossing && !d.waiting) || distance > 13 || !nearby(p, x, h, z)
       if (!pose.quiet) pose.local ??= story(actor, x, z)
       pose.grade = distance < (fast ? 13 * 13 : 28 * 28) ? gradient(x, z, d.a, surface) : null
       if (distance < 225) hear(pose, time, x, z, speed, id, group.actors.length > 1, false)
@@ -125,6 +125,7 @@ export function installFootways(data, directory, pins) {
         equip(person, pose.item, time, speed, d.shop, false, false, p, fast)
     }
     district.visit(px, pz, range, t, U.day.value, walkDelay, walk)
+    crossings?.visit(px, pz, range, t, walk)
     for (let { x, z, a, pose, id, early, item } of regulars) {
       if (abs(px - x) > range || abs(pz - z) > range) continue
       const d = (px - x) ** 2 + (pz - z) ** 2
