@@ -217,7 +217,7 @@ function body(B, id, skin, cloth, leg, build, outfit) {
       jacket ? trim : cloth,
       4,
     )
-    if (jacket && !outfit?.wheelhouse) {
+    if (jacket && !outfit?.wheelhouse && !outfit?.quartet) {
       let way = [
         [0.0, -0.04, 0.135],
         [0.0, 0.13, 0.124],
@@ -500,7 +500,7 @@ function body(B, id, skin, cloth, leg, build, outfit) {
     }
     B.joint++
     if (outfit?.gloves) {
-      outfit.gloves(B, side)
+      outfit.gloves(B, side, skin)
       continue
     }
     if (sport && k === 0 && !outfit.fineHands) {
@@ -563,7 +563,7 @@ function body(B, id, skin, cloth, leg, build, outfit) {
 }
 export function citizen(id, level, apron = false, outfit = null) {
   let B = new Figure(level)
-  if (outfit && !outfit.crew) B.n = outfit.sport ? [7, 14, 28][level] : 28
+  if (outfit && !outfit.crew) B.n = outfit.sport || outfit.quartet ? [7, 14, 28][level] : 28
   const skin = skinTones[id % skinTones.length]
   const cloth = outfit?.jacket ?? coats[(id * 5 + 7) % coats.length]
   const shoes = outfit?.pants ?? pants[(id * 3) % pants.length]

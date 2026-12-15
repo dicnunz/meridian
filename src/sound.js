@@ -1,3 +1,4 @@
+import { nearStage, gardenJazz } from './borough/gardens/swing.js'
 import { boxwood } from './borough/gardens/boxwood.js'
 import { matchDay, pitchCalls } from './borough/gardens/matchday.js'
 import { opticalSounds } from './borough/gardens/focalBell.js'
@@ -330,8 +331,10 @@ function derbySound(t, e) {
     }
   }
 }
+let jazzPlayer
 export function ambience(time, weather, day, ear = p) {
   if (!audio.on) {
+    jazzPlayer?.(null, time)
     if (p.sailing) p.sailing.noises.length = 0
     if (p.pastime?.football || p.pastime?.chess) p.pastime.sounds.length = 0
     pitchCalls.length = 0
@@ -359,6 +362,9 @@ export function ambience(time, weather, day, ear = p) {
     s = Math.abs(p.v)
   if (!winchNoise && p.aerostat) winchNoise = balloonAudio(ctx, master, noise, oscillator)
   if (winchNoise) winchNoise(p, t)
+  const concert = nearStage(p, ear)
+  if (concert && !jazzPlayer) jazzPlayer = gardenJazz(ctx, master)
+  jazzPlayer?.(concert, time)
   const club = closeToClub(p, ear)
   if (!rigSound && club) rigSound = regattaSound(ctx, master, noise, oscillator)
   rigSound?.(club, t)

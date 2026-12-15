@@ -256,7 +256,10 @@ export function galleryGames(p, reset) {
     p.pastime.press?.(e.code)
     return true
   }
-  window.addEventListener('keyup', (e) => input.up(e.code))
+  window.addEventListener('keyup', (e) => {
+    input.up(e.code)
+    p.pastime?.release?.(e.code)
+  })
   window.addEventListener('blur', clear)
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) clear()

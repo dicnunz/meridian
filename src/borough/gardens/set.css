@@ -1,0 +1,758 @@
+#pastime.jam {
+  --ink: #201915;
+  --butter: #ffdda1;
+  --shell: #352620;
+  --pad: clamp(7px, 1.38vw, 16px);
+  --jp-h: clamp(111px, 17vh, 177px);
+  background: linear-gradient(#07070680, transparent 25%, transparent 61%, #0c0907b0);
+}
+#pastime.jam button {
+  font:
+    600 12px/1.1 'Helvetica Neue',
+    Arial,
+    sans-serif;
+  padding: 0;
+  color: #fcf1d9;
+  border: 1px solid #efc77f52;
+  background: #241c18;
+  border-radius: 4px;
+  touch-action: none;
+  box-sizing: border-box;
+}
+#pastime.jam button:disabled {
+  opacity: 0.53;
+  cursor: default;
+}
+#pastime.jam button:enabled:hover {
+  filter: brightness(1.157);
+}
+.jp-title {
+  position: absolute;
+  top: calc(var(--top) + 3px);
+  left: calc(var(--gap) + 6px);
+  text-shadow: 1px 1px 5px #100a04;
+  color: #fff6dd;
+}
+.jp-title > span,
+.jp-caps,
+.jp-base {
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  font-size: 10px;
+  font-weight: 700;
+}
+.jp-title strong {
+  display: block;
+  font:
+    italic 38px/1.08 Georgia,
+    serif;
+  letter-spacing: -1.3px;
+  margin: 5px 0;
+}
+.jp-title > div {
+  font:
+    italic 16px Georgia,
+    serif;
+}
+#jpLights {
+  display: inline-flex;
+  gap: 7px;
+  vertical-align: 2px;
+}
+#jpLights i,
+.jp-track i,
+#jpRecord i,
+.jp-key i {
+  display: block;
+  border-radius: 50%;
+  width: 8px;
+  height: 8px;
+  background: #4d4034;
+  box-shadow:
+    0 1px 0 #f8e1a653,
+    inset 0 1px 2px #140d0d9a;
+}
+#jpLights .lit,
+.jp-track [aria-pressed='true'] i {
+  background: #ffd58b;
+  box-shadow: 0 0 7px #f4bf6fd6;
+}
+.jp-actions {
+  position: absolute;
+  right: var(--gap);
+  top: var(--top);
+  display: flex;
+  gap: 7px;
+}
+#pastime.jam .jp-actions button {
+  padding: 0 14px;
+  height: 38px;
+  border-color: #efdfb85a;
+  background: #201911ed;
+  font-size: 13px;
+}
+#pastime.jam #jpHelp {
+  border-radius: 50%;
+  padding: 0;
+  width: 38px;
+  font:
+    bold 19px Georgia,
+    serif;
+}
+#pastime.jam #jpCamera {
+  min-width: 109px;
+}
+#pastime.jam #jpAudio[aria-pressed='false'] {
+  background: #c8a369;
+  color: #171812;
+}
+#jpPanel {
+  position: absolute;
+  bottom: var(--bottom);
+  width: min(1000px, 100% - var(--gap) * 2);
+  box-sizing: border-box;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 9px 9px 13px 13px;
+  box-shadow:
+    0 14px 33px #160d08a6,
+    inset 0 3px 0 #e7a86669,
+    inset 0 -5px 0 #190d09,
+    inset 2px 0 0 #986d4d,
+    inset -2px 0 0 #311d11;
+  background:
+    repeating-linear-gradient(172deg, #31140522 1px, transparent 2px 6px),
+    linear-gradient(121deg, #623923, #8c5034 26%, #55311f 61%, #704026);
+  border: 1px solid #1b1712;
+  padding: 12px var(--pad) 5px;
+}
+.jp-ledger {
+  margin: 0 14% 9px;
+  border: 2px solid #2e1a12;
+  background: linear-gradient(116deg, #143b34, #173731, #1f423b);
+  box-shadow:
+    0 1px 0 #dda877,
+    inset 0 1px 6px #000d;
+  border-radius: 4px;
+  position: relative;
+}
+.jp-score {
+  display: flex;
+  border-bottom: 1px solid #fff4cc3d;
+}
+.jp-score > div {
+  position: relative;
+  flex: 1;
+  text-align: center;
+  font:
+    bold 16px/28px Georgia,
+    serif;
+  border-right: 1px solid #ebf0c844;
+}
+.jp-score small {
+  position: absolute;
+  left: 6px;
+  font:
+    500 10px/29px Helvetica,
+    Arial,
+    sans-serif;
+  opacity: 0.74;
+}
+.jp-score .current {
+  background: #ffe2a0;
+  color: #31251e;
+  box-shadow: inset 0 -3px #ce9056;
+}
+#jpTape {
+  height: clamp(18px, 3vh, 35px);
+  position: relative;
+  overflow: hidden;
+}
+#jpRoll {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#jpLine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #fff;
+  box-shadow: 0 0 4px #ffc665;
+}
+.jp-grille {
+  position: absolute;
+  top: 12px;
+  height: calc(33px + clamp(18px, 3vh, 35px));
+  width: 11.7%;
+  left: 2.4%;
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(91deg, #341d16 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(180deg, #2c1d1a 0 1px, #80532d 2px 3px, #573421 3px 4px);
+  box-shadow:
+    0 1px 0 #efc17f88,
+    inset 0 1px 4px #060403c4;
+}
+.jp-other {
+  left: auto;
+  right: 2.4%;
+}
+.jp-bench {
+  border: 1px solid #20110c;
+  border-radius: 5px;
+  display: grid;
+  grid-template-columns: 14% 1fr 18%;
+  background: linear-gradient(115deg, #272522, #191613 78%, #211d1b);
+  box-shadow:
+    0 1px 0 #fff9d269,
+    inset 0 1px 4px #090605;
+  box-sizing: border-box;
+}
+.jp-track,
+.jp-controls,
+.jp-oct {
+  display: grid;
+  gap: 4px;
+  padding: 6px;
+}
+.jp-track {
+  grid-template-rows: 12px repeat(5, 1fr);
+  text-align: left;
+  padding: 6px 8px;
+}
+.jp-track > span {
+  font-size: 9px;
+  color: #dfbf8f;
+  margin-left: 6px;
+  align-self: center;
+}
+.jp-controls {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1.22fr 1fr 1fr 1.06fr;
+}
+#pastime.jam .jp-track button {
+  display: flex;
+  align-items: center;
+  padding: 0 6px;
+  gap: 9px;
+  background: transparent;
+  color: #b5ab9a;
+  border: 0;
+}
+#pastime.jam .jp-track button[aria-pressed='true'] {
+  color: #fff1d3;
+}
+#pastime.jam .jp-oct button,
+#pastime.jam .jp-controls button {
+  background: linear-gradient(#494039, #322b25);
+  box-shadow:
+    inset 0 1px #ffffff14,
+    0 2px #090706;
+}
+#pastime.jam .jp-controls button[aria-pressed='true'] {
+  color: #ffda85;
+  border-color: #dcad62b3;
+}
+#pastime.jam #jpRecord,
+#pastime.jam #jpSave {
+  grid-column: 1/-1;
+}
+#pastime.jam #jpRecord {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 13px;
+  background: linear-gradient(#a84b38, #803324);
+  border-color: #deb0808c;
+}
+#jpRecord i {
+  background: #ffbf99;
+}
+#pastime.jam #jpRecord[aria-pressed='true'] {
+  background: #c44c2b;
+  color: #fff;
+}
+#jpRecord[aria-pressed='true'] i {
+  background: #fff;
+  border-radius: 1px;
+  width: 10px;
+  height: 10px;
+}
+#pastime.jam #jpSave,
+#pastime.jam #jpReturn {
+  background: linear-gradient(#f4d393, #d39c59);
+  border-color: #fed89c;
+  color: #2a1d14;
+}
+.jp-board {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  position: relative;
+}
+.jp-oct {
+  font:
+    bold 14px Georgia,
+    serif;
+  grid-template-rows: 1fr 22px 1fr;
+  align-items: stretch;
+  padding-left: 0;
+  border-left: 1px solid #d8c19130;
+  padding-left: 5px;
+}
+.jp-oct b {
+  place-self: center;
+}
+#pastime.jam .jp-oct button {
+  font:
+    700 20px Arial,
+    sans-serif;
+}
+#jpKeys {
+  position: relative;
+  margin: 4px 0 6px;
+  box-shadow: 0 1px 6px #0d0c0b;
+  background: #1a100d;
+  border-top: 4px solid #803020;
+  height: var(--jp-h);
+  isolation: isolate;
+}
+#jpKeys:after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  pointer-events: none;
+  height: 13px;
+  background: linear-gradient(#170c097d, transparent);
+  z-index: 3;
+}
+#pastime.jam .jp-key {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--k) * 12.5%);
+  width: calc(12.5% - 1px);
+  height: 100%;
+  background: linear-gradient(90deg, #e1d6c2, #fff7e6 12%, #f9eddb 82%, #e0d4be 100%);
+  color: #2f2923;
+  border: 0;
+  border-radius: 0 0 5px 5px;
+  box-shadow:
+    0 4px 0 #8b7860,
+    0 5px 0 #29221e,
+    inset 0 -3px #c7b99d;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-direction: column;
+  padding: 0 0 6px;
+  gap: 2px;
+}
+#pastime.jam .jp-black {
+  width: 7.65%;
+  left: calc(var(--k) * 12.5% - 3.83%);
+  background: linear-gradient(95deg, #1b1713 4%, #423b33 9%, #161311 27%, #1f1c17 83%, #080503 89%);
+  color: #fff7df;
+  height: 55%;
+  box-shadow:
+    0 5px 0 #100e0b,
+    inset 0 -3px #50473c,
+    2px 9px 4px #110e0a60;
+  z-index: 2;
+}
+.jp-key i {
+  position: absolute;
+  bottom: 34px;
+  width: 7px;
+  height: 7px;
+  background: transparent;
+  box-shadow: none;
+}
+.jp-key.jp-black i {
+  bottom: 27px;
+}
+.jp-key.jp-tone i {
+  background: #e6a143;
+  box-shadow:
+    0 0 0 1px #75461377,
+    0 0 4px #ffd97870;
+}
+.jp-key b {
+  font:
+    bold 14px/1 Arial,
+    sans-serif;
+}
+.jp-key small {
+  line-height: 1;
+  font-size: 9px;
+  opacity: 0.73;
+}
+.jp-key.jp-black small {
+  display: none;
+}
+#pastime.jam .jp-key:is(.jp-touch, .jp-playing) {
+  background: linear-gradient(#ce914b, #ffe8a8);
+  color: #2a1608;
+  transform: translateY(3px);
+  box-shadow:
+    0 1px #8f5d3f,
+    inset 0 -2px #d2a569;
+}
+#pastime.jam .jp-black:is(.jp-touch, .jp-playing) {
+  background: linear-gradient(#784622, #c67838);
+  color: #fff6d3;
+}
+#pastime.jam .jp-cursor {
+  outline: 3px solid #e96e21;
+  outline-offset: -4px;
+}
+.jp-base {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  gap: 6px;
+  text-shadow: 0 1px 1px #321d12;
+  letter-spacing: 1px;
+}
+.jp-base > span {
+  min-width: 21%;
+}
+.jp-base > span:last-child {
+  text-align: right;
+}
+#jpManual {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #0e0d0b8c;
+  overflow: auto;
+  z-index: 5;
+}
+.jp-sheet {
+  max-width: 397px;
+  margin: 18px;
+  padding: 26px 31px 25px;
+  background: #fff2d6;
+  color: #30251e;
+  border-radius: 3px;
+  outline: 1px solid #976640;
+  outline-offset: -7px;
+  box-shadow: 0 12px 30px #06040180;
+}
+.jp-sheet .jp-caps {
+  color: #7b3927;
+}
+.jp-sheet h2 {
+  font:
+    italic 32px Georgia,
+    serif;
+  margin: 7px 0 15px;
+}
+.jp-sheet p {
+  line-height: 1.48;
+  margin: 12px 0;
+}
+#pastime.jam #jpReturn {
+  padding: 12px 16px;
+  margin: 20px auto 0;
+}
+@media (max-width: 800px), (max-height: 550px) {
+  #pastime.jam {
+    --gap: max(9px, env(safe-area-inset-left));
+    --bottom: max(7px, env(safe-area-inset-bottom));
+    --top: max(8px, env(safe-area-inset-top));
+    --pad: 7px;
+    --jp-h: 106px;
+  }
+  .jp-title strong {
+    font-size: 30px;
+    margin: 2px 0;
+  }
+  .jp-title > div {
+    font-size: 13px;
+  }
+  .jp-title > span,
+  .jp-caps,
+  .jp-base {
+    font-size: 9px;
+    letter-spacing: 1px;
+  }
+  #pastime.jam .jp-actions button {
+    font-size: 11px;
+    padding: 0 9px;
+    height: 33px;
+  }
+  #pastime.jam #jpHelp {
+    width: 33px;
+  }
+  #pastime.jam #jpCamera {
+    min-width: 94px;
+  }
+  #pastime.jam .jp-track button {
+    font-size: 11px;
+    gap: 6px;
+    padding: 0 2px;
+  }
+  #pastime.jam .jp-controls button {
+    font-size: 11px;
+  }
+  #jpPanel {
+    padding: 7px 7px 4px;
+  }
+  .jp-grille {
+    top: 7px;
+    height: 42px;
+  }
+  .jp-ledger {
+    margin-bottom: 6px;
+  }
+  .jp-score > div {
+    font-size: 13px;
+    line-height: 22px;
+  }
+  .jp-score small {
+    display: none;
+  }
+  #jpTape {
+    height: 15px;
+  }
+  .jp-board {
+    grid-template-columns: 34px 1fr;
+  }
+  .jp-base {
+    font-size: 8px;
+    padding: 5px 0;
+  }
+}
+@media (max-width: 620px) {
+  #pastime.jam {
+    --jp-h: clamp(88px, 13.9vh, 122px);
+  }
+  .jp-title {
+    left: calc(var(--gap) + 4px);
+  }
+  .jp-title strong {
+    font-size: 25px;
+  }
+  .jp-title > div {
+    font-size: 12px;
+  }
+  .jp-title > span {
+    font-size: 8px;
+  }
+  .jp-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 134px;
+    gap: 4px;
+  }
+  #pastime.jam .jp-actions button {
+    padding: 0 6px;
+    height: 30px;
+    font-size: 10px;
+  }
+  #pastime.jam #jpCamera {
+    min-width: 78px;
+  }
+  #pastime.jam #jpHelp {
+    width: 30px;
+    font-size: 15px;
+  }
+  .jp-grille,
+  .jp-track > span,
+  .jp-base > span:first-child {
+    display: none;
+  }
+  .jp-ledger {
+    margin-left: 0;
+    margin-right: 0;
+  }
+  .jp-bench {
+    grid-template-columns: 1fr;
+  }
+  .jp-track {
+    grid-template-columns: repeat(5, 1fr);
+    grid-template-rows: 30px;
+    padding: 1px 5px;
+    gap: 0;
+  }
+  #pastime.jam .jp-track button {
+    justify-content: center;
+  }
+  .jp-track i {
+    width: 5px;
+    height: 5px;
+  }
+  .jp-controls {
+    padding: 5px;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: 31px 30px;
+  }
+  #pastime.jam #jpRecord,
+  #pastime.jam #jpSave {
+    grid-column: span 2;
+  }
+  #jpKeys {
+    margin-right: 4px;
+  }
+  .jp-key small,
+  .jp-base > span {
+    font-size: 8px;
+  }
+  .jp-key b {
+    font-size: 12px;
+  }
+  .jp-key i {
+    bottom: 29px;
+  }
+  .jp-key.jp-black i {
+    bottom: 23px;
+  }
+}
+@media (max-height: 495px) and (min-width: 621px) {
+  #pastime.jam {
+    --jp-h: 82px;
+    --bottom: 4px;
+  }
+  #jpPanel {
+    width: min(812px, 100% - var(--gap) * 2);
+    padding: 5px;
+  }
+  .jp-base,
+  .jp-grille,
+  .jp-track > span,
+  .jp-key small {
+    display: none;
+  }
+  .jp-ledger {
+    margin: 0 0 4px;
+  }
+  #jpTape {
+    height: 9px;
+  }
+  .jp-score > div {
+    line-height: 18px;
+  }
+  .jp-track,
+  .jp-controls {
+    gap: 3px;
+    padding: 3px;
+  }
+  .jp-track {
+    grid-template-rows: repeat(5, 1fr);
+  }
+  .jp-controls {
+    grid-template-rows: repeat(4, 1fr);
+  }
+  #pastime.jam #jpRecord,
+  #pastime.jam .jp-controls button {
+    font-size: 10px;
+  }
+  .jp-key i,
+  .jp-key.jp-black i {
+    bottom: 24px;
+    height: 6px;
+    width: 6px;
+  }
+}
+@media (max-width: 370px) {
+  .jp-title > span {
+    display: none;
+  }
+  .jp-title strong {
+    font-size: 22px;
+  }
+  .jp-track i {
+    display: none;
+  }
+  #pastime.jam .jp-track button[aria-pressed='false'] {
+    color: #7f756d;
+  }
+  .jp-base {
+    letter-spacing: 0.37px;
+  }
+  .jp-actions {
+    max-width: 119px;
+  }
+}
+@media (max-width: 620px) and (max-height: 530px) {
+  #pastime.jam {
+    --jp-h: 75px;
+    --bottom: 4px;
+  }
+  .jp-title strong {
+    font-size: 21px;
+  }
+  .jp-title > span,
+  .jp-base,
+  .jp-key small {
+    display: none;
+  }
+  .jp-track {
+    grid-template-rows: 20px;
+  }
+  .jp-controls {
+    grid-template-columns: 1.28fr repeat(4, 1fr) 1.31fr;
+    grid-template-rows: 26px;
+    gap: 2px;
+  }
+  #pastime.jam #jpRecord,
+  #pastime.jam #jpSave {
+    grid-column: auto;
+    font-size: 10px;
+  }
+  .jp-key i,
+  .jp-key.jp-black i {
+    bottom: 23px;
+  }
+}
+@media (pointer: coarse) {
+  .jp-key b {
+    display: none;
+  }
+  .jp-key small,
+  .jp-key.jp-black small {
+    display: block;
+    font-size: 12px;
+  }
+  .jp-key i {
+    bottom: 24px;
+  }
+}
+@media (max-height: 530px) and (max-width: 620px) {
+  .jp-score > div {
+    line-height: 16px;
+  }
+  #jpTape {
+    height: 6px;
+  }
+  .jp-ledger {
+    margin-bottom: 3px;
+  }
+  .jp-controls {
+    padding: 2px 4px 1px;
+  }
+  #jpPanel {
+    padding: 4px;
+  }
+  .jp-title > div {
+    font-size: 11px;
+  }
+}
+@media (max-height: 550px) {
+  .jp-title {
+    top: var(--top);
+  }
+  .jp-title strong {
+    font-size: 24px;
+  }
+  .jp-title > span {
+    display: none;
+  }
+  .jp-title > div {
+    font-size: 11px;
+  }
+}

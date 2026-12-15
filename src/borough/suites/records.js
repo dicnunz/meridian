@@ -4,8 +4,10 @@
 // Pitch, articulation, swing and the two phrasings are independent of
 // display rate. Notes are scheduled on the audio clock, not at draw time.
 const { max, min, sin, cos, PI, abs, floor } = Math
-const instruments = [34, 41, 53, 64, 72, 65, 64, 57, 60, 60, 60, 60, 60]
-const decay = [0.051, 0.053, 0.106, 0.11, 0.163, 0.068, 0.057, 0.253, 0.028, 0.026, 0.017, 0.044, 0.019]
+export const instruments = [34, 41, 53, 64, 72, 65, 64, 57, 60, 60, 60, 60, 60]
+export const decay = [
+  0.051, 0.053, 0.106, 0.11, 0.163, 0.068, 0.057, 0.253, 0.028, 0.026, 0.017, 0.044, 0.019,
+]
 const balance = [0.46, 0.47, 0.33, 0.34, 0.344, 0.443, 0.166, 0.191, 0.294, 0.224, 0.197, 0.273, 0.094]
 function score(length) {
   const events = []

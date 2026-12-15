@@ -120,6 +120,7 @@ export function townBills(uni) {
   lawnTennis(graph)
   northCommon(graph)
   warwick(graph)
+  concert(graph)
   const tx = new CanvasTexture(sheet)
   tx.anisotropy = 4
   tx.name = 'Fairfield playbills'
@@ -177,4 +178,35 @@ function warwick({ sheet, type, rect, circle, outline, poly }) {
         type((j ? '12345678' : 'ABCDEFGH')[i], x, y + 29, 82, '#e7c78e', 'Georgia,serif', 600, 96)
       }
     })
+}
+
+function concert({ sheet, type, rect, circle, outline, poly }) {
+  for (let i = 0; i < 2; i++)
+    sheet(12 + i, i ? '#61251e' : '#12322c', () => {
+      outline(7, 7, 498, 242, 5, '#dfc088', 2)
+      outline(15, 15, 482, 226, 3, '#b99767', 1.75)
+      type('THE   SUMMER   PLAYERS', 256, 53, 21, yellow, 'Georgia,serif', 600, 387, 5)
+      type(i ? 'Parade Ground' : 'Basin Gardens', 256, 131, 58, white, 'Georgia,serif', 400, 431)
+      type('B A N D S T A N D', 256, 179, 23, yellow, 'Arial', 700, 378, 7)
+      type('LIVE  QUARTET    •    OPEN  PIANO', 256, 215, 17, white, 'Arial', 600, 418, 3.3)
+      for (let x of [34, 478]) for (let y of [34, 222]) circle(x, y, 6, yellow)
+    })
+  sheet(14, '#171b1c', () => {
+    outline(6, 7, 500, 242, 18, '#665c41', 3)
+    type('C A N T O', 256, 141, 92, '#cbb17c', 'Georgia,serif', 400, 416)
+    type('ELECTRIC    •    1972', 256, 195, 26, '#a28d63', 'Arial', 600, 356, 4)
+  })
+  sheet(15, '#f1dfbd', () => {
+    for (let k = 0; k < 4; k++) {
+      const y = 26 + 55 * k
+      for (let n = 0; n < 5; n++) rect(18, y + 6 * n, 478, 1.4, '#43392f')
+      for (let n = 0; n < 18; n++) {
+        let x = 31 + n * 26,
+          h = y + ((n * 3) % 7) * 5
+        circle(x, h, 4.7, '#43392f')
+        rect(x + 3, h - 19, 1.6, 19, '#43392f')
+        if (n % 5 === 3) rect(x + 10, y, 1.6, 24, '#43392f')
+      }
+    }
+  })
 }

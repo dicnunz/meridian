@@ -1,3 +1,7 @@
+import { sitIn } from './invite.js'
+import { summerPlayers } from './musicians.js'
+import { pavilionsDraw } from './bandstand.js'
+import { backlineDraw } from './stage.js'
 import { inviteToPlay } from './warwick.js'
 import { chessHall } from './chessHall.js'
 import { fixtures } from './shootout.js'
@@ -55,6 +59,9 @@ export function installParks(plan, signs) {
   }
   civicDraw(draw, plan, signs, repeat)
   townBills(uni)
+  pavilionsDraw(draw)
+  backlineDraw(draw)
+  const stageStep = summerPlayers(plan, draw)
   const boardStep = chessHall(plan, draw, signs.paint)
   courtsInPlay(plan, draw, shader, uni)
   const field = onField(plan.pitch)
@@ -157,10 +164,12 @@ export function installParks(plan, signs) {
   const sailStep = sailingClub(plan, draw)
   sailHere(plan)
   opticsAt(plan)
+  sitIn(plan)
   return (p, clock) => {
     craneStep(p, clock)
     sailStep(p, clock)
     soccer(p, clock)
     boardStep(p)
+    stageStep(p, clock)
   }
 }
