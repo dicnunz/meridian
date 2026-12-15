@@ -10,7 +10,7 @@ const geometry =
     ' ',
   )
 const additional =
-  'commute express driver journey packed itinerary lens buoyancy logbook sidestep valve booths tasting concert wardrobe concourseFlow chorus handwork cityCruise cityFlow crossers railWatch placement filmstocks townwear servings teaGrip household'.split(
+  'commute express driver journey packed itinerary lens buoyancy logbook sidestep valve booths tasting concert wardrobe concourseFlow chorus ensemble handwork cityCruise cityFlow crossers railWatch placement filmstocks townwear servings teaGrip household'.split(
     ' ',
   )
 const browser =

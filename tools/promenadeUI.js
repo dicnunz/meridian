@@ -94,6 +94,16 @@ const views = [
 ]
 await excursion('promenadeUI', async ({ page, shot, key, options }) => {
   const names = options.find((s) => s !== 'fine')?.split(',') || []
+  if (names.includes('portraits') || names.some((s) => s.startsWith('face'))) {
+    for (let id = 0; id < 24; id++) {
+      const subject = actor([-110, -158], 10 + id * 1.313, (a) => a.id === id && single(a) && a.day < 0.67)
+      const f = face(subject, 1.816, 16, id % 3 === 2 ? -0.57 : 0.423)
+      f.pitch = -0.069
+      f.hour = id % 4 === 1 ? 16.55 : 12.27
+      views.push(['face' + id, f])
+      if (names.includes('portraits')) names.push('face' + id)
+    }
+  }
   async function draw(name, at = {}, pickup = null) {
     const r = await page.evaluate(
       ({ at, pickup, bell }) => {

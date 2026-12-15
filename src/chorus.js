@@ -70,6 +70,7 @@ void main(){
   mat3 rot=mat3(t.x,.0,-t.y,.0,t.z,.0,t.y,.0,t.x);
   restPoint=position;
   materialTint=tint;
+  if(j!=2&&((tint.w>=1.&&tint.w<1.44)||tint.w==17.))materialTint.rgb*=fetchAt(slot,63).rgb;
   portraitUV=uv;
   variation=fetchAt(slot,62);
   outward=rot*n;
@@ -84,7 +85,7 @@ void main(){
 }`
 export const sections = [
   [184, 801, 3447],
-  [48, 4192, 17724],
+  [48, 4512, 18064],
 ]
 export function chorus(capacity = sections) {
   let vertices = 0,
@@ -134,31 +135,49 @@ export function chorus(capacity = sections) {
     changed = false,
     touched = 0
   const info = { copies: 0, total: 0, rejected: 0 }
-  function install(row, source, id) {
+  function install(row, source, id, head) {
     const start = row.start
     const a = source.attributes
-    if (a.position.count > row.size || source.index.count > row.limit || !a.alternate) return false
+    const b = head?.attributes
+    const mask = source.userData.neck,
+      face = head?.userData.neck
+    const split = !!(head && face && mask)
+    if (head && !split) return false
+    const cut = split ? mask.vertices : a.position.count
+    const indexCut = split ? mask.indices : source.index.count
+    const vertices = split ? cut + b.position.count - face.vertices : cut
+    const indexCount = split ? indexCut + head.index.count - face.indices : indexCut
+    if (vertices > row.size || indexCount > row.limit || !a.alternate) return false
     for (let [name, , storage] of attributes) {
       if (name === 'joint') continue
-      if (!(a[name]?.array instanceof storage)) return false
+      if (!(a[name]?.array instanceof storage) || (split && !(b[name]?.array instanceof storage)))
+        return false
     }
     for (let [name, n] of attributes) {
-      let b = g.attributes[name]
+      const dest = g.attributes[name]
       if (name === 'joint') {
-        for (let j = 0; j < a.joint.count; j++) b.array[start + j] = row.slot * 16 + a.joint.array[j]
-      } else b.array.set(a[name].array, start * n)
-      b.addUpdateRange(start * n, a.position.count * n)
-      b.needsUpdate = true
+        const offset = row.slot * 16
+        for (let j = 0; j < cut; j++) dest.array[start + j] = offset + a.joint.array[j]
+        for (let j = cut; j < vertices; j++)
+          dest.array[start + j] = offset + b.joint.array[face.vertices + j - cut]
+      } else if (split) {
+        dest.array.set(a[name].array.subarray(0, cut * n), start * n)
+        dest.array.set(b[name].array.subarray(face.vertices * n), (start + cut) * n)
+      } else dest.array.set(a[name].array, start * n)
+      dest.addUpdateRange(start * n, vertices * n)
+      dest.needsUpdate = true
     }
-    row.ends = new Uint32Array(source.index.count)
-    for (let j = 0; j < row.ends.length; j++) row.ends[j] = source.index.array[j] + start
+    row.ends = new Uint32Array(indexCount)
+    for (let j = 0; j < indexCut; j++) row.ends[j] = source.index.array[j] + start
+    for (let j = indexCut; j < indexCount; j++)
+      row.ends[j] = head.index.array[face.indices + j - indexCut] + start + cut - face.vertices
     row.id = id
     row.on = -1
     changed = true
     info.copies++
     return true
   }
-  function assign(key, lod, actor) {
+  function assign(key, lod, actor, head) {
     const group = banks[lod]
     let next = null
     for (const r of group) {
@@ -169,7 +188,7 @@ export function chorus(capacity = sections) {
       }
       if (!next || r.stamp < next.stamp) next = r
     }
-    if (!next || (next.id !== key && !install(next, actor.geometry, key))) {
+    if (!next || (next.id !== key && !install(next, actor.geometry, key, head))) {
       info.rejected++
       return false
     }
@@ -190,6 +209,9 @@ export function chorus(capacity = sections) {
     data[offset + 245] = Math.sin(actor.rotation.y) * w
     data[offset + 246] = actor.scale.y
     actor.userData.variation.toArray(data, offset + 248)
+    const wash = actor.userData.skinMix
+    if (wash) wash.toArray(data, offset + 252)
+    else data[offset + 252] = data[offset + 253] = data[offset + 254] = 1
   }
   function close() {
     if (touched) for (let row of rows) if (row.stamp === stamp) upload(row, row.subject)

@@ -1,3 +1,5 @@
+import { dressFor, pieces, blendSkin } from './borough/footways/wardrobes.js'
+import { compactGarment } from './cast.js'
 import { lampSpill } from './borough/footways/lamps.js'
 import { cabCostume, motorman } from './borough/lakeside/uniform.js'
 import { roomPortrait } from './bell/radiance.js'
@@ -31,6 +33,7 @@ export function articulated() {
   uni('visor', 0)
   uni('fixation', new T.Vector4())
   uni('variation', new T.Vector4())
+  uni('skinMix', new T.Vector3(1, 1, 1))
   const colour =
     roomPortrait +
     lampSpill +
@@ -261,6 +264,7 @@ export function articulated() {
     attribute vec4 alternate;
     uniform mat4 joints[15];
     uniform float grasp,visor;
+    uniform vec3 skinMix;
     varying vec2 portraitUV;
     varying vec3 outward;
     varying vec3 restPoint;
@@ -271,6 +275,7 @@ export function articulated() {
       outward=mat3(pose)*normal;
       restPoint=position;
       materialTint=tint;
+      if(joint!=2.&&((tint.w>=1.&&tint.w<1.44)||tint.w==17.))materialTint.rgb*=skinMix;
       portraitUV=uv;
       // Preserve submillimetre detail even at the opposite end of the cylinder.
       vec3 local=joint==2.?changeFace(position,floor(tint.w+.5)):position;
@@ -343,6 +348,7 @@ export function jointObject(g, mat, kind = 'citizen') {
   if (kind === 'citizen' || kind === 'spectator') ob.userData.rigidRadius = 2.204
   ob.userData.joints = jointMatrix()
   ob.layers.enable(1)
+  const skinMix = (ob.userData.skinMix = new T.Vector3(1, 1, 1))
   const face = (ob.userData.face = new T.Vector4())
   const look = (ob.userData.look = new T.Vector4())
   const variation = (ob.userData.variation = new T.Vector4())
@@ -355,6 +361,7 @@ export function jointObject(g, mat, kind = 'citizen') {
     U.expression.value = face
     U.fixation.value = look
     U.variation.value = variation
+    U.skinMix.value = skinMix
     m.uniformsNeedUpdate = true
   }
   return ob
@@ -578,6 +585,24 @@ export function residents(forms = new Map()) {
     }
     troupe.onBeforeRender = () => members.select(U.casting.value ? (U.detailCast.value ? 4 : 2) : 1)
   }
+  function portraitView(obj, head, body) {
+    let top = obj.userData.headView
+    const view = pieces(head).head
+    if (!top) {
+      top = obj.userData.headView = mesh(view, mat, 1)
+      top.userData.kind = 'sitter'
+      top.userData.bays = () => {
+        top.layers.mask = obj.layers.mask
+      }
+      top.onBeforeRender = obj.onBeforeRender
+    }
+    top.visible = true
+    top.position.copy(obj.position)
+    top.scale.copy(obj.scale)
+    top.quaternion.copy(obj.quaternion)
+    top.geometry = view
+    obj.geometry = pieces(body).coat
+  }
   let index = 0
   function place(p, x, z, seconds, number, angle, speed = 1.25, pose) {
     const id = mod(number, 24)
@@ -613,14 +638,27 @@ export function residents(forms = new Map()) {
     const apron = !crew && (pose?.role === 'service' || pose?.role === 'maker')
     const wheelhouse = pose?.role === 'motorman'
     const key = lod * 100 + id + (wheelhouse ? cabCostume : crew ? 800 : apron ? 400 : 0)
-    if (!forms.has(key))
-      forms.set(key, citizen(id, lod, apron, wheelhouse ? motorman() : crew ? agentUniform(id) : null))
+    if (!forms.has(key)) {
+      const made = citizen(id, lod, apron, wheelhouse ? motorman() : crew ? agentUniform(id) : null)
+      forms.set(key, crew && !wheelhouse ? made : compactGarment(made))
+    }
     const g = forms.get(key)
+    let body = g
+    let pattern = key
+    if (pose?.borough && g.userData.neck) {
+      const clothes = dressFor(id, pose.actor)
+      const dressKey = lod * 100 + clothes
+      if (!forms.has(dressKey)) forms.set(dressKey, compactGarment(citizen(clothes, lod)))
+      body = forms.get(dressKey)
+      if (body !== g) pattern = 16000 + id * 32 + clothes
+    }
     let obj = pool[index]
     if (!obj) pool[index] = obj = jointObject(g, mat)
     index++
     obj.visible = true
-    obj.geometry = g
+    obj.geometry = body
+    if (obj.userData.headView) obj.userData.headView.visible = false
+    blendSkin(obj.userData.skinMix, g, body)
     obj.userData.number = id
     obj.userData.joints.grasp = 0
     obj.userData.hiddenHead = pose?.hiddenHead
@@ -695,14 +733,19 @@ export function residents(forms = new Map()) {
     }
     if (!pose?.terminal && !pose?.indoors) canopies.dress(obj, pose, id, identity, seconds, dist, lod)
     if (busy && (pose.indoors || pose.borough)) contact.take(obj, dist, pose.borough, pose.grade)
-    if (members && busy && lod < 2 && !apron && members.assign(key, lod, obj)) obj.visible = false
+    if (members && busy && lod < 2 && !apron && members.assign(pattern, lod, obj, body !== g ? g : null))
+      obj.visible = false
+    else if (body !== g) portraitView(obj, g, body)
     return obj
   }
   function end() {
     contact.end()
     if (members) troupe.visible = members.close() > 0
     canopies.end()
-    for (let i = index; i < pool.length; i++) pool[i].visible = false
+    for (let i = index; i < pool.length; i++) {
+      pool[i].visible = false
+      if (pool[i].userData.headView) pool[i].userData.headView.visible = false
+    }
     index = 0
   }
   return { place, end }

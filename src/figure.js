@@ -563,6 +563,11 @@ export function citizen(id, level, apron = false, outfit = null) {
     B.box(0.065, 0.272, 0.152, 0.055, 0.008, 0.006, 0x373131, 5)
     B.box(0, 0.064, 0.143, 0.22, 0.111, 0.027, 0x2b6060, 4)
   }
+  const split = {
+    vertices: B.pos.length / 3,
+    indices: B.index.length,
+    skin: [(skin >> 16) & 255, (skin >> 8) & 255, skin & 255],
+  }
   portrait(
     B,
     id,
@@ -599,5 +604,7 @@ export function citizen(id, level, apron = false, outfit = null) {
       B.joint = 0
     }
   } else if (outfit && !outfit.pattern) expedition(B, cloth, outfit.cap, outfit.rider, !!outfit.brim)
-  return B.finish()
+  const geo = B.finish()
+  if (!outfit && !apron) geo.userData.neck = split
+  return geo
 }
