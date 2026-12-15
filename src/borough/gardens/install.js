@@ -1,3 +1,5 @@
+import { townBills } from './bill.js'
+import { courtsInPlay } from './grass.js'
 import { opticsAt } from './relay.js'
 import { rotundaDraw } from './rotunda.js'
 import { dome } from './skylight.js'
@@ -47,6 +49,8 @@ export function installParks(plan, signs) {
     return repeat(pieces[key], unit(build, ranges), material, 'square-' + name, options)
   }
   civicDraw(draw, plan, signs, repeat)
+  townBills(uni)
+  courtsInPlay(plan, draw, shader, uni)
   draw('victory', gate, [
     [2, 34, 14, 0, 0],
     [1, 108, 54, 67, 32],

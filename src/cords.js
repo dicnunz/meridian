@@ -1,5 +1,6 @@
 import { mesh, geo, shader } from './render.js'
-import { surface, netHeight } from './tennis.js'
+import { fenceRise, gateSegments, rimCourt, fenceZ } from './borough/gardens/fairfield.js'
+import { courtX, courtZ, surface, netHeight } from './tennis.js'
 
 // Analytically integrate the width of each thread over the pixel.
 // At a distance a regular weave becomes a faint, even film.
@@ -61,15 +62,35 @@ function weave(lot) {
     ]) {
       let y = surface(lot, x, a)
       if (b) y = net ? netHeight(lot, a) - 0.034 : y + 3.036
-      pos.push(lot.x + x, y, lot.z + a)
+      pos.push(courtX(lot, x, a), y, courtZ(lot, x, a))
       uv.push(a, b * (net ? 0.917 : 3.036))
       fence.push(net ? 0 : 1)
     }
     index.push(i, i + 1, i + 2, i, i + 2, i + 3)
   }
   for (let k = -7; k < 7; k++) panel(0, k * 0.924, (k + 1) * 0.924, true)
-  for (let side of [-1, 1])
-    for (let k = -2; k < 2; k++) panel(17.43 * side, k * 4.14, (k + 1) * 4.14, false)
+  const hx = lot.civic ? fenceZ : 17.43,
+    step = lot.civic ? rimCourt / 2 : 4.14
+  for (let side of [-1, 1]) {
+    for (let k = -2; k < 2; k++) panel(hx * side, k * step, (k + 1) * step, false)
+    if (lot.civic) {
+      for (let [a, d] of gateSegments) {
+        const i = pos.length / 3
+        for (let [z, h] of [
+          [a, 0],
+          [d, 0],
+          [d, 1],
+          [a, 1],
+        ]) {
+          const dy = h ? fenceRise(z) : 0.081
+          pos.push(lot.x + side * rimCourt, lot.y + dy, lot.z + z)
+          uv.push(z, dy)
+          fence.push(1)
+        }
+        index.push(i, i + 1, i + 2, i, i + 2, i + 3)
+      }
+    }
+  }
   return geo({ position: [pos, 3], uv: [uv, 2], fence: [fence, 1] }, index)
 }
 export function cordage() {

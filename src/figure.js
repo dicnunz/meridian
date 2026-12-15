@@ -140,7 +140,23 @@ function body(B, id, skin, cloth, leg, build, outfit) {
   const sport = outfit?.sport
   const jacket = !sport && (!!outfit || id % 3 !== 1)
   B.joint = 1
-  B.ellipse(0, 0.02, -0.002, 0.165, 0.133, 0.123, leg, 3)
+  if (sport) {
+    // Keep the short waistband under the hem as the shoulders
+    // turn through a stroke and the hips stay over the feet.
+    B.shell(
+      [
+        [-0.128, 0.021, 0.025, -0.007],
+        [-0.104, 0.123, 0.073, -0.011],
+        [-0.067, 0.168, 0.11, -0.009],
+        [-0.028, 0.174, 0.119, -0.006],
+        [0.017, 0.168, 0.112, 0],
+        [0.041, 0.152, 0.101, 0.002],
+        [0.042, 0.004, 0.003],
+      ],
+      leg,
+      4,
+    )
+  } else B.ellipse(0, 0.02, -0.002, 0.165, 0.133, 0.123, leg, 3)
   B.joint = 0
   if (!near)
     B.shell(
@@ -168,6 +184,13 @@ function body(B, id, skin, cloth, leg, build, outfit) {
     [0.518, 0.092, 0.081, 0.014],
     [0.519, 0.061, 0.067, 0.014],
   ]
+  const belt = B.nodes.length
+  if (sport) {
+    rows[0] = [-0.022, 0.178, 0.126, 0, 0, 0.67]
+    rows[1] = [-0.021, 0.193, 0.139, 0]
+    rows[2] = [0.041, 0.188, 0.138, 0.002]
+    rows[3] = [0.113, 0.173, 0.124, -0.001]
+  }
   B.shell(
     mid ? rows : rows.filter((v, i) => [0, 4, 7, 9, 11].includes(i)),
     cloth,
@@ -181,6 +204,7 @@ function body(B, id, skin, cloth, leg, build, outfit) {
       return [x * width + drape, y, z + drape]
     },
   )
+  if (sport) B.nodes.fill(1, belt, belt + (mid ? 3 : 1) * B.n)
   if (mid) {
     B.shell(
       [
@@ -390,6 +414,7 @@ function body(B, id, skin, cloth, leg, build, outfit) {
     } else B.ellipse(0, -0.028, 0.064, 0.068, 0.061, 0.142, shoe, 0, 6, 4)
     B.joint = 9 + k * 3
     let sleeveEnd = jacket ? -0.308 : -0.192
+    if (sport && near) B.ellipse(0, 0.034, -0.005, 0.045, 0.035, 0.061, cloth, 4, 13, 6)
     B.shell(
       mid
         ? [

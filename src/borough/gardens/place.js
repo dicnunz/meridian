@@ -1,3 +1,4 @@
+import { lawnClub } from './fairfield.js'
 import { rotundaSite } from './rotunda.js'
 import { sightline } from './glass.js'
 import { dialStation } from './planetWalk.js'
@@ -44,6 +45,7 @@ export function makePlaces(layout, kit, field) {
       sightline(s)
     }
     if (s.type === 'planet') dialStation(s)
+    if (s.type === 'court') lawnClub(plan, s)
     if (s.type === 'sailing') basinSite(plan, s)
     if (s.type === 'boathouse') clubSite(s)
     if (s.type === 'mill') millSite(s)

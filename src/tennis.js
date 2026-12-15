@@ -19,11 +19,31 @@ export const courts = {
   yaw: -0.324,
   pitch: -0.143,
 }
-export const surface = (lot, x, z) => ground(lot.x + x, lot.z + z) + 0.017
+// The two Fairfield pitches are perpendicular to the county
+// courts. Keep all stroke and footwork calculations in court space.
+export const fairfield = []
+export const courtX = (lot, x, z) => lot.x + (lot.civic ? z : x)
+export const courtZ = (lot, x, z) => lot.z + (lot.civic ? -x : z)
+export const surface = (lot, x, z) => (lot.civic ? lot.y : ground(lot.x + x, lot.z + z) + 0.017)
+export function lawn(p, dist = 0) {
+  for (let lot of fairfield) {
+    const x = p.x - lot.x,
+      z = p.z - lot.z,
+      y = p.y - lot.y
+    if (
+      dist
+        ? x * x + y * y + z * z < dist * dist
+        : Math.abs(x) < 8.107 && Math.abs(z) < 16.529 && Math.abs(y) < 4.11
+    )
+      return lot
+  }
+}
 export function nearestCourt(p, dist = 0) {
   if (p.match) return p.match.lot
   if (p.deck || p.pod || p.rail || p.wet) return
   if (!dist && (p.mode !== 'walk' || p.cafeSeat || p.derby || p.scope || p.climb || p.lift)) return
+  const green = lawn(p, dist)
+  if (green) return green
   const i = Math.round((p.x - shift(p.z)) / X),
     j = Math.round(p.z / Z)
   if (Math.abs(p.z - j * Z) > 339 + Math.max(18, dist)) return
@@ -55,8 +75,9 @@ export function bounce(lot, x, z) {
 export function rallyBall(f, age, out = {}) {
   const a = Math.min(age, f.drop),
     b = Math.max(0, age - f.drop)
-  out.x = f.x + f.vx * (a + b * spin)
-  out.z = f.z + f.vz * (a + b * spin)
+  const across = a + b * (f.slide ?? spin)
+  out.x = f.x + f.vx * across
+  out.z = f.z + f.vz * across
   out.y = f.y + a * (f.vy - gravity * 0.5 * a) + b * (f.rebound - gravity * 0.5 * b)
   return out
 }
@@ -73,12 +94,25 @@ export function lob(lot, from, sign, x, z, { serve = false, pace = 1, under = 0 
   const T = Math.max(0.729, minimum, target) * (1 - under)
   const speed = dx / T
   const vy = rise / T + gravity * 0.5 * T
-  const rebound = (gravity * T - vy) * impact
-  const f = { ...from, sign, drop: T, vx: speed, vz: dz / T, vy, rebound, landX: sign * x, landZ: z, serve }
+  const rebound = (gravity * T - vy) * (lot.civic ? (lot.clay ? 0.829 : 0.716) : impact)
+  const slide = lot.civic ? (lot.clay ? 0.692 : 0.79) : spin
+  const f = {
+    ...from,
+    slide,
+    sign,
+    drop: T,
+    vx: speed,
+    vz: dz / T,
+    vy,
+    rebound,
+    landX: sign * x,
+    landZ: z,
+    serve,
+  }
   // Track actual net height where a diagonal stroke crosses it.
   f.cross = T * net
   f.netGap = rallyBall(f, f.cross).y - stretch
-  const dt = clamp((10.912 - x) / (Math.abs(speed) * spin), 0.182, 0.498)
+  const dt = clamp((10.912 - x) / (Math.abs(speed) * slide), 0.182, 0.498)
   f.hit = T + Math.min(dt, (rebound / gravity) * 0.912)
   f.contact = rallyBall(f, f.hit)
   f.height = f.contact.y - surface(lot, f.contact.x, f.contact.z)
@@ -274,6 +308,8 @@ function returnShot(a) {
       under = r * r * r * 0.675
     }
   }
+  if (a.ambient && a.lot.civic && n >= 4 && hash(seed, n, 28) < Math.min(0.67, 0.077 * (n - 3)))
+    z = Math.sign(z || 1) * 4.376
   if (i > 0 && !a.ambient && n >= 7 && hash(seed, n, 113) < Math.min(0.44, 0.055 * (n - 6)))
     z = Math.sign(z || 1) * 4.347
   const from = { ...f.contact }
@@ -332,6 +368,12 @@ export function progressMatch(a, dt) {
     for (const q of a.players) {
       q.t += dt
       q.speed = 0
+    }
+    if (a.ambient && a.phase === 'finish' && a.timer > 3.17) {
+      a.seed += 13
+      a.score = [0, 0]
+      ready(a)
+      return
     }
     const f = a.flight
     const d = Math.min(0.55, a.timer),
@@ -398,11 +440,12 @@ export function changeAim(a, x, z) {
 export function setCourtView(p) {
   const a = p.match,
     lot = a.lot
-  p.x = lot.x - 16.482
-  p.z = lot.z + a.players[0].z * 0.614
+  const follow = a.players[0].z * 0.614
+  p.x = courtX(lot, -16.482, follow)
+  p.z = courtZ(lot, -16.482, follow)
   p.y = surface(lot, -10.34, 0) + 3.281
-  const dz = a.ball.z * 0.143 + lot.z - p.z
-  p.yaw = Math.PI / 2 + Math.atan2(dz, 17)
+  const dz = a.ball.z * 0.143 - follow
+  p.yaw = (lot.civic ? 0 : Math.PI / 2) + Math.atan2(dz, 17)
   p.pitch = -0.211 + Math.atan2(surface(lot, 10, 0) - surface(lot, -10, 0), 20) * 0.61
 }
 export function tennisStep(p, dt, f, s) {

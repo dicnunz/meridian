@@ -70,6 +70,8 @@ export const S = Object.freeze({
   boom: 147,
   buoy: 148,
   beacon: 149,
+  playbill: 150,
+  gamescore: 151,
 })
 
 export const civicVaryings = `
@@ -229,7 +231,8 @@ export const outdoorSurface =
   civicVaryings +
   enamelSampling +
   `
-uniform sampler2D lunation;
+uniform sampler2D lunation,playbills;
+uniform vec4 fairScore;
 uniform float marketHour;
 vec3 stallColour(float j){return ${dye};}
 ${fleetColour}
@@ -434,6 +437,22 @@ void main(){
       emission=base*(.076+.181*dark)+baseHue*(edge*.064*cavity+.041*rubbed*dark);
    }
    ${rigPaint}
+   if(m==150.||m==151.){
+     vec2 tile=tex;
+     if(m==151.){
+       // Two split-flap numbers over the score board at each net.
+       float score=choice.w<.5?(brush.r>.5?fairScore.y:fairScore.x):(brush.r>.5?fairScore.w:fairScore.z);
+       float unit=tex.x<.5?floor(score*.1):mod(score,10.);
+       if(score<10.)unit=score;
+       vec2 h=score<10.?tex:vec2(fract(tex.x*2.),tex.y);
+       vec2 p=vec2(mod(unit,5.),floor(mod(unit,10.)*.2));
+       tile=vec2(.25,.875)+vec2(.05,-.0625)*(p+mix(vec2(.028),vec2(.972),vec2(h.x,1.-h.y)));
+     }
+     base=texture2D(playbills,tile).rgb;
+     if(m==151.)base*=1.-.66*(1.-smoothstep(.004,.019,abs(tex.y-.51)));
+     emission=base*(.08+.447*dark);
+     spec=.06;
+   }
    if(m==143.){base*=.917+fleck*.174;emission=base*.154;spec=.048;}
    if(m==141.){
      vec2 a=tex*vec2(.347,4.44);

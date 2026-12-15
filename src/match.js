@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { camera } from './render.js'
 import { clamp } from './land.js'
-import { endMatch, changeAim, strike, surface, timeToHit } from './tennis.js'
+import { courtX, courtZ, endMatch, changeAim, strike, surface, timeToHit } from './tennis.js'
 const $ = (id) => document.getElementById(id)
 const write = (id, v) => {
   const q = $(id)
@@ -10,8 +10,12 @@ const write = (id, v) => {
 const pt = new T.Vector3()
 function position(p, node, x, y, z) {
   const lot = p.match.lot
-  const alpha = (lot.x + x - p.x) / 15000
-  pt.set((15000 - y) * Math.sin(alpha), y - p.y + (15000 - y) * (1 - Math.cos(alpha)), lot.z + z - p.z)
+  const alpha = (courtX(lot, x, z) - p.x) / 15000
+  pt.set(
+    (15000 - y) * Math.sin(alpha),
+    y - p.y + (15000 - y) * (1 - Math.cos(alpha)),
+    courtZ(lot, x, z) - p.z,
+  )
   pt.project(camera)
   node.hidden = Math.max(Math.abs(pt.x), Math.abs(pt.y)) > 1 || pt.z > 1
   node.style.left = 50 + 50 * pt.x + '%'
@@ -70,7 +74,18 @@ export function matchHUD(p) {
   pad.style.setProperty('--power', (0.5 - a.intent * 0.342) * 100 + '%')
   write('leftScore', a.score[0])
   write('rightScore', a.score[1])
-  write('matchKind', over ? 'Final' : a.shots > 1 ? 'Rally  /  ' + a.shots : 'First to 5')
+  write(
+    'matchKind',
+    over
+      ? 'Final'
+      : a.shots > 1
+        ? 'Rally  /  ' + a.shots
+        : a.lot.civic
+          ? a.lot.clay
+            ? 'Clay · First to 5'
+            : 'Grass · First to 5'
+          : 'First to 5',
+  )
   $('leftScore').parentElement.classList.toggle('serving', a.server < 0 && !over)
   $('rightScore').parentElement.classList.toggle('serving', a.server > 0 && !over)
   const active = over
