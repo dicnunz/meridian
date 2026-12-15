@@ -307,6 +307,42 @@ void main(){
        emission+=.182*base;
      }
    }
+   if(m==131.){
+     vec2 w=plot.xz*113.;
+     if(abs(N.y)<.41)w=vec2((plot.x*.73+plot.z*.827)*110.,plot.y*118.);
+     vec2 weave=vec2(w.x+w.y,w.x-w.y);
+     float fibre=max(abs(fract(weave.x*.33)-.5),abs(fract(weave.y*.33)-.5));
+     float gap=smoothstep(.334,.432,fibre);
+     float near=1.-smoothstep(2.38,7.31,d);
+     float pattern=step(.76,fract(w.x*.098+abs(fract(w.y*.081)-.5)));
+     vec3 rush=base*(.941+near*(.106-.361*gap+.094*fleck));
+     base=mix(rush,stallColour(choice.x),.13+near*(pattern*.762-.08));
+     spec=.059;
+   }
+   if(m==132.){
+     vec2 q=tex*2.-1.;
+     float r=length(q);
+     float a=atan(q.y,q.x);
+     float irregular=noise(39.*q)*.027+noise(q*6.)*.041;
+     vec3 syrup=mix(vec3(.26,.086,.023),vec3(.693,.32,.106),.408+.488*noise(q*4.));
+     vec3 caramel=mix(vec3(.674,.367,.157),vec3(.891,.703,.438),smoothstep(.512,.912,r));
+     vec3 cream=vec3(.994,.912,.734)*(.882+irregular*2.);
+     float u=q.x, v=(q.y+.26)*.867;
+     float leaf=.082+(.38+.028*cos(12.*u))*smoothstep(-.27,.348,v);
+     float stem=1.-smoothstep(.017,.039,abs(u));
+     float vein=abs(fract((v-abs(u)*.43)*5.886+.178)-.5);
+     float roll=smoothstep(.12,.374,vein+irregular)+stem;
+     float fern=roll*(1.-smoothstep(leaf-.059,leaf,abs(u)))*smoothstep(-.301,-.241,v)*(1.-smoothstep(.44,.576,v));
+     float stain=smoothstep(.46,.927,r+irregular);
+     float foam=choice.y==0.?.0:choice.y==1.?.44:choice.y==2.?1.:.933;
+     float heart=1.-smoothstep(.729,.79,r+irregular+.159*cos(a*2.)+.161*cos(a*3.+1.56));
+     float art=choice.y==3.?heart:clamp(fern,.0,1.);
+     base=mix(syrup,caramel,foam);
+     base=mix(base,cream,art*foam);
+     base=mix(base,vec3(.977,.795,.513)*(.81+3.*irregular),smoothstep(.786,.956,r+irregular)*.927);
+     spec=.114;
+     emission+=base*.21;
+   }
    if(m==128.){
      base*=choice.xyz;
      spec=.12;

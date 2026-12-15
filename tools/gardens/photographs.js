@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs'
 import { pavementCity } from '../footways/setup.js'
 import { bell } from '../../src/bell/survey.js'
 import { gardens } from '../../src/borough/gardens/plate.js'
-const { get } = pavementCity(process.argv[2], process.argv[4])
+const { get, places } = pavementCity(process.argv[2], process.argv[4])
 const { atan2, hypot, max, min, abs, round } = Math
 const views = []
 const plan = gardens()
@@ -64,6 +64,43 @@ see('packed', 89, 1.772, -22.684, 1.616, 10.412, -14.375, 1.75, 64, 20.128)
 see('perry', 50, -5.881, -2.283, 1.691, -6.317, -4.213, 1.014, 57, 12.71)
 see('citrus', 50, -13.919, -3.009, 1.577, -13.078, -4.209, 1.063, 58, 14.143)
 see('fruit', 89, 16.283, -4.783, 1.738, 5.913, -7.163, 1.631, 58, 8.271)
+for (let [id, index, close, name, hour] of [
+  [0, 2, false, 'arm', 12.36],
+  [3, 0, true, 'china', 10.52],
+  [4, 0, false, 'floral', 14.13],
+  [15, 0, false, 'east', 13.661],
+  [6, 2, false, 'couple', 10.468],
+  [9, 2, false, 'cane', 14.87],
+  [10, 2, true, 'latte', 14.38],
+  [5, 1, true, 'milk', 14.56],
+  [12, 1, false, 'waiter', 11.35],
+  [21, 1, false, 'backlight', 17.472],
+]) {
+  const table = places.tables[id],
+    s = table.chairs[index]
+  if(!close&&s.occupied)throw Error('Camera inside a guest at '+name)
+  const p = plan.byId.get(s.venue)
+  let [x, z] = s.cover
+  const r = close ? 0.394 : 0.542
+  see(
+    name,
+    s.venue,
+    x - p.x - r * Math.sin(s.axis),
+    z - p.z - r * Math.cos(s.axis),
+    close ? 1.107 : 1.268,
+    close ? x - p.x : table.x - p.x,
+    close ? z - p.z : table.z - p.z,
+    close ? 0.789 : 1.116,
+    close ? 38 : 62,
+    hour,
+  )
+}
+see('beech', 96, 7.35, -31.63, 1.711, -6.61, -15.125, 1.057, 57, 16.312)
+see('cafeseats', 89, 52.2, -14.561, 1.711, 49.438, -13.067, 1.062, 42, 14.851)
+see('housered', 50, -29.319, -18.82, 1.74, -27.127, -7.216, 1.539, 58, 21.45)
+see('oil', 50, 28.371, 10.885, 1.72, 26.057, 16.337, 1.71, 68, 13.172, 5)
+see('bench', 50, -30.532, -10.94, 1.341, -32.993, -10.427, 0.749, 56, 12.77)
+see('holder', 89, 47.415, -12.784, 1.064, 49.017, -13.44, 0.514, 63, 11.19)
 see('coffee', 89, 38.37, 8, 1.711, 45.62, 11, 2.157, 61)
 see('evening', 89, 1.31, 24, 1.62, 19.842, 14.218, 2.871, 57, 19.716)
 see('clock', 89, 21.14, 17.182, 1.713, 17.441, 0, 2.871, 55, 12.682)

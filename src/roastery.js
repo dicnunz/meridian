@@ -1,3 +1,4 @@
+import { freeChair } from './borough/gardens/terrace.js'
 import { suiteSeat } from './borough/suites/visit.js'
 import { gardenSeat } from './borough/dawn/grove.js'
 import { publicSeat } from './borough/cornershop.js'
@@ -50,7 +51,15 @@ export function seating(p) {
   if (p.mode !== 'walk' || p.deck || p.derby || p.climb || p.wet) return null
   const c = nearCafe(p)
   if (!c)
-    return guestSeat(p) || publicSeat(p) || trailSeat(p) || marketSeat(p) || houseSeat(p) || porchSeat(p)
+    return (
+      guestSeat(p) ||
+      freeChair(p) ||
+      publicSeat(p) ||
+      trailSeat(p) ||
+      marketSeat(p) ||
+      houseSeat(p) ||
+      porchSeat(p)
+    )
   let best = 2.246,
     match = null
   for (const spot of seats) {

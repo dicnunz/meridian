@@ -1,3 +1,4 @@
+import { shadeHeight } from './terrace.js'
 import { bell } from '../../bell/survey.js'
 import { DataTexture, Vector4, RedFormat, LinearFilter } from 'three'
 const { min, max, abs, floor, ceil, hypot, cos, sin } = Math
@@ -16,23 +17,48 @@ export function canopyMap(plan) {
   const add = (x, h, z, w, d, a, fn) => {
     const s = sin(a),
       c = cos(a)
-    let r = panels.find((t) => abs(t.x - x) + w < range - 1 && abs(t.z - z) + d < range - 1)
+    const HW = abs(c) * w + abs(s) * d,
+      HD = abs(s) * w + abs(c) * d
+    let r = panels.find((t) => {
+      const dx = max(t.east, x + HW) - min(t.west, x - HW),
+        dz = max(t.south, z + HD) - min(t.north, z - HD)
+      return dx < span - 2 && dz < span - 2 && abs(t.h + 1.62 - h) < 0.74
+    })
     if (!r) {
       const bytes = new Uint8Array(width * width)
       const texture = new DataTexture(bytes, width, width, RedFormat)
       texture.magFilter = texture.minFilter = LinearFilter
       texture.name = 'Drip edges'
       texture.needsUpdate = true
-      panels.push((r = { bytes, texture, x, z, h: h - 1.62, hw: 0, hd: 0, areas: [] }))
+      panels.push(
+        (r = {
+          bytes,
+          texture,
+          x,
+          z,
+          west: x,
+          east: x,
+          north: z,
+          south: z,
+          h: h - 1.62,
+          hw: 0,
+          hd: 0,
+          areas: [],
+        }),
+      )
     }
     const roof = [x + bell.x, h - 0.54, z + bell.z, w, 22, d, c, s]
     const edge = (u, v) => fn(u * c - v * s, v * c + u * s)
-    const HW = abs(c) * w + abs(s) * d,
-      HD = abs(s) * w + abs(c) * d
     const k = { x, z, h, hw: HW, hd: HD, roof, edge }
+    r.west = min(r.west, x - HW)
+    r.east = max(r.east, x + HW)
+    r.north = min(r.north, z - HD)
+    r.south = max(r.south, z + HD)
+    r.areas.push(k)
+  }
+  function paint(r, { x, z, h, hw: HW, hd: HD, edge }) {
     r.hw = max(r.hw, abs(x - r.x) + HW)
     r.hd = max(r.hd, abs(z - r.z) + HD)
-    r.areas.push(k)
     const u0 = r.x - range + step / 2,
       v0 = r.z - range + step / 2
     for (let i = max(0, floor((x - HW - u0) * q)); i <= min(width - 1, ceil((x + HW - u0) * q)); i++)
@@ -57,6 +83,13 @@ export function canopyMap(plan) {
         return 2.638 + 0.95 * min(1, 1 - abs(v) / 1.835, (2.064 - abs(u)) / 1.593)
       })
     }
+  for (let s of plan.tables ?? [])
+    if (s.parasol) add(s.canopy[0], s.h, s.canopy[1], 1.631, 1.631, s.a, shadeHeight)
+  for (let r of panels) {
+    r.x = (r.east + r.west) * 0.5
+    r.z = (r.south + r.north) * 0.5
+    for (let area of r.areas) paint(r, area)
+  }
   function sample(x, y, z) {
     for (let r of panels) {
       if (!valid(r, x, z) || y < r.h || y > r.h + 25.5) continue

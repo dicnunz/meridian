@@ -1,3 +1,4 @@
+import { dressFor } from '../footways/wardrobes.js'
 import { pitches } from './fair.js'
 import { bell, pin } from '../../bell/survey.js'
 import { hash, clamp } from '../../land.js'
@@ -78,6 +79,57 @@ export function prepareTraders(plan) {
       const glance = (dx * cos(s.a) - dz * sin(s.a)) / Math.max(0.62, d)
       pose.look = 0.136 * sin(0.714 * time) + 0.053 * sin(time * 1.43) + attention * glance * 0.632
       people.place(p, bell.x + x, bell.z + z, time, fit, s.a + 0.022 * cos(0.658 * time), 0, pose)
+    }
+  }
+}
+
+export function prepareTables(plan) {
+  const views = []
+  for (let table of plan.tables) {
+    const party = table.chairs.filter((s) => s.occupied)
+    const colours = new Set()
+    for (let i = 0; i < party.length; i++) {
+      const s = party[i]
+      let actor = 10628001 + s.id
+      const peer = party[(i + 1) % party.length]
+      const fit = (17 * s.id + 3) % 24
+      for (let attempt = 0; attempt < 20 && colours.has(dressFor(fit, actor)); attempt++) actor += 131
+      colours.add(dressFor(fit, actor))
+      const direction = Math.atan2(peer.x - s.x, peer.z - s.z) - s.a
+      const glance = peer === s ? 0 : 0.671 * sin(direction)
+      const pose = {
+        actor,
+        seed: actor,
+        base: s.h - 0.023,
+        role: party.length > 1 ? 'chat' : 'rest',
+        aboard: 'bench',
+        borough: true,
+      }
+      views.push({
+        s,
+        pose,
+        glance,
+        fit,
+        party: party.length > 1,
+        speech: hash(actor, 632) * 6.283,
+        early: hash(actor, 572) * 43.71,
+      })
+    }
+  }
+  return function (p, t, people, px, pz, range, story, wet) {
+    for (let { s, pose, glance, fit, party, speech, early } of views) {
+      if (wet && !plan.tables[s.table].parasol) continue
+      const { x, z } = s
+      if (abs(x - px) > range || abs(z - pz) > range) continue
+      const d = hypot(x - px, z - pz)
+      if (d > range) continue
+      const time = t + early
+      if (d < 17.12 && party) hear(pose, time, x, z, 0, fit, true, false)
+      if (d < 3.718) pose.local ??= story(pose.actor, x, z)
+      const talking = party && sin(t * 0.72 + speech) > -0.32
+      pose.role = talking ? 'chat' : party ? 'listen' : 'rest'
+      pose.look = glance * (0.773 + 0.181 * sin(0.637 * time)) + 0.197 * sin(1.08 * time)
+      people.place(p, bell.x + x, bell.z + z, time, fit, s.a + 0.044 * glance, 0, pose)
     }
   }
 }

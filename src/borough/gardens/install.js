@@ -1,3 +1,5 @@
+import { furnishings } from './cafe.js'
+import { dinnerTables } from './terrace.js'
 import { makeHall } from './overhead.js'
 import { asters, preserves, hanging } from './sundries.js'
 import { clockTower, hands } from './horloge.js'
@@ -18,6 +20,8 @@ export function installParks(plan, signs) {
     return repeat(pieces[key], unit(build, ranges), material, 'square-' + name, options)
   }
   makeHall(draw)
+  furnishings(draw)
+  dinnerTables(plan)
   for (let [key, market] of [
     ['canopy', canopy],
     ['kiosk', kiosk],
