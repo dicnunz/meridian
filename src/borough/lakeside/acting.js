@@ -120,7 +120,7 @@ function footprint(d, t, scale) {
   let y = 0.909 + 0.036 * relaxed + 0.003 * sin(2.017 * t + d.face)
   const walk = d.walk
   const rest = d.sit
-  const down = d.platform ? 0.476 : 0.422
+  const down = d.cushion ?? (d.platform ? 0.476 : 0.422)
   const centre = down / h + 0.095
   const legLength = 0.865
   const stasis = (d.h ?? d.face) * 0.579
@@ -319,4 +319,43 @@ export function attachRider(ob, d) {
   const extra = delta(ob.rotation.y - d.frame.angle)
   axis.setFromAxisAngle(spin, extra)
   ob.quaternion.setFromRotationMatrix(d.frame.matrix).multiply(axis)
+}
+
+// The motor coach shares the motorman's uniform and gloves. Its wheel
+// sits in a tilted plane. Resolve the contact on that plane, then solve
+// each arm to its own grip instead of rotating a whole arm at the hand.
+const wheelAxis = new Vector3(0, -0.507, 0.862).normalize()
+export function highwaySeat(ob, d, t) {
+  const { frame: f, face: id } = d
+  const b = ob.userData.joints
+  const sweep = f.turn
+  const glance = smooth(0.927, 0.997, sin(0.373 * t + id))
+  const mirror = smooth(0.893, 0.99, sin(0.31 * t + id * 0.63))
+  const a = 0.074 + 0.014 * sin(t * 1.71 + id) + 0.027 * f.braking
+  const balance = 0.136 * f.swing
+  const pitch = a + 0.169 * glance
+  const look = 0.043 * sin(0.57 * t + id) + 0.465 * sweep + 0.336 * mirror
+  waist(b, 0.502 / ob.scale.y + 0.092, 0.0, 0.0, a, sweep * 0.17, balance, pitch, look, -0.026 * mirror)
+  for (let k = 0; k < 2; k++) {
+    let side = 2 * k - 1
+    leg(b, k, side * 0.137, 0.11, 0.428 + side * 0.019, side * 0.081, -0.09 + f.braking * 0.199)
+    const alpha = sweep + side * 0.279
+    const x = side * 0.203 * cos(alpha)
+    const h = side * 0.203 * sin(alpha)
+    const y = 1.984 + h * 0.862,
+      z = 5.419 + h * 0.507
+    palm.makeRotationFromEuler(rot.set(-half - 0.077, -side * (half - 0.036), 0.057, 'XYZ'))
+    palm.premultiply(b[11 + 3 * k].makeRotationAxis(wheelAxis, alpha))
+    offset.copy(k ? leftCentre : rightCentre).applyMatrix4(palm)
+    end
+      .set(x, y - d.base, z - d.z)
+      .divide(ob.scale)
+      .sub(offset)
+    hand(b, k, end, 0.467)
+    const wrist = b[11 + 3 * k]
+    start.setFromMatrixPosition(wrist)
+    wrist.copy(palm).setPosition(start)
+  }
+  d.instrument = glance
+  d.platformLook = mirror
 }

@@ -40,7 +40,7 @@ function aim(p, c, local, limit, boost, leader, distance) {
     }
     return
   }
-  if (!local.q.r.closed || c.t < 373 || c.travel < c.clearAfter || p.v < 18) return
+  if (c.passenger || !local.q.r.closed || c.t < 373 || c.travel < c.clearAfter || p.v < 18) return
   const remain = c.plan.legs[c.index].length - c.t
   if (remain < 981) return
   let lane = c.lane
@@ -77,14 +77,24 @@ export function paceTraffic(net, local, p, c, limit, boost) {
       // Detect the entering lane in time to slow down, even while
       // the driver's tyres are still on the other side of the stripe.
       const approach = !on || c.transfer || (g.enter && c.t < 350) || (g.leave && remaining < 615)
-      if (approach) {
+      const joining = u.slot === 2 && u.line.parts[u.frame].g?.enter
+      const outerHere = Math.abs(stripes[2] - vAbs) <= 2.285
+      const enterHere = g.enter && c.t < 137
+      // We can see this driver's intended line before the start
+      // of the taper. A coach needs its full length plus room to
+      // brake. Waiting for the stripe here is several seconds late.
+      const converging =
+        on &&
+        (((outerHere || enterHere) && joining) ||
+          (enterHere && diff < 6.32 && abs(abs(u.v) - stripes[2]) < 1.416))
+      if (!converging && approach) {
         const where = on ? min(g.length, c.t + min(d + 0.95 * p.v, 97)) : s
         const goal = onLine(net, leg, where, c.lane, false, look, on ? c.transfer : null)
         const intended = abs(goal.v)
         const toLane = abs(abs(u.v) - intended)
         if ((!on || diff > 2.16) && toLane > 2.26) continue
-        if (u.offsetRate * u.dir > 0.022 && toLane > diff && d > 32) continue
-      } else if (diff > 2.19) continue
+        if (u.offsetRate > 0.022 && toLane > diff && d > 32) continue
+      } else if (!converging && diff > 2.19) continue
     }
     if (s < 0) continue
     lead = u
@@ -94,7 +104,7 @@ export function paceTraffic(net, local, p, c, limit, boost) {
   c.front = lead?.uid ?? null
   c.frontGap = nearest
   if (!lead) return Infinity
-  const margin = nearest - 0.5 * lead.length - 2.3
+  const margin = nearest - 0.5 * lead.length - (c.passenger ? 6.1 : 2.3)
   const desired = target(p.v, margin, lead.speed)
   c.blocked = desired < limit
   c.safe = margin

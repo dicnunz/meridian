@@ -1,3 +1,4 @@
+import { changeSeat, riseUp, closeSeat, ticket } from './parkway/windowSeat.js'
 import { signShop } from './borough/signshop/shop.js'
 import { navigation } from './borough/guides/roadScreen.js'
 import { cityPair } from './borough/guides/itinerary.js'
@@ -623,6 +624,7 @@ export function input() {
       return
     }
     if (p.mode !== 'drive') return
+    if (p.cruise?.passenger) return say(changeSeat(p))
     p.driveCam = (p.driveCam + 1) % 4
     p.rig = null
     p.yaw = p.heading
@@ -636,6 +638,7 @@ export function input() {
     if (note && !p.streetcar?.training?.active) say(note)
   }
   $('cruise').onclick = () => {
+    if (p.cruise?.passenger && p.cruise.finished) return travelMode('walk')
     if (p.pod?.gate) {
       skipPassage(p)
       return say(p.pod ? 'Manual flight · X to dock' : 'Docked at South Terminal')
@@ -788,6 +791,7 @@ export function input() {
     say(pier.pin.name + ' · Board near the yellow plane')
   }
   $('elevator').onclick = () => {
+    if (p.cruise?.passenger) return say(riseUp(p))
     if (p.pastime) return outings.leave()
     if (p.yard) return tabletop.leave()
     if (p.chimes) return musical.leave()
@@ -2013,7 +2017,9 @@ export function hud(dt) {
   const letter = atPost(p)
   const balloon = p.aerostat
   const local = !onRun(p) && photoClub?.ready() ? { label: 'Take photo' } : bellAction(p, settings)
+  const onCoach = p.cruise?.passenger
   $('elevator').hidden =
+    !onCoach &&
     !local &&
     !balloon &&
     !onLawn &&
@@ -2043,7 +2049,8 @@ export function hud(dt) {
     !plate &&
     !refreshment &&
     !sign
-  if (local) text('liftlabel', local.label)
+  if (onCoach) text('liftlabel', onCoach.standing ? 'Sit ' + ticket(closeSeat(onCoach)) : 'Aisle')
+  else if (local) text('liftlabel', local.label)
   else if (departure(p)) text('liftlabel', 'Launch')
   else if (p.pod?.terminal) text('liftlabel', p.pod.gate ? 'Return' : 'Dock')
   else if (view === south && refreshment) text('liftlabel', p.cafeSeat ? 'Stand up' : 'Sit')
@@ -2328,88 +2335,92 @@ export function hud(dt) {
     !canHike(p)
   text(
     'changeview',
-    balloon
-      ? balloon.outside
-        ? 'Basket'
-        : 'View'
-      : plane
-        ? plane.outside
-          ? 'Cabin'
+    p.cruise?.passenger
+      ? 'Seat'
+      : balloon
+        ? balloon.outside
+          ? 'Basket'
           : 'View'
-        : p.streetcar
-          ? ['Cab', 'View', p.streetcar.training?.active ? 'Cab' : 'Cabin'][p.streetcar.view]
-          : p.tram
-            ? p.tram.outside
-              ? 'Cabin'
-              : 'View'
-            : watching
-              ? tv.on
-                ? 'TV off'
-                : 'TV on'
-              : deep
-                ? 'Lamp'
-                : boat
-                  ? p.boat?.view
-                    ? 'Helm'
-                    : 'View'
-                  : canDive
-                    ? 'Dive'
-                    : p.pod
-                      ? p.pod.cabin
-                        ? 'Clear'
-                        : 'Cabin'
-                      : p.scope?.rail
-                        ? 'Next track'
-                        : p.scope
-                          ? 'Next view'
-                          : towing
-                            ? Math.cos(p.yaw - p.heading) < -0.2
-                              ? 'Forward'
-                              : 'Look back'
-                            : 'View',
+        : plane
+          ? plane.outside
+            ? 'Cabin'
+            : 'View'
+          : p.streetcar
+            ? ['Cab', 'View', p.streetcar.training?.active ? 'Cab' : 'Cabin'][p.streetcar.view]
+            : p.tram
+              ? p.tram.outside
+                ? 'Cabin'
+                : 'View'
+              : watching
+                ? tv.on
+                  ? 'TV off'
+                  : 'TV on'
+                : deep
+                  ? 'Lamp'
+                  : boat
+                    ? p.boat?.view
+                      ? 'Helm'
+                      : 'View'
+                    : canDive
+                      ? 'Dive'
+                      : p.pod
+                        ? p.pod.cabin
+                          ? 'Clear'
+                          : 'Cabin'
+                        : p.scope?.rail
+                          ? 'Next track'
+                          : p.scope
+                            ? 'Next view'
+                            : towing
+                              ? Math.cos(p.yaw - p.heading) < -0.2
+                                ? 'Forward'
+                                : 'Look back'
+                              : 'View',
   )
   $('cockpit').style.color = deep && beamOn(p, U.day.value) ? 'var(--amber)' : ''
-  const cameraName = balloon
-    ? balloon.outside
-      ? 'Return to basket'
-      : 'Show balloon exterior'
-    : plane
-      ? plane.outside
-        ? 'Return to cockpit'
-        : 'Show aircraft exterior'
-      : p.streetcar
-        ? [
-            'Look over the controls',
-            'Show car exterior',
-            p.streetcar.training?.active ? 'Return to cab' : 'Return to your place',
-          ][p.streetcar.view]
-        : p.tram
-          ? p.tram.outside
-            ? 'Return to tram cabin'
-            : 'Show tram exterior'
-          : watching
-            ? 'Switch television'
-            : deep
-              ? 'Toggle dive lamp'
-              : boat
-                ? p.boat?.view
-                  ? 'Return to helm'
-                  : 'Show skiff exterior'
-                : canDive
-                  ? 'Dive here'
-                  : cycling
-                    ? 'Change bicycle view'
-                    : canHike(p)
-                      ? p.footView
-                        ? 'First-person view'
-                        : 'Third-person view'
-                      : p.scope
-                        ? 'Change telescope target'
-                        : p.pod
-                          ? 'Toggle survey cabin'
-                          : towing
-                            ? 'Look behind the tractor'
-                            : 'Change driving camera'
+  const cameraName = p.cruise?.passenger
+    ? 'Change coach seat or follow outside'
+    : balloon
+      ? balloon.outside
+        ? 'Return to basket'
+        : 'Show balloon exterior'
+      : plane
+        ? plane.outside
+          ? 'Return to cockpit'
+          : 'Show aircraft exterior'
+        : p.streetcar
+          ? [
+              'Look over the controls',
+              'Show car exterior',
+              p.streetcar.training?.active ? 'Return to cab' : 'Return to your place',
+            ][p.streetcar.view]
+          : p.tram
+            ? p.tram.outside
+              ? 'Return to tram cabin'
+              : 'Show tram exterior'
+            : watching
+              ? 'Switch television'
+              : deep
+                ? 'Toggle dive lamp'
+                : boat
+                  ? p.boat?.view
+                    ? 'Return to helm'
+                    : 'Show skiff exterior'
+                  : canDive
+                    ? 'Dive here'
+                    : cycling
+                      ? 'Change bicycle view'
+                      : canHike(p)
+                        ? p.footView
+                          ? 'First-person view'
+                          : 'Third-person view'
+                        : p.scope
+                          ? 'Change telescope target'
+                          : p.pod
+                            ? 'Toggle survey cabin'
+                            : towing
+                              ? 'Look behind the tractor'
+                              : 'Change driving camera'
   if ($('cockpit').ariaLabel !== cameraName) $('cockpit').ariaLabel = cameraName
   $('ocular').hidden = !p.scope
   if (p.scope)
@@ -2456,59 +2467,63 @@ export function hud(dt) {
   $('cruise').style.color = p.cruise || balloon?.auto ? 'var(--amber)' : ''
   text(
     'cruiselabel',
-    balloon
-      ? balloon.auto
-        ? 'Stop'
-        : balloon.resume > 0
-          ? 'Ascend'
-          : 'Descend'
-      : p.pod?.gate
-        ? 'Skip'
-        : plane
-          ? p.cruise
-            ? 'Manual'
-            : moored
-              ? 'Circuit'
-              : 'Cruise'
-          : p.streetcar
-            ? p.streetcar.training?.active
-              ? 'End & skip'
-              : p.streetcar.ticket != null
+    p.cruise?.passenger
+      ? p.cruise.finished
+        ? 'Alight'
+        : 'Skip'
+      : balloon
+        ? balloon.auto
+          ? 'Stop'
+          : balloon.resume > 0
+            ? 'Ascend'
+            : 'Descend'
+        : p.pod?.gate
+          ? 'Skip'
+          : plane
+            ? p.cruise
+              ? 'Manual'
+              : moored
+                ? 'Circuit'
+                : 'Cruise'
+            : p.streetcar
+              ? p.streetcar.training?.active
+                ? 'End & skip'
+                : p.streetcar.ticket != null
+                  ? 'Skip ride'
+                  : 'Next stop'
+              : p.tram
                 ? 'Skip ride'
-                : 'Next stop'
-            : p.tram
-              ? 'Skip ride'
-              : deep
-                ? p.cruise
-                  ? 'Release'
-                  : 'Glide'
-                : p.pod
+                : deep
                   ? p.cruise
-                    ? 'Manual'
-                    : 'Orbit'
-                  : cycling
-                    ? p.cruise?.path && p.cruise.wait
-                      ? 'Waiting'
-                      : p.cruise
-                        ? 'Release'
-                        : 'Assist'
-                    : towing
-                      ? p.cruise
-                        ? 'Release'
-                        : 'Hold speed'
-                      : p.mode === 'rail'
-                        ? 'Change view'
-                        : p.cruise?.train
+                    ? 'Release'
+                    : 'Glide'
+                  : p.pod
+                    ? p.cruise
+                      ? 'Manual'
+                      : 'Orbit'
+                    : cycling
+                      ? p.cruise?.path && p.cruise.wait
+                        ? 'Waiting'
+                        : p.cruise
                           ? 'Release'
-                          : p.cruise?.guide?.parked
-                            ? 'Parked'
-                            : p.cruise?.wait
-                              ? 'Waiting'
-                              : p.cruise?.guide
-                                ? 'Manual'
-                                : p.cruise
-                                  ? 'Cruising'
-                                  : 'Cruise',
+                          : 'Assist'
+                      : towing
+                        ? p.cruise
+                          ? 'Release'
+                          : 'Hold speed'
+                        : p.mode === 'rail'
+                          ? 'Change view'
+                          : p.cruise?.train
+                            ? 'Release'
+                            : p.cruise?.guide?.parked
+                              ? 'Parked'
+                              : p.cruise?.wait
+                                ? 'Waiting'
+                                : p.cruise?.guide
+                                  ? 'Manual'
+                                  : p.cruise
+                                    ? 'Cruising'
+                                    : 'Cruise',
   )
   $('up').hidden = !!p.streetcar || p.mode === 'rail'
   $('down').hidden = !balloon && !plane && !deep && p.mode !== 'fly'

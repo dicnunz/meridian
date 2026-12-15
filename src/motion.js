@@ -1,3 +1,4 @@
+import { coachBoard, nextChange, leaveCoach, walkAisle } from './parkway/windowSeat.js'
 import { engageHighway, highwayDrive, settleInto, placeCar } from './parkway/pilot.js'
 import { onLine } from './parkway/alignment.js'
 import { infrastructure } from './parkway/rightOfWay.js'
@@ -184,6 +185,7 @@ export function settle() {
   return p.y !== actual
 }
 export function landAt(x, z, ang = 0, pitch = 0.04, alt = 0) {
+  leaveCoach(p)
   trading()?.shut()
   p.shopUntil = 0
   p.highwayGoal = p.rub = null
@@ -235,6 +237,7 @@ export function hire() {
     return 'Shared car · X to park when stopped'
 }
 export function mode(name) {
+  if (leaveCoach(p) && name === 'drive') return
   returnToBay(p)
   if (p.aerostat) {
     if (name === 'walk') return landAt(balloonPin.x, balloonPin.z, balloonPin.yaw, balloonPin.pitch)
@@ -345,6 +348,7 @@ export function motorwayTrip(plan, auto = true) {
   mode('drive')
   settleInto(p, plan)
   placeCar(p, p.cruise)
+  if (auto === 'coach') coachBoard(p)
   p.zoom = 1
   if (!auto) p.cruise = null
 }
@@ -359,6 +363,7 @@ export function driveTo(schedule) {
   p.y = Math.max(0, footing(p.x, p.z)) + 1.51 + chassis[p.model][5]
 }
 export function cruise() {
+  if (p.cruise?.passenger) return nextChange(p)
   if (p.aerostat) return winch(p)
   if (p.plane) return trimFlight(p)
   if (p.pod?.gate) return skipPassage(p)
@@ -416,6 +421,8 @@ export function look(dx, dy) {
   if (p.mode === 'drive' && p.driveCam === 3) {
     p.pitch = clamp(p.pitch, -1.166, 0.143)
     if (Math.abs(dx) + Math.abs(dy) > 0.014) p.lastLook = p.now
+  } else if (p.cruise?.passenger) {
+    p.pitch = clamp(p.pitch, -1.264, 1.373)
   } else if (p.mode === 'drive') p.yaw = clamp(p.yaw, p.heading - 1.47, p.heading + 1.47)
   if (p.mode === 'boat') {
     if (p.boat?.view) p.pitch = clamp(p.pitch, -1.29, 0.18)
@@ -451,6 +458,7 @@ export function move(dt) {
   )
   if (p.aerostat) return liftFlight(p, dt, f, s, rise)
   if (p.plane) return flyFloat(p, dt, f, s, rise, boost)
+  if (p.cruise?.passenger) walkAisle(p, f, s, dt)
   if (p.streetcar) return syncRide(p, dt, f, s, boost)
   if (p.tram) return tramStep(p, dt, f, s, rise, boost)
   if (p.pod?.gate) return stepPassage(p, dt)
@@ -480,7 +488,7 @@ export function move(dt) {
   if (orbital && (s || f || rise)) p.belt = 0
   let drive = p.mode === 'drive',
     fly = p.mode === 'fly'
-  if (s || f || rise || brake) p.cruise = null
+  if (!p.cruise?.passenger && (s || f || rise || brake)) p.cruise = null
   let vx = 0,
     vz = 0
   if (drive) {
@@ -492,7 +500,7 @@ export function move(dt) {
     const guided = city || p.cruise?.guide || p.cruise?.motorway
     if (guided) {
       const next = p.cruise.motorway
-        ? highwayDrive(p, dt, boost)
+        ? highwayDrive(p, dt, boost && !p.cruise.passenger)
         : city
           ? roadTrip(p, dt)
           : driveTrip(p, boost, dt)
@@ -532,13 +540,11 @@ export function move(dt) {
     p.trip += Math.abs(p.v) * dt
     p.wheelTravel = (p.wheelTravel || 0) + p.v * dt
     p.braking = !!(
-      brake ||
-      p.now < p.warnUntil ||
-      f * p.v < -0.1 ||
+      (!p.cruise?.passenger && (brake || p.now < p.warnUntil || f * p.v < -0.1)) ||
       (p.cruise && (p.v < 0.12 || p.v < speed - 0.58 * dt))
     )
     animateFeet(p, f, dt)
-    recenter(p, dt)
+    if (!p.cruise?.passenger) recenter(p, dt)
     p.roll = mix(p.roll, steer * p.v * 0.0016 * profile[3], 1 - Math.exp(-dt * 5))
   } else {
     let speed = fly

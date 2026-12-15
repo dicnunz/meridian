@@ -93,7 +93,7 @@ export function wrapPanel(B, rows, n, colour, code = 0, caps = true) {
     }
   }
 }
-export function mould(p, y, h, w, f, b, r, colour, code = 0, chamfer = 0.027) {
+export function mould(p, y, h, w, f, b, r, colour, code = 0, chamfer = 0.027, caps = true) {
   const k = min(chamfer, h * 0.28, r * 0.5)
   const rows = [
     [y, w - k, f - k, b + k, r - k],
@@ -112,7 +112,7 @@ export function mould(p, y, h, w, f, b, r, colour, code = 0, chamfer = 0.027) {
       colour,
       code,
     )
-  else wrapPanel(p.B, rows, p.profile, colour, code)
+  else wrapPanel(p.B, rows, p.profile, colour, code, caps)
 }
 export function sideRect(B, x, y, z, w, h, colour, code = 0) {
   // Viewed from both sides, +z is left on the driver's side.

@@ -63,6 +63,7 @@ const moving = `
     #else
       uniform vec3 drive;
       uniform float steering;
+      uniform vec3 motorCentre;
     #endif
     varying vec4 vc;
     varying vec2 st;
@@ -91,13 +92,25 @@ const moving = `
           n.xz=turn*n.xz;
         }
       }
+      #ifndef PLATOON
+      if(tint.w==79.){
+         const vec3 wheel=vec3(.587,1.984,5.419);
+         const mat3 basis=mat3(1.,0.,0.,0.,.862,.507,0.,-.507,.862);
+         vec3 p=(q-wheel)*basis;
+         vec3 axis=n*basis;
+         float r=5.6*steering;
+         mat2 rot=mat2(cos(r),sin(r),-sin(r),cos(r));
+         q=wheel+basis*vec3(rot*p.xy,p.z);
+         n=basis*vec3(rot*axis.xy,axis.z);
+      }
+      #endif
       local=q;
       #ifdef PLATOON
         worldN=swivel(n);
         vec3 rel=positioning.xyz-eye+swivel(q);
       #else
         worldN=mat3(modelMatrix)*n;
-        vec3 rel=modelMatrix[3].xyz-eye+mat3(modelMatrix)*q;
+        vec3 rel=motorCentre+mat3(modelMatrix)*q;
       #endif
       float a=rel.x/R,r=R-eye.y-rel.y,h=sin(.5*a);
       vPos=vec3(r*sin(a),rel.y+2.*r*h*h,rel.z);
@@ -121,6 +134,7 @@ const coating =
       uniform vec3 drive;
       uniform vec4 enamel;
       uniform float indicator;
+      uniform float inCoach;
     #endif
     uniform sampler2D registry,transfers;
     uniform highp samplerCube streetCube;
@@ -128,8 +142,13 @@ const coating =
     uniform vec4 streetEmitters[8];
     void main(){
       float id=floor(vc.a+.5);
-      bool aboard=id==71.;
-      if(aboard)id=51.;
+      bool aboard=false;
+      if(id==71.){
+         id=51.;
+         #ifndef PLATOON
+         aboard=inCoach>.5;
+         #endif
+      }
       vec3 c=vc.rgb;
       float d=length(vPos);
       vec3 dir=normalize(vPos);
@@ -208,13 +227,40 @@ const coating =
           emission+=vec3(1.,.739,.457)*corona*(1.-day);
         }
       }
-      if(id>=64.&&id<71.){
+      if((id>=64.&&id<71.)||id==72.){
         vec2 mark=vec2(mod(enamel.w,4.),71.-id)+mix(vec2(.008,.014),vec2(.992,.986),st);
+        if(id==72.)mark=mix(vec2(.008,.014),vec2(.992,.986),st);
         c=texture2D(transfers,mark*vec2(.25,.125)).rgb;
         float line=1.-day;
-        if(id==65.){emission=c*(.67+.93*line);c*=.18;}
+        if(id==65.||id==72.){emission=c*(.67+.93*line);c*=.18;}
         else emission=c*(.073+.14*line);
       }
+      #ifndef PLATOON
+      if(id>=76.&&id!=79.){
+         vec2 uv;
+         float column=id-75.;
+         if(id>=80.){
+            column=3.;
+            uv=(vec2(mod(id-80.,4.),5.-floor((id-80.)*.25))+mix(vec2(.023,.036),vec2(.977,.964),st))/vec2(4.,6.);
+         }else uv=mix(vec2(.009,.018),vec2(.991,.982),st);
+         c=texture2D(transfers,(vec2(column,.0)+uv)*vec2(.25,.125)).rgb;
+         emission=c*(id==77.?.35:.074)*(1.-day);
+      }
+      if(id>=73.&&id<76.){
+         vec2 uv=vec2(local.x+.531*local.z,local.y+.38*local.z);
+         float textureGain=1.-smoothstep(1.24,3.4,d);
+         if(id==74.){
+            float ring=noise(vec2(local.y*137.,local.x*4.+local.z*1.43));
+            c*=.763+.36*ring+.095*noise(uv*43.);
+         }else{
+            float fabric=noise(uv*152.);
+            float crosshatch=sin(2011.*uv.x)*sin(1762.*uv.y);
+            c*=1.+textureGain*((fabric-.5)*.264+.055*crosshatch*(1.-smoothstep(.14,.585,d)));
+            if(id==75.)c*=.77+.229*pow(abs(sin(st.x*12.566)),.71);
+            else c+=vec3(.162,.134,.121)*grazing*grazing;
+         }
+      }
+      #endif
       if(id==62.)emission=c*(.17+.957*(1.-day));
       if(id==63.)emission=c*(.081+.49*(1.-day));
       if(id==52.){
@@ -237,6 +283,23 @@ const coating =
       float under=.582+.418*smoothstep(.004,.489,local.y);
       if(id==58.)shade=.766+.234*shade;
       vec3 colour=lit(c)*illumination*under*shade+emission;
+      #ifndef PLATOON
+      if(inCoach>.5&&local.y>1.151&&abs(local.x)<1.21&&id!=51.){
+         float edge=1.-smoothstep(2.445,3.,local.y);
+         float height=smoothstep(1.161,1.842,local.y);
+         float bay=abs(mod(local.z-3.623+.381,.762)-.381);
+         float seat=1.-smoothstep(.111,.453,abs(abs(local.x)-.737));
+         float occluded=(1.-smoothstep(1.83,2.254,local.y))*seat;
+         float drape=.76+.24*smoothstep(.0,.39,1.179-abs(local.x));
+         float light=1./(.614+3.*bay*bay+.96*(2.872-local.y)*(2.872-local.y)+.83*local.x*local.x);
+         float softness=mix(.223,.087,day);
+         vec3 lamps=vec3(1.,.69,.407)*(.251+.749*light)*mix(.11,.719,1.-day);
+         float column=1.-.296*(1.-edge)*seat;
+         float occlusion=column*drape*(.703+.297*height)*(1.-.367*occluded);
+         vec3 bounce=c*(lamps+softness*vec3(.991,.942,.891));
+         colour=(colour+bounce)*occlusion;
+      }
+      #endif
       colour+=streetBounce(c)*.79+.43*passingLights(vPos);
       finish(atmos(colour,vPos),alpha);
     }
@@ -248,6 +311,8 @@ export function trafficSkin() {
 export function coachwork() {
   uni('drive', new T.Vector3(1, 0, 0))
   uni('steering', 0)
+  uni('inCoach', 0)
+  uni('motorCentre', new T.Vector3())
   uni('indicator', 0)
   uni('horizon', new T.Vector4(1, 0, 0, 0))
   uni('enamel', new T.Vector4(1, 1, 1, 0))
@@ -271,6 +336,10 @@ export function motion(ob, body) {
   ob.userData.kind = 'motor'
   ob.userData.rigidRadius = 3.3
   ob.onBeforeRender = (renderer, scene, camera, geometry, m) => {
+    // Perform the subtraction before converting to GPU floats. At
+    // the end caps the cabin used to jump several mm on every frame.
+    U.inCoach.value = state.inCoach ? 1 : 0
+    U.motorCentre.value.copy(ob.position).sub(U.eye.value)
     U.drive.value = state.wheels
     U.steering.value = state.steering || 0
     U.indicator.value = state.indicator || 0

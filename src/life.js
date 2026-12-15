@@ -1,3 +1,5 @@
+import { coachLean } from './parkway/windowSeat.js'
+import { showRoute } from './parkway/transfers.js'
 import { contactPatch, motoring } from './parkway/surface.js'
 import { townGuests } from './borough/footways/population.js'
 import { streetcarParty } from './borough/lakeside/passengers.js'
@@ -90,6 +92,7 @@ function motorPool(mat) {
     obj.userData.wheels.set(Math.cos(spin), Math.sin(spin), parked ? -1 : brake ? 1 : 0)
     obj.userData.colour(id)
     obj.userData.steering = steering
+    obj.userData.inCoach = false
     obj.userData.indicator = 0
     obj.visible = true
     const dx = Math.sin(angle) * 1.44,
@@ -210,12 +213,15 @@ export function life(cast) {
     p.street = false
     const chase = p.mode === 'drive' && p.driveCam === 3
     const motorway = p.mode === 'drive' ? motoring(p) : null
-    if (chase) {
+    const rider = p.cruise?.passenger
+    let coach = null
+    if (rider) showRoute(U.transfers.value, rider)
+    if (chase || rider) {
       const surface = motorway?.y ?? floor(p.x, p.z)
       const angle = Math.PI - p.heading
       const focus = U.eye.value
       const d = Math.hypot(p.x - focus.x, p.z - focus.z, p.y - focus.y)
-      const id = p.model * 16 + p.paint
+      const id = rider?.vehicle ?? p.model * 16 + p.paint
       const body = cars.place(
         p.x,
         p.z,
@@ -226,13 +232,16 @@ export function life(cast) {
         p.wheelTravel || 0,
         p.braking,
         p.steer * 0.376,
-        -p.roll * 0.64,
+        rider ? coachLean(p) : -p.roll * 0.64,
         false,
         motorway ? contactPatch(motorway) : null,
+        rider ? roadModel(8, 2, false, true) : null,
       )
+      if (rider) coach = body
+      body.userData.inCoach = rider && p.driveCam === 2
       body.userData.indicator =
         p.cruise?.urban || p.cruise?.motorway ? p.cruise.direction : blink(p.cruise?.guide, t)
-      lights.vehicle(focus, body, angle, p.model, d, p.braking)
+      lights.vehicle(focus, body, angle, rider ? 8 : p.model, d, p.braking)
       spray.vehicle(p.x, surface, p.z, angle, p.v, d, motorway ? -body.rotation.x : null)
     }
     sideStreets(p, t)
@@ -309,7 +318,7 @@ export function life(cast) {
     })
     cars.end()
     rotor(p, t)
-    lineGuests(p, t)
+    lineGuests(p, t, coach)
     stationGuests(p, t, people, U.fast.value)
     serveVisitors(p, t, people)
     pianoPlayer(p, t, people)

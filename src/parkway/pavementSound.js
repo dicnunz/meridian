@@ -44,7 +44,7 @@ export function movingSound(ctx, destination, noise, oscillator, onEvent) {
   }
   return (p, t, near, q = motoring(p, road)) => {
     const moving = p.mode === 'drive' || p.mode === 'bike'
-    const inside = p.mode === 'drive' && !p.driveCam
+    const inside = p.mode === 'drive' && (!p.driveCam || (p.cruise?.passenger && p.driveCam !== 3))
     const cabin = inside ? 0.477 : p.mode === 'fly' ? 0.662 : 1
     const rain = clamp(p.rainLevel || 0)
     const speed = moving ? p.v : 0
@@ -115,7 +115,8 @@ export function movingSound(ctx, destination, noise, oscillator, onEvent) {
       ) {
         const impact = (inside ? 0.096 : 0.113) * clamp(abs(speed) / 29.3)
         tap(t, impact, 296, 0.124, 'seam')
-        if (p.mode === 'drive') tap(t + 2.88 / abs(speed), impact * 0.831, 249, 0.14, 'axle')
+        if (p.mode === 'drive')
+          tap(t + (p.cruise?.passenger ? 6.303 : 2.88) / abs(speed), impact * 0.831, 249, 0.14, 'axle')
       }
       known = run
       if (dir && indicator !== dir && p.mode === 'drive') {

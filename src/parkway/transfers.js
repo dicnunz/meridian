@@ -85,7 +85,7 @@ function emblem(g, x, y, size, i, c) {
   }
   g.restore()
 }
-function board(g, i, j) {
+function board(g, i, j, service) {
   const { PI } = Math
   const fill = (c) => (g.fillStyle = c)
   const box = (x, y, w, h, c) => {
@@ -101,7 +101,56 @@ function board(g, i, j) {
   const panel = (text, x, y, w, colour, px = 19) =>
     name(text.split('').join(' '), x, y, w, colour, 'bold ' + px + 'px sans-serif')
   const [bg, fg, mark] = schemes[i]
-  if (j === 0) {
+  if (j === 7) {
+    if (i === 1) {
+      // Book carried in the front seat pocket. A night edition of
+      // the route map is printed on the back.
+      box(0, 0, 512, 256, '#e4d9b6')
+      box(248, 0, 264, 256, '#195562')
+      g.save()
+      g.translate(270, 68)
+      g.beginPath()
+      g.arc(126, 128, 98, 0, PI * 2)
+      fill('#e0b85a')
+      g.fill()
+      for (let j = 0; j < 3; j++) {
+        g.beginPath()
+        g.moveTo(-22, 188)
+        for (let k = 0; k <= 50; k++) {
+          let x = k * 5.3 - 22
+          let h = 81 + j * 41 + Math.cos(k * 0.22 + j * 9.5) * 22 + Math.cos(k * 0.489 - j) * 8
+          g.lineTo(x, h)
+        }
+        g.lineTo(246, 188)
+        g.closePath()
+        fill(['#dd7132', '#7d3d2a', '#132c31'][j])
+        g.fill()
+      }
+      g.restore()
+      box(248, 0, 264, 56, '#195562')
+      name('Summer', 381, 53, 230, '#efe7c6', 'italic 56px serif')
+      panel('ALMANAC', 382, 80, 177, '#efe7c6', 21)
+      name('Meridian', 122, 88, 209, ink, '38px serif')
+      panel('COACHES', 122, 121, 175, ink, 22)
+      for (let j = 0; j < 8; j++) box(37, 142 + j * 8, j === 7 ? 104 : 171, 2, brass)
+      return
+    } else if (i === 2) {
+      box(0, 0, 512, 256, '#d5d6c9')
+      box(7, 7, 498, 242, '#125341')
+      box(18, 19, 476, 218, cream)
+      box(27, 27, 458, 202, '#164d41')
+      name('EXIT', 255, 141, 356, cream, 'bold 125px sans-serif')
+      panel('D O O R   1', 256, 198, 386, cream, 33)
+    } else if (i === 3) {
+      box(0, 0, 512, 256, '#0a2530')
+      for (let k = 0; k < 22; k++) {
+        let x = 128 * (k % 4),
+          y = (Math.floor(k / 4) * 256) / 6
+        box(x + 8, y + 8, 3, 25, brass)
+        name(1 + Math.floor(k / 2) + (k % 2 ? 'B' : 'A'), x + 63, y + 33, 95, cream, 'bold 35px sans-serif')
+      }
+    }
+  } else if (j === 0) {
     box(0, 0, 512, 256, cream)
     box(0, 16, 512, 4, brass)
     box(0, 235, 512, 5, brass)
@@ -121,8 +170,15 @@ function board(g, i, j) {
     panel('SERVICE   ' + (17 + 38 * i), 298, 61, 185, navy, 39)
   } else if (j === 1) {
     box(0, 0, 512, 256, '#0e1410')
-    name(labels[0][i], 256, 143, 472, '#ffb745', 'bold 105px monospace')
-    panel(lines[0][i], 256, 208, 417, '#e89f37', 35)
+    name(
+      service ? service.name.toUpperCase() : labels[0][i],
+      256,
+      143,
+      472,
+      '#ffb745',
+      'bold 105px monospace',
+    )
+    panel(service ? 'SERVICE ' + service.service : lines[0][i], 256, 208, 417, '#e89f37', 35)
     for (let x = 0; x < 512; x += 7) box(x, 0, 1.8, 256, '#0c0d0b')
     for (let y = 0; y < 256; y += 11) box(0, y, 512, 3, '#131712')
   } else if (j < 5) {
@@ -171,7 +227,7 @@ export function contractSheet() {
   c.width = 2048
   c.height = 2048
   const g = c.getContext('2d')
-  for (let j = 0; j < 7; j++)
+  for (let j = 0; j < 8; j++)
     for (let i = 0; i < 4; i++) {
       g.save()
       g.translate(512 * i, 256 * j)
@@ -185,4 +241,17 @@ export function contractSheet() {
   t.magFilter = LinearFilter
   t.anisotropy = 4
   return t
+}
+
+// Only the journey in progress uses the last, otherwise blank row.
+export function showRoute(map, b) {
+  const key = b.name + '/' + b.service
+  if (map.userData.key === key) return
+  map.userData.key = key
+  const g = map.image.getContext('2d')
+  g.save()
+  g.translate(0, 1792)
+  board(g, 0, 1, b)
+  g.restore()
+  map.needsUpdate = true
 }

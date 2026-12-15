@@ -1,3 +1,4 @@
+import { coachCompany } from '../../parkway/company.js'
 import { readingRack } from './bindery.js'
 import { Matrix4, Vector4 } from 'three'
 import { bell } from '../../bell/survey.js'
@@ -62,12 +63,14 @@ export function streetcarParty(people) {
   uni('saloonCar', -1)
   const shins = Array.from({ length: 6 }, () => new Vector4(0, 0, 0, 0))
   uni('inTheAisle', shins)
-  return function riders(p, t) {
+  const aboard = coachCompany(people, books, carWorld)
+  return function riders(p, t, coach) {
     books.reset()
     const eye = U.eye.value
     carWorld.makeTranslation(0, -473, 0)
     U.seatMask.value = 0
     U.saloonCar.value = -1
+    if (coach) return aboard(p, t, coach)
     if (
       eye.y < -22 ||
       eye.y > 136 ||

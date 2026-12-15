@@ -1,3 +1,4 @@
+import { rideCamera } from './parkway/windowSeat.js'
 import { fleetStock } from './parkway/depot.js'
 import { between } from './parkway/itinerary.js'
 import { motoring } from './parkway/surface.js'
@@ -536,7 +537,7 @@ async function init() {
     U.car.value.set(
       Math.sin(p.heading),
       -Math.cos(p.heading),
-      (p.mode === 'drive' && !chase) || p.mode === 'tractor' ? 1 : 0,
+      (p.mode === 'drive' && !chase && !p.cruise?.passenger) || p.mode === 'tractor' ? 1 : 0,
     )
     U.skiff.value.set(0, 0, 0, p.mode === 'boat' ? 1 : 0)
     U.boat.value.set(Math.sin(p.heading), -Math.cos(p.heading), p.mode === 'boat' ? p.v : 0)
@@ -572,6 +573,7 @@ async function init() {
         U.eye.value.set(rig.x, rig.y, rig.z)
         camera.rotation.set(rig.pitch, -rig.yaw, rig.roll, 'YXZ')
       }
+      if (p.cruise?.passenger) rideCamera(p, U.eye.value, camera, head, localRotation)
       if (p.streetcar) streetcarCamera(p, U.eye.value, camera, head, localRotation, blocked)
       if (p.tram?.outside) {
         const view = followTram(p, camera.aspect)

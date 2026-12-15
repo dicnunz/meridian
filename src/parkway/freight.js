@@ -373,15 +373,15 @@ function coach(p) {
     B.bar(0, 3.321, -0.568, 1.93, 0.22, 6.961, 0xbabbb6, alum)
     return
   }
-  mould(p, 1.817, 0.092, w, f + 0.026, b, 0.193, 0x191f21)
+  mould(p, 1.817, 0.092, w, f + 0.026, b, 0.193, 0x191f21, 0, 0.027, !p.inside)
   B.bar(0, 2.451, b + 0.071, 2.194, 1.147, 0.166, 0x192326)
   // The driver sits lower than the floor of the passenger saloon.
   B.bar(0, 1.086, f - 0.023, 2.036, 0.298, 0.094, white, paint)
-  B.bar(0, 1.699, f - 0.744, 2.303, 0.077, 0.314, 0x2b3539)
+  if (!p.inside) B.bar(0, 1.699, f - 0.744, 2.303, 0.077, 0.314, 0x2b3539)
   if (!p.inside) B.bar(0, 1.66, 0, 2.253, 0.301, 8.821, 0x24282b)
   B.bar(0, 2.89, f - 0.133, 1.775, 0.259, 0.122, obsidian)
-  endRect(B, 0, 2.893, f - 0.058, 1.641, 0.223, white, label + 1)
-  endRect(B, 0, 2.73, b - 0.021, 1.446, 0.251, white, label + 1)
+  endRect(B, 0, 2.893, f - 0.058, 1.641, 0.223, white, p.inside ? 72 : label + 1)
+  endRect(B, 0, 2.73, b - 0.021, 1.446, 0.251, white, p.inside ? 72 : label + 1)
   endRect(B, 0, 1.593, b - 0.043, 1.148, 0.354, white, label)
   for (let i = 0; i < 5; i++) {
     endRect(B, 0, 1.201 - i * 0.091, b - 0.066, 1.203, 0.044, obsidian)
@@ -406,8 +406,8 @@ function coach(p) {
       const z = 4.404 - j * 1.326
       B.bar((w - 0.044) * s, 2.449, z, 0.083, 1.13, 0.079, 0x12171b)
       if (high) {
-        B.bar((w - 0.16) * s, 2.402, z + 0.044, 0.053, 1.061, 0.113, 0x78442a)
-        B.bar((w - 0.187) * s, 2.402, z - 0.017, 0.032, 1.045, 0.091, 0x57311e)
+        B.bar((w - 0.16) * s, 2.402, z + 0.044, 0.053, 1.061, 0.113, 0x78442a, p.inside ? 75 : 0)
+        B.bar((w - 0.187) * s, 2.402, z - 0.017, 0.032, 1.045, 0.091, 0x57311e, p.inside ? 75 : 0)
         B.bar((w - 0.17) * s, 2.179, z + 0.024, 0.06, 0.078, 0.177, 0xa99056)
       }
     }
@@ -440,7 +440,7 @@ function coach(p) {
   }
   outsideMirrors(p, f - 0.071, 2.346)
   wipers(p, 0.331, 1.876, f + 0.009)
-  driver(p, 0.587, 2.336, 5.075)
+  if (!p.inside) driver(p, 0.587, 2.336, 5.075)
   if (high) saloon(p)
 }
 export function commercial(type, tier, inside = false) {

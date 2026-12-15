@@ -10,9 +10,11 @@ setHeightMap(readFileSync(process.argv[2]))
 const { round, cos, sin, max, min, hypot, abs } = Math
 const net = motorSurvey(traceMotorways())
 rightOfWay(net)
-import { between } from '../src/parkway/itinerary.js'
+import { between, roam, speedOn } from '../src/parkway/itinerary.js'
 import { settleInto, placeCar, highwayDrive } from '../src/parkway/pilot.js'
 const { lanes, interchanges } = net
+import { coachBoard } from '../src/parkway/windowSeat.js'
+const byCoach = process.argv.includes('--coach')
 
 import { roadUsers } from '../src/parkway/sharing.js'
 const fleet = roadUsers(net)
@@ -101,8 +103,8 @@ function watchParty(p, t) {
     x: p.x,
     y: p.y,
     z: p.z,
-    length: car ? 4.67 : 0.72,
-    width: car ? 2.01 : 0.686,
+    length: p.cruise?.passenger ? 11.99 : car ? 4.67 : 0.72,
+    width: p.cruise?.passenger ? 2.482 : car ? 2.01 : 0.686,
   }
   for (let i = 0; i < local.near.length; i++) {
     const a = local.near[i],
@@ -156,6 +158,10 @@ function drive(from, to, boost = false, dt = 0.0321, start = 0, stop = 480, lane
   const plan = between(net, n(from), n(to))
   const p = { mode: 'drive', model: 6, now: start, v: 0 }
   settleInto(p, plan, lane)
+  if (byCoach) {
+    coachBoard(p)
+    stop *= 1.41
+  }
   placeCar(p, p.cruise)
   fleet.reset()
   record.clear()
@@ -239,6 +245,60 @@ function steady(id, s, offset = 6.4, start = 0, time = 132, dt = 0.036, directio
   }
 }
 
+// Sweep the first twenty seconds of a merge at each entry. For
+// every run make a second journey along the through road, covering
+// both sides of the merge and the initial reservation on fast travel.
+function merges(count) {
+  const dt = 0.06263
+  let checked = 0,
+    steps = 0
+  let worst = Infinity
+  for (let r of net.lanes)
+    if (r.link?.to)
+      for (let k = 0; k < count; k++)
+        for (let side of [0, 1]) {
+          const when = 17.1712 + r.id * 12.11161 + k * 9.44012775 + side * 77.07384
+          const p = { mode: 'drive', model: 6, now: when, v: 0, driveCam: 0 }
+          const q =
+            side === 1
+              ? { r, s: max(0, r.len - 158), v: 0 }
+              : { r: r.link.to.road, s: r.link.to.s - 264 * r.link.to.side, v: r.link.to.side * 10.13 }
+          settleInto(p, roam(q), 2)
+          placeCar(p, p.cruise)
+          if (byCoach) coachBoard(p)
+          p.v =
+            side === 1
+              ? min(speedOn(r.link), byCoach ? (r.link.kind === 'loop' ? 12.67 : 17.13) : 32.5)
+              : byCoach
+                ? 26.48
+                : 29.51
+          const before = data.contacts + data.ais + data.inside + bad
+          fleet.reset()
+          record.clear()
+          last = null
+          checked++
+          for (let t = 0; t < (side ? 26.5 : 22.07); t += dt) {
+            p.now = when + t
+            const next = highwayDrive(p, dt)
+            watchParty(p, t)
+            meter(p, t, dt)
+            steps++
+            const o = fleet.local.q
+            assert(o)
+            worst = min(worst, o.margin - (byCoach ? 1.24 : 1))
+            p.x = wrap(next.x)
+            p.z = next.z
+            p.y = next.y + 1.51
+            p.heading = next.heading
+          }
+          if (data.contacts + data.ais + data.inside + bad > before)
+            console.log('Check ramp', r.id, 'phase', k, 'entry', side)
+        }
+  console.log({ checked, steps, worst })
+  assert(worst > 0.22)
+}
+if (process.argv.includes('--merge')) merges(6)
+
 drive('Bellwether', 'Linden', false, 1 / 72, 0)
 drive('Greenwater', 'Linden', true)
 drive('Port Aurora', 'White Pier', true)
@@ -277,7 +337,7 @@ if (process.argv.includes('--long')) {
       }
 }
 console.log(data, { events, incidents, largest, bad, whom, peakTurn, swivel, big, userInfo })
-assert(data.wait && data.pass && data.peak > 39)
+assert(data.wait && (data.pass || byCoach) && data.peak > 39)
 assert.equal(data.contacts + data.ais + data.inside + data.lost, 0)
 assert.equal(bad, 0)
 assert(data.jerk < 12.1)

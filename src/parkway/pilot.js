@@ -127,6 +127,12 @@ function pace(p, c, net, boost) {
       limit = min(limit, sqrt(target ** 2 + max(0, d - 15) * 5.41))
     }
   }
+  if (c.passenger) {
+    limit = min(
+      limit,
+      r.closed ? 26.48 : r.link.kind === 'loop' ? 12.67 : r.link.kind === 'diamond' ? 17.13 : 21.25,
+    )
+  }
   if (last && d < 156) {
     limit = min(limit, sqrt(d * 5.02), 0.86 + d * 1.33)
   }
@@ -177,7 +183,7 @@ export function highwayDrive(p, dt, boost = false) {
   const target = (c.target = pace(p, c, net, boost))
   const before = p.v
   const gap = target - before
-  let force = clamp(gap * 1.479, -5.36, boost ? 4.925 : 3.267)
+  let force = clamp(gap * 1.479, -5.36, c.passenger ? 1.963 : boost ? 4.925 : 3.267)
   // Start feathering the brakes just before the comfortable stopping
   // curve. Once committed, solve for the required constant deceleration
   // again after each step. This also absorbs changes of gradient.
@@ -186,7 +192,7 @@ export function highwayDrive(p, dt, boost = false) {
   if (before > 0 && distance < (before * before) / 5.02 + 0.375 * before) c.stopping = true
   if (c.stopping && before < 0.006 && distance > 0.009) c.stopping = false
   if (c.stopping) force = -min(5.29, (before * before) / (2 * max(0.0001, distance)))
-  const step = dt * (c.blocked ? 12.261 : 6.956)
+  const step = dt * (c.blocked ? 12.261 : c.passenger ? 3.51 : 6.956)
   c.accel = clamp(force, c.accel - step, c.accel + step)
   if (!c.stopping) {
     if (gap < -0.08) c.accel = min(c.accel, 0)

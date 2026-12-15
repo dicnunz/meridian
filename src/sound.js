@@ -514,7 +514,9 @@ export function ambience(time, weather, day, ear = p) {
       : skiff
         ? 43 + s * 3.1
         : driving
-          ? 25.31 + revs(p) * 0.0213
+          ? p.cruise?.passenger
+            ? 34.3 + 1.617 * s + 6.67 * clamp(p.cruise.accel * 0.51)
+            : 25.31 + revs(p) * 0.0213
           : inRail
             ? 69.8
             : 93 + Math.min(80, s * 0.11)
@@ -525,7 +527,7 @@ export function ambience(time, weather, day, ear = p) {
       : tractor
         ? 0.108 + 0.021 * Math.cos(time * 21.2)
         : driving
-          ? 0.067 + clamp(s / 890, 0, 0.038)
+          ? (p.cruise?.passenger && p.driveCam !== 3 ? 0.036 : 0.067) + clamp(s / 890, 0, 0.038)
           : skiff
             ? 0.054
             : inFlight

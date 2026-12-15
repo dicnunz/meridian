@@ -20,8 +20,11 @@ export function followPose(p, fov, aspect, blocked) {
   const scale =
     clamp(0.648 / Math.max(f, 0.253), 0.831, 1.614) * clamp(Math.pow(1.023 / aspect, 0.595), 1, 2.364)
   const spread = 0.031 * Math.abs(p.v)
-  const radius = clamp((7.236 + spread) * scale, 5.57, 17.98)
-  const y = p.y - 0.644
+  const trip = p.cruise?.passenger
+  const radius = trip
+    ? clamp((14.16 + spread) * scale, 11.8, 34.1)
+    : clamp((7.236 + spread) * scale, 5.57, 17.98)
+  const y = p.y + (trip ? 0.233 : -0.644)
   const grade =
     roadGrade(p, yaw) ??
     Math.atan((floor(p.x + forward * 4, p.z - north * 4) - floor(p.x - forward * 4, p.z + north * 4)) / 8)
@@ -70,7 +73,7 @@ export function followPose(p, fov, aspect, blocked) {
     }
     distance = Math.min(distance, mix(p.rig.distance, distance, decay))
   }
-  distance = Math.max(2.562, distance)
+  distance = Math.max(trip ? 7.55 : 2.562, distance)
   p.lastRig = p.now
   p.rig = { distance, arm }
   const x = p.x - forward * distance * Math.cos(arm)

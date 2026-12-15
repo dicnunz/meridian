@@ -157,7 +157,10 @@ function giveWay(net, local, a, t, dt) {
   const behind = a.coast && d > 0
   const top = u.v * u.dir
   const margin = local.radius + 0.5 * u.width + 0.352
-  const reserve = top >= local.lower - margin && top <= local.upper + margin
+  // A vehicle entering from the auxiliary lane needs its interval
+  // in the outside lane before its tyres actually cross the stripe.
+  const joining = u.slot === 2 && u.r?.closed && u.line.parts[u.frame].g?.enter
+  const reserve = top >= local.lower - margin && (joining ? stripes[2] : top) <= local.upper + margin
   const stay =
     a.same &&
     !single &&
@@ -181,7 +184,14 @@ function giveWay(net, local, a, t, dt) {
   // follower sees this driver's actual speed, not its former target.
   for (let b of local.stopped) {
     const v = b.car
-    if (v.r !== u.r || b === a || v.dir !== u.dir || abs(b.straight - u.v * u.dir) > 2.06) continue
+    if (v.r !== u.r || b === a || v.dir !== u.dir) continue
+    // Let the merge start with room for the queue. Delayed vehicles
+    // can otherwise aim at the same slot in the timetable.
+    if (
+      abs(b.straight - top) > 2.06 &&
+      !(u.slot === 2 && v.slot === 2 && u.r?.closed && (joining || v.line.parts[v.frame].g?.enter))
+    )
+      continue
     const delta = u.r ? signed(u.r, (v.s - u.s) * u.dir) : v.s - u.s
     if (delta <= 0) continue
     const free = delta - (v.length + u.length) * 0.5 - 2.51
@@ -289,8 +299,8 @@ export function roadUsers(net) {
     local.side = trafficSide(q)
     const foot = p.mode === 'walk',
       car = p.mode === 'drive'
-    local.radius = car ? 1.01 : foot ? 0.321 : 0.431
-    local.half = car ? 2.31 : foot ? 0.342 : 1.025
+    local.radius = p.cruise?.passenger ? 1.245 : car ? 1.01 : foot ? 0.321 : 0.431
+    local.half = p.cruise?.passenger ? 6.04 : car ? 2.31 : foot ? 0.342 : 1.025
     local.dx = foot ? p.vx || 0 : sin(p.heading) * p.v
     local.dz = foot ? p.vz || 0 : -cos(p.heading) * p.v
     local.speed = local.side * (local.dx * q.r.dx[q.k] + local.dz * q.r.dz[q.k])
@@ -301,7 +311,7 @@ export function roadUsers(net) {
       const g = c.plan.legs[c.index]
       const d = min(g.length, c.t + max(42, 2.85 * p.v))
       const want = abs(onLine(net, g, d, c.lane, false, future, c.transfer).v)
-      local.lower = min(local.lower, want)
+      local.lower = min(local.lower, want, g.enter && c.t < 129 ? stripes[2] : Infinity)
       local.upper = max(local.upper, want)
     }
     local.near.length = 0
@@ -327,7 +337,14 @@ export function roadUsers(net) {
       if (
         a.spawn &&
         a.coast &&
-        abs(a.gap) < local.half + 0.542 * u.length &&
+        // A fast-travel arrival needs braking room as well as a
+        // clear footprint. Only reserve it on the arrival frame.
+        abs(a.gap) <
+          local.half +
+            0.542 * u.length +
+            (dt === 0 && a.same
+              ? 0.125 + clamp((u.speed - local.speed) * Math.sign(a.gap) * 1.136, 0, 17)
+              : 0) &&
         abs(a.lateral - u.v * u.dir) < local.radius + u.width * 0.5 + 0.21
       )
         a.skip = true

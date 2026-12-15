@@ -627,11 +627,12 @@ export function residents(forms = new Map()) {
   let index = 0
   function place(p, x, z, seconds, number, angle, speed = 1.25, pose) {
     const id = mod(number, 24)
+    const listener = pose?.coach ? U.eye.value : p
     const elevated = pose?.aboard === 'tram' || pose?.terminal
-    let dx = (x - p.x) * (elevated ? (15000 - p.y) / 15000 : 1),
-      dz = z - p.z
+    let dx = (x - listener.x) * (elevated ? (15000 - listener.y) / 15000 : 1),
+      dz = z - listener.z
     const distance = Math.hypot(dx, dz)
-    const vertical = p.y - (pose?.base ?? ground(x, z))
+    const vertical = listener.y - (pose?.base ?? ground(x, z))
     if (vertical > 93 || distance > (U.fast.value ? 58 : 106)) return
     const side = Math.cos(angle) * dx - Math.sin(angle) * dz
     const forward = Math.sin(angle) * dx + Math.cos(angle) * dz
@@ -649,8 +650,13 @@ export function residents(forms = new Map()) {
     }
     const dist = Math.hypot(distance, vertical - 1.36)
     const busy = pose?.borough || (pose?.shop >= 413052 && pose?.shop < 413500)
-    const lod =
-      dist < (U.fast.value ? (busy ? 3.64 : 5) : busy ? 7.641 : 13)
+    const lod = pose?.coach
+      ? dist < (U.fast.value ? 1.21 : 2.72)
+        ? 2
+        : dist < (U.fast.value ? 4.123 : 12.1)
+          ? 1
+          : 0
+      : dist < (U.fast.value ? (busy ? 3.64 : 5) : busy ? 7.641 : 13)
         ? 2
         : dist < (U.fast.value ? (busy ? 8 : 12) : busy ? 22 : 31)
           ? 1
@@ -693,7 +699,9 @@ export function residents(forms = new Map()) {
     )
     obj.position.set(x, pose ? pose.base : ground(x, z) - 0.009, z)
     const focus =
-      dist < 8 && listen(p, identity, id, elevated ? dx : x - p.x, vertical, z - p.z, angle, pose, speed)
+      !pose?.coach &&
+      dist < 8 &&
+      listen(p, identity, id, elevated ? dx : x - p.x, vertical, z - p.z, angle, pose, speed)
     obj.rotation.set(0, angle + (focus?.body || 0), 0, 'YXZ')
     const size =
       pose && pose.seed == null
