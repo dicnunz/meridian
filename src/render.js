@@ -80,6 +80,7 @@ uni('deckMirror', false)
 uni('mirrorMap', null)
 uni('reflectance', 0)
 uni('wetMirror', 0)
+uni('pondMirror', 0)
 uni('pixels', new T.Vector2())
 uni('aboard', 0)
 uni('eye', new T.Vector3())
@@ -241,7 +242,7 @@ float tractorAO(vec2 point){
  return (.51+.49*hull)*(.17+.83*tire);
 }
 uniform bool casting,fast,mirroring;
-uniform float wetMirror;
+uniform float wetMirror,pondMirror;
 vec3 sunSpace(vec3 p){
  vec3 right=normalize(cross(sun,vec3(0,1,0)));
  return vec3(dot(right,p),dot(cross(right,sun),p),-dot(p,sun)/250.);
@@ -431,6 +432,7 @@ export function draw(fast = false, balanced = false, driver = null) {
   U.deckMirror.value = false
   U.reflectance.value = 0
   U.wetMirror.value = 0
+  U.pondMirror.value = 0
   U.mirrorMap.value = null
   U.pixels.value.set(renderer.domElement.width, renderer.domElement.height)
   // The mirror follows the car's heading, independently of free look.
@@ -518,14 +520,17 @@ export function draw(fast = false, balanced = false, driver = null) {
   U.detailShade.value = U.hasDetail.value ? detailMap.depthTexture : null
   let eye = U.eye.value
   const atrium = !fast && inGarden(eye.x, eye.z, 12) && eye.y > bell.top + 0.225 && eye.y < bell.top + 15
-  const wetRoad = fast || atrium ? 0 : mirrorStreet(eye, U.storm.value)
+  // Reuse the one planar pass while beside the raised model basin.
+  // Its water level stays horizontal across the slope of the towpath.
+  const pond = (!fast && scene.userData.basinReflection?.(eye)) || 0
+  const wetRoad = fast || atrium || pond ? 0 : mirrorStreet(eye, U.storm.value)
   const terminal =
     !fast &&
     Math.abs(eye.x - south.x) < 93 &&
     Math.abs(eye.z - south.z) < 54 &&
     eye.y > south.top + 0.251 &&
     eye.y < south.top + 18
-  if (terminal || atrium || wetRoad || (!fast && eye.y < 13 && ground(eye.x, eye.z) < 11)) {
+  if (pond || terminal || atrium || wetRoad || (!fast && eye.y < 13 && ground(eye.x, eye.z) < 11)) {
     // A local tangent-plane mirror is accurate at the dock. Fade back to
     // the curved-surface sky reflection as the water bends away.
     const ratio = Math.min(0.69, 1024 / U.pixels.value.x, 768 / U.pixels.value.y)
@@ -538,7 +543,13 @@ export function draw(fast = false, balanced = false, driver = null) {
     U.mirroring.value = true
     U.fast.value = true
     U.wetMirror.value = wetRoad || atrium ? 1 : 0
-    reflectScene(eye, camera, atrium ? bell.top : terminal ? south.top : wetRoad, terminal || atrium)
+    U.pondMirror.value = pond
+    reflectScene(
+      eye,
+      camera,
+      pond || (atrium ? bell.top : terminal ? south.top : wetRoad),
+      !!pond || terminal || atrium,
+    )
     fine.visible = false
     coarse.visible = true
     visibility(true)
@@ -546,7 +557,7 @@ export function draw(fast = false, balanced = false, driver = null) {
     // shoreline altogether. Preserve coverage, including fine silhouettes
     // and the filtered edge of the horizon, for the water shader.
     const clearAlpha = renderer.getClearAlpha()
-    if (!terminal && !wetRoad && !atrium) renderer.setClearAlpha(0)
+    if (!pond && !terminal && !wetRoad && !atrium) renderer.setClearAlpha(0)
     if (atrium && U.instanceCull.value) instanceView.select(frustum, U.eye.value, 0)
     renderer.render(scene, camera)
     instanceView.restore()
@@ -560,7 +571,7 @@ export function draw(fast = false, balanced = false, driver = null) {
     coarse.visible = false
     U.mirrorMap.value = mirror.texture
     U.deckMirror.value = terminal || atrium
-    if (!wetRoad && !terminal && !atrium) U.reflectance.value = Math.min(1, (13 - eye.y) / 5)
+    if (!pond && !wetRoad && !terminal && !atrium) U.reflectance.value = Math.min(1, (13 - eye.y) / 5)
     visibility(false)
   }
   if (fast) U.shade.value = movingShadows.draw() || shadow.depthTexture
@@ -734,7 +745,7 @@ vec3 streetBounce(vec3 rgb){
  return (vec3(.025,.026,.034)+rgb*vec3(.62,.458,.347))*glare;
 }
 void finish(vec3 rgb,float a){
- if(mirroring&&vPos.y+eye.y<.013)discard;
+ if(mirroring&&vPos.y+eye.y<max(.013,pondMirror))discard;
  #if !defined(ECONOMY) && !defined(INVERSE_Z)
  gl_FragDepth=casting?gl_FragCoord.z:log2(max(depth,.000001))*.0581575;
  #endif

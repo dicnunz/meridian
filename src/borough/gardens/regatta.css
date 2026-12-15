@@ -1,0 +1,969 @@
+/* The racing transmitter and the club's cream entry card. */
+#pastime.regatta {
+  --rc-ink: #142e3f;
+  --rc-dark: #0c2637f0;
+  --rc-red: #d74725;
+  --rc-flax: #f9f2dc;
+  --rc-line: #faefd451;
+  background: linear-gradient(90deg, #071e32a6, #0b213514 54%, transparent);
+  user-select: none;
+}
+#pastime.regatta.underway {
+  background: linear-gradient(#071b316e, transparent 19%, transparent 71%, #05142b69);
+}
+#pastime.regatta button {
+  color: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  min-width: 0;
+  min-height: 0;
+  text-align: inherit;
+  letter-spacing: inherit;
+  text-transform: none;
+  box-shadow: none;
+}
+#pastime.regatta button:focus-visible {
+  outline: 3px solid #fea336;
+  outline-offset: 3px;
+}
+.regatta kbd {
+  color: inherit;
+  border: none;
+  box-shadow: none;
+  font: inherit;
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+.regatta :is(small, strong, b) {
+  display: block;
+  font-style: normal;
+  font-family: inherit;
+  letter-spacing: 0;
+}
+.regatta :is(.rc-small, .rc-head small, .rc-ribbon span) {
+  font:
+    700 10px/1.19 Arial,
+    sans-serif;
+  letter-spacing: 1.55px;
+  text-transform: uppercase;
+}
+.regatta .rc-side {
+  display: flex;
+  position: absolute;
+  z-index: 3;
+  top: var(--top);
+  right: var(--gap);
+  gap: 8px;
+}
+#pastime.regatta .rc-side button {
+  width: 44px;
+  height: 44px;
+  color: var(--rc-flax);
+  background: var(--rc-dark);
+  border-radius: 50%;
+  border: 1px solid var(--rc-line);
+}
+.regatta .rc-side svg,
+#rcPilot svg {
+  width: 22px;
+  height: 22px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.regatta .rc-paper {
+  position: absolute;
+  top: 50%;
+  left: max(5.52vw, var(--gap));
+  width: min(380px, calc(100vw - 48px));
+  transform: translateY(-50%);
+  padding: 20px 29px 16px;
+  color: var(--rc-ink);
+  border: 1px solid #e1d7ba;
+  outline: 1px solid #a88c59;
+  outline-offset: -7px;
+  border-radius: 5px;
+  background: linear-gradient(145deg, #fffaebf9, #eee3c8fa);
+  box-shadow:
+    0 22px 42px #06152d53,
+    0 3px 6px #0f1f2e5c;
+  max-height: calc(100dvh - 2 * var(--top));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.regatta .rc-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  padding: 0 0 10px;
+  border-bottom: 3px double #1b32464d;
+}
+.regatta .rc-ribbon span {
+  flex: 1;
+  letter-spacing: 1.8px;
+  font-size: 10px;
+}
+.regatta .rc-ribbon span:first-child {
+  text-align: right;
+}
+.regatta .rc-ribbon svg {
+  display: block;
+  width: 48px;
+  height: 39px;
+}
+.regatta .rc-paper h2 {
+  margin: 15px 0 20px;
+  color: var(--rc-ink);
+  font:
+    500 40px/1 Georgia,
+    'Times New Roman',
+    serif;
+  text-transform: none;
+  letter-spacing: -1.45px;
+  text-align: center;
+}
+.regatta .rc-choose > .rc-small {
+  display: block;
+  color: #536269;
+  margin-bottom: 6px;
+  font-size: 10px;
+}
+#rcCourses {
+  border-top: 1px solid #132b4036;
+}
+#pastime.regatta #rcCourses button {
+  display: grid;
+  grid-template-columns: 34px 1fr 14px;
+  justify-items: stretch;
+  align-items: center;
+  width: 100%;
+  padding: 11px 12px 10px 8px;
+  border-bottom: 1px solid #122b4038;
+  border-radius: 0;
+  font:
+    600 16px/1.2 'Helvetica Neue',
+    Arial,
+    sans-serif;
+  text-align: left;
+}
+#rcCourses button b {
+  font-size: 11px;
+  color: #65737c;
+  letter-spacing: 1px;
+}
+#rcCourses button small {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  color: #485c69;
+}
+#rcCourses button i {
+  width: 11px;
+  height: 11px;
+  border: 1px solid #937d5385;
+  border-radius: 50%;
+}
+#pastime.regatta #rcCourses button[aria-pressed='true'] {
+  background: var(--rc-ink);
+  color: var(--rc-flax);
+  border-radius: 3px;
+}
+#rcCourses button[aria-pressed='true'] small {
+  color: #ddd9c4;
+}
+#rcCourses button[aria-pressed='true'] b {
+  color: #f9b494;
+}
+#rcCourses button[aria-pressed='true'] i {
+  background: #fa6341;
+  box-shadow:
+    0 0 0 2px #142e3f,
+    0 0 0 3px #f7eacc;
+}
+.regatta .rc-paper p {
+  font:
+    14px/1.411 'Helvetica Neue',
+    Arial,
+    sans-serif;
+  letter-spacing: 0;
+  color: var(--rc-ink);
+  margin: 14px 0 12px;
+}
+#rcBrief {
+  min-height: 40px;
+}
+.regatta .rc-guide {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 5px 0 0;
+}
+.regatta .rc-guide span {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.regatta .rc-guide b {
+  display: inline-block;
+  background: #fff9ed;
+  border: 1px solid #b2aa97;
+  padding: 4px 6px;
+  font: 700 10px/1.1 Arial;
+  letter-spacing: 0.2px;
+  border-radius: 4px;
+  box-shadow: 0 1px #b2aa97;
+  vertical-align: middle;
+  margin-right: 3px;
+}
+#pastime.regatta button.rc-go {
+  position: relative;
+  width: 100%;
+  height: 51px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font-size: 16px;
+  font-weight: 700;
+  background: #ce4222;
+  color: #fff9ed;
+  border-radius: 4px;
+  margin-top: 19px;
+  box-shadow:
+    inset 0 -2px #351e0f40,
+    0 2px 4px #09213012;
+}
+#pastime.regatta .rc-go kbd {
+  font: 600 15px/1.25 Arial;
+  padding: 0 5px;
+  border: 1px solid #ffe9c6b0;
+  border-radius: 4px;
+  position: absolute;
+  right: 15px;
+}
+#rcRecord,
+#rcRecordLine,
+#rcRoute {
+  display: block;
+  text-align: center;
+  font-weight: 600;
+}
+#rcRecord {
+  color: #6a583e;
+  font-size: 12px;
+  line-height: 1.38;
+  margin: 11px 0 3px;
+}
+#rcRecordLine {
+  color: var(--rc-red);
+  margin: 19px 0 7px;
+}
+#rcBoard {
+  margin-top: 25px;
+  border-top: 1px solid #142e3f4b;
+}
+#rcBoard > div {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  gap: 5px;
+  padding: 15px 10px;
+  border-bottom: 1px solid #142e3f52;
+  align-items: center;
+  color: #44535c;
+}
+#rcBoard i {
+  width: 11px;
+  height: 11px;
+  display: block;
+  clip-path: polygon(0 100%, 87% 0, 100% 89%);
+}
+#rcBoard .ours {
+  background: var(--rc-ink);
+  color: white;
+  font-weight: 600;
+}
+#pastime.regatta #rcChange {
+  margin: 6px auto 0;
+  height: 42px;
+  padding: 0 20px;
+  color: var(--rc-ink);
+  font-weight: 700;
+}
+.regatta .rc-head {
+  position: absolute;
+  top: var(--top);
+  left: var(--gap);
+  display: flex;
+  align-items: stretch;
+  background: var(--rc-dark);
+  color: var(--rc-flax);
+  border-radius: 7px;
+  box-shadow: 0 4px 12px #0a172233;
+  overflow: hidden;
+  border: 1px solid var(--rc-line);
+}
+.regatta .rc-head > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  padding: 12px 19px;
+  border-right: 1px solid var(--rc-line);
+}
+.regatta .rc-head > div:last-child {
+  border-right: 0;
+}
+.regatta .rc-head small {
+  color: #dbcbaa;
+  font-size: 10px;
+}
+.regatta .rc-head strong {
+  font-size: 22px;
+  font-weight: 600;
+}
+.regatta #rcPlace {
+  font-size: 14px;
+  background: var(--rc-red);
+  flex-direction: row;
+  align-items: baseline;
+  padding: 13px 16px;
+}
+#rcPlace b {
+  font-size: 34px;
+  font-weight: 800;
+}
+#rcPlace span {
+  font-weight: 700;
+  opacity: 0.762;
+}
+#rcAim {
+  --aim: #fadc54;
+  position: absolute;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  background: var(--aim);
+  color: #152634;
+  border-radius: 5px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  padding: 8px 9px;
+  font-weight: 700;
+  font-size: 12px;
+  box-shadow: 0 2px 8px #1219246e;
+}
+#rcAim span {
+  white-space: nowrap;
+}
+#rcDistance {
+  font-weight: 600;
+  padding-left: 8px;
+  margin-left: 8px;
+  border-left: 1px solid #122e3f54;
+}
+#rcAim i {
+  display: block;
+  position: absolute;
+  left: 50%;
+  top: calc(100% - 1px);
+  transform: translateX(-50%);
+  border-top: 9px solid var(--aim);
+  border-inline: 6px solid transparent;
+}
+#rcAim:is(.port, .starboard) i {
+  top: 50%;
+}
+#rcAim.port i {
+  left: -6px;
+  transform: translateY(-50%) rotate(90deg);
+}
+#rcAim.starboard i {
+  left: calc(100% - 6px);
+  transform: translateY(-50%) rotate(-90deg);
+}
+#rcCount,
+#rcEvent,
+#rcLearn {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: var(--rc-flax);
+  text-shadow: 0 2px 5px #07163a6e;
+}
+#rcCount {
+  font: italic 800 clamp(66px, 9.6vw, 110px)/1.2 Arial;
+  top: 41%;
+  cursor: pointer;
+  text-shadow: 0 4px 10px #0c20377d;
+}
+#rcEvent {
+  top: 16%;
+  padding: 8px 17px;
+  border-radius: 17px;
+  background: #102a3fe3;
+  border: 1px solid #fff8de5c;
+}
+#rcLearn {
+  font-size: 12px;
+  letter-spacing: 0.3px;
+  font-weight: 600;
+  bottom: var(--bottom);
+  color: #fff;
+  text-shadow:
+    0 1px 6px black,
+    0 0 4px #15202b;
+}
+.regatta .rc-wind {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: absolute;
+  top: calc(var(--top) + 60px);
+  right: var(--gap);
+}
+#rcWind {
+  width: 96px;
+  height: 96px;
+}
+.regatta .rc-wind > div {
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--rc-dark);
+  padding: 6px 9px;
+  border-radius: 5px;
+}
+.regatta .rc-wind .rc-small {
+  font-size: 9px;
+  opacity: 0.7;
+  letter-spacing: 0.7px;
+}
+#rcSpeed {
+  font-size: 12px;
+  font-weight: 700;
+}
+#pastime.regatta #rcChart {
+  position: absolute;
+  display: block;
+  left: var(--gap);
+  bottom: var(--bottom);
+  width: 85px;
+}
+#rcMap {
+  display: block;
+  width: 100%;
+}
+#rcPilot,
+#rcTiller {
+  touch-action: none;
+}
+#pastime.regatta .rc-foot {
+  position: absolute;
+  bottom: var(--bottom);
+  right: var(--gap);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.regatta .rc-measure,
+.regatta .rc-sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 64px;
+  padding: 0 15px;
+  color: var(--rc-flax);
+  background: var(--rc-dark);
+  border-radius: 7px;
+  border: 1px solid var(--rc-line);
+}
+.regatta .rc-measure {
+  min-width: 81px;
+  gap: 5px;
+}
+.regatta .rc-measure > div {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+#rcMotion {
+  font-weight: 700;
+  font-size: 23px;
+  line-height: 1;
+}
+#rcControl {
+  font-size: 11px;
+  line-height: 1;
+  color: #f3cca1;
+}
+.regatta .rc-sheet {
+  position: relative;
+  width: 123px;
+}
+#pastime.regatta #rcSheet {
+  position: absolute;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  inset: 0;
+  padding: 12px 11px 0;
+  font-size: 12px;
+}
+#rcSheet span {
+  font-weight: 500;
+  opacity: 0.7;
+}
+#rcSheet strong {
+  font-size: 12px;
+  font-weight: 700;
+}
+#rcGauge {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 39px;
+  height: 5px;
+  background: #fff5e856;
+  pointer-events: none;
+}
+#rcGauge i,
+#rcGauge em {
+  display: block;
+  position: absolute;
+  transform: translateX(-50%);
+}
+#rcGauge i {
+  top: -1px;
+  height: 7px;
+  background: #99d482;
+  width: 17%;
+}
+#rcGauge em {
+  top: -4px;
+  height: 13px;
+  border-radius: 2px;
+  width: 3px;
+  background: white;
+  box-shadow: 0 0 4px #122b3e;
+}
+#pastime.regatta #rcPilot {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3px 9px;
+  align-content: center;
+  padding: 0 15px;
+  height: 64px;
+  background: #d74925;
+  color: #fff5df;
+  border: 1px solid #fff3c760;
+  border-radius: 7px;
+  box-shadow: 0 3px 0 #823018;
+  text-align: left;
+}
+#rcPilot svg {
+  grid-row: 1/3;
+}
+#rcPilot b,
+#rcPilot small {
+  justify-self: start;
+}
+#rcPilot b {
+  font-weight: 700;
+  font-size: 16px;
+}
+#rcPilot small {
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.9;
+}
+#pastime.regatta #rcPilot[aria-pressed='true'] {
+  box-shadow: inset 0 2px 5px #23192175;
+  background: #f2d463;
+  color: #172d35;
+}
+#rcTiller {
+  display: block;
+  position: absolute;
+  left: calc(var(--gap) + 116px);
+  bottom: calc(var(--bottom) + 9px);
+  border-radius: 50%;
+  border: 2px solid #fff4cf8f;
+  box-shadow: 0 3px 8px #06131c38;
+  width: 102px;
+  height: 102px;
+  background: #0c273e9c;
+}
+#rcTiller b {
+  position: absolute;
+  top: 68%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 11px;
+  opacity: 0.8;
+}
+#rcKnob {
+  display: block;
+  position: absolute;
+  inset: 29%;
+  border-radius: 50%;
+  background: #e9ddbe;
+  box-shadow:
+    inset 0 -3px #af9269,
+    0 4px 6px #0c263799;
+}
+.regatta .rc-coarse {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  #pastime.regatta #rcCourses button[aria-pressed='false']:hover {
+    background: #b68d4921;
+  }
+  #pastime.regatta .rc-side button:hover,
+  #pastime.regatta .rc-go:hover {
+    filter: brightness(1.2);
+  }
+  #rcTiller {
+    opacity: 0.6;
+    width: 74px;
+    height: 74px;
+    left: calc(var(--gap) + 96px);
+  }
+  #rcTiller:hover {
+    opacity: 1;
+  }
+  #rcTiller b {
+    display: none;
+  }
+}
+@media (max-width: 1190px) {
+  #rcLearn {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  #rcLearn,
+  .regatta .rc-guide,
+  .regatta kbd {
+    display: none;
+  }
+  .regatta .rc-coarse {
+    display: block;
+  }
+}
+@media (max-width: 800px), (max-height: 510px) {
+  #pastime.regatta {
+    --gap: max(10px, env(safe-area-inset-left));
+    --bottom: max(11px, env(safe-area-inset-bottom));
+    --top: max(10px, env(safe-area-inset-top));
+  }
+  .regatta .rc-paper {
+    left: var(--gap);
+    width: min(336px, calc(100vw - var(--gap) * 2));
+    padding: 14px 20px;
+  }
+  .regatta .rc-paper h2 {
+    font-size: 31px;
+    margin: 8px 0 14px;
+  }
+  .regatta .rc-side {
+    gap: 5px;
+  }
+  #pastime.regatta .rc-side button {
+    width: 39px;
+    height: 39px;
+  }
+  .regatta .rc-side svg {
+    width: 19px;
+  }
+  .regatta .rc-head > div {
+    padding: 9px 11px;
+  }
+  .regatta .rc-head strong {
+    font-size: 16px;
+  }
+  .regatta .rc-head small {
+    font-size: 9px;
+    letter-spacing: 0.8px;
+  }
+  .regatta #rcPlace {
+    padding: 11px;
+  }
+  #rcPlace b {
+    font-size: 24px;
+  }
+  .regatta .rc-wind {
+    top: calc(var(--top) + 46px);
+  }
+  #rcWind {
+    width: 77px;
+    height: 77px;
+  }
+  .regatta .rc-wind > div {
+    margin: 0;
+    padding: 5px;
+  }
+  .regatta .rc-wind .rc-small {
+    display: none;
+  }
+  #rcAim {
+    font-size: 11px;
+    padding: 7px;
+  }
+  #rcDistance {
+    margin-left: 5px;
+    padding-left: 5px;
+  }
+  #rcEvent {
+    top: 21%;
+    font-size: 13px;
+  }
+  #pastime.regatta #rcChart {
+    width: 64px;
+    bottom: calc(var(--bottom) + 4px);
+  }
+  #rcTiller {
+    left: calc(var(--gap) + 84px);
+    width: 88px;
+    height: 88px;
+  }
+  #pastime.regatta .rc-foot {
+    gap: 6px;
+  }
+  .regatta .rc-measure,
+  .regatta .rc-sheet {
+    height: 56px;
+    padding: 0 10px;
+  }
+  .regatta .rc-measure {
+    min-width: 63px;
+  }
+  #rcMotion {
+    font-size: 18px;
+  }
+  #rcControl {
+    font-size: 10px;
+  }
+  .regatta .rc-sheet {
+    width: 105px;
+  }
+  #pastime.regatta #rcSheet {
+    font-size: 11px;
+    padding: 11px 7px;
+  }
+  #rcSheet strong {
+    font-size: 11px;
+  }
+  #rcGauge {
+    top: 34px;
+  }
+  #pastime.regatta #rcPilot {
+    height: 56px;
+    padding: 0 12px;
+  }
+}
+@media (max-width: 610px) {
+  .regatta .rc-paper {
+    left: 50%;
+    transform: translate(-50%, -50%);
+    max-height: calc(100dvh - 118px);
+  }
+  .regatta .rc-head > div {
+    padding: 7px 9px;
+  }
+  .regatta .rc-head strong {
+    font-size: 15px;
+  }
+  .regatta .rc-head small {
+    font-size: 8px;
+  }
+  .regatta #rcPlace {
+    padding: 10px;
+  }
+  #rcPlace b {
+    font-size: 22px;
+  }
+  #rcPlace span {
+    display: none;
+  }
+  #rcAim {
+    flex-direction: column;
+    gap: 4px;
+  }
+  #rcDistance {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    font-size: 10px;
+  }
+  #rcTiller {
+    left: calc(var(--gap) + 8px);
+    width: 99px;
+    height: 99px;
+  }
+  #pastime.regatta #rcChart {
+    top: calc(var(--top) + 56px);
+    bottom: auto;
+    width: 56px;
+  }
+  .regatta .rc-wind {
+    top: calc(var(--top) + 55px);
+  }
+  .regatta .rc-foot {
+    display: grid !important;
+    grid-template-columns: 1fr auto;
+  }
+  .regatta .rc-measure {
+    grid-column: 2;
+    grid-row: 1;
+    width: 71px;
+  }
+  .regatta .rc-sheet {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  #pastime.regatta #rcPilot {
+    grid-row: 2;
+    grid-column: 2;
+    width: 71px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0;
+  }
+  #rcPilot svg {
+    display: none;
+  }
+}
+@media (max-height: 590px) and (min-width: 611px) {
+  .regatta .rc-paper {
+    display: grid;
+    grid-template-columns: 1fr;
+    max-height: calc(100dvh - 2 * var(--top));
+    padding: 11px 19px;
+  }
+  .regatta .rc-ribbon,
+  .regatta .rc-choose > .rc-small,
+  #rcRecord {
+    display: none;
+  }
+  #pastime.regatta #rcCourses button {
+    padding: 6px 9px;
+    font-size: 14px;
+  }
+  #rcCourses button small {
+    font-size: 11px;
+  }
+  .regatta .rc-paper h2 {
+    font-size: 26px;
+    margin: 5px 0 9px;
+  }
+  .regatta .rc-paper p {
+    font-size: 12px;
+    min-height: 0;
+    margin: 7px 0 4px;
+  }
+  .regatta .rc-guide {
+    padding: 2px 0;
+  }
+  #pastime.regatta button.rc-go {
+    margin-top: 10px;
+    height: 39px;
+    font-size: 14px;
+  }
+  #rcBoard {
+    margin-top: 12px;
+  }
+  #rcBoard > div {
+    padding: 8px 11px;
+  }
+  #rcRecordLine {
+    margin: 10px 0 4px;
+  }
+  #rcEvent {
+    top: 20%;
+  }
+}
+@media (max-height: 390px) {
+  #rcWind {
+    width: 60px;
+    height: 60px;
+  }
+  .regatta .rc-wind > div {
+    padding: 2px;
+  }
+  #rcTiller {
+    width: 79px;
+    height: 79px;
+    bottom: 6px;
+  }
+  #pastime.regatta #rcChart {
+    width: 53px;
+  }
+  #rcCount {
+    font-size: 48px;
+  }
+  .regatta .rc-paper .rc-coarse {
+    margin-top: 0;
+  }
+}
+@media (max-width: 385px) {
+  .regatta .rc-head > div {
+    padding: 7px;
+  }
+  .regatta #rcPlace {
+    padding: 9px 7px;
+  }
+  #rcCourse {
+    font-size: 7px;
+    letter-spacing: 0.36px;
+  }
+  #rcTime,
+  #rcBuoys {
+    font-size: 14px;
+  }
+  #pastime.regatta .rc-side button {
+    width: 36px;
+    height: 36px;
+  }
+  #rcTiller {
+    left: var(--gap);
+    width: 84px;
+    height: 84px;
+  }
+}
+@media (max-width: 348px) {
+  #rcCourse {
+    max-width: 69px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+  .regatta .rc-paper h2 {
+    font-size: 28px;
+  }
+  .regatta .rc-ribbon {
+    gap: 6px;
+  }
+}
+@media (max-height: 510px) and (min-width: 611px) {
+  .regatta #rcAim.port {
+    left: 18% !important;
+  }
+  .regatta #rcAim.starboard {
+    left: 82% !important;
+  }
+}

@@ -1,3 +1,7 @@
+import { sailHere } from './helmsman.js'
+import { sailingClub } from './launch.js'
+import { installClub } from './club.js'
+import { sculling } from './boatshed.js'
 import { windmill } from './smock.js'
 import { faraday } from './faraday.js'
 import { shaftLocations } from './armature.js'
@@ -55,6 +59,8 @@ export function installParks(plan, signs) {
   gantryDraw(draw)
   windmill(draw)
   faraday(draw)
+  installClub(draw, hands)
+  sculling(draw)
   rigging(plan)
   shaftLocations(plan)
   furnishings(draw)
@@ -124,5 +130,11 @@ export function installParks(plan, signs) {
     { pad: 1.51, order: 0.284 },
     'jets',
   )
-  return gantryDrive(plan, uni)
+  const craneStep = gantryDrive(plan, uni)
+  const sailStep = sailingClub(plan, draw)
+  sailHere(plan)
+  return (p, clock) => {
+    craneStep(p, clock)
+    sailStep(p, clock)
+  }
 }

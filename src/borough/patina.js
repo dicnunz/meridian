@@ -1,3 +1,4 @@
+import { racingUniforms, drawSloop, rigNormals, rigChoice, fleetColour, rigPaint } from './gardens/rig.js'
 import { windDrive, axles } from './gardens/bearing.js'
 import { gantryVertex } from './gardens/hoist.js'
 import { pitches } from './gardens/fair.js'
@@ -62,6 +63,13 @@ export const S = Object.freeze({
   control: 140,
   clap: 141,
   duck: 142,
+  burgee: 143,
+  race: 144,
+  mainsail: 145,
+  jib: 146,
+  boom: 147,
+  buoy: 148,
+  beacon: 149,
 })
 
 export const civicVaryings = `
@@ -80,6 +88,7 @@ uniform float rentedCycle,marketHour,cloth;
 
 uniform sampler2D trafficPhase;
 uniform vec4 gantry[4];
+${racingUniforms}
 void main(){
    float sn=sin(siting.w),cs=cos(siting.w);
    mat2 turn=mat2(cs,-sn,sn,cs);
@@ -91,6 +100,7 @@ void main(){
    }
    ${gantryVertex}
    ${windDrive}
+   ${drawSloop}
    if(stretch.w==-3.){
       float l=cos(detail.y),t=sin(detail.y);
       at.yz=mat2(l,-t,t,l)*at.yz;
@@ -121,7 +131,7 @@ void main(){
       float flutter=sin(at.x*19.21+at.y*3.271+clock*3.131);
       at.x+=breeze*(.056*swell+.011*flutter)*smoothstep(.0,.51,5.23-at.y)*smoothstep(.0,.56,at.y-3.28);
    }
-   if(tint.w==134.){
+   if(tint.w==134.||tint.w==143.){
       float u=uv.x,v=uv.y;
       float t=clock*(2.394+storm*.548)+detail.w*1.234;
       float a=1.097+.867*storm+.392*sin(t*.312);
@@ -143,10 +153,12 @@ void main(){
        castNormal.yz=mat2(l,-t,t,l)*castNormal.yz;
      }
      ${axles}
+     ${rigNormals}
      castNormal.xz=turn*castNormal.xz;
      signals=vec4(0.);
      if((tint.w>=80.&&tint.w<88.)||tint.w==96.)signals=floor(texture2D(trafficPhase,vec2((stretch.w+.5)/1024.,.5))*255.+.5);
      choice=detail;
+     ${rigChoice}
    }
    vec3 delta=(modelMatrix[3].xyz-eye)+plot;
    streetscape(delta);
@@ -220,6 +232,7 @@ export const outdoorSurface =
 uniform sampler2D lunation;
 uniform float marketHour;
 vec3 stallColour(float j){return ${dye};}
+${fleetColour}
 vec3 shopMark(vec2 p,vec2 origin,vec2 extent){
    return texture2D(cityAtlas,(origin+mix(vec2(6.),extent-6.,vec2(p.x,1.-p.y)))*vec2(1./2048.,-1./4096.)+vec2(0.,1.)).rgb;
 }
@@ -420,6 +433,8 @@ void main(){
       spec=(.043+.137*rubbed+.168*edge+.124*storm)*(.149+.806*cavity);
       emission=base*(.076+.181*dark)+baseHue*(edge*.064*cavity+.041*rubbed*dark);
    }
+   ${rigPaint}
+   if(m==143.){base*=.917+fleck*.174;emission=base*.154;spec=.048;}
    if(m==141.){
      vec2 a=tex*vec2(.347,4.44);
      float h=fract(a.y);

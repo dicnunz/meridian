@@ -1,3 +1,4 @@
+import { boatWindows } from './gardens/pennant.js'
 import { paintGables } from './gardens/works.js'
 import { promise } from './gardens/victory.js'
 import { inscription } from './gardens/castings.js'
@@ -100,6 +101,7 @@ export function cityGraphics() {
   inscription(graph)
   promise(graph)
   paintGables(graph)
+  boatWindows(graph)
   const texture = new CanvasTexture(a)
   texture.anisotropy = 8
   texture.name = 'City engravings'

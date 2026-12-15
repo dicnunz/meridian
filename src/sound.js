@@ -1,3 +1,5 @@
+import { closeToClub, regattaSound } from './borough/gardens/coachHorn.js'
+let rigSound
 import { induction, trolleyTone } from './borough/gardens/armature.js'
 let machinery
 import { answer as doveCall } from './borough/gardens/coo.js'
@@ -324,6 +326,7 @@ function derbySound(t, e) {
 }
 export function ambience(time, weather, day, ear = p) {
   if (!audio.on) {
+    if (p.sailing) p.sailing.noises.length = 0
     if (p.match) p.match.event.length = 0
     if (p.derby) p.derby.events.length = 0
     return
@@ -334,6 +337,9 @@ export function ambience(time, weather, day, ear = p) {
     s = Math.abs(p.v)
   if (!winchNoise && p.aerostat) winchNoise = balloonAudio(ctx, master, noise, oscillator)
   if (winchNoise) winchNoise(p, t)
+  const club = closeToClub(p, ear)
+  if (!rigSound && club) rigSound = regattaSound(ctx, master, noise, oscillator)
+  rigSound?.(club, t)
   const motorSignal = trolleyTone(p, time, ear)
   if (motorSignal && !machinery) machinery = induction(ctx, master, noise, oscillator)
   machinery?.(motorSignal, t)

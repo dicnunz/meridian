@@ -80,7 +80,11 @@ const shell = template
   .replace('<!--HANDBOOK-->', () => fs.readFileSync('src/handbook.html', 'utf8'))
   .replace('/*HANDBOOK*/', () => fs.readFileSync('src/handbook.css', 'utf8'))
   .replace('<!--YARD-->', () => fs.readFileSync('src/bell/yard/panel.html', 'utf8'))
-  .replace('/*PASTIME*/', () => fs.readFileSync('src/borough/gardens/pastime.css', 'utf8'))
+  .replace('/*PASTIME*/', () =>
+    ['pastime', 'regatta']
+      .map((key) => fs.readFileSync('src/borough/gardens/' + key + '.css', 'utf8'))
+      .join('\n'),
+  )
   .replace('/*YARD*/', () => fs.readFileSync('src/bell/yard/panel.css', 'utf8'))
   .replace('<!--DUET-->', () => fs.readFileSync('src/bell/song/duet.html', 'utf8'))
   .replace('/*DUET*/', () => fs.readFileSync('src/bell/song/duet.css', 'utf8'))
