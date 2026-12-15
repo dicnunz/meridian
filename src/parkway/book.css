@@ -1632,3 +1632,118 @@
     height: 30px;
   }
 }
+
+#rcLanes {
+  display: flex;
+  gap: 1px;
+  padding: 2px;
+  border-radius: 9px;
+  box-shadow: 0 1px 5px #02101851;
+  background: linear-gradient(108deg, #0c2637ed, #153748df);
+  border: 1px solid #f0eddf52;
+  backdrop-filter: blur(12px);
+}
+#rcLanes button {
+  padding: 0;
+  min-width: 34px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  box-shadow: none;
+  border-width: 0;
+  background: transparent;
+  backdrop-filter: none;
+  color: #f7f2dd9c;
+}
+#rcLanes button:hover {
+  background: #e1f2ee20;
+  color: #fff;
+}
+#rcLanes button + button {
+  position: relative;
+}
+#rcLanes button + button::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: -1px;
+  width: 1px;
+  background: repeating-linear-gradient(0deg, #e6f4ed6b 0 4px, transparent 4px 9px);
+}
+#rcLanes button i:empty {
+  width: 15px;
+  height: 16px;
+  background: currentColor;
+  clip-path: polygon(39% 100%, 39% 45%, 12% 57%, 42% 4%, 50% 0, 58% 4%, 88% 57%, 61% 45%, 61% 100%);
+}
+#rcLanes button[aria-pressed='true'] {
+  background: #79e7d4;
+  color: #0d2934;
+}
+#rcLanes.waiting button[aria-pressed='true'] {
+  background: #efb653;
+}
+#rcLanes button#rcBranch {
+  color: #ffcf7e;
+  padding: 0 9px 0 4px;
+  font: 700 12px/1 Arial;
+  gap: 3px;
+}
+#rcLanes button#rcBranch[aria-pressed='true'] {
+  color: #0d2934;
+  background: #ffcb6c;
+}
+@media (pointer: coarse) {
+  #rcLanes button {
+    height: 33px;
+    min-width: 39px;
+  }
+}
+@media (max-height: 425px) {
+  #rcLanes button {
+    min-width: 33px;
+    height: 28px;
+  }
+}
+
+@media (max-width: 550px) {
+  .driving #roadCue:not([hidden]) ~ #speed {
+    left: auto;
+    right: max(var(--pad), env(safe-area-inset-right));
+    transform: none;
+    top: calc(max(var(--pad) * 0.79, env(safe-area-inset-top)) + 52px);
+    font-size: 16px;
+    padding: 5px 8px;
+    gap: 3px;
+    background: #0c2331d6;
+  }
+  .driving #roadCue:not([hidden]) ~ #speed small {
+    font-size: 9px;
+    letter-spacing: 0.5px;
+  }
+}
+@media (max-width: 350px) {
+  #roadCue {
+    width: 183px;
+  }
+}
+@media (pointer: coarse) and (max-aspect-ratio: 1/1) {
+  #roadCue:not([hidden]) ~ #toast {
+    left: 50%;
+    top: max(181px, 23%);
+    max-width: 80%;
+    font-size: 12px;
+  }
+}
+@media (max-height: 485px) and (min-width: 551px) {
+  #roadCue:not([hidden]) ~ #toast {
+    left: 50%;
+    top: 64px;
+    bottom: auto;
+    font-size: 12px;
+    max-width: 37%;
+  }
+}

@@ -123,22 +123,43 @@ export function proximity(local, p, dt, before) {
     const u = a.car
     const x = wrap(u.x - p.x),
       z = u.z - p.z
-    if (abs(p.y - u.y) > 4.11) continue
+    // An uphill car 100 m ahead may be more than a storey higher.
+    if (!a.same && abs(p.y - u.y) > 4.11) continue
     const dot = fx * u.fx + fz * u.fz
     if (dot < 0.69) continue
-    const tangent = a.same && abs(fx * local.q.r.dz[local.q.k] - fz * local.q.r.dx[local.q.k]) < 0.086
+    const guided = a.same && !!p.assist && local.side === u.dir
+    const tangent =
+      guided || (a.same && abs(fx * local.q.r.dz[local.q.k] - fz * local.q.r.dx[local.q.k]) < 0.086)
     const vx = tangent ? -a.gap : fx * x + fz * z
     if (vx < 0.01 || vx > 153) continue
-    const clearance = tangent ? abs(u.v - local.q.v) : abs(fz * x - fx * z)
-    const gap = vx - u.length * 0.5 - 2.29
-    const approach = p.v - u.speed * dot
-    if (approach <= 0 || gap > 7 + (approach * approach) / 9.4 || clearance > u.width * 0.5 + 1.169)
+    let clearance = tangent ? abs(u.v - local.q.v) : abs(fz * x - fx * z)
+    if (guided && u.r.closed) {
+      const target = p.assist.target
+      const side = u.v * u.dir
+      clearance = min(clearance, abs(target - side))
+      if (p.assist.from != null) clearance = min(clearance, abs(stripes[2] - side))
+      // A car coming down a slip is about to occupy the outer lane
+      // even if its current wheel tracks are still five metres away.
+      if (u.slot === 2 && u.line.parts[u.frame].g?.enter && max(abs(local.q.v), target) > 8.077)
+        clearance = 0
+    }
+    const gap = vx - u.length * 0.5 - 2.29 - (guided ? min(p.v, u.speed) * 0.411 : 0)
+    const lead = u.speed * dot
+    const approach = p.v - lead
+    if (clearance > u.width * 0.5 + 1.169) continue
+    // When two vehicles are weaving between consecutive ramps, open
+    // the intervening space *before* either axle crosses the line. A
+    // relative speed of zero alone would keep them side by side.
+    if (guided && gap < 3.99) {
+      target = min(target, max(0, lead + (gap - 3.99) * 0.66))
       continue
+    }
+    if (approach <= 0 || gap > 7 + (approach * approach) / 9.4) continue
     const limit = u.speed * dot + min(sqrt(max(0, gap - 4.228) * 9.14), max(0, gap - 4.228) * 0.825)
     if (limit < target) target = limit
   }
   if (target < p.v) {
-    p.v = max(target, before - dt * 11.95)
+    p.v = min(p.v, max(target, before - dt * 11.95))
     p.warnUntil = p.now + 0.341
   }
 }

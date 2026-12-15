@@ -109,7 +109,7 @@ function activity(p) {
     return [
       'Driving',
       [['Accelerate or reverse', 'W S'], steering, brake, view, cruise, ['Garage', 'Y']],
-      'Cruise follows the road. Steer or brake to take over. Choose Drive on the map for turn-by-turn travel.',
+      'Cruise follows the road. Steer or brake to take over. On motorways tap A or D for a lane. Hold D to exit. Choose Direct in settings to steer freely.',
     ]
   if (p.mode === 'tractor')
     return [

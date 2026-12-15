@@ -42,6 +42,7 @@ export function settleInto(p, plan, lane = 1) {
     track: {},
     velocity: 0,
   }
+  p.assist = null
   p.cruise = c
   if (!bicycle) p.highwayGoal = plan.to
   const point = pilotSeat(c)

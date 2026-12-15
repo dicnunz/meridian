@@ -59,6 +59,28 @@ export function roadCue({ net, p, say, finder, show, ledger, walk }) {
   const byHand = $('rcTurn')
   const clear = $('rcClear')
   const shift = $('rcForward')
+  const lanes = $('rcLanes')
+  const laneButtons = Array.from(lanes.children)
+  const branch = $('rcBranch')
+  laneButtons.forEach((el, lane) => {
+    el.onclick = () => {
+      if (p.assist) p.assist.select = lane
+      el.blur()
+    }
+  })
+  function selection(a) {
+    lanes.hidden = !a
+    if (!a) return
+    for (let i = 0; i < 4; i++) {
+      const active = String(a.wish === i)
+      if (laneButtons[i].getAttribute('aria-pressed') !== active)
+        laneButtons[i].setAttribute('aria-pressed', active)
+    }
+    lanes.classList.toggle('waiting', a.waiting)
+    branch.hidden = !a.open && a.lane !== 3
+    if (!branch.hidden && branch.lastElementChild.textContent !== a.exitLabel)
+      branch.lastElementChild.textContent = a.exitLabel
+  }
   const gauge = $('rcProgress')
   const map = $('rcTrack'),
     g = map.getContext('2d', { alpha: false })
@@ -121,7 +143,21 @@ export function roadCue({ net, p, say, finder, show, ledger, walk }) {
     const nearby = kind === 'continue' && !drive
     const label = first ? 'Arrived' : kind === 'land' ? 'Leave' : kind === 'merge' ? 'Join' : exit
     const number = road.code
+    const wheel = !auto && q.r.closed && p.assist?.id === q.r.id && p.mode === 'drive' && p.assist
+    selection(wheel)
+    const hint =
+      wheel &&
+      (wheel.waiting
+        ? 'Waiting for a gap'
+        : wheel.lane === 3
+          ? 'Taking exit ' + wheel.exitLabel
+          : wheel.open
+            ? 'Hold right for exit ' + wheel.exitLabel
+            : !goal
+              ? 'Tap a lane or steer'
+              : null)
     const info =
+      hint ||
       suggest ||
       (first
         ? passenger

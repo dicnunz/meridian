@@ -423,7 +423,9 @@ export function driverBook({ p, settings, menu, relief, show, say, walk, move, d
         ? 'Coach to ' + label + ' · C change seat · X walk · R skip ahead'
         : how
           ? 'Auto drive to ' + label + ' · Steer to take over'
-          : 'Driving to ' + label + ' · R for auto drive',
+          : 'Driving to ' +
+            label +
+            (p.directSteer ? ' · R for auto drive' : ' · A D for lanes · Hold right to exit'),
     )
   }
   for (let [id, how] of [

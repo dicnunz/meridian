@@ -1,3 +1,4 @@
+import { wheelAssist } from './parkway/steering.js'
 import { coachBoard, nextChange, leaveCoach, walkAisle } from './parkway/windowSeat.js'
 import { engageHighway, highwayDrive, settleInto, placeCar } from './parkway/pilot.js'
 import { onLine } from './parkway/alignment.js'
@@ -188,7 +189,7 @@ export function landAt(x, z, ang = 0, pitch = 0.04, alt = 0) {
   leaveCoach(p)
   trading()?.shut()
   p.shopUntil = 0
-  p.highwayGoal = p.rub = null
+  p.assist = p.highwayGoal = p.rub = null
   p.warnUntil = 0
   infrastructure()?.traffic?.reset()
   returnToBay(p)
@@ -333,6 +334,7 @@ export function mode(name) {
     p.landing = true
   }
   p.mode = name
+  p.assist = null
   p.v = p.vx = p.vz = p.vy = p.roll = p.bob = p.stepOffset = p.stepSpeed = 0
   if (name === 'drive') {
     p.x = wrap(p.x)
@@ -503,6 +505,7 @@ export function move(dt) {
     const city = p.cruise?.urban
     const guided = city || p.cruise?.guide || p.cruise?.motorway
     if (guided) {
+      p.assist = null
       const next = p.cruise.motorway
         ? highwayDrive(p, dt, boost && !p.cruise.passenger)
         : city
@@ -516,7 +519,8 @@ export function move(dt) {
     } else {
       if (p.cruise) followRoad(p, boost, dt)
       else p.v = accelerate(p, f, boost, brake, Math.sin(groundPitch()), dt)
-      steer = s * profile[2] * clamp(p.v / 6, -1, 1) * clamp(25 / (Math.abs(p.v) + 4), 0.46, 1.4)
+      const rack = profile[2] * clamp(p.v / 6, -1, 1) * clamp(25 / (Math.abs(p.v) + 4), 0.46, 1.4)
+      steer = wheelAssist(p, s, dt, rack, speed) ?? s * rack
       p.heading += dt * steer
       p.yaw += dt * steer
       if (!p.cruise) infrastructure()?.traffic?.safeguard(p, dt, speed)
@@ -540,7 +544,11 @@ export function move(dt) {
       }
     }
     if (p.cruise) steer = clamp((p.heading - before) / dt, -0.84, 0.84)
-    p.steer = mix(p.steer, clamp(p.cruise ? steer * 1.31 : s, -1, 1), 1 - Math.exp(-dt * 8.6))
+    p.steer = mix(
+      p.steer,
+      clamp(p.cruise ? steer * 1.31 : p.assist ? steer * 1.82 : s, -1, 1),
+      1 - Math.exp(-dt * 8.6),
+    )
     p.trip += Math.abs(p.v) * dt
     p.wheelTravel = (p.wheelTravel || 0) + p.v * dt
     p.braking = !!(

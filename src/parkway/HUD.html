@@ -9,6 +9,14 @@
     <div id="rcProgress" hidden><div></div></div>
   </button>
   <div class="rcControls">
+    <div id="rcLanes" role="group" aria-label="Request a lane" hidden>
+      <button aria-label="Left lane" title="Left lane" aria-pressed="false"><i></i></button>
+      <button aria-label="Middle lane" title="Middle lane" aria-pressed="false"><i></i></button>
+      <button aria-label="Right lane" title="Right lane" aria-pressed="false"><i></i></button>
+      <button id="rcBranch" aria-label="Take the next exit" hidden>
+        <i data-i="fork"></i><span></span>
+      </button>
+    </div>
     <button id="rcTurn" hidden><i data-i="fork"></i>Take exit</button>
     <button id="rcForward" hidden><i data-i="fast"></i><span>Next stop</span></button>
     <button id="rcClear" hidden title="End directions" aria-label="End directions">

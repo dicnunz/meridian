@@ -103,7 +103,7 @@ export function movingSound(ctx, destination, noise, oscillator, onEvent) {
     gain(background, 0.064 * distance, 0.351)
     gain(sub, 0.11 * distance, 0.349)
     gain(rolling, q && moving ? 0.059 * clamp(abs(speed) / 27) * (0.533 + rain) : 0, 0.19)
-    const dir = p.cruise?.motorway ? p.cruise.direction : 0
+    const dir = p.cruise?.motorway ? p.cruise.direction : p.assist?.direction || 0
     if (q && moving) {
       const run = floor((q.s + 1.44) / 48)
       if (

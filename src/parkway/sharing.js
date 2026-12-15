@@ -165,7 +165,9 @@ function giveWay(net, local, a, t, dt) {
     a.same &&
     !single &&
     reserve &&
-    ((local.driving && local.speed > 11.3) || (local.speed > 17.24 && local.speed > u.speed - 7.06))
+    (local.guiding ||
+      (local.driving && local.speed > 11.3) ||
+      (local.speed > 17.24 && local.speed > u.speed - 7.06))
   a.following = stay && behind
   const along = a.same ? local.speed : local.projection(u)
   let gap = Infinity,
@@ -210,8 +212,12 @@ function giveWay(net, local, a, t, dt) {
       : max(0, min(follow + 0.624 * room, sqrt(max(0, follow * follow + 7.82 * max(0, room)))))
   const aim = min(free, limit)
   const initial = a.rate < 0 ? nominal : a.rate
-  let rate = initial + clamp(aim - initial, -5.837 * dt, 3.208 * dt)
-  if (gap < 1.01 && follow < 3) rate = min(rate, follow + max(0, gap) * 1.254)
+  // A hard stop at the wheel can exceed the normal 0.6 g queue limit.
+  const brake = local.guiding
+    ? clamp((max(0, initial - follow) ** 2 * 0.58) / max(0.4, gap - 1), 5.837, 16.76)
+    : 5.837
+  let rate = initial + clamp(aim - initial, -brake * dt, 3.208 * dt)
+  if (gap < 1.01 && (local.guiding || follow < 3)) rate = min(rate, follow + max(0, gap) * 1.254)
   const add = dt * (1 - ((initial + rate) * 0.5) / max(0.001, nominal))
   if (a.lag === 0 && add <= 0.000001) return
   a.lag = max(0, a.lag + add)
@@ -225,6 +231,15 @@ function giveWay(net, local, a, t, dt) {
   local.stopped.push(a)
 }
 const order = (a, b) => a.gap - b.gap
+function arrivalSpace(a, speed, manual) {
+  const gain = (a.car.speed - speed) * Math.sign(a.gap)
+  const basic = 0.125 + clamp(gain * 1.136, 0, 17)
+  if (!manual || gain <= 0) return basic
+  // When a saved place is resumed at speed the rest of the station
+  // can be minutes further along its timetable. Leave about half a
+  // second of reaction time in addition to emergency braking distance.
+  return max(basic, 3.1 + 0.47 * gain + (gain * gain) / 18)
+}
 export function roadUsers(net) {
   const fleet = roster(net)
   const cache = new Map(),
@@ -307,12 +322,17 @@ export function roadUsers(net) {
     local.lower = local.upper = q.v * local.side
     const c = p.cruise
     local.driving = !!c?.motorway && car
+    local.guiding = false
     if (local.driving && q.r.closed) {
       const g = c.plan.legs[c.index]
       const d = min(g.length, c.t + max(42, 2.85 * p.v))
       const want = abs(onLine(net, g, d, c.lane, false, future, c.transfer).v)
       local.lower = min(local.lower, want, g.enter && c.t < 129 ? stripes[2] : Infinity)
       local.upper = max(local.upper, want)
+    } else if (car && !c && q.r.closed && p.assist?.id === q.r.id && p.assist.side === local.side) {
+      local.lower = min(local.lower, p.assist.target)
+      local.upper = max(local.upper, p.assist.target)
+      local.guiding = true
     }
     local.near.length = 0
     local.stopped.length = 0
@@ -342,9 +362,7 @@ export function roadUsers(net) {
         abs(a.gap) <
           local.half +
             0.542 * u.length +
-            (dt === 0 && a.same
-              ? 0.125 + clamp((u.speed - local.speed) * Math.sign(a.gap) * 1.136, 0, 17)
-              : 0) &&
+            (dt === 0 && a.same ? arrivalSpace(a, local.speed, car && !c) : 0) &&
         abs(a.lateral - u.v * u.dir) < local.radius + u.width * 0.5 + 0.21
       )
         a.skip = true

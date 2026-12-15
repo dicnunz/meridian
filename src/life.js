@@ -240,7 +240,9 @@ export function life(cast) {
       if (rider) coach = body
       body.userData.inCoach = rider && p.driveCam === 2
       body.userData.indicator =
-        p.cruise?.urban || p.cruise?.motorway ? p.cruise.direction : blink(p.cruise?.guide, t)
+        p.cruise?.urban || p.cruise?.motorway
+          ? p.cruise.direction
+          : (p.assist?.direction ?? blink(p.cruise?.guide, t))
       lights.vehicle(focus, body, angle, rider ? 8 : p.model, d, p.braking)
       spray.vehicle(p.x, surface, p.z, angle, p.v, d, motorway ? -body.rotation.x : null)
     }

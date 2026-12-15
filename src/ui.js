@@ -1,3 +1,4 @@
+import { steeringPreference } from './parkway/steering.js'
 import { driverBook, milepost } from './parkway/book.js'
 import { playerOnRoad } from './parkway/drives.js'
 import { roadLocation } from './parkway/wayfinder.js'
@@ -325,6 +326,7 @@ const bindings = [
   ['Road book · Scenic drives, bridges and coaches', '7'],
   ['Coach · Change seat, stand, skip ahead', 'C, X, R'],
   ['Street and motorway directions', '8'],
+  ['Motorway · Change lanes or hold right for an exit', 'A D'],
   ['Bellwether shops & cabinet', '1'],
   ['Gantry shift · Use the controls at either freight crane', 'X'],
   ['Steer trolley · Lower onto green pad · Change view', 'WASD · Space · V'],
@@ -1123,6 +1125,7 @@ export function input() {
     photo()
   }
   guideOptions($('instruments'), settings)
+  steeringPreference(p, $('laneAssist'))
   navigatorControl = navigation({ node: $('streetDial'), select: $('navigation'), p, say })
   $('streetDial').onclick = () => show('atlas')
   $('flySpeed').oninput = (e) => (p.flySpeed = +e.target.value)
