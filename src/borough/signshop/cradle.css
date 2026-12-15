@@ -1,0 +1,383 @@
+#pastime.scaffold {
+  --bone: #f6ecd4;
+  --gold: #f4bf61;
+  --base: #153541;
+  color: var(--bone);
+  background: linear-gradient(180deg, #181a1b4a, transparent 19%, transparent 70%, #15191a57);
+  cursor: none;
+  --air: max(16px, env(safe-area-inset-top));
+}
+.scaffold .gst-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 51%, #322c231d 75%, #221e2152 125%);
+  pointer-events: none;
+}
+.gst-cradle {
+  width: var(--panel-width);
+  height: var(--panel-width);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  pointer-events: none;
+}
+.gst-up .gst-cradle {
+  opacity: 1;
+}
+.gst-stay {
+  position: absolute;
+  height: 160vh;
+  width: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  left: -5.28%;
+  border-left: 1px solid #ffebb487;
+  border-right: 1px solid #1d1a18;
+  background:
+    repeating-linear-gradient(-26deg, transparent 0 6px, #161311bf 6px 8px, #efdfb850 8px 9px),
+    linear-gradient(90deg, #423a37, #c3b794 27%, #716858 48%, #312d2a 90%);
+  box-shadow: 1px 0 3px #0005;
+  filter: blur(0.36px);
+}
+.gst-stay:nth-child(2) {
+  left: unset;
+  right: -5.28%;
+}
+.gst-stay i {
+  position: absolute;
+  top: calc(50% + var(--panel-width) * 0.413);
+  width: 18px;
+  height: 93px;
+  border-radius: 5px;
+  left: -7px;
+  background:
+    linear-gradient(
+      180deg,
+      #211f1d 2px,
+      transparent 3px 22px,
+      #211f1d 22px 25px,
+      transparent 25px 78px,
+      #211f1d 79px 82px,
+      transparent 82px
+    ),
+    linear-gradient(90deg, #544433, #ecd9b0 20%, #6f634b 48%, #221f18 85%, #b5a27f);
+  box-shadow:
+    0 0 0 2px #231e1a,
+    2px -1px 3px #0005;
+}
+.gst-stay i:before,
+.gst-stay i:after {
+  content: '';
+  position: absolute;
+  height: 29px;
+  width: 25px;
+  top: 11px;
+  left: -3px;
+  border-radius: 8px;
+  background:
+    repeating-linear-gradient(0deg, #453b29aa 1px 2px, transparent 2px 4px),
+    linear-gradient(90deg, #534937, #e6d5a5 18%, #946943 52%, #362c1e);
+  box-shadow: 0 0 0 1px #211e17;
+}
+.gst-stay i:after {
+  top: 63px;
+  height: 12px;
+}
+.gst-complete .gst-stay {
+  opacity: 0.8;
+}
+#gsBeam {
+  position: absolute;
+  width: var(--brush);
+  transform: translate(-50%, -50%);
+  height: 7.13%;
+  z-index: 1;
+  pointer-events: none;
+  filter: drop-shadow(4px 8px 3px #0e0c099f);
+}
+#gsBeam.engaged {
+  filter: drop-shadow(1px 2px 1px #0e0c099f);
+}
+#gsBeam svg {
+  width: 134%;
+  height: auto;
+  position: absolute;
+  left: -17%;
+  top: -8.4%;
+  transform: scaleY(1);
+  transform-origin: 50% 13.333%;
+}
+#gsBeam.flip svg {
+  transform: scaleY(-1);
+}
+#gsBeam b,
+#gsBeam span {
+  position: absolute;
+  inset: 0;
+  border-radius: 5px;
+}
+#gsBeam b {
+  background:
+    linear-gradient(180deg, #4b392bbb, #fbeed392 34%, #ffffff21 55%, #4b231b8c 78%, #2d150edd),
+    repeating-linear-gradient(109deg, transparent 0 3px, #522d1424 3px 4px, #f3e2c838 4px 6px), #df9f5e;
+  box-shadow:
+    inset 1px 1px 2px 1px #542812,
+    inset -1px -1px 2px #03071196,
+    0 0 0 1px #362114;
+}
+#gsBeam span {
+  background: repeating-linear-gradient(
+    45deg,
+    transparent 0 33%,
+    #56200b35 34% 36%,
+    #f9f1d362 37% 40%,
+    transparent 40% 50%
+  );
+  background-position: var(--roll) 50%;
+  background-size: 47% 103%;
+}
+#gsMissed {
+  position: absolute;
+  inset: 0;
+}
+#gsMissed b {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  border: 2px solid #faf4d1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: #d05e23;
+  box-shadow:
+    0 0 0 2px #211f1cc9,
+    0 0 9px #f7db6c66;
+}
+.scaffold header,
+.scaffold footer {
+  position: absolute;
+  left: 50%;
+  right: auto;
+  width: max-content;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  border: 1px solid #feebbe65;
+  border-radius: 9px;
+  background: linear-gradient(100deg, #1b4149f7, #112d39fc);
+  box-shadow:
+    inset 0 0 0 2px #0003,
+    0 5px 22px #17212157;
+  max-width: calc(100vw - 24px);
+  cursor: default;
+}
+.scaffold header {
+  top: var(--air);
+  padding: 12px 13px 15px 21px;
+  gap: 20px;
+  overflow: hidden;
+}
+.scaffold small {
+  color: var(--gold);
+  font: 600 11px/1.46 Arial;
+  letter-spacing: 1.08px;
+  display: block;
+  text-transform: uppercase;
+  white-space: nowrap;
+  margin-bottom: 1px;
+}
+.scaffold strong {
+  display: block;
+  font:
+    600 23px/1.16 Georgia,
+    serif;
+  white-space: nowrap;
+}
+.scaffold .gst-gauge {
+  border-left: 1px solid #ffedbb40;
+  padding-left: 20px;
+}
+#gsScore {
+  font: 600 21px/1.2 Arial;
+}
+#gsTrack {
+  position: absolute;
+  height: 4px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--gold);
+  transform-origin: left;
+}
+#pastime.scaffold button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #f8edd650;
+  font-weight: 600;
+  font-size: 14px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 6px;
+  color: inherit;
+  background: #15303b;
+  white-space: nowrap;
+}
+#pastime.scaffold button:hover {
+  background: #284e57;
+}
+#pastime #gsStop {
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  padding: 6px;
+}
+#gsStop svg {
+  width: 21px;
+  height: 21px;
+}
+#pastime :is(#gsPrize, #gsSweep) {
+  color: #1b2727;
+  background: #ffc361;
+  border-color: #31221d3d;
+}
+#pastime :is(#gsPrize, #gsSweep):hover {
+  background: #f7dc95;
+}
+#pastime #gsSweep[aria-pressed='true'] {
+  background: var(--bone);
+}
+.scaffold footer {
+  bottom: var(--bottom);
+  width: max-content;
+  min-height: 54px;
+  padding: 11px 13px 11px 21px;
+}
+.gst-keys {
+  display: flex;
+  gap: 6px;
+}
+.scaffold #gsNote {
+  font: 500 14px/1.3 Arial;
+  text-align: center;
+  text-wrap: balance;
+}
+.scaffold:not(.gst-complete):not(.gst-up) .gst-keys {
+  display: none;
+}
+.gst-film header,
+.gst-film footer {
+  flex-direction: column;
+  align-items: stretch;
+  left: calc(25vw - var(--panel-width) * 0.25);
+  top: 50%;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+  width: min(191px, calc(50vw - var(--panel-width) * 0.5 - 24px));
+  padding: 12px;
+  gap: 12px;
+}
+.gst-film footer {
+  left: calc(75vw + var(--panel-width) * 0.25);
+}
+.gst-film strong {
+  font-size: 19px;
+  white-space: normal;
+}
+.gst-film .gst-gauge {
+  padding: 8px 0 0;
+  border-left: 0;
+  border-top: 1px solid #fff2;
+}
+.gst-film .gst-keys {
+  flex-direction: column;
+}
+@media (max-width: 610px) {
+  .scaffold footer {
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+  }
+  .scaffold header {
+    padding: 10px 11px 11px 14px;
+    gap: 14px;
+  }
+  .scaffold .gst-gauge {
+    padding-left: 14px;
+  }
+  .scaffold strong {
+    font-size: 20px;
+  }
+  .scaffold small {
+    font-size: 10px;
+  }
+  #pastime.scaffold button {
+    font-size: 13px;
+    height: 38px;
+    padding: 0 11px;
+  }
+  .scaffold #gsNote {
+    font-size: 13px;
+  }
+  .scaffold .gst-stay i {
+    width: 14px;
+    left: -5px;
+  }
+  .scaffold .gst-stay i:after,
+  .scaffold .gst-stay i:before {
+    width: 19px;
+  }
+}
+@media (max-height: 719px) {
+  #pastime.scaffold {
+    --air: max(8px, env(safe-area-inset-top));
+  }
+  .scaffold:not(.gst-film) header {
+    padding: 5px 9px 8px 14px;
+    gap: 12px;
+  }
+  .scaffold:not(.gst-film) footer {
+    padding: 6px 9px;
+    gap: 6px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  .scaffold strong {
+    font-size: 18px;
+  }
+  #gsScore {
+    font-size: 16px;
+  }
+  .scaffold small {
+    font-size: 9px;
+  }
+}
+@media (max-width: 365px) {
+  #pastime.scaffold button {
+    padding: 0 8px;
+  }
+  .scaffold strong {
+    font-size: 16px;
+  }
+  .scaffold :is(header, footer) {
+    max-width: calc(100vw - 14px);
+  }
+  .scaffold .gst-gauge {
+    padding-left: 9px;
+  }
+  .scaffold header {
+    gap: 10px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gst-cradle {
+    transition: opacity 0.28s;
+  }
+  #gsTrack {
+    transition: transform 0.1s;
+  }
+  #gsBeam svg {
+    transition: transform 0.19s;
+  }
+}

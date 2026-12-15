@@ -200,7 +200,7 @@ export function fieldGuide({ p, service, stops, courts, go, set, map, say, groun
   }
   grid.addEventListener('turn', (e) => step(...e.detail))
   grid.addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return
+    if (!$('menu').open || e.ctrlKey || e.metaKey || e.altKey) return
     if (e.key === '5') {
       e.preventDefault()
       e.stopPropagation()

@@ -91,6 +91,20 @@ export function gamepad({ p, open, toast, swing, musical, tabletop }) {
     }
     if (hit(8)) return openPanel('atlas')
     if (hit(9)) return openPanel('settings')
+    if ($('signs') && !$('signs').hidden) {
+      const press = !$('gsStudio').hidden
+      const delta = dir ? hor || vert * (press ? 1 : 4) : 0
+      if (delta) $('signs').dispatchEvent(new CustomEvent('signTurn', { detail: delta }))
+      if (hit(4) || hit(5)) {
+        if (press) $('signs').dispatchEvent(new CustomEvent('paperTurn', { detail: hit(4) ? -1 : 1 }))
+        else $('signs').dispatchEvent(new CustomEvent('signTurn', { detail: hit(4) ? -1 : 1 }))
+      }
+      if (hit(0)) click(press ? 'gsSave' : 'gsGo')
+      else if (hit(2)) click(press ? 'gsBack' : $('gsMake').hidden ? 'gsSet' : 'gsMake')
+      else if (hit(3)) click(press ? 'gsBack' : 'gsSet')
+      else if (hit(11)) click('gsGuide')
+      return
+    }
     if ($('days') && !$('days').hidden) {
       const open = !$('dayPassport').hidden
       const group = hit(4) ? -1 : hit(5) ? 1 : 0
@@ -98,7 +112,8 @@ export function gamepad({ p, open, toast, swing, musical, tabletop }) {
         $('days').dispatchEvent(
           new CustomEvent('turn', { detail: [open ? hor || vert * 6 : vert, group || (open ? 0 : hor)] }),
         )
-      if (hit(11)) click('dayBook')
+      if (hit(10)) click('gsOpen')
+      else if (hit(11)) click('dayBook')
       else if (hit(0)) {
         if (open && $('dayMarks').contains(document.activeElement)) document.activeElement.click()
         else click(open ? 'dayNext' : 'dayVisit')

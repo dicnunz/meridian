@@ -1,0 +1,50 @@
+<section id="signs" hidden aria-labelledby="gsTitle">
+  <div class="gs-banner">
+    <button id="gsGuide" title="Back to city guide" aria-label="Back to city guide">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 6-6 6 6 6m-6-6h14" /></svg>
+    </button>
+    <h2 id="gsTitle">Ghost <em>Signs</em></h2>
+    <span id="gsEdition"></span>
+    <button data-close id="gsClose" aria-label="Close"><i data-i="close"></i></button>
+  </div>
+  <div class="gs-leaves" id="gsPages">
+    <section class="gs-case">
+      <div class="gs-inscription"><b>Bellwether</b><span>Sign painters’ archive</span></div>
+      <nav id="gsList" aria-label="Signs"></nav>
+      <p>Find a wall and ride the lift to restore it. Each sign unlocks a full-size print.</p>
+    </section>
+    <article id="gsLeaf" aria-live="polite">
+      <div id="gsRegister"><span id="gsNumber"></span><span id="gsStreet"></span></div>
+      <div class="gs-mounted"><div id="gsProof" class="gs-block" aria-hidden="true"></div></div>
+      <div class="gs-copy">
+        <h3 id="gsName"></h3>
+        <p id="gsStory"></p>
+      </div>
+      <div class="gs-end">
+        <button id="gsSet">Set bearing</button>
+        <button id="gsGo">Visit wall</button>
+        <button id="gsMake" hidden>Print</button>
+      </div>
+    </article>
+  </div>
+  <div class="gs-leaves" id="gsStudio" hidden>
+    <div id="gsProofRoom"><canvas id="gsPaper"></canvas></div>
+    <div id="gsPrintForm">
+      <div class="gs-kicker">The letterpress</div>
+      <h3 id="gsTitlePrint"></h3>
+      <div class="gs-kicker">Paper</div>
+      <div id="gsSizes" aria-label="Format"></div>
+      <label id="gsMemoBox" hidden
+        >Message
+        <input type="text" maxlength="45" autocomplete="off" id="gsMemo" />
+      </label>
+      <div class="gs-kicker">Inks</div>
+      <div id="gsSwatches" aria-label="Inks"></div>
+      <p id="gsSheet" role="status"></p>
+      <div class="gs-end">
+        <button id="gsBack">All signs</button>
+        <button id="gsSave">Save PNG</button>
+      </div>
+    </div>
+  </div>
+</section>

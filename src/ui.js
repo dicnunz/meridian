@@ -1,3 +1,4 @@
+import { signShop } from './borough/signshop/shop.js'
 import { navigation } from './borough/guides/roadScreen.js'
 import { cityPair } from './borough/guides/itinerary.js'
 import { cityDrive } from './borough/driving.js'
@@ -189,6 +190,7 @@ let showHelp,
   showLine,
   showSupper,
   guideBook,
+  showSigns,
   navigatorControl
 function show(id, local = null) {
   tabletop?.exit()
@@ -212,6 +214,7 @@ function show(id, local = null) {
   if (id === 'letters') showLetters()
   if (id === 'lineGuide') showLine(local)
   if (id === 'days') guideBook.open(local)
+  if (id === 'signs') showSigns(local)
   if (id === 'tableBook') showSupper(local)
   menu.scrollTop = 0
   if (id === 'atlas') $('destinations').querySelector('.chosen')?.scrollIntoView({ block: 'nearest' })
@@ -302,6 +305,7 @@ const bindings = [
   ['Cruise or change rail view', 'R'],
   ['Garage', 'Y'],
   ['City guide · 24 outings & passport', '5'],
+  ['Ghost Signs · Restore a wall and print it', '6'],
   ['Street navigator in Bellwether', '8'],
   ['Bellwether shops & cabinet', '1'],
   ['Gantry shift · Use the controls at either freight crane', 'X'],
@@ -424,6 +428,26 @@ export function input() {
     map: (v) =>
       show('atlas', { ...v, zoom: Math.hypot(v.x - station.x, v.z - station.z) < 62 ? 301 : 129 }),
   })
+  showSigns = signShop({
+    go: (v) => {
+      target = null
+      visit(v)
+      say(v.name + '   ·   X to ride the lift')
+    },
+    set: (v) => {
+      if (p.cruise?.guide) p.cruise = null
+      if (p.pod) visit(p.pod.home || places[10])
+      target = v
+      pin()
+      if (target) say('Pinned · ' + v.name)
+    },
+    press: (id) => show('signs', { id, printing: true }),
+    days: () => show('days'),
+  })
+  $('gsOpen').onclick = $('gsShelves').onclick = () => {
+    menu.close()
+    show('signs')
+  }
   $('cityBtn').onclick = () => show('days')
   $('cityMap').onclick = () => {
     menu.close()
@@ -1171,6 +1195,9 @@ export function input() {
     switch (e.code) {
       case 'Digit8':
         navigatorControl.toggle()
+        break
+      case 'Digit6':
+        show('signs')
         break
       case 'Digit5':
         show('days')

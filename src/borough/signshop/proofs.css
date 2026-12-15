@@ -1,0 +1,637 @@
+#signs {
+  --bg: #f3e6ca;
+  --gs-ink: #17323b;
+  --verm: #a53e21;
+  --slate: #3a585b;
+  --gs-serif: Georgia, 'Times New Roman', serif;
+  --gs-pad: clamp(17px, 2vw, 26px);
+  color: var(--gs-ink);
+  overflow: hidden;
+  font:
+    15px/1.35 'Helvetica Neue',
+    Arial,
+    sans-serif;
+  background: var(--bg);
+  width: min(93vw, 984px, 144dvh);
+  min-width: min(93vw, 751px);
+  border: 1px solid #2518146b;
+  border-radius: 9px;
+  box-shadow:
+    inset 0 0 0 1px #fffcde8f,
+    0 5px 34px #120d0c5b;
+}
+#signs [hidden] {
+  display: none !important;
+}
+#signs button {
+  transition: box-shadow 0.12s;
+  color: var(--gs-ink);
+  font-weight: 600;
+  border: 1px solid #16323955;
+  border-radius: 4px;
+  font-size: 14px;
+  line-height: 1;
+  min-height: 36px;
+  justify-content: center;
+  padding: 0 13px;
+  background: transparent;
+}
+#signs button:hover {
+  background-color: #3217070d;
+  border-color: #17323b;
+}
+#signs button:focus-visible {
+  outline: 3px solid #be532e;
+  outline-offset: 2px;
+}
+.gs-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px var(--gs-pad);
+  border-bottom: 1px solid #e8b56c;
+  background:
+    repeating-linear-gradient(90deg, #030c1109 0 1px, transparent 1px 4px),
+    linear-gradient(119deg, #152b31, #24454c 53%, #192f36);
+  color: #fbefd4;
+}
+#signs .gs-banner h2 {
+  font: 400 35px/1 var(--gs-serif);
+  letter-spacing: -1px;
+  white-space: nowrap;
+}
+.gs-banner h2 em {
+  font-weight: 400;
+}
+#gsEdition {
+  margin-left: auto;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #fad08b;
+  font-size: 14px;
+}
+#signs .gs-banner button {
+  padding: 5px;
+  color: inherit;
+  border-color: #ffeed54d;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+#signs .gs-banner button:hover {
+  border-color: #fff5d5;
+}
+.gs-banner svg {
+  width: 23px;
+  height: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.gs-leaves {
+  display: grid;
+  grid-template-columns: 53.6% 46.4%;
+  align-items: stretch;
+  background:
+    repeating-linear-gradient(95deg, #82783d05 1px 2px, transparent 2px 5px),
+    linear-gradient(98deg, #f2e5c8, #f9efd9 46%, #ecddc1 54%, #fdf3da 57%, #f6e7ce);
+}
+.gs-case,
+#gsLeaf,
+#gsPrintForm {
+  padding: var(--gs-pad);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+#gsLeaf,
+#gsPrintForm {
+  border-left: 1px solid #351a1236;
+  box-shadow: inset 18px 0 24px -24px #6433107a;
+  padding-inline: calc(var(--gs-pad) * 1.21);
+}
+.gs-inscription,
+#gsRegister,
+.gs-kicker,
+#gsMemoBox {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-transform: uppercase;
+  letter-spacing: 1.28px;
+}
+.gs-inscription,
+#gsRegister {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 11px;
+  border-bottom: 1px solid #19323947;
+}
+#gsRegister {
+  letter-spacing: 0.76px;
+  line-height: 1.375;
+}
+#gsNumber,
+.gs-inscription b {
+  color: var(--verm);
+}
+#gsList {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  flex: 0 0 auto;
+}
+#signs .gs-block {
+  transition: none;
+  aspect-ratio: 1;
+  background-image: var(--sheet);
+  background-size: 400% 400%;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  width: 100%;
+  display: block;
+  box-shadow:
+    0 2px 3px #230e0a3d,
+    inset 0 0 0 1px #37210e38;
+  position: relative;
+}
+#signs button.gs-block {
+  filter: saturate(0.62) contrast(0.9);
+  outline-offset: 2px;
+}
+#signs .gs-block.archived,
+#signs .gs-block:hover,
+#signs button.gs-block[aria-pressed='true'] {
+  filter: none;
+}
+#signs button.gs-block[aria-pressed='true'] {
+  outline: 3px solid #c05129;
+  box-shadow: 0 1px 5px #48261480;
+}
+#signs .gs-block:focus-visible {
+  outline: 3px solid #193a40;
+}
+.gs-block span {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: block;
+  color: #fdf1cd;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  min-width: 21px;
+  background: #122930ee;
+  text-align: center;
+  padding: 0 3px;
+  border-radius: 2px 0 0 0;
+}
+.gs-block.archived span {
+  color: #143933;
+  background: #ffcd75;
+}
+.gs-block.archived span:before {
+  content: '✓ ';
+  font-weight: bold;
+}
+.gs-case p {
+  margin-top: auto;
+  letter-spacing: 0.06px;
+  max-width: 52ch;
+  color: var(--slate);
+  line-height: 1.42;
+}
+.gs-mounted {
+  margin: auto;
+  width: 70%;
+}
+#signs #gsProof {
+  box-shadow:
+    0 1px 0 3px #fffbf4ba,
+    0 3px 6px #472b1170,
+    0 8px 8px #44240c2a;
+  transform: rotate(-1.24deg);
+}
+#gsProof:not(.archived) {
+  filter: saturate(0.83) contrast(0.95) sepia(0.07);
+}
+.gs-copy h3,
+#gsPrintForm h3 {
+  font: 400 34px/1 var(--gs-serif);
+  letter-spacing: -1px;
+}
+.gs-copy p {
+  margin: 7px 0 2px;
+  line-height: 1.42;
+  color: #304543;
+  text-wrap: pretty;
+}
+.gs-end {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+#signs .gs-end button {
+  flex: 1 1 auto;
+  min-height: 42px;
+}
+#signs :is(#gsGo, #gsSave) {
+  background: var(--gs-ink);
+  color: var(--bg);
+}
+#signs #gsMake {
+  background: var(--verm);
+  border-color: var(--verm);
+  color: var(--bg);
+}
+#signs :is(#gsGo, #gsMake, #gsSave):hover {
+  filter: brightness(1.24);
+}
+#gsProofRoom {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  padding: 7%;
+  background: linear-gradient(124deg, #21383e, #1b3035 59%, #192e36);
+  box-shadow: inset 0 0 37px #0b191b5c;
+  min-height: 410px;
+}
+#gsPaper {
+  width: 100%;
+  max-height: 59dvh;
+  object-fit: contain;
+  filter: drop-shadow(2px 4px 7px #0b1a1ab0);
+}
+#gsPrintForm {
+  gap: 10px;
+}
+#gsPrintForm h3 {
+  margin-bottom: 0.41em;
+}
+.gs-kicker,
+#gsMemoBox {
+  color: var(--verm);
+}
+#gsSizes {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+#gsSwatches {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 7px;
+}
+#signs #gsSwatches button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 4px 3px 12px;
+}
+#gsSwatches i {
+  width: 54%;
+  height: 25px;
+  border-radius: 2px;
+  border: 1px solid #1a1c2142;
+}
+#signs :is(#gsSwatches, #gsSizes) button[aria-pressed='true'] {
+  border-color: var(--gs-ink);
+  color: #fcefd2;
+  background: var(--gs-ink);
+  box-shadow: 0 2px 2px #421f1540;
+}
+#gsSheet {
+  font-size: 13px;
+  color: var(--slate);
+  margin: auto 0 2px;
+}
+#signs #gsMemo {
+  font: normal 16px/1.2 Arial;
+  display: block;
+  width: 100%;
+  padding: 10px;
+  color: #15333e;
+  background: #faefd8;
+  border-radius: 4px;
+  border: 1px solid #1f363355;
+  margin: 6px 0;
+  touch-action: manipulation;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#signs #gsMemo:focus-visible {
+  outline-color: #cc6f33;
+}
+#signs #gsSave:disabled {
+  opacity: 0.58;
+}
+#days #gsOpen {
+  color: #fae7b8;
+  font-size: 14px;
+  font-weight: 600;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid #eccf906b;
+  border-radius: 5px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+#days #gsOpen + #dayBook {
+  margin-left: 0;
+}
+#gsOpen svg {
+  width: 23px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (max-height: 784px) and (min-width: 752px), (max-width: 967px) and (min-width: 752px) {
+  #signs {
+    --gs-pad: 16px;
+  }
+  .gs-copy h3,
+  #gsPrintForm h3 {
+    font-size: 28px;
+  }
+  .gs-copy p,
+  .gs-case p {
+    font-size: 14px;
+    line-height: 1.29;
+  }
+  #gsLeaf,
+  .gs-case,
+  #gsPrintForm {
+    gap: 10px;
+  }
+  #gsLeaf {
+    padding-inline: 20px;
+  }
+  #gsList {
+    gap: 8px;
+  }
+  #signs #gsSwatches button {
+    min-height: 32px;
+  }
+  .gs-mounted {
+    width: 64%;
+  }
+  .gs-banner {
+    padding-block: 9px;
+  }
+  #signs .gs-banner h2 {
+    font-size: 31px;
+  }
+  #gsRegister,
+  .gs-inscription {
+    font-size: 10px;
+    letter-spacing: 0.88px;
+  }
+}
+@media (max-width: 841px) {
+  #days #gsOpen {
+    padding: 8px;
+    min-width: 35px;
+  }
+  #gsOpen span {
+    display: none;
+  }
+}
+@media (max-width: 751px) {
+  #signs {
+    width: min(93vw, 515px);
+    min-width: 0;
+    --gs-pad: 17px;
+  }
+  .gs-banner {
+    gap: 10px;
+    padding-block: 10px;
+  }
+  #signs .gs-banner h2 {
+    font-size: 27px;
+  }
+  .gs-inscription {
+    display: none;
+  }
+  #gsEdition {
+    font-size: 12px;
+  }
+  .gs-leaves {
+    grid-template-columns: minmax(0, 1fr);
+    background: #f8ebd1;
+  }
+  .gs-case {
+    gap: 9px;
+    padding-bottom: 0;
+  }
+  #gsList {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 6px;
+  }
+  #signs .gs-block {
+    min-height: 0;
+  }
+  .gs-block span {
+    display: none;
+  }
+  .gs-block.archived:after {
+    content: '✓';
+    background: #ffcd75;
+    color: #112c30;
+    font-weight: bold;
+    padding: 1px 2px;
+    font-size: 10px;
+    position: absolute;
+    bottom: 0;
+    right: 0;
+  }
+  .gs-case p {
+    font-size: 13px;
+    line-height: 1.34;
+    color: #3d5452;
+  }
+  #gsLeaf,
+  #gsPrintForm {
+    padding: var(--gs-pad);
+    gap: 12px;
+    box-shadow: none;
+    border: none;
+  }
+  #gsRegister {
+    font-size: 10px;
+    padding-bottom: 8px;
+  }
+  .gs-mounted {
+    width: min(67%, 31dvh);
+    margin: 4px auto;
+  }
+  .gs-copy p {
+    font-size: 14px;
+    line-height: 1.32;
+  }
+  .gs-copy h3,
+  #gsPrintForm h3 {
+    font-size: 29px;
+    letter-spacing: -0.5px;
+  }
+  #gsProofRoom {
+    min-height: 0;
+    padding: 16px;
+  }
+  #gsPaper {
+    max-height: 31dvh;
+  }
+  #gsPrintForm {
+    gap: 7px;
+  }
+  #gsPrintForm h3 {
+    margin-bottom: 4px;
+  }
+  #gsSizes {
+    gap: 3px;
+    margin-bottom: 4px;
+  }
+  #gsSwatches {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    margin-bottom: 0;
+  }
+  #signs #gsSwatches button {
+    font-size: 12px;
+    padding: 4px 6px;
+  }
+  #gsSwatches i {
+    width: 37%;
+    height: 20px;
+  }
+  #signs button {
+    font-size: 13px;
+    padding: 0 9px;
+  }
+  #gsClose,
+  #gsGuide {
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 418px) {
+  #signs {
+    --gs-pad: 13px;
+  }
+  #gsRegister {
+    letter-spacing: 0.3px;
+  }
+  .gs-banner {
+    gap: 7px;
+  }
+  #signs .gs-banner h2 {
+    font-size: 24px;
+  }
+  #gsEdition {
+    font-size: 11px;
+    letter-spacing: -0.26px;
+  }
+  #days #gsOpen {
+    padding: 3px;
+    min-width: 24px;
+    border: 0;
+  }
+  #days #gsOpen + #dayBook {
+    margin: 0;
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 358px) {
+  #signs {
+    --gs-pad: 10px;
+  }
+  #signs .gs-banner button {
+    width: 30px;
+    height: 30px;
+    min-height: 30px;
+  }
+  #signs .gs-banner h2 {
+    font-size: 21px;
+  }
+  #signs #gsSwatches button {
+    font-size: 11px;
+  }
+  .gs-case p {
+    font-size: 12px;
+  }
+}
+@media (max-height: 650px) and (max-width: 751px) {
+  #signs {
+    --gs-pad: 10px;
+  }
+  #gsLeaf {
+    gap: 7px;
+  }
+  .gs-mounted {
+    margin: 1px auto;
+    width: min(49%, 23dvh);
+  }
+  .gs-copy p {
+    font-size: 13px;
+    margin: 5px 0 0;
+  }
+  .gs-copy h3 {
+    font-size: 23px;
+  }
+  .gs-banner {
+    padding-block: 7px;
+  }
+  #gsRegister {
+    padding-bottom: 5px;
+  }
+  .gs-case p {
+    display: none;
+  }
+  .gs-case:after {
+    content: 'Restore a wall to unlock its print.';
+    font-size: 12px;
+  }
+  #signs .gs-end button {
+    min-height: 36px;
+  }
+  #signs #gsSwatches button {
+    min-height: 32px;
+  }
+  #gsProofRoom {
+    padding: 9px;
+  }
+  #gsPaper {
+    max-height: 23dvh;
+  }
+  #gsPrintForm {
+    gap: 6px;
+  }
+  #gsPrintForm h3 {
+    font-size: 20px;
+    margin-bottom: 0;
+  }
+  #gsList {
+    gap: 6px;
+  }
+}
+@media (max-width: 751px) and (max-height: 595px) {
+  #gsMemoBox {
+    font-size: 0;
+  }
+  #signs #gsMemo {
+    margin-top: 4px;
+    padding: 6px;
+  }
+  #gsList {
+    max-width: 322px;
+  }
+}

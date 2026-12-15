@@ -91,9 +91,19 @@ const shell = template
   .replace('/*YARD*/', () => fs.readFileSync('src/bell/yard/panel.css', 'utf8'))
   .replace('<!--DUET-->', () => fs.readFileSync('src/bell/song/duet.html', 'utf8'))
   .replace('/*DUET*/', () => fs.readFileSync('src/bell/song/duet.css', 'utf8'))
-  .replace('<!--DAYS-->', () => fs.readFileSync('src/borough/guides/days.html', 'utf8'))
+  .replace(
+    '<!--DAYS-->',
+    () =>
+      fs.readFileSync('src/borough/guides/days.html', 'utf8') +
+      '\n' +
+      fs.readFileSync('src/borough/signshop/proofs.html', 'utf8'),
+  )
   .replace('/*CIVICMAP*/', () => fs.readFileSync('src/borough/guides/chart.css', 'utf8'))
-  .replace('/*DAYS*/', () => fs.readFileSync('src/borough/guides/days.css', 'utf8'))
+  .replace('/*DAYS*/', () =>
+    ['guides/days', 'signshop/proofs', 'signshop/cradle']
+      .map((f) => fs.readFileSync('src/borough/' + f + '.css', 'utf8'))
+      .join('\n'),
+  )
   .replace('<!--SUPPER-->', () => fs.readFileSync('src/borough/gardens/table.html', 'utf8'))
   .replace('/*SUPPER*/', () => fs.readFileSync('src/borough/gardens/table.css', 'utf8'))
   .replace('<!--FOUND-->', () => fs.readFileSync('src/borough/stores/found.html', 'utf8'))

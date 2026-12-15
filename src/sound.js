@@ -1,3 +1,4 @@
+import { rollerSounds } from './borough/signshop/rollerSound.js'
 import { nearStage, gardenJazz } from './borough/gardens/swing.js'
 import { boxwood } from './borough/gardens/boxwood.js'
 import { matchDay, pitchCalls } from './borough/gardens/matchday.js'
@@ -336,7 +337,7 @@ export function ambience(time, weather, day, ear = p) {
   if (!audio.on) {
     jazzPlayer?.(null, time)
     if (p.sailing) p.sailing.noises.length = 0
-    if (p.pastime?.football || p.pastime?.chess) p.pastime.sounds.length = 0
+    if (p.pastime?.football || p.pastime?.chess || p.pastime?.mural) p.pastime.sounds.length = 0
     pitchCalls.length = 0
     if (p.pastime?.optical || p.pastime?.naturalist) p.pastime.sounds.length = 0
     if (p.match) p.match.event.length = 0
@@ -348,6 +349,7 @@ export function ambience(time, weather, day, ear = p) {
     if (p.pastime?.football) spotSounds(p.pastime.sounds, ctx.currentTime)
     if (pitchCalls.length) spotSounds(pitchCalls, ctx.currentTime)
   }
+  if (p.pastime?.mural && p.pastime.sounds.length) rollerSounds(ctx, noise, oscillator, p.pastime.sounds)
   if (p.pastime?.chess && p.pastime.sounds.length) {
     if (!chessSound) chessSound = boxwood(ctx, master, noise, oscillator)
     chessSound(p.pastime.sounds, ctx.currentTime)
