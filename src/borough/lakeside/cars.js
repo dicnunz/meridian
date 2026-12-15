@@ -124,7 +124,7 @@ export function rollingStock(wires, parts) {
     }
     function update(p, t, fast) {
       const e =
-        p.streetcar?.id === id && p.streetcar.event.managed ? p.streetcar.event : serviceEvent(t, id)
+        p.streetcar?.id === id && p.streetcar.event?.managed ? p.streetcar.event : serviceEvent(t, id)
       const eye = U.eye.value
       const at = atRail(e.s).p
       const far = fast ? 441 : 873

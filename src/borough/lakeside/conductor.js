@@ -125,7 +125,7 @@ function update(t) {
   }
 }
 export function streetcarNear(x, z, t, range = 10, car) {
-  if (car?.event.managed) {
+  if (car?.event?.managed) {
     const cx = bell.x + car.pose.p[0],
       cz = bell.z + car.pose.p[1]
     if (abs(cx - x) <= range && abs(cz - z) <= range) return { x: cx, z: cz, pose: car.pose, e: car.event }
