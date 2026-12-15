@@ -467,6 +467,18 @@ void main(){
    power+=c*c*v*(1.72-.704*facing)*(1.217-.251*day);
  }
  vec3 result=sqrt(max(vec3(.0),power));
+ if(m==24.){
+    // The apron overlaps the municipal paving as its edge falls to
+    // roadway level. Ease from the hall's bouncing light to the same
+    // sky and sun as the street before the surfaces cross.
+    float edge=max(abs(local.x)-47.,abs(local.z)-68.);
+    float reach=smoothstep(-11.37,1.0,edge);
+    float glossy=.36*smoothstep(.31,.89,storm);
+    vec3 stone=c*.879*(1.-.342*glossy);
+    stone+=vec3(.154,.186,.212)*fresnel*(.26+glossy);
+    vec3 exterior=lit(stone*(.58+.628*tilt))*light;
+    result=mix(result,exterior,reach*(.974-.51*wet));
+ }
  finish(atmos(result,vPos),1.);
 }
 `
