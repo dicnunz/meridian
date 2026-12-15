@@ -32,10 +32,31 @@ vec3 hillLight(vec2 p,vec3 up,float d,float h,float flicker){
  vec3 col=sky*bias*occlusion*(1.+sunward)*tone;
  return mix(vec3(.89),col,.451+.549*clear);
 }
+// A glancing ray reflected off the lake can see the shore halfway
+// around the cylinder. The critical angle changes continuously with
+// altitude. Re-intersect the radial wall in the camera tangent frame.
+// Use the footprint of a wave to filter the actual opposite landscape.
+vec3 backshore(vec3 ray,vec3 up,vec3 skyColor,float gust,float wave){
+  vec3 rebound=reflect(ray,up);
+  float incidence=max(.0,dot(up,rebound));
+  float span=2.*R*incidence/max(.00012,dot(rebound.xy,rebound.xy));
+  float z=eye.z+vPos.z+rebound.z*span;
+  vec2 xy=rebound.xy*span-R*up.xy;
+  float x=eye.x+R*atan(xy.x,-xy.y);
+  float blur=clamp(log2(max(1.,span*.000861)),.0,5.4);
+  vec2 shake=clamp(span*.028,39.,712.)*vec2(gust,wave*.288);
+  vec2 pos=vec2(x,z)+shake;
+  vec2 uv=.5+pos*vec2(1./C,-.00001);
+  vec3 land=textureLod(biomes,uv,blur).rgb*vec3(.797,.924,.872);
+  vec3 colour=mix(skyColor*.726,land,.78);
+  float strength=(1.-smoothstep(46107.,50114.,abs(z)))*exp(-span*.0000711);
+  vec3 farStrip=mix(air(rebound)*vec3(.717,.846,.961),skyColor,.457);
+  return mix(farStrip,colour,strength*.913);
+}
 vec3 highWater(vec2 p,float h,vec3 up,vec3 ray,float d,float n,float vein,float light){
  // Nutrients and sand lighten banks at different depths. Broad bands of
  // capillary waves catch the main light along their downwind streaks.
- float shelter=1.-smoothstep(8540.,28760.,d);
+ float shelter=1.-smoothstep(11540.,31860.,d);
  float crest=.5;
  float channels=.5;
  #ifndef ECONOMY
@@ -59,16 +80,28 @@ vec3 highWater(vec2 p,float h,vec3 up,vec3 ray,float d,float n,float vein,float 
  #ifndef ECONOMY
  grain=shelter*(textureLod(canopy,p*vec2(279./C,-1./488.),clamp(log2(d*.0036),0.,8.)).r-.423);
  #endif
- float wind=.073*(crest-.5)+.087*(vein-.5)+.035*(channels-.5)+.084*grain;
- blue*=vec3(.85,.874,.931)+vec3(.273,.233,.143)*n+wind;
+ float wind=.103*(crest-.5)+.119*(vein-.5)+.061*(channels-.5)+.138*grain;
+ blue*=vec3(.817,.868,.933)+vec3(.288,.256,.188)*n+wind;
  float turbulent=smoothstep(-.82,.019,h)*(.35+.49*vein+.16*channels);
  blue+=vec3(.199,.187,.148)*turbulent;
  vec3 skyColor=mix(vec3(.264,.504,.671),vec3(.713,.803,.855),sky);
  float phase=clamp(dot(reflect(ray,up),sun),.0,1.);
- float wide=pow(phase,35.);
- float core=pow(phase,161.);
- float glare=(.227*wide+.867*core)*clamp(1.+5.231*wind+.881*grain,.34,1.86);
- blue=mix(blue,skyColor,pow(sky,2.941)*.811+.032*light);
+ float wide=pow(phase,27.);
+ float core=pow(phase,173.);
+ float glare=(.274*wide+.933*core)*clamp(.972+5.916*wind+1.946*grain,.253,2.15);
+ #ifndef ECONOMY
+ if(sky>.302 && d<31750.){
+   vec3 view=backshore(ray,up,skyColor,wind,channels-.5);
+   skyColor=mix(skyColor,view,.839*smoothstep(.3,.977,sky)*shelter);
+   // Short ripples break up reflected banks and the specular lobe.
+   skyColor*=clamp(1.+wind*.813+grain*.253,.813,1.227);
+   float foam=smoothstep(.83,1.,channels+.769*wind+grain*.36);
+   blue+=vec3(.164,.198,.21)*foam*shelter*(.274+.726*storm);
+   float surf=1.-smoothstep(.0,4.65,abs(h+.31+wind*8.882));
+   blue+=vec3(.28,.281,.232)*shelter*surf*(.327+.743*crest);
+ }
+ #endif
+ blue=mix(blue,skyColor,pow(sky,3.04)*.794+.048*light);
  vec3 sunTint=mix(vec3(1.,.909,.734),vec3(1.,.609,.364),gold);
  return blue+sunTint*glare*(1.-.78*storm)*(.112+.888*day);
 }
