@@ -52,6 +52,49 @@ ${lux}
 ${drops}
 ${tramPools}
 ${dripEdge}
+// A low pass of the surveyed roof heights estimates the sky lost to
+// nearby buildings. At the larger radius the next block also matters.
+// Use two mip levels of the street-light field, including at night.
+float streetSky(vec2 p){
+   if(fast)return 1.;
+   vec2 uv=(p+vec2(1408.,864.))/vec2(2304.,1728.);
+   float near=textureLod(publicLight,uv,2.832).a;
+   float block=textureLod(publicLight,uv,4.377).a;
+   return 1.-min(.197,.531*near+.632*block);
+}
+// Carry the road geometry through to the highest shots. Thin
+// markings merge by coverage in metres per screen pixel. Cheaper
+// versions of the gutters and rails survive at this distance too.
+vec3 distantPaving(vec3 c,vec2 p,vec2 u,vec2 aa,float type,float w,float span,float flags,float d){
+   float tone=noise(p*.076);
+   c*=.909+tone*.176;
+   float x=abs(u.y);
+   float edge=w-x;
+   if(type<9.){
+     c*=1.-.224*storm;
+     if(type<8.){
+       if(type==5.){
+         float centre=1.-smoothstep(4.139-aa.y*.49,4.139+aa.y*.49,x);
+         if(flags>=16.)centre*=1.-smoothstep(-53.,-40.,p.x);
+         float line=paintLine(abs(x-1.911)-.72,.108,aa.y);
+         c=mix(c,vec3(.426,.386,.351)*(.866+.183*tone-.258*line),centre);
+       }
+       if(!fast&&d<1846.){
+         vec3 marks=cityPaint(c,u,aa,type,w,span,flags,d,.183,tone);
+         c=mix(marks,c,smoothstep(1086.,1846.,d));
+       }else if(fast){
+         float line=paintLine(type==5.?x-4.32:x,type==4.?.293:.126,aa.y);
+         c=mix(c,vec3(.714,.593,.432),line*.512);
+       }
+       c*=1.-.207*paintLine(edge,.322,aa.y);
+     }
+   }else if(type==10.){
+     c*=.912-.259*paintLine(u.y-.357,.428,aa.y);
+   }else if(type==14.){
+     c*=vec3(.704,.899,1.047);
+   }
+   return c;
+}
 void main(){
   float d=length(vPos);
   float type=floor(district.x+.5);
@@ -72,10 +115,18 @@ void main(){
   bool garden=type>=18.&&w>.8;
   vec2 walk=garden?parkDistance(u):vec2(2.);
   if(garden)type=min(walk.x,walk.y)<0.?20.:19.;
+  float skyLight=streetSky(p);
+  vec3 farBase=vec3(.0);
+  if(d>316.){
+    vec3 flatColour=garden?lawnBase(walk,flags):parcelColour(type);
+    farBase=distantPaving(flatColour,p,u,a,type,w,len,flags,d);
+  }
   if(d>435.){
-    vec3 base=garden?lawnBase(walk,flags):parcelColour(type);
+    vec3 base=farBase;
     float sunN=clamp(dot(N,sun),.0,1.);
-    finish(atmos(lit(base*(.58+.628*sunN))*skylineShade(streetPoint(p),N,d)+lampColour(field,base,.847),vPos),1.);
+    vec3 ground=lit(base*(.58+.628*sunN))*skylineShade(streetPoint(p),N,d)*skyLight;
+    ground+=lampColour(field,base,type==19.?.716:1.);
+    finish(atmos(ground*(1.-.668*field.g),vPos),1.);
     return;
   }
   float shade=streetShade(streetPoint(p),N,d);
@@ -152,13 +203,12 @@ void main(){
     c+=spec*vec3(.113,.097,.089)*day*(1.-storm*.8);
   }
   if(d>316.){
-    vec3 base=garden?lawnBase(walk,flags):parcelColour(type);
-    c=mix(c,base,smoothstep(316.,435.,d));
+    c=mix(c,farBase,smoothstep(316.,435.,d));
   }
   c=max(c,vec3(.007));
   if(autoCount>0&&d<71.)c*=roadContact(vPos.xz);
   vec3 pool=lampColour(field,c,type==19.?.716:1.);
-  c=(lit(c*(.58+.628*sunN))*shade+pool)*(1.-.668*field.g);
+  c=(lit(c*(.58+.628*sunN))*shade*skyLight+pool)*(1.-.668*field.g);
   if(type!=15.&&type!=19.) c+=speculars(I,N,rough,d,wet);
   c+=passingLights(vPos);
   #ifndef ECONOMY
