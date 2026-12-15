@@ -1,3 +1,4 @@
+import { dip } from './dipped.js'
 import { streetSources } from './counties/light.js'
 import { lampHeight } from './vehicles.js'
 import { park, nearPark } from './ballpark.js'
@@ -122,6 +123,7 @@ export function cityLights() {
     }
   }
   function end(p, a, b) {
+    dip(U)
     if (p.mode === 'bike' && p.bike.lamp) {
       const { lamp, tail, brake } = p.bike
       const front = smooth(

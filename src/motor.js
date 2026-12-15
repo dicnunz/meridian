@@ -300,7 +300,7 @@ const coating =
          colour=(colour+bounce)*occlusion;
       }
       #endif
-      colour+=streetBounce(c)*.79+.43*passingLights(vPos);
+      colour+=streetBounce(c)*.79+trafficLight(vPos,n,reflection,c,true);
       finish(atmos(colour,vPos),alpha);
     }
   `

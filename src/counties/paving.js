@@ -101,7 +101,9 @@ vec3 boulevardGround(vec3 c,vec4 way,vec2 p,vec2 r,float d,float aa,vec3 tar,flo
    c=approachStreet(c,p,a,major,ring,grain,width,tar,d);
    if(activeRoad>43.)return c;
    float influence=apron*(1.-smoothstep(6.,11.,activeRoad))*(1.-smoothstep(10.1,13.,min(ring,way.y)));
-   float garden=apron*(1.-smoothstep(24.,43.,activeRoad))*smoothstep(43.,68.,major);
+   float approaches=1.-smoothstep(384.,426.,max(a.x,a.y));
+   float field=1.-smoothstep(18.,41.,activeRoad);
+   float garden=apron*field*smoothstep(6.56+19.*approaches,12.2+33.*approaches,major);
    float stipple=noise(p*.313)*.78+.22*hash(floor(p*.17));
    vec3 verge=vec3(.285,.361,.182)*(.81+.21*stipple+grain*.681);
    #ifndef ECONOMY
@@ -115,7 +117,7 @@ vec3 boulevardGround(vec3 c,vec4 way,vec2 p,vec2 r,float d,float aa,vec3 tar,flo
       verge*=.731+.349*scatter+.129*stripes;
    }
    #endif
-   c=mix(c,verge,.74*garden);
+   c=mix(c,verge,.952*garden);
    if(influence<.003)return c;
    nearest=min(nearest,section+4.28);
    float turn=step(ring,way.y);
@@ -140,8 +142,16 @@ vec3 boulevardGround(vec3 c,vec4 way,vec2 p,vec2 r,float d,float aa,vec3 tar,flo
       float clear=smoothstep(10.34,11.34,turn>0.?crossroad:ring);
       float lines=max(curve,max(zebra,stopping));
       lines=max(lines,longLine*clear*(1.-turn)*.629);
-      road=mix(road,pale,blink*lines);
-      road=mix(road,vec3(.996,.709,.296),turn*longLine*clear*blink);
+      float chip=1.;
+      #ifndef ECONOMY
+      if(d<48.&&max(lines,turn*longLine*clear)>.002){
+         float wear=noise(p*4.713);
+         float chipOut=smoothstep(.69,.877,wear+.217*grain+.116*stipple);
+         chip-=.614*chipOut*(1.-smoothstep(18.,48.,d));
+      }
+      #endif
+      road=mix(road,pale,blink*lines*chip);
+      road=mix(road,vec3(.996,.709,.296),turn*longLine*clear*blink*chip);
       float onMain=(1.-smoothstep(4.21,4.39,major))*step(major,way.y);
       float seam=step(.371,fract((major+.043)*.87));
       float yellow=vergeLine(major-.15,.065,width)*smoothstep(4.04,4.88,ring);
@@ -151,16 +161,52 @@ vec3 boulevardGround(vec3 c,vec4 way,vec2 p,vec2 r,float d,float aa,vec3 tar,flo
    }
    vec3 slab=vec3(.566,.556,.508)*(.979+.55*grain+.061*stipple);
    if(d<141.){
-       vec2 score=abs(fract(p*.64)-.5);
-       float joint=1.-smoothstep(.006,.033+width*.34,min(score.x,score.y));
-       slab*=1.-.194*joint;
+       vec2 tile=p*.64;
+       vec2 score=.5-abs(fract(tile)-.5);
+       float cut=min(score.x,score.y);
+       float joint=1.-smoothstep(.002,.014+width*.29,cut);
+       float soil=.828+.22*hash(floor(tile));
+       slab*=soil-.257*joint;
+       #ifndef ECONOMY
+       if(d<59.&&section>-.744){
+          float fade=1.-smoothstep(31.,59.,d);
+          float breakage=noise(p*2.435);
+          float limestone=groundTex(meadow,p,1.346).g;
+          float sand=(limestone-.351)*.51+.136*(breakage-.5);
+          float contact=1.-smoothstep(.0,.046+.023*breakage,cut);
+          float polish=1.-smoothstep(.0,.054,abs(cut-.029));
+          float spall=smoothstep(.541,.663,breakage+.11*limestone);
+          slab*=1.+fade*(sand-.22*contact+.076*polish-.29*spall*contact);
+          // A draining skirt gathers dark water and ochre leaves.
+          float channel=exp(-5.24*abs(section+.121));
+          float gully=smoothstep(.531,.781,breakage*.69+.129+limestone*.37);
+          road*=1.-fade*channel*(.317+.35*gully);
+          vec2 grid=vec2(p.x+p.y*.372,p.y-p.x*.372)*5.414;
+          float pick=hash(floor(grid));
+          if(pick>.584&&abs(section+.237)<.534){
+             vec2 centre=fract(grid)-.5;
+             centre.x+=(pick-.769)*1.286;
+             centre.y+=.13*sin(24.*pick);
+             vec2 longAxis=vec2(cos(21.*pick),sin(21.*pick));
+             vec2 along=vec2(dot(centre,longAxis),dot(centre,vec2(-longAxis.y,longAxis.x)));
+             float radius=length(along*vec2(.881,1.64));
+             float shape=1.-smoothstep(.156,.22+.12*width,radius+.068*sin(31.*along.x));
+             vec3 leaf=mix(vec3(.269,.138,.041),vec3(.762,.453,.173),fract(11.*pick));
+             float vein=1.-smoothstep(.006,.028,abs(along.y));
+             road=mix(road,leaf*(.819+.267*limestone+.214*vein),shape*(1.-smoothstep(6.,16.,d)));
+          }
+       }
+       #endif
        float pad=1.-smoothstep(.86,1.06,abs(ring-8.684));
        float relief=step(.46,fract(p.x*13.619))*step(.37,fract(p.y*11.337));
        pad*=vergeLine(section-.568,.295,width);
        slab=mix(slab,vec3(.779,.581,.251)*(.83+.22*relief+.12*grain),pad);
    }
    road=mix(road,slab,smoothstep(-.06,width,section));
-   road=mix(road,slab*1.3,rim);
+   float gap=1.-smoothstep(.004,.02+width*.16,abs(fract(route*.817)-.5));
+   float scored=1.-.447*gap*(1.-smoothstep(11.,43.,d));
+   road=mix(road,slab*1.216*scored,rim);
+   road*=1.-.183*vergeLine(section+.084,.097,width);
    road*=1.-.272*vergeLine(section+.195,.071,width);
    road*=1.-.186*vergeLine(section-.226,.026,width);
    float edge=1.-smoothstep(2.94,3.28+width,section);
@@ -172,10 +218,11 @@ vec3 boulevardFar(vec3 c,vec4 way,vec2 p,vec2 r,float d,inout vec3 lights){
    if(nearest>44.)return c;
    float grain=hash(floor(p*.114));
    float fade=verandah(way,r);
-   float town=smoothstep(39.,71.,min(abs(r.x),abs(r.y)));
+   float approaches=1.-smoothstep(384.,426.,max(abs(r.x),abs(r.y)));
+   float town=smoothstep(6.56+19.*approaches,12.2+33.*approaches,min(abs(r.x),abs(r.y)));
    float houses=fade*(1.-smoothstep(21.,42.,nearest))*town;
    vec3 ground=vec3(.25,.316,.183)*(.84+.32*grain);
-   c=mix(c,ground,.74*houses);
+   c=mix(c,ground,.95*houses);
    float quad=smoothstep(3.2,5.81,nearest)*(1.-smoothstep(19.,29.,nearest));
    float spots=step(.37,grain);
    float far=quad*houses*smoothstep(5840.,10764.,d);

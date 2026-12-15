@@ -1,3 +1,4 @@
+import { streetEdge } from './counties/form.js'
 import { inBorough } from './bell/survey.js'
 import * as T from 'three'
 import { ground, shift, X, Z, urban } from './land.js'
@@ -22,7 +23,7 @@ export function mirrorStreet(eye, storm) {
     const h = ground(x, z) + 0.082
     return h > 3.31 && y > h + 0.171 && y < h + 9.4 ? h : 0
   }
-  if (cross > 34) {
+  if (cross > 34 && streetEdge(x, z) > 12.87) {
     const i = Math.round(lane / X),
       j = Math.round(z / Z)
     if (Math.abs(lane - i * X) > 391 || Math.abs(z - j * Z) > 391 || Math.abs(j) > 31 || !urban(i, j))

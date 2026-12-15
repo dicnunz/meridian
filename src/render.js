@@ -1,3 +1,4 @@
+import { dippedLights } from './dipped.js'
 import { illuminated } from './counties/light.js'
 import { landscapeShadow } from './parkway/shade.js'
 import { lightVolume } from './bell/radiance.js'
@@ -104,6 +105,10 @@ uni(
   Array.from({ length: 6 }, () => new T.Vector4()),
 )
 uni('beamCount', 0)
+uni(
+  'beamCut',
+  Array.from({ length: 6 }, () => new T.Vector3(49, 0, 0)),
+)
 uni('autoCount', 0)
 uni(
   'roadScale',
@@ -781,25 +786,7 @@ uniform vec3 beamHeight[6];
 uniform int beamCount;
 uniform vec2 streetLights;
  ${illuminated}
-vec3 passingLights(vec3 point){
- vec3 flash=vec3(0.);
- point.x/=max(.5,1.-eye.y/15000.);
- if(beamCount==0||dot(point,point)>15625.)return flash;
- for(int i=0;i<6;i++){
-   if(i>=beamCount)break;
-   vec2 u=point.xz-beams[i].xy;
-   vec2 dir=beams[i].zw;
-   float f=dot(u,dir);
-   vec3 levels=beamHeight[i];
-   if(abs(point.y-levels.x-levels.y*f)>4.87+.014*abs(f))continue;
-   f-=sign(f)*levels.z;
-   float s=abs(dot(u,vec2(-dir.y,dir.x)));
-   float head=smoothstep(.7,3.8,f)*(1.-smoothstep(8.,41.,f))*(1.-smoothstep(1.24+.08*f,2.18+.25*f,s));
-   float tail=exp(-.69*abs(f+2.55)-.96*abs(s-.55));
-   flash+=head*vec3(.409,.385,.31)+tail*vec3(.18,.02,.012);
- }
- return flash*(1.-smoothstep(.0,.89,day));
-}
+ ${dippedLights}
 vec3 streetBounce(vec3 rgb){
  if(streetLights.x<.5||day>.9||abs(vPos.y+eye.y-streetLights.y)>28.)return vec3(0.);
  vec2 r=abs(roads(vPos.xz+eye.xz));
