@@ -17,7 +17,11 @@ export const fingerCurl = `
 void graspItem(inout vec3 p,inout vec3 n,float node,float kind,float grip){
   if(kind!=17.||p.y>-.073||grip==.0)return;
   float side=sign(grip);
-  if(node!=(grip>.0?11.:14.))return;
+  if(grip>2.5){
+    if(node!=11.&&node!=14.)return;
+    side=node==11.?1.:-1.;
+    grip=clamp(grip-3.,.0,1.);
+  }else if(node!=(grip>.0?11.:14.))return;
   float start=.077;
   float lengthwise=max(.0,-p.y-start);
   float u=lengthwise/.044;

@@ -1,5 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { excursion } from './shops/outing.js'
+import { commuters } from '../src/borough/lakeside/passage.js'
+import { chairs } from '../src/borough/lakeside/saloon.js'
 import { bell } from '../src/bell/survey.js'
 import { platforms, schedule } from '../src/borough/line.js'
 import { depotPosition } from '../src/borough/lakeside/platform.js'
@@ -28,6 +30,8 @@ await excursion('streetcarUI', async ({ page, report, key, click, get, shot, opt
       return {
         action: document.getElementById('liftlabel').innerText,
         mode: p.mode,
+        greet: !document.getElementById('hello').hidden,
+        conversation: document.getElementById('reply').innerText,
         held: q?.id,
         at: q?.event.here.index,
         next: q?.event.next.index,
@@ -91,6 +95,9 @@ await excursion('streetcarUI', async ({ page, report, key, click, get, shot, opt
   await key('c')
   d = await draw('desk')
   assert.equal(d.view, 1)
+  assert.equal(d.greet, false)
+  await page.evaluate(() => (check.p.pitch = -0.803))
+  await draw('motorman')
   await key('c')
   d = await draw('orbit')
   assert.equal(d.view, 2)
@@ -99,6 +106,25 @@ await excursion('streetcarUI', async ({ page, report, key, click, get, shot, opt
   await tick(0.691)
   d = await draw('standing')
   assert.ok(d.seat < 0)
+  const seat = commuters(d.held)
+    .map((k) => chairs[k])
+    .sort((a, b) => Math.abs(a.z - d.z) - Math.abs(b.z - d.z))[0]
+  await page.evaluate((c) => {
+    const p = check.p,
+      q = p.streetcar
+    const dx = c.x - q.x,
+      dz = c.z - q.z
+    p.yaw = q.pose.heading - Math.atan2(dx, dz)
+    p.pitch = Math.atan2(2.129 - q.y, Math.hypot(dx, dz))
+  }, seat)
+  d = await draw('neighbour')
+  assert.ok(d.greet)
+  await key('e')
+  await tick(0.62)
+  d = await draw('greet')
+  assert.ok(d.conversation.length > 10)
+  await key('e')
+  assert.match(await get('greeting'), /Pinned/)
   await key('x')
   await tick(0.295)
   d = await draw('pulled')

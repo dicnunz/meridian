@@ -134,7 +134,7 @@ export class Figure {
 function body(B, id, skin, cloth, leg, build, outfit) {
   const near = B.level === 2,
     mid = B.level > 0
-  const trim = id % 2 ? navy : 0xd5bc8d
+  const trim = outfit?.trim ?? (id % 2 ? navy : 0xd5bc8d)
   const pack = !outfit && id % 3 === 0
   const sport = outfit?.sport
   const jacket = !sport && (!!outfit || id % 3 !== 1)
@@ -191,7 +191,7 @@ function body(B, id, skin, cloth, leg, build, outfit) {
       jacket ? trim : cloth,
       4,
     )
-    if (jacket) {
+    if (jacket && !outfit?.wheelhouse) {
       let way = [
         [0.0, -0.04, 0.135],
         [0.0, 0.13, 0.124],
@@ -439,7 +439,7 @@ function body(B, id, skin, cloth, leg, build, outfit) {
         cloth,
         4,
       )
-      if (mid)
+      if (mid && !outfit?.wheelhouse)
         B.shell(
           [
             [-0.227, 0.054, 0.06],
@@ -497,7 +497,7 @@ function body(B, id, skin, cloth, leg, build, outfit) {
           [-0.253, 0.033, 0.036],
           [-0.249, 0.007, 0.007],
         ],
-        trim,
+        outfit?.wheelhouse ? 0xe9d8b7 : trim,
         3,
         28,
       )
@@ -516,7 +516,7 @@ function body(B, id, skin, cloth, leg, build, outfit) {
       )
       B.joint++
       B.ellipse(0, 0.002, 0.002, 0.0256, 0.025, 0.0318, skin, 1.22, 24, 12)
-      manus(B, side, skin)
+      manus(B, side, skin, outfit?.wheelhouse)
       continue
     }
     B.ellipse(0, -0.041, 0.003, 0.031, 0.065, 0.043, skin, 1, B.n, mid ? 7 : 4)
@@ -572,7 +572,8 @@ export function citizen(id, level, apron = false, outfit = null) {
     build,
     !!outfit?.crew,
   )
-  if (outfit?.crew) epaulettes(B, id)
+  if (outfit?.fittings) outfit.fittings(B, id)
+  else if (outfit?.crew) epaulettes(B, id)
   else if (outfit?.sport) {
     B.joint = 0
     B.shell(

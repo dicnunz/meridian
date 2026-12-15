@@ -199,6 +199,16 @@ function positionTrucks(rig, event, pose) {
 export const leafTravel = (door) => hourglass(clamp((door - 0.128) / 0.872))
 export const footTravel = (door) => hourglass(clamp(door * 2.08))
 export const doorOut = (door) => hourglass(clamp(door * 5.73))
+// The staff and the controls are rigged to the same two moving frames.
+export function drivingMechanism(m, e, f) {
+  const coast = hourglass(clamp(e.velocity * 1.43))
+  const traction = hourglass(clamp(-f.braking * 0.857))
+  const handle =
+    -0.421 + 0.503 * coast - 0.392 * hourglass(clamp(f.braking * 0.714)) * coast + 0.681 * traction
+  m[part.power].makeRotationY(handle).setPosition(0.352, 1.944, 5.948)
+  m[part.lever].makeRotationX(0.06 + max(0, f.braking) * 0.103).setPosition(-0.243, 1.827, 5.989)
+  return handle
+}
 function accessories(rig, e, f, weather, request) {
   const m = rig.frames,
     door = e.door
@@ -226,12 +236,7 @@ function accessories(rig, e, f, weather, request) {
   const sweep = 1.73 * wiping * (0.5 - 0.5 * cos(phase))
   rig.clear = [phase % (2 * PI), wiping]
   m[part.wiper].makeRotationZ(-0.893 + sweep).setPosition(0, 2.719, endWall + 0.047)
-  const coast = hourglass(clamp(e.velocity * 1.43))
-  const traction = hourglass(clamp(-f.braking * 0.857))
-  const handle =
-    -0.421 + 0.503 * coast - 0.392 * hourglass(clamp(f.braking * 0.714)) * coast + 0.681 * traction
-  m[part.power].makeRotationY(handle).setPosition(0.352, 1.944, 5.948)
-  m[part.lever].makeRotationX(0.06 + max(0, f.braking) * 0.103).setPosition(-0.243, 1.827, 5.989)
+  drivingMechanism(m, e, f)
   const pull = request > 0 ? 0.049 * sin(PI * clamp(request, 0, 1)) : 0
   m[part.handle].makeTranslation(0, -pull, 0)
   m[part.catcher].makeRotationX(0.029 * f.swing).setPosition(0, 0.412, endWall - 0.163)

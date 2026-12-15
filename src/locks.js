@@ -50,6 +50,7 @@ export function outline(B, id, hair, hat, build) {
       )
     }
   }
+  if (typeof hat === 'function') return hat(B)
   if (hat) {
     B.ellipse(0, 0.208, -0.008, 0.103, 0.067, 0.129, hat, 4, 8, 4)
     B.ellipse(0, 0.161, 0.115, 0.087, 0.012, 0.092, hat, 4, 7, 3)

@@ -5,7 +5,7 @@ import { BufferGeometry, Float32BufferAttribute, Int8BufferAttribute, Vector3 } 
 
 const tau = 2 * Math.PI
 function finger(B, skin, points, r, s, thumb = false) {
-  const count = 20,
+  const count = B.garments || B.street ? 10 : 20,
     first = B.nodes.length
   const marks = [
     0, 0.176, 0.261, 0.33, 0.404, 0.442, 0.465, 0.487, 0.508, 0.535, 0.59, 0.643, 0.7, 0.727, 0.744, 0.758,
@@ -42,6 +42,12 @@ function finger(B, skin, points, r, s, thumb = false) {
         .addScaledVector(line[j + 1], b)
     }
     return q
+  }
+  if (count === 10) {
+    for (const i of [19, 16, 12, 6, 2]) {
+      marks.splice(i, 1)
+      radii.splice(i, 1)
+    }
   }
   const hint = thumb ? new Vector3(s * 0.76, 0, 0.65) : new Vector3(s, 0, 0.103)
   for (let j = 0; j < marks.length; j++) {
@@ -87,7 +93,62 @@ function digits(B, skin, s, curl) {
       knots[2] = [37 + w * 2, y + L * 0.621, z * 1.18]
       knots[3] = [52 + (i === 2 ? 12 : 5), y + L * 0.733, z * 1.16 - 5]
     }
-    if (curl === 2) {
+    if (curl === 4) {
+      // Loose grip on an open page. Long fingers on the far side of
+      // the binding. Thumb behind it. Separate the pads along the edge.
+      const touch = [
+        [
+          [9, 103, -33],
+          [17, 121, -33],
+          [33, 131, -33],
+        ],
+        [
+          [9, 116, -13],
+          [25, 137, -13],
+          [44.61, 151, -14],
+        ],
+        [
+          [10, 122, 8],
+          [28, 144, 9],
+          [47.51, 157, 7],
+        ],
+        [
+          [10, 118, 29],
+          [25, 139, 31],
+          [45.25, 152, 32],
+        ],
+      ]
+      knots.splice(1, 3, ...touch[i])
+    } else if (curl === 3) {
+      // Curl down the larger lacquered knob under the left palm
+      // and the slightly narrower vacuum handle under the right.
+      const knob = [
+        [
+          [13, 105, -34],
+          [32, 117, -34],
+          [47, 119, -32],
+        ],
+        [
+          [12, 118, -13],
+          [36, 134, -12],
+          [59, 134, -13],
+        ],
+        [
+          [15, 124, 9],
+          [41, 138, 8],
+          [67, 136, 7],
+        ],
+        [
+          [12, 116, 31],
+          [39, 128, 33],
+          [61, 127, 32],
+        ],
+      ]
+      for (let j = 0; j < 3; j++) {
+        const [x, y, z] = knob[i][j]
+        knots[j + 1] = [x, y - (s < 0 ? 3 : 0), z]
+      }
+    } else if (curl === 2) {
       const grip = [
         [
           [10, 101, -31],
@@ -117,32 +178,46 @@ function digits(B, skin, s, curl) {
   finger(
     B,
     skin,
-    curl === 2
+    curl === 4
       ? [
           [7, 29, 29],
-          [28, 53, 48],
-          [40, 77, 44],
-          [48, 101, 32.1],
+          [33, 47, 41],
+          [54, 74, 49],
+          [45.42, 107, 42],
         ]
-      : curl
+      : curl === 3
         ? [
             [7, 29, 29],
-            [36, 47, 57],
-            [51, 67, 65],
-            [62, 93, 58],
+            [26, 44, 46],
+            [49, 55, 56],
+            [68, 73, 54],
           ]
-        : [
-            [7, 29, 29],
-            [19, 48, 47],
-            [24, 70, 61],
-            [28, 96, 68],
-          ],
+        : curl === 2
+          ? [
+              [7, 29, 29],
+              [28, 53, 48],
+              [40, 77, 44],
+              [48, 101, 32.1],
+            ]
+          : curl
+            ? [
+                [7, 29, 29],
+                [36, 47, 57],
+                [51, 67, 65],
+                [62, 93, 58],
+              ]
+            : [
+                [7, 29, 29],
+                [19, 48, 47],
+                [24, 70, 61],
+                [28, 96, 68],
+              ],
     12.7,
     s,
     true,
   )
 }
-export function manus(B, s, skin) {
+export function manus(B, s, skin, closed = false) {
   B.shell(
     [
       [0.022, 0.008, 0.01, 0, 0, 0.888],
@@ -158,7 +233,7 @@ export function manus(B, s, skin) {
     ],
     skin,
     1.22,
-    26,
+    B.garments ? 16 : 26,
     (x, y, z, a, j, co, si) => {
       const fade = Math.max(0, 1 - Math.abs(j - 6) * 0.319)
       const ridges = Math.cos((z - 0.011) * 311)
@@ -168,44 +243,81 @@ export function manus(B, s, skin) {
   B.ellipse(-s * 0.014, -0.042, 0.021, 0.015, 0.031, 0.02, skin, 1.22, 16, 8)
   const start = B.nodes.length
   B.fingerUV ??= []
-  digits(B, skin, s, false)
-  if (s < 0) {
+  digits(B, skin, s, closed ? 3 : false)
+  if (closed) B.pinch = { coords: B.fingerUV }
+  else if (s < 0 || B.garments) {
     const curved = new B.constructor(2)
     curved.joint = B.joint
+    curved.street = !!B.garments
     digits(curved, skin, s, true)
     const held = new B.constructor(2)
     held.joint = B.joint
+    held.street = !!B.garments
     digits(held, skin, s, 2)
-    B.pinch = { start, curved, held, coords: B.fingerUV }
+    B.pinch ??= { coords: B.fingerUV, grips: [] }
+    B.pinch.grips.push({ start, curved, held })
+  }
+  if (!closed && B.garments) {
+    const page = new B.constructor(2)
+    page.joint = B.joint
+    page.street = true
+    digits(page, skin, s, 4)
+    ;(B.bookHands ??= []).push({ start, page })
+    B.pinch.pages = B.bookHands
   }
 }
 export function bindGrip(geo, pinch) {
   if (!pinch) return
-  const { start, curved, held, coords } = pinch
+  const { coords } = pinch
   const count = geo.attributes.position.count
   if (!geo.attributes.uv) geo.setAttribute('uv', new Float32BufferAttribute(new Float32Array(count * 2), 2))
   for (let j = 0; j < coords.length; j += 3)
     geo.attributes.uv.setXY(coords[j], coords[j + 1], coords[j + 2])
+  // The cloth's second skinning position is free on hands. Store
+  // the reading pose there. Pack its normal without a new attribute.
+  if (geo.attributes.alternate && pinch.pages) {
+    for (const { start, page } of pinch.pages) {
+      const target = new BufferGeometry()
+      target.setAttribute('position', new Float32BufferAttribute(page.pos, 3))
+      target.setIndex(page.index)
+      target.computeVertexNormals()
+      const normal = target.attributes.normal.array
+      const code = (x) => Math.max(0, Math.min(255, Math.round(127.5 * (x + 1))))
+      for (let j = 0; j < page.pos.length; j += 3) {
+        const n = code(normal[j]) + 256 * code(normal[j + 1]) + 65536 * code(normal[j + 2])
+        geo.attributes.alternate.setXYZW(
+          start + j / 3,
+          page.pos[j],
+          page.pos[j + 1],
+          page.pos[j + 2],
+          n / 16777216,
+        )
+      }
+      target.dispose()
+    }
+  }
+  if (!pinch.grips) return
   // Keep the two sets of grip poses in the existing facial motion
   // channels. Every such vertex belongs to a hand and never a face.
   const vertex = geo.attributes.position.array
-  for (const [pose, offset, shape] of [
-    [curved, 'lidDelta', 'smileDelta'],
-    [held, 'partDelta', 'browDelta'],
-  ]) {
-    for (const key of [offset, shape]) {
-      if (!geo.attributes[key])
-        geo.setAttribute(key, new Int8BufferAttribute(new Int8Array(count * 3), 3, true))
+  for (const { start, curved, held } of pinch.grips)
+    for (const [pose, offset, shape] of [
+      [curved, 'lidDelta', 'smileDelta'],
+      [held, 'partDelta', 'browDelta'],
+    ]) {
+      for (const key of [offset, shape]) {
+        if (!geo.attributes[key])
+          geo.setAttribute(key, new Int8BufferAttribute(new Int8Array(count * 3), 3, true))
+      }
+      const target = new BufferGeometry()
+      target.setAttribute('position', new Float32BufferAttribute(pose.pos, 3))
+      target.setIndex(pose.index)
+      target.computeVertexNormals()
+      for (let j = 0; j < pose.pos.length; j++) {
+        let i = start * 3 + j
+        geo.attributes[offset].array[i] = Math.round(((pose.pos[j] - vertex[i]) * 127) / 0.113)
+        geo.attributes[shape].array[i] = Math.round(target.attributes.normal.array[j] * 127)
+      }
+      target.dispose()
     }
-    const target = new BufferGeometry()
-    target.setAttribute('position', new Float32BufferAttribute(pose.pos, 3))
-    target.setIndex(pose.index)
-    target.computeVertexNormals()
-    for (let j = 0; j < pose.pos.length; j++) {
-      let i = start * 3 + j
-      geo.attributes[offset].array[i] = Math.round(((pose.pos[j] - vertex[i]) * 127) / 0.113)
-      geo.attributes[shape].array[i] = Math.round(target.attributes.normal.array[j] * 127)
-    }
-    target.dispose()
-  }
 }

@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
+import { cabCostume, drivers, motorman } from '../src/borough/lakeside/uniform.js'
 import { citizen } from '../src/figure.js'
 import { loadCargo, unloadCargo } from '../src/cargo.js'
 import { wardrobeList, dayPack } from '../src/cast.js'
@@ -22,7 +23,9 @@ for (let [key, g] of models) {
   const orig =
     key === 'traveller'
       ? citizen(12, 2, false, dayPack)
-      : citizen(key % 100, Math.floor((key % 400) / 100), key >= 400)
+      : key >= cabCostume
+        ? citizen(key % 100, Math.floor((key - cabCostume) / 100), false, motorman())
+        : citizen(key % 100, Math.floor((key % 400) / 100), key >= 400)
   total += orig.index.array.byteLength
   verts += orig.attributes.position.count
   tris += orig.index.count / 3
@@ -46,6 +49,7 @@ for (let [key, g] of models) {
   }
 }
 assert(models.has('traveller'))
+for (let id of drivers) for (let k = 0; k < 3; k++) assert(models.has(cabCostume + 100 * k + id))
 assert(error < 0.000016)
 assert(norm < 0.004)
 assert(bytes < total * 0.938)

@@ -1,3 +1,4 @@
+import { streetcarParty } from './borough/lakeside/passengers.js'
 import { serveVisitors } from './borough/stores/people.js'
 import { gardenGuests } from './borough/dawn/company.js'
 import { boulevard } from './borough/fleet.js'
@@ -182,6 +183,7 @@ export function life(cast) {
     sideStreets = boulevard(cars, lights, spray),
     rotor = windmill(mat),
     people = residents(cast),
+    lineGuests = streetcarParty(people),
     gulls = birds()
   return (p, t) => {
     let a = Math.round((p.x - shift(p.z)) / X),
@@ -287,6 +289,7 @@ export function life(cast) {
     })
     cars.end()
     rotor(p, t)
+    lineGuests(p, t)
     stationGuests(p, t, people, U.fast.value)
     serveVisitors(p, t, people)
     pianoPlayer(p, t, people)

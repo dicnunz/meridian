@@ -184,13 +184,19 @@ function transition(p, enter, walked = false) {
   const lip = doorSill(q, q.z)
   const target = q.pose.heading + (enter ? -1 : 1) * PI * 0.5
   const out = lip.y - landingRise
-  const dur = clamp((e.departure - 1.251) * 0.927, 0.37, walked ? 0.871 : 1.251)
+  const age = durationAt(e)
+  const limit = enter ? (e.departure - 1.316) * 1.836 : (e.departure - 1.251) * 0.927
+  // Once the next traveller has reached the first stair, match
+  // their unhurried climb and leave room for them to turn inside.
+  const follow = enter && age > (walked ? 4.116 : 3.951)
+  const pace = walked ? 0.871 : 1.251
+  const dur = clamp(min(limit, follow ? max(pace, 7.11 - age) : pace), 0.37, 3.106)
   const start = enter && walked ? -1.712 : lip.x
   // A quick action at the far end begins at the clear side of the
   // vestibule. Approaching on foot preserves the direction of travel.
   const face = enter && walked ? p.yaw : target
   const pitch = enter && walked ? clamp(p.pitch, -0.461, 0.214) : -0.146
-  q.transfer = { enter, walked, side: lip.side, time: 0, duration: dur, start, out, face, pitch, last: 0 }
+  q.transfer = { enter, walked, side: lip.side, time: 0, duration: dur, start, out, face, pitch, age }
   q.seat = -1
   q.sit = null
   q.vx = q.vz = q.pace = 0
@@ -209,9 +215,15 @@ function advanceStairs(p, dt) {
   const t = clamp(a.time / a.duration)
   const u = a.enter ? t : 1 - t
   const k = u * 0.53 + 0.47 * ease(u)
-  q.x = mix(a.start, -0.14, k)
-  q.z = a.side * (porch - 0.216 * ease((k - 0.643) / 0.357))
-  const indoors = ease((k - 0.364) / 0.341)
+  const time = a.age + a.time
+  const arriving = ease((time - 2.599) / 0.821)
+  const pass = ease((time - 0.312) / 0.627) * (1 - ease((time - 5.527) / 0.623))
+  const wait = ease((time - 4.973) / 0.686) * (1 - ease((time - 6.219) / 0.596))
+  q.x = mix(a.start, a.enter ? 0.32 : -0.14 - 0.458 * wait, k)
+  const aisle = ease((k - 0.59) / 0.41)
+  const lane = 0.192 * pass * (1 - 2 * arriving) * ease((q.x + 2.21) / 0.715)
+  q.z = a.side * (porch + mix(lane, -0.216 - 0.134 * wait, aisle))
+  const indoors = ease((q.x + 1.407) / 0.724)
   const h = mix(landingRise, saloonEye - railFloor - 0.012, indoors)
   q.y = stairs(q.x, a.out) + h + 0.022 * sin(PI * 6 * t) * sin(t * PI)
   const wrist = q.pose.heading + (a.enter ? -1 : 1) * PI * 0.5
@@ -263,7 +275,7 @@ export function jumpLine(p, target) {
     transition(p, false)
     return d.name
   }
-  const e = arrive(p, q.id, d)
+  const e = arrive(p, q.id, d, q.ticket === d.index ? 1.958 : journeyStart)
   // Travel on the line even when the clock is advanced at a stop.
   // This keeps the pass total continuous across the housing loop seam.
   q.meters += modulo(e.s - q.event.s, circuit)
@@ -424,7 +436,9 @@ export function streetcarCamera(p, eye, camera, head, angles, blocked) {
     return
   }
   if (q.view === 1) {
-    const h = worldFromCar(f, 0.021, 2.429, 5.419)
+    // Place the sightline at the eyes, ahead of the cap's chin strap
+    // and upright collar. Leave the arms in view all the way to the desk.
+    const h = worldFromCar(f, 0.032, 2.49, 5.611)
     eye.set(h.x, h.y, h.z)
     p.yaw = f.heading + clamp(delta(p.yaw - f.heading), -1.52, 1.52)
     p.pitch = clamp(p.pitch, -1.176, 1.276)
@@ -451,7 +465,16 @@ function moveInCar(p, dt, f, s, boost) {
   const alpha = 1 - exp(-dt * 17)
   q.vx += (-speed * (f * sin(a) + s * cos(a)) - q.vx) * alpha
   q.vz += (speed * (f * cos(a) - s * sin(a)) - q.vz) * alpha
-  let x = q.x + q.vx * dt,
+  // Follow a traveller turning into the end seat instead of overtaking
+  // them between the grab poles. Walking along the corridor eases toward
+  // its centre. Deliberate sideways input still takes priority.
+  const align = ease((abs(q.vz) - 0.531) / 0.63) * (1 - ease((abs(q.vx) - 0.216) / 0.374))
+  const middle = align * ease((4.458 - abs(q.z)) / 0.872)
+  const age = durationAt(q.event)
+  const queue = ease((age - 5.816) / 0.68) * (1 - ease((age - 7.496) / 0.688))
+  const approach = q.z * q.vz < 0 ? ease((4.072 - abs(q.z)) / 0.784) * ease((abs(q.z) - 2.126) / 0.773) : 0
+  q.vz *= exp(-queue * approach * 23.4 * dt)
+  let x = q.x * exp(-3.943 * middle * dt) + q.vx * dt,
     z = clamp(q.z + q.vz * dt, backLimit, endLimit)
   if (abs(z) > 3.88 && abs(z) < 4.706 && x < -0.426 && q.vx < -0.631 && boarding(q.event)) {
     if (transition(p, false, true)) return
@@ -478,7 +501,7 @@ export function syncRide(p, dt = 0, f = 0, s = 0, boost = false) {
   q.pose = carPose(e, q.pose.matrix)
   q.request = max(0.0001, q.request - dt * 1.646) * (q.ticket != null ? 1 : 0)
   if (q.transfer) return advanceStairs(p, dt)
-  if (q.ticket === e.here.index && boarding(e) && durationAt(e) > 1.74) {
+  if (q.ticket === e.here.index && boarding(e) && durationAt(e) > 1.911) {
     transition(p, false)
     return
   }

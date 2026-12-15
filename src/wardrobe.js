@@ -1,3 +1,4 @@
+import { manus } from './manus.js'
 import { meshBytes } from './archive.js'
 // Bind the adult street clothes and shoes to the same limb lengths
 // used in the walking and seated animations. Vertices carry the two
@@ -48,6 +49,41 @@ const bind = [
 // In the foot frame, floor level is 8.9 cm below the ankle.
 bind[5][1] = bind[8][1] = 0.089
 
+// Keep the forearm of the street wardrobe down to the crease at
+// the wrist. Close-up hands can then use the same fine pose library
+// as the visitor at the counter. Share this cut across every outfit.
+function forearms(part) {
+  if (part.cropped) return part.cropped
+  const v = part.vertices,
+    idx = part.idx
+  const indices = [],
+    values = [],
+    old = new Map()
+  const use = (i) => {
+    let target = old.get(i)
+    if (target === undefined) {
+      old.set(i, (target = old.size))
+      for (let j = 0; j < 6; j++) values.push(v[6 * i + j])
+    }
+    indices.push(target)
+  }
+  const wrist = 0.764 * 20000
+  for (let j = 0; j < idx.length; j += 3) {
+    const a = idx[j],
+      b = idx[j + 1],
+      c = idx[j + 2]
+    if (Math.min(Math.abs(v[a * 6 + 1]), Math.abs(v[b * 6 + 1]), Math.abs(v[c * 6 + 1])) < wrist) continue
+    use(a)
+    use(b)
+    use(c)
+  }
+  return (part.cropped = {
+    size: old.size,
+    vertices: new Int16Array(values),
+    idx: new Uint16Array(indices),
+  })
+}
+
 export function outfit(B, id, build, skin, cloth, trouser, pattern) {
   const clothes = wardrobe()
   const index = id % cuts.length
@@ -56,7 +92,8 @@ export function outfit(B, id, build, skin, cloth, trouser, pattern) {
   cloth = pattern?.color || dyes[index] || cloth
   B.garments = []
   const add = (slot, type) => {
-    const part = clothes[(2 - B.level) * 28 + (build ? 14 : 0) + slot]
+    let part = clothes[(2 - B.level) * 28 + (build ? 14 : 0) + slot]
+    if (type === 17 && B.level === 2) part = forearms(part)
     const begin = B.pos.length / 3
     const { size, vertices: v, idx } = part
     B.garments.push({ begin, part })
@@ -66,10 +103,13 @@ export function outfit(B, id, build, skin, cloth, trouser, pattern) {
       B.joint = mask & 15
       const top = v[k + 1] >= 0
       const height = Math.abs(v[k + 1]) * 0.00005
+      // Keep the skin inside a full sleeve when the wrist rotates.
+      const under =
+        type === 17 && !short && B.level === 2 ? 0.406 * T.MathUtils.smoothstep(height, 0.762, 0.787) : 0
       B.vertex(
-        v[k] * 0.00005,
+        T.MathUtils.lerp(v[k] * 0.00005, 0.19 * Math.sign(v[k]), under),
         height,
-        v[k + 2] * 0.00005,
+        T.MathUtils.lerp(v[k + 2] * 0.00005, 0.008, under),
         type === 17 ? skin : type === 16 ? 0xdbc6aa : top ? cloth : trouser,
         type === 15 ? (top ? (pattern?.material ?? 15) : 15.32) : type,
       )
@@ -79,6 +119,27 @@ export function outfit(B, id, build, skin, cloth, trouser, pattern) {
   add(style, 15)
   add(8 + footwear[index], 16)
   add(short ? 12 : 13, 17)
+  if (B.level === 2) {
+    for (let k = 0; k < 2; k++) {
+      const side = k * 2 - 1
+      B.joint = 10 + k * 3
+      B.shell(
+        [
+          [-0.231, 0.016, 0.021],
+          [-0.246, short ? 0.024 : 0.019, short ? 0.033 : 0.026, 0.003, -0.002 * side],
+          [-0.257, 0.024, 0.032, 0.001, -0.001 * side],
+          [-0.266, 0.022, 0.031, 0.001],
+          [-0.275, 0.017, 0.023, 0],
+          [-0.282, 0.002, 0.003],
+        ],
+        skin,
+        1.22,
+        16,
+      )
+      B.joint++
+      manus(B, side, skin)
+    }
+  }
   B.joint = 0
   if (B.level !== 2)
     B.shell(

@@ -142,7 +142,10 @@ let candidate = null,
   active = null
 function canMeet(p) {
   return (
-    (p.mode === 'walk' || p.mode === 'tram' || p.mode === 'rail') &&
+    (p.mode === 'walk' ||
+      p.mode === 'tram' ||
+      p.mode === 'rail' ||
+      (p.mode === 'streetcar' && p.streetcar?.view === 0 && !p.streetcar.transfer)) &&
     !p.pod &&
     !p.scope &&
     !p.match &&
@@ -182,12 +185,14 @@ export function walkDelay(seed, time) {
   return { lag: total * (1 - t * t * (3 - 2 * t)), speed: 1 + (6 * total * t * (1 - t)) / recovery }
 }
 export function subjectKey(n, pose) {
+  if (pose?.actor != null) return pose.actor
   if (pose?.seed != null) return pose.seed + 1
   if (pose?.shop != null) return 200000 + pose.shop * 53 + n
   const at = pose?.aboard
   return 8000000 + n + (at === 'tram' ? 1200 : at === true ? 800 : at === 'bench' ? 400 : 0)
 }
 export function listen(p, person, id, dx, vertical, dz, angle, pose, speed) {
+  if (pose?.quiet || (p.streetcar ? pose?.cab !== p.streetcar.id : pose?.cab != null)) return
   if (!canMeet(p) || (pose?.aboard === 'tram') !== (p.mode === 'tram')) return
   const d = Math.hypot(dx, dz)
   if (d > 8) return

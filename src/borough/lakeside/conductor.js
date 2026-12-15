@@ -27,7 +27,7 @@ import {
 
 const { abs, min, max, sign } = Math
 export const openAt = 1.71
-export const journeyStart = 1.967
+export const journeyStart = 2.844
 export const doorWidth = openDoor * 0.5 - 0.227
 export const entry = 2.214
 export const landingRise = 1.72

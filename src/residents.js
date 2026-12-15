@@ -1,3 +1,4 @@
+import { cabCostume, motorman } from './borough/lakeside/uniform.js'
 import { roomPortrait } from './bell/radiance.js'
 import { contacts } from './bell/contacts.js'
 import { chorus, ensembleShader, fingerCurl } from './chorus.js'
@@ -26,6 +27,7 @@ export function articulated() {
   uni('joints', jointMatrix())
   uni('expression', new T.Vector4())
   uni('grasp', 0)
+  uni('visor', 0)
   uni('fixation', new T.Vector4())
   uni('variation', new T.Vector4())
   const colour =
@@ -36,6 +38,7 @@ export function articulated() {
     tailoring +
     `
     uniform float aboard;
+    uniform mat4 cabInterior;
     uniform vec3 reflectedOrigin;
     uniform vec4 silverLight;
     uniform highp sampler3D shopLight;
@@ -194,6 +197,29 @@ export function articulated() {
       if(aboard>.5)colour+=vec3(.851,.691,.422)*c*(.157+.652*(1.-day))*(.84+.231*n.y);
       colour=portraitLight(local-gardenOrigin,c,n,colour,directLight,initialKey,sheen);
       colour+=passingLights(vPos)*.22+stallLight(local,c);
+      vec3 car=(local-cabInterior[3].xyz)*mat3(cabInterior);
+      if(abs(car.z)<6.5&&abs(car.x)<1.75&&car.y>.196&&car.y<3.2) {
+        // Incandescent ceiling lights, reflected warmth off the old
+        // bodywork and soft window light on the face nearest the glass.
+        float inside=1.-smoothstep(1.17,1.75,abs(car.x));
+        vec3 facing=n*mat3(cabInterior);
+        float z=abs(car.z);
+        float nearest=z>4.09?5.037:min(2.,floor(z/1.563+.5))*1.563;
+        vec3 to=vec3(-car.x,3.014-car.y,sign(car.z)*nearest-car.z);
+        vec3 key=normalize(to);
+        float falloff=1./(1.+.589*dot(to,to));
+        float warm=(.281+.489*(1.-day))*(.431+.361*max(.0,facing.y)+(.93+.813*dot(key,facing))*falloff);
+        float west=.248+.48*max(0.,facing.x*sign(car.x));
+        float brightness=.63+.28*max(.0,facing.y)+.28*max(.0,facing.z);
+        float winter=clamp(1.-.211*storm-.36*(1.-day),.51,1.);
+        vec3 lamp=vec3(1.113,.843,.593)*warm;
+        vec3 tint=lamp+vec3(.971,.954,.923)*day*brightness*winter*(.401+.276*west+.16*day);
+        float spot=pow(max(0.,dot(reflect(-key,facing),view*mat3(cabInterior))),23.);
+        float contact=smoothstep(.889,1.286,car.y);
+        vec3 coach=c*tint+(.741*lamp+.089)*gloss*spot+.024*sheen;
+        coach+=clamp(colour,0.,1.25)*.192;
+        colour=mix(colour,coach*(.726+.274*contact),inside);
+      }
       if(shopOrigin.w>.5){
         vec3 q=local-shopOrigin.xyz;
         q.xz=mat2(shopAz.x,shopAz.y,-shopAz.y,shopAz.x)*q.xz;
@@ -228,12 +254,13 @@ export function articulated() {
     attribute float joint;
     attribute vec4 alternate;
     uniform mat4 joints[15];
-    uniform float grasp;
+    uniform float grasp,visor;
     varying vec2 portraitUV;
     varying vec3 outward;
     varying vec3 restPoint;
     varying vec4 materialTint;
     void main(){
+      if(visor>.5&&joint==2.&&!casting){gl_Position=vec4(0.,0.,2.,1.);depth=1.;return;}
       mat4 pose=modelMatrix*joints[int(joint+.01)];
       outward=mat3(pose)*normal;
       restPoint=position;
@@ -246,13 +273,25 @@ export function articulated() {
         graspItem(local,heldNormal,joint,tint.w,grasp);
         outward=mat3(pose)*heldNormal;
       }
-      if(joint==11.&&tint.w>1.1&&tint.w<1.4&&grasp>.0&&dot(smileDelta,smileDelta)>.5){
-        if(grasp>1.5){
+      if((joint==11.||joint==14.)&&tint.w>1.25&&tint.w<1.32&&grasp>=4.&&alternate.w>0.){
+        local=alternate.xyz;
+        // The evening paper takes a little less space than the book.
+        float hand=joint==14.?1.:-1.;
+        float finger=tint.w>1.28?-.00651-.00123*hand:.00309-.00045*hand;
+        local.x+=sign(local.x)*(grasp-4.)*finger*smoothstep(.11,.91,uv.x);
+        vec3 shade=mod(floor(alternate.w*16777216./vec3(1.,256.,65536.)),256.)/127.5-1.;
+        outward=mat3(pose)*shade;
+      }else if(((joint==11.&&grasp>.0)||(joint==14.&&(grasp<.0||grasp>2.5)))&&tint.w>1.1&&tint.w<1.4&&dot(smileDelta,smileDelta)>.5){
+        if(grasp>2.5){
+          float grip=clamp(grasp-3.,.0,1.);
+          local+=lidDelta*.113*grip;
+          outward=mat3(pose)*mix(normal,smileDelta,grip);
+        }else if(grasp>1.5){
           local+=partDelta*.113;
           outward=mat3(pose)*browDelta;
         }else{
-          local+=lidDelta*.113*grasp;
-          outward=mat3(pose)*mix(normal,smileDelta,grasp);
+          local+=lidDelta*.113*abs(grasp);
+          outward=mat3(pose)*mix(normal,smileDelta,abs(grasp));
         }
       }
       vec3 q=(joints[int(joint+.01)]*vec4(local,1.)).xyz;
@@ -304,6 +343,7 @@ export function jointObject(g, mat, kind = 'citizen') {
   ob.onBeforeRender = (renderer, scene, camera, geometry, m) => {
     U.joints.value = ob.userData.joints
     U.grasp.value = ob.userData.joints.grasp || 0
+    U.visor.value = ob.userData.hiddenHead ? 1 : 0
     if (kind !== 'citizen' && ob.geometry.attributes.lidDelta)
       performanceAt(face, look, ob.userData.number ?? ob.id, U.clock.value)
     U.expression.value = face
@@ -564,8 +604,10 @@ export function residents(forms = new Map()) {
           : 0
     const crew = pose?.terminal && !!pose.role
     const apron = !crew && (pose?.role === 'service' || pose?.role === 'maker')
-    const key = lod * 100 + id + (crew ? 800 : apron ? 400 : 0)
-    if (!forms.has(key)) forms.set(key, citizen(id, lod, apron, crew ? agentUniform(id) : null))
+    const wheelhouse = pose?.role === 'motorman'
+    const key = lod * 100 + id + (wheelhouse ? cabCostume : crew ? 800 : apron ? 400 : 0)
+    if (!forms.has(key))
+      forms.set(key, citizen(id, lod, apron, wheelhouse ? motorman() : crew ? agentUniform(id) : null))
     const g = forms.get(key)
     let obj = pool[index]
     if (!obj) pool[index] = obj = jointObject(g, mat)
@@ -574,6 +616,7 @@ export function residents(forms = new Map()) {
     obj.geometry = g
     obj.userData.number = id
     obj.userData.joints.grasp = 0
+    obj.userData.hiddenHead = pose?.hiddenHead
     const identity = subjectKey(number, pose)
     obj.userData.variation.set(
       hash(identity, 23, 111) * 2 - 1,
@@ -584,7 +627,7 @@ export function residents(forms = new Map()) {
     obj.position.set(x, pose ? pose.base : ground(x, z) - 0.009, z)
     const focus =
       dist < 8 && listen(p, identity, id, elevated ? dx : x - p.x, vertical, z - p.z, angle, pose, speed)
-    obj.rotation.y = angle + (focus?.body || 0)
+    obj.rotation.set(0, angle + (focus?.body || 0), 0, 'YXZ')
     const size =
       pose && pose.seed == null
         ? apron
@@ -594,7 +637,9 @@ export function residents(forms = new Map()) {
     const weight = size * (0.885 + 0.226 * hash(id, 42, 106))
     obj.scale.set(weight, size, weight)
     const glance = (1 - smooth(1.4, 4.09, dist)) * smooth(-1, 0.47, -forward) * clamp(-side, -0.48, 0.48)
-    if (pose && !pose.walk)
+    obj.userData.inConversation = !!focus
+    if (pose?.act) pose.act(obj, pose.subject, seconds)
+    else if (pose && !pose.walk)
       hospitality(
         obj.userData.joints,
         id,

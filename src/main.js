@@ -510,7 +510,7 @@ async function init() {
       p.thunder = null
       U.stormPulse.value.w = 0
     }
-    U.aboard.value = p.mode === 'rail' || p.tram || (p.streetcar && p.streetcar.view !== 2) ? 1 : 0
+    U.aboard.value = p.mode === 'rail' || p.tram ? 1 : 0
     updateChannel(p)
     const chase = p.mode === 'drive' && p.driveCam === 3
     U.car.value.set(

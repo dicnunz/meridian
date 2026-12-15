@@ -202,6 +202,36 @@ export const solidLine =
 varying vec2 enamelLight;
 uniform mat4 hollisBody;
 uniform sampler2D hollis;
+uniform int seatMask,saloonCar;
+uniform vec4 inTheAisle[6];
+float weightOfPeople(vec3 p) {
+   if(int(source.w+.5)!=saloonCar||p.y>2.16||p.y<.166||abs(p.x)>1.171)return 1.;
+   float shade=1.;
+   if(abs(p.z)<3.409) {
+      float place=clamp(floor(p.z/.627+5.),0.,9.);
+      int index=int(place)+(p.x>.0?10:0);
+      if((seatMask&(1<<index))!=0){
+         vec2 q=vec2(abs(p.x),p.z-(place-4.5)*.627);
+         if(p.y>1.109){
+            vec3 back=vec3((q.x-.883)*3.73,q.y*3.78,(p.y-1.497)*2.628);
+            vec3 hip=vec3((q.x-.742)*2.68,q.y*3.86,(p.y-1.346)*6.52);
+            shade-=max(.642*exp(-dot(back,back)),.791*exp(-dot(hip,hip)));
+         }else{
+            vec2 heel=vec2((q.x-.36)*4.81,(abs(q.y)-.099)*8.871);
+            shade-=.671*exp(-dot(heel,heel));
+         }
+      }
+   }
+   if(p.y<1.137&&abs(p.z)>2.399) {
+      for(int k=0;k<6;k++){
+         vec4 f=inTheAisle[k];
+         if(f.w<=.01)continue;
+         vec3 q=(p.xzy-f.xyz)*vec3(3.231,3.451,6.756);
+         shade-=f.w*.481*exp(-dot(q,q));
+      }
+   }
+   return max(.149,shade);
+}
 vec3 luminaire(vec3 p,vec3 ray,float gloss){
    vec3 r=ray*mat3(hollisBody);
    vec2 hv=vec2(0.);
@@ -366,6 +396,7 @@ void main(){
       vec3 warm=luminaire(body,reflect(I,N),glint);
       c+=warm*warmth*glint*cabin*(.729+.553*fresnel);
    }
+   if(d<21.)c*=weightOfPeople(body);
    if(m==203.)c*=1.061;
    if(m==229.) {
       vec3 ray=reflect(I,N);

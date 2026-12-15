@@ -2,6 +2,7 @@
 // can turn into a market without decompressing a head and sewing sleeves
 // during that turn. Keep the browser's synchronous fallback for file
 // viewers which disable workers entirely.
+import { drivers, motorman, cabCostume } from './borough/lakeside/uniform.js'
 import { citizen } from './figure.js'
 import { unloadCargo } from './cargo.js'
 import { BufferAttribute } from 'three'
@@ -37,6 +38,8 @@ export function wardrobeList() {
   const list = []
   for (let lod = 0; lod < 3; lod++) {
     for (let i = 0; i < 24; i++) list.push([garment(i, lod), null, lod * 100 + i])
+    for (let i of drivers)
+      list.push([compactGarment(citizen(i, lod, false, motorman())), null, cabCostume + lod * 100 + i])
     for (let i of apronTeam) list.push([garment(i, lod, true), null, lod * 100 + i + 400])
   }
   list.push([garment('traveller'), null, 'traveller'])
