@@ -17,6 +17,12 @@
           /></svg
         ><span>Shop guide</span>
       </button>
+      <button id="browseRooms">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15 14a6 6 0 1 0-5-5L2 17v5h5v-3h3v-3h2l3-3M18 6a1 1 0 1 0 0 .1" />
+        </svg>
+        <span>Guild Rooms</span>
+      </button>
       <button id="browseCase">
         <svg viewBox="0 0 24 24">
           <path
@@ -34,7 +40,7 @@
         <label id="shelfPicker" hidden>
           <select id="casePosition" aria-label="Move keepsake to shelf"></select>
           <span id="shelfName"></span>
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
         </label>
         <span id="foundPage"></span>
       </div>
@@ -93,6 +99,31 @@
       <div id="caseMessage" aria-live="polite"></div>
     </article>
   </div>
+  <article id="guildRegister" hidden>
+    <div class="roomIntro">
+      <div id="roomPostcard" role="img"><div></div></div>
+      <div class="letting">
+        <small id="roomLocation"></small>
+        <h3 id="roomHouse"></h3>
+        <p id="roomMaker"></p>
+        <p id="roomLetter" aria-live="polite"></p>
+        <div class="roomActions">
+          <button id="roomVisit"></button>
+          <button id="rideHouse">Start at lift</button>
+          <button id="pinHouse" aria-label="Pin the entrance" title="Pin the entrance">
+            <i data-i="locate"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+    <nav aria-label="Choose a Guild Room">
+      <div class="residentTitle">
+        <h3>Guild Rooms</h3>
+        <small>Floor</small>
+      </div>
+      <div id="guildDoors"></div>
+    </nav>
+  </article>
   <article id="townList" hidden>
     <div id="tradeList">
       <div class="directory-title">

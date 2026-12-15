@@ -36,6 +36,8 @@ export function articulated() {
     tailoring +
     `
     uniform float aboard;
+    uniform vec3 reflectedOrigin;
+    uniform vec4 silverLight;
     uniform highp sampler3D shopLight;
     uniform vec4 shopOrigin,shopSpace,shopAz;
     uniform sampler2D complexion,locks;
@@ -43,7 +45,7 @@ export function articulated() {
     varying vec3 outward,restPoint;
     varying vec4 materialTint;
     void main(){
-      vec3 view=normalize(-vPos);
+      vec3 view=normalize(reflectedOrigin-vPos);
       vec3 n=normalize(outward);
       if(dot(n,view)<.0)n=-n;
       float d=length(vPos);
@@ -206,6 +208,13 @@ export function articulated() {
            store+=.174*spec+.021*sheen+colour*.137;
            colour=mix(colour,store,smoothstep(.0,.18,-q.z)*(1.-.211*fall.r));
         }
+      }
+      if(silverLight.z>.0){
+         vec3 key=normalize(vec3(-.217,.625,.407));
+         vec3 softbox=vec3(.998,.851,.702)*silverLight.x*(.511+.384*max(.0,dot(key,n)));
+         vec3 fill=vec3(.27,.291,.32)*(.17+silverLight.y);
+         float face=.36+.53*max(.0,dot(view,n));
+         colour=c*(softbox+fill+vec3(.824,.734,.651)*(.21+.363*silverLight.x)*face)+.478*spec;
       }
       finish(atmos(colour,vPos),1.);
     }`

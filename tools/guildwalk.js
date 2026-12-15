@@ -25,6 +25,7 @@ import {
 } from '../src/borough/suites/census.js'
 import { walkable, storey, suiteFloor, suiteWalk, stair } from '../src/borough/suites/plan.js'
 import {
+  roomService,
   outside,
   boardHouse,
   leaveHouse,
@@ -246,3 +247,46 @@ console.log(
     2,
   ),
 )
+
+// Slow worker at the top landing, an impatient visitor, cancellation,
+// two quick presses of X and a cold recall to a specific mezzanine point.
+for (let r of rooms) {
+  const at = stopOutside(r)
+  const p = { mode: 'walk', ...at }
+  let ready = false
+  roomService(() => ready)
+  boardHouse(p, r)
+  for (let i = 0; i < Math.ceil(r.span * 60); i++) cabinMotion(p, 1 / 60)
+  assert.equal(p.lift.age, r.dock)
+  assert.equal(stateFor(r, p.lift).front, 0)
+  assert.equal(suiteAction(p).label, 'Return to court')
+  assert.ok(leaveHouse(p))
+  assert.equal(p.deck, null)
+  Object.assign(p, at)
+  boardHouse(p, r)
+  leaveHouse(p)
+  assert.equal(p.lift.skip, true)
+  assert.equal(p.lift.age, r.dock)
+  ready = true
+  cabinMotion(p, 1 / 30)
+  assert.equal(p.lift, null)
+  assert.equal(p.x, landing(r).x)
+  assert.equal(p.deck, r)
+  ready = false
+  const mark = suitePoint(r, -3.541, -7.628, -1.1, 0.278, h.mezzanine + 1.72)
+  Object.assign(p, mark)
+  recallHouse(p, r.id, h.mezzanine)
+  assert.equal(stateFor(r, p.lift).front, 0)
+  assert.equal(suiteBookmark(p).pitch, mark.pitch)
+  ready = true
+  cabinMotion(p, 1 / 60)
+  for (let key in mark) assert.ok(abs(p[key] - mark[key]) < 1e-5, key + ' ' + p[key] + ' vs ' + mark[key])
+  assert.equal(p.lift, null)
+  Object.assign(p, at, { deck: null })
+  ready = false
+  boardHouse(p, r)
+  leaveHouse(p)
+  for (let i = 0; i < 181; i++) if (p.lift) cabinMotion(p, 0.1)
+  assert.equal(p.deck, null)
+}
+console.log('Cold recall, arrival, cancel and skip at twelve landings')

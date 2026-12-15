@@ -1,3 +1,4 @@
+import { composedPrint } from './prints.js'
 import { loomShader, interiorSurfaces } from './textile.js'
 import { streetProjection } from '../bitumen.js'
 import { bookplateShader } from '../stores/press.js'
@@ -14,7 +15,7 @@ varying vec3 hint;
 flat varying vec4 facetInfo,mark;
 flat varying float sequence,uniqueMark;
 uniform vec2 roomAxis;
-uniform vec4 switches,roomTime;
+uniform vec4 switches,roomTime,deckInfo;
 uniform vec3 guildPaint,guildLinen,guildTrim;
 #define turnIn(p) vec3(p.x*roomAxis.x-p.z*roomAxis.y,p.y,p.x*roomAxis.y+p.z*roomAxis.x)
 #define turnOut(p) vec3(p.x*roomAxis.x+p.z*roomAxis.y,p.y,p.z*roomAxis.x-p.x*roomAxis.y)
@@ -30,6 +31,17 @@ void main(){
   vec3 p=position;
   float m=tint.w;
   if(abs(m-207.)<.01){gl_Position=vec4(2.,2.,2.,1.);return;}
+  if(m==208.){
+    // Rotate from the outboard cradle onto the first groove and then
+    // lower the pickup. Pivot accounts for the cabinet's quarter turn.
+    vec2 origin=vec2(5.553,-9.327);
+    float f=deckInfo.x;
+    float a=.595*(1.-f);
+    vec2 arm=(p.xz-origin);
+    p.xz=origin+mat2(cos(a),-sin(a),sin(a),cos(a))*arm;
+    p.y+=length(arm)*(.048+.067*sin(3.14159*f)-.079*f);
+  }
+  if(m==199.)p.z+=(switches.x*2.-1.)*(p.y-1.204)*.238;
   hint=roundNormal;
   mark=vec4(tint.rgb/255.,m);
   st=uv;
@@ -44,6 +56,20 @@ void main(){
 
 const transport = `
 uniform sampler2D suite;
+uniform sampler2D silverScreen;
+uniform vec4 silver;
+uniform vec3 reflectedOrigin;
+uniform vec4 shoeSite[2];
+float footContact(vec3 pt,vec4 shoe){
+   vec3 d=shoe.xyz-pt;
+   if(d.y<-.057||d.y>1.246||dot(d.xz,d.xz)>.992)return 1.;
+   float h=max(.0,d.y-.029);
+   vec2 uv=mat2(cos(shoe.w),sin(shoe.w),-sin(shoe.w),cos(shoe.w))*d.xz;
+   vec2 gap=uv/(vec2(.079,.159)+h*.411);
+   float sole=exp(-dot(gap,gap)*1.32-h*12.);
+   float broad=exp(-dot(uv,uv)*6.55-3.61*h);
+   return 1.-.529*sole-.207*broad;
+}
 uniform highp sampler3D suiteField;
 void indirectLight(vec3 p,vec3 n,out vec3 sky,out vec3 lamps){
  if(site.x>.00001){
@@ -159,6 +185,7 @@ float marbling(vec3 p){
 export const frameFragment =
   coating +
   loomShader +
+  composedPrint +
   bookplateShader +
   dyeColours +
   fabricAndGrain +
@@ -167,7 +194,8 @@ export const frameFragment =
   interiorSurfaces +
   `
 void main(){
-  vec3 I=normalize(vPos);
+  if(silver.x<-.5&&depth<1.004+silver.y)discard;
+  vec3 I=normalize(vPos-reflectedOrigin);
   vec3 incident=turnIn(I);
   vec3 L=turnIn(sun);
   vec3 N=normalize(cross(dFdx(point),dFdy(point)));
@@ -302,13 +330,15 @@ void main(){
        colour+=vec3(.031+.021*line*(1.-smoothstep(.0009,.003,fwidth(length(p)))));
      }else{
        float angle=atan(p.x,p.y)+roomTime.x;
-       colour=mix(guildPaint,guildLinen,smoothstep(.15,.17,sin(angle)));
+       colour=mix(deckInfo.y>.5?vec3(.52,.124,.153):guildPaint,guildLinen,smoothstep(.15,.17,sin(angle)));
+       if(length(p)>.04)colour*=.426+.514*step(.24,sin(angle*23.));
      }
      gloss=.658;
   }else if(m==213.){
      float slot=floor(mark.r*255.+.1);
      colour=slot==1.?tramPrint(q):slot==2.?radialArt(q,roomTime.z):letterPress(q,3.);
      if(slot==3.)colour=sheetInk(vec2(q.x,1.-q.y),32.+mod(roomTime.z+2.,8.),vec4(7.,7.,242.,201.));
+     if(slot>=1.&&slot<=3.)colour=framedPhoto(q,slot,colour);
      gloss=.197;
   }else if(m==184.){
      colour=albumArt(q,floor(mark.r*255.+.1));
@@ -365,6 +395,8 @@ void main(){
   diffuse*=mix(vec3(.69,.81,1.16),vec3(1.,.986,.962),day);
   diffuse+=lamps*(1.269-.37*day)*light;
   diffuse+=vec3(.047,.032,.018)*light;
+  if(gn.y>.44 && shoeSite[0].y>-.8)
+     diffuse*=footContact(point,shoeSite[0])*footContact(point,shoeSite[1]);
   float shade=direct(vPos);
   float beam=clamp(1.-(1.-shade)/max(.083,.494*(.6+.4*day)*(1.-storm*.76)),.0,1.);
   float window=crossLight(point,L,.018);
@@ -386,6 +418,23 @@ void main(){
   vec3 base=colour*sqrt(max(vec3(.0),diffuse))*(1.-.262*metal);
   base+=.131*soft*pow(1.-nv,2.81)*(.376+day+.556*light);
   vec3 colourOut=base+.724*spec*highlight+emission;
+  if(m==182.){
+     bool bath=point.x>.0;
+     vec2 u=bath?vec2((1.867-point.x)/.894,(point.y-5.208)/.894):vec2((point.z+9.694)/1.283,(point.y-4.514)/1.91);
+     vec2 uv=u+.5;
+     float edge=bath?length(u):max(abs(u.x),abs(u.y));
+     float wear=noise(point.xy*741.+point.zy*327.);
+     float dark=smoothstep(.456,.505,edge);
+     vec3 tint=vec3(.971,.983,.949)*(.941+.039*wear-.313*dark);
+     vec3 view=env*(.49+.122*wear);
+     if(silver.x==(bath?2.:1.)){
+        vec4 reflected=texture2D(silverScreen,uv);
+        vec3 sky=air(turnOut(ray));
+        view=mix(sky,reflected.rgb,reflected.a);
+     }
+     float tarnish=smoothstep(.941,1.,wear)*.198;
+     colourOut=tint*view+.031*base+tarnish*sky;
+  }
   finish(atmos(colourOut,vPos),1.);
 }
 `

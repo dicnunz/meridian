@@ -58,7 +58,11 @@ export function sunReader(p, settings) {
 export function advanceSun(p, settings, dt) {
   const sweep = p.sunSweep
   if (!sweep) return false
-  if (p.deck !== dawn || p.lift || abs(sweep.expected - settings.hour) > 1e-6) {
+  if (
+    (sweep.home ? p.deck?.id !== sweep.home : p.deck !== dawn) ||
+    p.lift ||
+    abs(sweep.expected - settings.hour) > 1e-6
+  ) {
     p.sunSweep = null
     return false
   }

@@ -99,22 +99,57 @@ export function boardHouse(p, r) {
   return (up ? r.name + ' · Level ' + r.floor : 'Courtyard') + ' · X to skip'
 }
 
-export function leaveHouse(p) {
-  const r = p.deck,
-    up = p.lift.up
-  Object.assign(p, zero, up ? landing(r) : parkingSpot(r), {
+// Entering the courtyard starts the room worker. A rapid second X, or a
+// saved position immediately after launch, can arrive before the worker.
+// Wait behind closed lift doors in either case. The exit stays usable.
+let ready = () => true
+export function roomService(check) {
+  ready = check
+}
+function finishRide(p, up) {
+  const r = p.deck
+  Object.assign(p, zero, up ? p.lift.to || landing(r) : parkingSpot(r), {
     deck: up ? r : null,
     lift: null,
     landing: !up,
   })
   p.heading = p.yaw
 }
+export function leaveHouse(p) {
+  const k = p.lift
+  if (k.waiting) {
+    finishRide(p, false)
+    return 'Back in the courtyard'
+  }
+  if (k.up && !ready()) {
+    k.age = p.deck.dock
+    k.waiting = 0.001
+    k.skip = true
+    cabinMotion(p, 0)
+    return 'Preparing ' + p.deck.name
+  }
+  finishRide(p, k.up)
+}
 export function cabinMotion(p, dt) {
   const k = p.lift,
     r = p.deck
-  const age = (k.age += dt)
+  k.age += dt
+  if (k.up && k.age >= r.dock) {
+    if (!ready()) {
+      k.age = r.dock
+      k.waiting = (k.waiting || 0.001) + dt
+      if (k.waiting > 18) {
+        finishRide(p, false)
+        return
+      }
+    } else {
+      k.waiting = 0
+      if (k.skip) k.age = r.span
+    }
+  }
+  const age = k.age
   if (age >= r.span) {
-    leaveHouse(p)
+    finishRide(p, k.up)
     return
   }
   const { up, from } = k
@@ -160,11 +195,24 @@ export function recallHouse(p, id, height) {
   else Object.assign(p, landing(r))
   Object.assign(p, zero, { deck: r, lift: null })
   p.heading = p.yaw
+  if (!ready()) {
+    const { x, y, z, yaw, pitch } = p
+    p.lift = {
+      house: true,
+      up: true,
+      to: { x, y, z, yaw, pitch },
+      age: r.dock,
+      from: { u: 0, v: r.gate - lobbyStop(r), y: r.bottom + 1.655 },
+      skip: true,
+    }
+    Object.assign(p, suitePoint(r, 0, Z, PI, 0.067))
+    cabinMotion(p, 0)
+  }
   return true
 }
 export function suiteBookmark(p) {
   if (!p.deck?.suite) return {}
-  if (p.lift) return p.lift.up ? landing(p.deck) : { ...parkingSpot(p.deck), deck: undefined }
+  if (p.lift) return p.lift.up ? p.lift.to || landing(p.deck) : { ...parkingSpot(p.deck), deck: undefined }
   const { x, y, z } = p.cafeSeat?.from || p
   return { loft: suiteFloor(p.deck, x, z, y) - p.deck.top }
 }

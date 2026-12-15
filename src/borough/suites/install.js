@@ -1,3 +1,7 @@
+import { arrangement } from './prints.js'
+import { lookingGlass } from './silver.js'
+import { installation, airVertex, airFragment } from './air.js'
+import { apartment } from './home.js'
 import * as T from 'three'
 import { loanInventory, cabinetAction } from './museum.js'
 import { interactWith } from './visit.js'
@@ -8,7 +12,7 @@ import { loadCargo, unloadCargo } from '../../cargo.js'
 import { furnishing } from './model.js'
 import { frameVertex, frameFragment, contactVertex, contactFragment } from './finish.js'
 import { inBorough } from '../../bell/survey.js'
-import { stateFor } from './ride.js'
+import { stateFor, roomService } from './ride.js'
 import { storesWorkshop } from '../stores/workshop.js'
 
 async function picture(n) {
@@ -55,13 +59,29 @@ export function guildRooms(registry) {
   uni('roomAxis', new T.Vector2())
   uni('switches', new T.Vector4(1, 0, 0, 0))
   uni('roomTime', new T.Vector4())
+  uni('printLabels', new T.Vector3())
+  uni('mounts', null)
+  const pictures = arrangement(U)
+  uni('deckInfo', new T.Vector4())
+  uni('flowRates', new T.Vector4())
+  const life = apartment(U)
+  const pleats = shader(airVertex, airFragment, {
+    transparent: true,
+    depthWrite: true,
+    forceSinglePass: true,
+  })
+  const moving = shader(airVertex, airFragment, {
+    transparent: true,
+    depthWrite: false,
+    forceSinglePass: true,
+  })
   for (let name of ['guildPaint', 'guildTrim', 'guildLinen']) uni(name, new T.Vector3())
   const tint = (name, c) => U[name].value.set(c >>> 16, (c >> 8) & 255, c & 255).multiplyScalar(1 / 255)
   const mask = 'void main(){gl_FragColor=vec4(.0);}'
   const recipe = shader(frameVertex, frameFragment, { mask })
   const ambient = shader(contactVertex, contactFragment, { transparent: true, depthWrite: false })
   const portal = porches(list)
-  const warm = firstVisit(renderer, { gate: portal.material, suite: recipe }, U, {
+  const warm = firstVisit(renderer, { gate: portal.material, suite: recipe, air: moving }, U, {
     install: portal.prepare,
   })
   const all = []
@@ -69,6 +89,8 @@ export function guildRooms(registry) {
     ready = false,
     active = null
   const stats = {}
+  const mirrors = lookingGlass(U, scene, renderer, uni, stats)
+  scene.userData.guildMirror = mirrors.step
   const drawer = registry.cabinet
   const worker = storesWorkshop('guild', (manifest) => ({ packet: loadCargo(furnishing(manifest)) }))
   let shelves = [],
@@ -132,14 +154,19 @@ export function guildRooms(registry) {
         }
       })
   }
-  interactWith((p, settings, r, where) =>
-    registry.guest.address === r && drawer.revision === edition
-      ? cabinetAction(r, where, registry.guest, drawer)
-      : null,
-  )
+  interactWith((p, settings, r, where) => {
+    const item =
+      registry.guest.address === r &&
+      drawer.revision === edition &&
+      cabinetAction(r, where, registry.guest, drawer)
+    const action = item || life.action(p, settings, r, where)
+    if (action?.print?.frame != null) action.print.pictures = pictures
+    return action
+  })
   async function prepare() {
     const t = performance.now()
     try {
+      pictures.load()
       const [data] = await Promise.all([worker.order({ id: 'suite' }), transport()])
       const cargo = unloadCargo(data.shipment)
       stats.bytes = data.bytes
@@ -154,6 +181,15 @@ export function guildRooms(registry) {
         all.push(o)
         stats.triangles += g.index.count / 3
       }
+      const { air, cloth } = installation()
+      const thin = roomMesh(air, moving, 'water', false, 0.867, 0)
+      const heavy = roomMesh(cloth, pleats, 'linen', false, 0.874, 0)
+      if (active) {
+        pose(thin, active)
+        pose(heavy, active)
+      }
+      all.push(thin, heavy)
+      stats.animated = (air.index.count + cloth.index.count) / 3
       stats.ms = performance.now() - t
       ready = true
     } finally {
@@ -168,7 +204,12 @@ export function guildRooms(registry) {
       })
     return waiting
   }
+  roomService(() => {
+    if (!ready) summon()
+    return ready
+  })
   registry.guest = {
+    pictures,
     summon,
     stats,
     warm: warm.status,
@@ -192,6 +233,8 @@ export function guildRooms(registry) {
         for (let o of all) o.visible = false
         for (let o of shelves) o.visible = false
         portal(null)
+        mirrors.prepare(null)
+        life.visit(p, null, clock)
         U.guildWindow.value = 0
         active = null
       }
@@ -208,7 +251,8 @@ export function guildRooms(registry) {
     }
     const t = stateFor(r, p.lift)
     portal(r, t)
-    U.roomTime.value.set(0, clock, r.trade, r.floor)
+    mirrors.prepare(!p.lift && ready ? r : null)
+    life.visit(p, r, clock)
     const arrived = t.t >= r.dock - 0.471
     if (ready) setCabinet(r)
     for (let o of shelves) o.visible = arrived && lender === r

@@ -1200,3 +1200,306 @@
     font-size: 9.5px;
   }
 }
+
+/* The room register uses the same printed crests as the guilds outside. */
+#guildRegister {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(258px, 34%);
+  background: linear-gradient(117deg, #f7f1e4 5%, #f3e8d0 80%);
+  color: var(--sea);
+  padding: clamp(17px, 2.24vw, 35px);
+  gap: clamp(18px, 3.21vw, 52px);
+}
+.roomIntro {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+#roomPostcard {
+  width: 100%;
+  aspect-ratio: 1.6;
+  max-height: clamp(216px, 38dvh, 398px);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 6px solid #fffaf0;
+  outline: 1px solid #57432730;
+  box-shadow: 0 7px 14px #3327141a;
+  position: relative;
+}
+#roomPostcard > div {
+  width: 100%;
+  min-height: 100%;
+  aspect-ratio: 1.6;
+  background-size: 400% 300%;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+#roomPostcard::before {
+  z-index: 1;
+  content: '';
+  position: absolute;
+  inset: -1px;
+  box-shadow: inset 0 0 0 1px #352a1845;
+  pointer-events: none;
+}
+.letting {
+  display: flex;
+  flex-direction: column;
+  padding-top: clamp(17px, 2vw, 31px);
+  flex: 1;
+}
+.letting h3,
+.residentTitle h3 {
+  font: normal clamp(28px, 3.5vw, 45px)/1.05 var(--title);
+  letter-spacing: -0.032em;
+  margin: 6px 0;
+}
+.letting small,
+.residentTitle small {
+  text-transform: uppercase;
+  color: #8e3e26;
+  font: 600 10.5px/1.5 system-ui;
+  letter-spacing: 1.66px;
+}
+#roomMaker {
+  font: italic clamp(15px, 1.53vw, 18px)/1.3 var(--title);
+  color: #64513a;
+}
+#roomLetter {
+  font: normal clamp(14px, 1.48vw, 16px)/1.44 system-ui;
+  color: #314640;
+  max-width: 59ch;
+  margin: 12px 0 23px;
+}
+.roomActions {
+  display: flex;
+  gap: 11px;
+  margin-top: auto;
+}
+.roomActions button {
+  color: var(--sea);
+  border-radius: 6px;
+  font: 600 13px/1.26 system-ui;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--thread);
+  flex: 1;
+}
+.roomActions #pinHouse {
+  flex: 0;
+  width: 45px;
+}
+.roomActions button:hover,
+.houseKey:hover {
+  background: #36574510;
+}
+#roomVisit {
+  background: var(--sea);
+  color: #fff9e9;
+}
+#roomVisit:hover {
+  background: #28534a;
+}
+.residentTitle {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 12px 10px 3px;
+  border-bottom: 1px solid #57352152;
+}
+.residentTitle h3 {
+  font-size: clamp(25px, 2.47vw, 31px);
+}
+#guildDoors {
+  display: grid;
+  padding: 5px 0;
+}
+#found .houseKey {
+  transition: none;
+  background: transparent;
+  color: var(--sea);
+  text-align: left;
+  display: grid;
+  grid-template-columns: 30px 1fr 27px;
+  gap: 10px;
+  align-items: center;
+  min-height: clamp(36px, 5.55dvh, 53px);
+  justify-items: start;
+  padding: 5px 12px 5px 6px;
+  border-bottom: 1px solid #57352126;
+  font: normal clamp(15px, 1.7vw, 19px)/1.1 var(--title);
+}
+.houseKey canvas {
+  width: 26px;
+  height: 26px;
+}
+.houseKey small {
+  font: 500 12px system-ui;
+  font-variant-numeric: tabular-nums;
+  justify-self: end;
+  color: #754022;
+}
+#found .houseKey:hover {
+  background: #955a2010;
+}
+#found .houseKey[aria-pressed='true'] {
+  border-radius: 6px;
+  background: #184542;
+  color: #ffedcb;
+  border-bottom-color: transparent;
+}
+#found .houseKey[aria-pressed='true'] small {
+  color: #ffda93;
+}
+#found .houseKey[aria-pressed='true'] canvas {
+  filter: brightness(0) invert(88%) sepia(24%) saturate(517%);
+}
+@media (max-height: 712px) and (min-width: 711px) {
+  #roomPostcard {
+    max-height: 204px;
+  }
+  #guildRegister {
+    padding: 16px 24px;
+    gap: 24px;
+  }
+  .letting {
+    padding-top: 15px;
+  }
+  #roomLetter {
+    margin: 7px 0 15px;
+    font-size: 14px;
+  }
+  .letting h3 {
+    font-size: 29px;
+  }
+  .residentTitle {
+    padding-bottom: 7px;
+  }
+  #found .houseKey {
+    min-height: 34px;
+    padding-block: 3px;
+    font-size: 16px;
+  }
+  .houseKey canvas {
+    width: 23px;
+    height: 23px;
+  }
+}
+@media (max-width: 710px) {
+  #guildRegister {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 13px;
+  }
+  #roomPostcard {
+    max-height: clamp(105px, 90dvh - 588px, 251px);
+    aspect-ratio: 1.6;
+    border-width: 4px;
+  }
+  .letting {
+    padding-top: 13px;
+  }
+  .letting h3 {
+    font-size: 29px;
+    margin: 3px 0;
+  }
+  #roomMaker {
+    font-size: 15px;
+  }
+  .letting small,
+  .residentTitle small {
+    font-size: 9.5px;
+    letter-spacing: 1.29px;
+  }
+  #roomLetter {
+    font-size: 13px;
+    margin: 6px 0 12px;
+    min-height: 4.4em;
+  }
+  .roomActions {
+    gap: 6px;
+  }
+  .roomActions button {
+    min-height: 39px;
+    font-size: 12px;
+    padding: 8px;
+  }
+  .residentTitle {
+    padding: 0 6px 5px 0;
+  }
+  .residentTitle h3 {
+    font-size: 22px;
+  }
+  #guildDoors {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 7px;
+  }
+  #found .houseKey {
+    grid-template-columns: 20px 1fr 14px;
+    gap: 3px;
+    padding: 4px;
+    min-height: 40px;
+    font-size: 14px;
+  }
+  .houseKey small {
+    font-size: 10px;
+  }
+  .houseKey canvas {
+    width: 18px;
+    height: 18px;
+  }
+  #found .case-links button {
+    padding-inline: 6px;
+  }
+  #found .case-links button svg {
+    display: none;
+  }
+}
+@media (max-width: 544px), (max-height: 570px) and (max-width: 900px) {
+  #found .case-links {
+    gap: 1px;
+  }
+  #found .case-links button {
+    font-size: 11.5px;
+    letter-spacing: -0.01em;
+    gap: 3px;
+  }
+  #found .case-links button span:is(#browseShops > span, #browseRooms > span) {
+    font-size: 0;
+  }
+  #browseShops span::after {
+    content: 'Shops';
+    font-size: 12px;
+  }
+  #browseRooms span::after {
+    content: 'Rooms';
+    font-size: 12px;
+  }
+}
+@media (max-width: 365px) {
+  #found:has(#foundBack:not([hidden])) .case-business {
+    display: none;
+  }
+  #found .case-links button {
+    font-size: 11.5px;
+    padding-inline: 5px;
+  }
+  .letting {
+    padding-top: 9px;
+  }
+  #guildRegister {
+    gap: 10px;
+  }
+  #guildDoors {
+    padding-bottom: 0;
+  }
+  #found .houseKey {
+    grid-template-columns: 1fr 14px;
+  }
+  .houseKey canvas {
+    display: none;
+  }
+}

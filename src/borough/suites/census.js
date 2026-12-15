@@ -49,6 +49,14 @@ export const housePlan = {
   gateTop: 3.364,
 }
 const { cos, sin, abs } = Math
+
+// First-person focus comes down to the rig's pupil height as you climb.
+// Keep gameplay's ground datum unchanged. Both the ray picker and the
+// reflected eye use the same offset, even on the steps below the glass.
+export function lensDrop(height) {
+  const t = Math.min(1, Math.max(0, (height - 2.19) / 2.797))
+  return 0.132 * t * t * (3 - 2 * t)
+}
 export const lobbyStop = (r) => (r.shopId === 416945 ? 1.54 : r.shopId === 490673 ? 1.987 : 2.26)
 export function groundPoint(r, x, z) {
   return [r.u + r.c * x + r.s * z, r.v + r.c * z - r.s * x]

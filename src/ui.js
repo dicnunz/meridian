@@ -321,7 +321,14 @@ export function input() {
       menu.close()
       target = null
       visit(site)
-      say(site.name + ' · Walk in to browse')
+      say(
+        site.name +
+          (site.guildId != null
+            ? site.deck
+              ? ' · Floor ' + site.floor
+              : ' · Take the lift upstairs'
+            : ' · Walk in to browse'),
+      )
     },
   })
   $('foundBtn').onclick = () => {
@@ -359,12 +366,16 @@ export function input() {
       say('Pinned · ' + site.name)
     }
   })
-  showPhotos = exhibition(places, (spot) => {
-    menu.close()
-    target = null
-    visit(spot)
-    say(spot.name)
-  })
+  showPhotos = exhibition(
+    places,
+    (spot) => {
+      menu.close()
+      target = null
+      visit(spot)
+      say(spot.name)
+    },
+    say,
+  )
   $('albumBtn').onclick = () => {
     menu.close()
     show('album')
@@ -1767,15 +1778,19 @@ export function hud(dt) {
         ? 'Stand up'
         : refreshment.spot.swing
           ? 'Porch swing'
-          : refreshment.spot.market
-            ? 'Take a seat'
-            : refreshment.spot.sofa
-              ? 'Sit on sofa'
-              : refreshment.spot.rail || refreshment.spot.trail
-                ? 'Sit on bench'
-                : refreshment.spot.bar
-                  ? 'Sit at bar'
-                  : 'Window seat',
+          : refreshment.spot.suite
+            ? refreshment.spot.index === 3
+              ? 'Sit in armchair'
+              : 'Sit on sofa'
+            : refreshment.spot.market
+              ? 'Take a seat'
+              : refreshment.spot.sofa
+                ? 'Sit on sofa'
+                : refreshment.spot.rail || refreshment.spot.trail
+                  ? 'Sit on bench'
+                  : refreshment.spot.bar
+                    ? 'Sit at bar'
+                    : 'Window seat',
     )
   else if (plate) text('liftlabel', 'Batting practice')
   else if (rung) text('liftlabel', rung === 2 ? 'Skip climb' : rung > 0 ? 'Climb to loft' : 'Climb down')

@@ -988,6 +988,17 @@
         touch-action: none;
         cursor: ew-resize;
       }
+      #originalArt {
+        position:absolute;
+        right:8px;
+        top:8px;
+        border-radius:20px;
+        padding:9px 13px;
+        background:rgba(8,23,29,.84);
+        color:#ffe2ac;
+        border:1px solid #ffdf9166;
+        font-size:13px;
+      }
       #albumText {
         min-width: 0;
       }
@@ -3573,7 +3584,8 @@
           <span id="albumIndex"></span>
           <button aria-label="Close" data-close><i data-i="close"></i></button>
         </div>
-        <div id="printMat"><canvas id="printView" role="img"></canvas></div>
+        <div id="printMat"><canvas id="printView" role="img"></canvas>
+          <button id="originalArt" hidden>Restore artwork</button></div>
         <div id="albumFooter">
           <div id="albumText" aria-live="polite">
             <h3 id="albumName"></h3>

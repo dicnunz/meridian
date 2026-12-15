@@ -15,7 +15,9 @@ import { connectReceiver } from './television.js'
 import { addressAt } from './residence.js'
 import { breathing } from './respiration.js'
 import { blink } from './directions.js'
-import { allowScore } from './score.js'
+import { allowScore, listening } from './score.js'
+import { roomTone } from './borough/suites/roomTone.js'
+let apartment
 import { labAudio } from './radioSound.js'
 import { windmill } from './pump.js'
 import { revs } from './powertrain.js'
@@ -336,6 +338,11 @@ export function ambience(time, weather, day) {
   if (!arcade && (p.tasting || inGarden(p.x, p.z, 57)))
     arcade = exchangeAcoustics(ctx, master, footBus, noise, oscillator)
   if (arcade) arcade(p, t, weather, day)
+  if (!apartment && p.suiteLife) apartment = roomTone(ctx, master, noise, oscillator, snapSwitch)
+  if (apartment) {
+    apartment(p, t)
+    listening(!!(p.deck?.suite && p.suiteLife?.play))
+  }
   if (p.atSignal) footCall(ctx, master, p)
   stereo(p, t)
   signals(p, t)

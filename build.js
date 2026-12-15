@@ -124,6 +124,8 @@ const html = shell.replace(
     JSON.stringify(head) +
     ';const courtData=' +
     JSON.stringify(fs.readFileSync('assets/court.mp3').toString('base64')) +
+    ';const vinylData=' +
+    JSON.stringify(fs.readFileSync('assets/turntable.mp3').toString('base64')) +
     ';const harpData=' +
     JSON.stringify(fs.readFileSync('assets/harp.mp3').toString('base64')) +
     ';const scoreData=' +

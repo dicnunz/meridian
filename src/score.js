@@ -2,6 +2,7 @@
 // 175-second recording follows the camera clock, including seeks. A time
 // offset in the audio context keeps it stable between rendered frames.
 let context, destination, buffer, pending, voice
+let record = false
 let sound = false
 let freeTime = 0
 const seconds = 175
@@ -30,7 +31,7 @@ function stop(fade = 0.042) {
 }
 function levelNow(quick = false) {
   if (!voice) return
-  const target = score.level * (voice.tour ? 0.92 : 0.66)
+  const target = score.level * (voice.tour ? 0.92 : record ? 0.014 : 0.66)
   voice.level.gain.setTargetAtTime(target, context.currentTime, quick ? 0.029 : 0.138)
 }
 function cue(fresh = false) {
@@ -94,6 +95,11 @@ export function allowScore(ctx, master, on) {
   destination = master
   sound = on
   cue()
+}
+export function listening(on) {
+  if (record === on) return
+  record = on
+  if (voice) levelNow()
 }
 export function setMusic(mode, amount) {
   score.mode = mode

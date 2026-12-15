@@ -1,3 +1,4 @@
+import { roomsGuide } from '../suites/directory.js'
 import { listing } from './tastes.js'
 import { viewer } from './handle.js'
 import { guilds } from '../trades.js'
@@ -130,6 +131,8 @@ export function findings({ p, U, settings, service, go, pin, say }) {
   const menu = $('menu'),
     panel = $('found')
   const guide = gazetteer({ p, U, drawer, directory, pin, go })
+  const rooms = roomsGuide({ service, p, pin, go, U, make, signPlate })
+  const roomTab = $('browseRooms')
   const stageBody = $('turnRoom'),
     guideBody = $('townList')
   function book(open) {
@@ -186,7 +189,9 @@ export function findings({ p, U, settings, service, go, pin, say }) {
     showText('foundCount', String(n))
     back.hidden = !(stock && mode !== 'store')
     back.textContent = stock?.loan ? 'Back to display' : 'Back to shop'
-    stageBody.hidden = mode === 'guide'
+    roomTab.setAttribute('aria-pressed', String(mode === 'rooms'))
+    $('guildRegister').hidden = mode !== 'rooms'
+    stageBody.hidden = mode === 'guide' || mode === 'rooms'
     guideBody.hidden = mode !== 'guide'
     if (!article || mode === 'guide') return
     const held = drawer.find(article)
@@ -329,6 +334,12 @@ export function findings({ p, U, settings, service, go, pin, say }) {
     if (mode === 'store' && !stock) mode = 'guide'
     article = detail = null
     sync()
+    if (mode === 'rooms') {
+      stage.close()
+      rooms.open()
+      scrollReset()
+      return
+    }
     if (mode === 'guide') {
       stage.close()
       guide()
@@ -341,7 +352,7 @@ export function findings({ p, U, settings, service, go, pin, say }) {
     update()
   }
   function change(step) {
-    if (mode === 'guide' || !items.length) return
+    if (mode === 'guide' || mode === 'rooms' || !items.length) return
     index = (index + items.length + step) % items.length
     if (mode === 'store') shopPage = index
     update()
@@ -364,6 +375,7 @@ export function findings({ p, U, settings, service, go, pin, say }) {
   tabCase.onclick = () =>
     route('case', article ? drawer.owned().findIndex((v) => v === drawer.shelf[drawer.find(article)]) : 0)
   tabGuide.onclick = () => route('guide')
+  roomTab.onclick = () => route('rooms')
   $('foundPrev').onclick = () => change(-1)
   $('foundNext').onclick = () => change(1)
   menu.addEventListener('keydown', (e) => {
@@ -395,6 +407,7 @@ export function findings({ p, U, settings, service, go, pin, say }) {
     if (step) {
       e.preventDefault()
       e.stopPropagation()
+      if (mode === 'rooms') return rooms.next(step)
       if (mode === 'guide') {
         if (!$('tastingBook').hidden) {
           const list = [...$('tastingBook').querySelectorAll('.tasteOffer')]
@@ -405,12 +418,15 @@ export function findings({ p, U, settings, service, go, pin, say }) {
     }
   })
   panel.addEventListener('magnify', (e) => {
-    if (!inView() || mode === 'guide') return
+    if (!inView() || mode === 'guide' || mode === 'rooms') return
     const [yaw, pitch, zoom] = e.detail
     stage.adjust(yaw, pitch, exp(zoom))
   })
   return (origin) => {
     stock = origin?.collection ? origin : null
-    route(stock ? 'store' : origin === 'guide' ? 'guide' : 'case', origin?.focus ?? 0)
+    route(
+      stock ? 'store' : origin === 'guide' ? 'guide' : origin === 'rooms' ? 'rooms' : 'case',
+      origin?.focus ?? 0,
+    )
   }
 }

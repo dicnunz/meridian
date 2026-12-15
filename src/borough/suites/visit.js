@@ -1,4 +1,4 @@
-import { loungePoint, suitePoint } from './census.js'
+import { loungePoint, suitePoint, lensDrop } from './census.js'
 import { outside, atExit, boardHouse, leaveHouse } from './ride.js'
 import { lounge, side, bed } from './plan.js'
 
@@ -9,7 +9,7 @@ const chairs = [
 ]
 const walkAround = (p, r) => {
   const [x, z] = loungePoint(r, p.x, p.z)
-  return { x, y: p.y - r.top, z, yaw: p.yaw + r.yaw, pitch: p.pitch }
+  return { x, y: p.y - r.top - lensDrop(p.y - r.top), z, yaw: p.yaw + r.yaw, pitch: p.pitch }
 }
 export function suiteSeat(p) {
   const r = p.deck
@@ -51,7 +51,7 @@ export function suiteAction(p, settings) {
     return
   }
   if (!r.suite) return
-  if (p.lift) return { label: 'Skip ride', use: () => leaveHouse(p) }
+  if (p.lift) return { label: p.lift.waiting ? 'Return to court' : 'Skip ride', use: () => leaveHouse(p) }
   if (p.cafeSeat || p.mode !== 'walk' || p.tasting) return
   const a = walkAround(p, r)
   const exit = atExit(r, a.x, a.y, a.z)

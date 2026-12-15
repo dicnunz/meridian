@@ -1,3 +1,4 @@
+import { lensDrop } from './borough/suites/census.js'
 import { clothes } from './closet.js'
 import { tailored } from './townwear.js'
 import { carrying, messenger } from './bell/parcelPose.js'
@@ -92,7 +93,16 @@ export function traveller(bodyShape) {
     const post = !eating && !shopping && !basket && carrying(p, time)
     const outside = rig || basket?.outside
     const downward = !seated && !outside && p.pitch < -0.365 && p.zoom < 1.43
-    if (!outside && U.fast.value && !shopping && !downward && !eating && !post) return
+    if (
+      !outside &&
+      U.fast.value &&
+      !shopping &&
+      !downward &&
+      !eating &&
+      !post &&
+      !(p.deck?.suite && p.y > p.deck.top + 3.29)
+    )
+      return
     if (revision !== locker.revision) change()
     if (!actor) {
       actor = jointObject(garb, articulated(), 'traveller')
@@ -157,6 +167,7 @@ export function traveller(bodyShape) {
       if (!basket && push > 0.16 && blocked(p.x + x * push, p.y + 0.61, p.z + z * push, 0.053)) push = 0.164
       U.eye.value.set(p.x + x * push, p.y + p.bob - lean * 0.048, p.z + z * push)
     }
+    if (!rig && p.deck?.suite) U.eye.value.y -= lensDrop(p.y - p.deck.top)
     if (rig) {
       U.eye.value.set(rig.x, rig.y, rig.z)
       camera.rotation.set(rig.pitch, -rig.yaw, 0, 'YXZ')

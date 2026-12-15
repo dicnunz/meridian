@@ -39,6 +39,7 @@ await excursion('guildUI', async ({ page, key, get, click, report, shot, options
           bob: 0,
           roll: 0,
           mode: 'walk',
+          hiker: null,
           cafeSeat: null,
           lift: null,
           walkRig: null,
@@ -53,6 +54,8 @@ await excursion('guildUI', async ({ page, key, get, click, report, shot, options
         const visible = scene.children.filter((o) => o.userData.kind?.startsWith('guild-') && o.visible)
         return {
           hour: settings.hour,
+          reflective: U.silver.value.x,
+          count: trading().guest.stats.reflections,
           prompt: document.getElementById('elevator').hidden
             ? null
             : document.getElementById('liftlabel').innerText,
@@ -70,6 +73,14 @@ await excursion('guildUI', async ({ page, key, get, click, report, shot, options
   }
   const y = housePlan.mezzanine + 1.72
   const scenes = [
+    ['wardrobe', -3.937, -9.693, -PI * 0.5, -0.177, { hour: 17.152 }, y],
+    ['coat', -4.104, -9.531, -1.744, -0.044, { hour: 20.179, fov: 49 }, y],
+    ['glance', -3.895, -8.534, -0.98, -0.221, {}, y],
+    ['sink', 1.875, -9.939, 0.005, 0.046, { hour: 18.621, fov: 57 }, y],
+    ['basin', 2.156, -9.953, -0.131, -0.031, { hour: 11.643, fov: 58 }, y],
+    ['shower', 1.203, -9.276, 0.52, -0.061, {}, y],
+    ['hat', 2.015, -9.773, -0.05, 0.077, { hour: 16.414, weather: 3 }, y],
+
     ['door', 0, -8.733, 0, 0.118],
     ['orange', -2.484, -2.119, -1.773, -0.044],
     ['citrus', -0.027, -3.541, -2.107, -0.027],

@@ -59,6 +59,8 @@ renderer.domElement.id = 'game'
 export function uni(name, value) {
   U[name] = { value }
 }
+uni('reflectedOrigin', new T.Vector3())
+uni('silverLight', new T.Vector4())
 uni('leatherBall', new T.Vector3(120, 4, -15))
 uni('focusHouse', new T.Vector4(0, -803, 0, 0))
 uni('homePlan', new T.Vector4())
@@ -135,7 +137,7 @@ export async function textures() {
         uni('height', tx)
         return
       }
-      if (n === 'suite.webp' || n === 'suiteField.webp') return
+      if (n === 'suite.webp' || n === 'suiteField.webp' || n === 'roomCards.webp') return
       let im = new Image()
       im.src = url
       await im.decode()
@@ -562,6 +564,7 @@ export function draw(fast = false, balanced = false, driver = null) {
     visibility(false)
   }
   if (fast) U.shade.value = movingShadows.draw() || shadow.depthTexture
+  if (U.guildWindow?.value > 0) scene.userData.guildMirror?.(frustum, inverseZ && !fast, fast)
   const compactClouds = fast && U.volume.value > 0
   if (compactClouds) lens.captureMotion(camera)
   else if (fast) renderer.setRenderTarget(null)

@@ -51,12 +51,26 @@ export function hangPrint(photo) {
   return front + 1
 }
 
-export function exhibition(places, onVisit) {
+export function exhibition(places, onVisit, say) {
   const tray = $('thumbnails'),
     large = $('printView')
   const mat = large.getContext('2d')
   const controls = []
-  let selected = 0
+  let selected = 0,
+    room = null
+  function mount(clear = false) {
+    const { frame, pictures } = room
+    const q = picture(selected)
+    // Commit a separate copy, independent of subsequent gallery changes.
+    const paper = document.createElement('canvas')
+    if (!clear) pictures.imageFor(frame, q.image, paper)
+    pictures.store(frame, clear ? null : q, paper, () => say?.('Session only · Local storage unavailable'))
+    $('menu').close()
+    say?.(
+      clear ? 'Original artwork restored' : 'Hung in all twelve Guild Rooms · ' + pictures.labels[frame],
+    )
+  }
+  $('originalArt').onclick = () => mount(true)
   function show(index = front < 0 ? 0 : front) {
     selected = (index + 5) % 5
     const item = picture(selected)
@@ -83,9 +97,19 @@ export function exhibition(places, onVisit) {
       )
     }
     const { image } = item
-    large.width = image.width
-    large.height = image.height
-    mat.drawImage(image, 0, 0)
+    $('albumNote').hidden = !!room
+    $('originalArt').hidden = !room || !room.pictures.held[room.frame]
+    $('exhibitTitle').textContent = room ? room.pictures.labels[room.frame] : 'Lightwell Gallery'
+    if (room) {
+      const { frame, pictures } = room
+      pictures.imageFor(frame, image, large)
+      $('albumDetails').textContent = 'All twelve Guild Rooms · On this device'
+      $('albumGo').textContent = 'Hang print'
+    } else {
+      large.width = image.width
+      large.height = image.height
+      mat.drawImage(image, 0, 0)
+    }
     large.setAttribute('aria-label', item.title + ' · ' + text)
   }
   for (let i = 0; i < 5; i++) {
@@ -99,6 +123,7 @@ export function exhibition(places, onVisit) {
     controls.push({ button, canvas })
   }
   $('albumGo').onclick = () => {
+    if (room) return mount()
     const item = picture(selected)
     onVisit(item.spot || places[item.site])
   }
@@ -125,5 +150,8 @@ export function exhibition(places, onVisit) {
   large.onpointercancel = () => {
     swiping = undefined
   }
-  return (index) => show(index == null ? undefined : index)
+  return (index) => {
+    room = index?.pictures ? index : null
+    show(room || index == null ? undefined : index)
+  }
 }

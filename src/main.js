@@ -408,6 +408,7 @@ async function init() {
       p.scope?.rail ||
       p.scope?.tracking ||
       p.sunSweep ||
+      p.suiteLife?.moving ||
       (p.deck?.railside && !p.lift && p.z - p.deck.z > 30) ||
       (inLab(p) && clock - radio.time < 4.85) ||
       keys.size ||
