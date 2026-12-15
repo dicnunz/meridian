@@ -8,8 +8,9 @@ import { bench, hydrant, bin, press, postal, meter } from './promFixtures.js'
 import { rack, bicycle } from './hire.js'
 import { planter } from './tub.js'
 
-export function installStreetKit(signs, cover) {
+export function installStreetKit(signs, cover, plots) {
   const kit = streetKit((x, z, h) => districts(x + bell.x, z + bell.z, h), streets, signs.field, cover)
+  plots.equip(kit, cover, signs.field)
   // Register parked bicycles with the same anchors as their docks. A
   // second instance stream lets a player take a single bike off display.
   kit.rows.cycle = kit.rows.rack.map((row) => {

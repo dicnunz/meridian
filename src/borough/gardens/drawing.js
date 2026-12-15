@@ -142,7 +142,12 @@ function exchange(p) {
   p.landmark('clock', x, 0, 2.84)
   p.square(50.53, 0, 10.29, 41.38, 5.139)
   for (let s of both) {
-    p.tree(53.16, 13.77 * s, 0, 14.8, 8.53)
+    for (let t of both) {
+      p.align('seat', x + t * 10.148, 25.651 * s, s < 0 ? 0 : PI)
+      p.align('planter', x + t * 17.167, 25.651 * s)
+      p.align('planter', x + t * 8.388, 3.869 * s)
+    }
+    p.tree(53.652, 17.341 * s, 0, 14.8, 8.53)
     p.landmark('terrace', 46.72, 10.75 * s, 9.74, 9.971, 0, s)
     p.align('lamp', 52.51, s * 4.328)
   }
@@ -202,6 +207,14 @@ function glass(p) {
     }
     p.landmark('terrace', s * 28.913, 12.738 * s, 9.024, 11.551, PI * 0.5, s)
   }
+  for (let s of both) {
+    for (let t of both) {
+      p.align('seat', 16.521 * s, 27.792 * t, t < 0 ? 0 : PI)
+      p.align('planter', 11.841 * s, 27.792 * t)
+      p.align('lamp', 31.52 * s, 9.272 * t)
+      p.align('planter', 26.954 * s, 4.765 * t)
+    }
+  }
   p.landmark('market', 0, 0, 39.99, 36.32)
 }
 function basin(p) {
@@ -230,6 +243,13 @@ function basin(p) {
       1,
     )
     p.road(4.627, [-58, s * 48.669], [-34, s * 48.669])
+    for (let u of both) {
+      p.align('seat', 26.311 * s, 18.62 * u, -s * PI * 0.5)
+      p.align('planter', 26.311 * s, 21.617 * u, -s * PI * 0.5)
+      p.align('seat', 12.343 * s, 56.127 * u, u < 0 ? 0 : PI)
+      p.align('lamp', 7.633 * s, 56.127 * u)
+      p.align('planter', 28.513 * s, 6.376 * u, -s * PI * 0.5)
+    }
     p.landmark('arbour', 21.92, 15.21 * s, 5.94, 5.14, 0, s)
   }
 }

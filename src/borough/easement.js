@@ -10,7 +10,7 @@ import { vergeSlots } from './streetPlan.js'
 import { add, mul, step } from './axis.js'
 import { curbFleet } from './parking.js'
 const { PI, abs, cos, sin, max, min } = Math
-const sizes = {
+export const sizes = {
   bench: [2.13, 0.9, 0.741],
   hydrant: [0.478, 0.874, 0.393],
   bin: [0.652, 1.137, 0.652],

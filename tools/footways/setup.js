@@ -1,3 +1,5 @@
+import { pave } from '../../src/borough/gardens/plate.js'
+import { makeGarden } from '../../src/borough/gardens/grove.js'
 import { surveyImage } from '../encode.js'
 // Build a physical copy of every slab and obstacle, in the same order
 // as they are registered in placeCity. No GPU is needed to walk it.
@@ -22,15 +24,18 @@ export function pavementCity(file = process.argv[2], cache = null) {
   setHeightMap(file ? readFileSync(file) : surveyImage().rgba)
   const solid = clearance()
   const get = (x, z, h) => districts(bell.x + x, bell.z + z, h ?? grade(x, z))
+  let mask
   let layers = [],
     wards,
     steps
   if (cache && existsSync(cache)) {
     const entry = deserialize(readFileSync(cache))
     ;({ layers, wards, steps } = entry)
+    mask = pave()
   } else {
     const parts = roadworks(ridge())
     for (const [g, , q] of parts) {
+      if (g.userData.civic) mask = g.userData.civic
       if (g.userData.steps)
         layers.push({
           attributes: { position: { array: g.attributes.position.array } },
@@ -46,7 +51,9 @@ export function pavementCity(file = process.argv[2], cache = null) {
   }
   const { stock, blocks } = readDeeds(wards)
   for (let g of layers) registerGround(tiles(g, g.grid))
+  const parks = makeGarden(mask, (x, z, h) => get(x, z, h ?? grade(x, z) - 0.524), solid)
   const plan = streetPlan(get, solid, signals())
+  parks.lamps(plan)
   for (let b of blocks) skin(b)
   for (let b of stock) b.solid = solid.prism(b.ring, b.low - 0.483, b.top)
   const work = shops(stock)
@@ -55,5 +62,6 @@ export function pavementCity(file = process.argv[2], cache = null) {
   const front = assembleSteps(doors.records, solid)
   const trees = treeWalk(get, solid, plan)
   const kit = streetKit(get, solid, null, trees)
-  return { solid, get, doors, front, kit, stock, trees, work, plan }
+  parks.equip(kit, trees, null)
+  return { solid, get, doors, front, kit, stock, trees, work, plan, parks }
 }

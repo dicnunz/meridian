@@ -31,11 +31,17 @@ export function erasePrints() {
   previous = -1
 }
 export const traceLength = () => footprints.length
+let streetTread
+export function installTread(fn) {
+  streetTread = fn
+}
 export function treadAt(p, x, z) {
   if (inGarden(x, z, 14)) {
     if (p.y > bell.top + 7.659 && x - bell.x > 10.017 && Math.abs(z - bell.z) < 42) return 'wood'
     return 'tile'
   }
+  const mapped = !p.sheltered && streetTread?.(x, z, p.y)
+  if (mapped) return mapped
   const h = ground(x, z)
   const rx = abs(lane(x, z)),
     rz = abs(z - round(z / Z) * Z)
@@ -247,8 +253,7 @@ vec3 pressSoles(vec3 base,vec2 uv,float d,float grain){
 // Assign each leaf of a grass clump the same root, including separate
 // seed and petal geometry. Wind bends it, a passing shoe parts it and
 // the next few seconds let it slowly return to its original height.
-export const bendStems = `
-attribute vec3 rooted;
+export const stemContact = `
 uniform vec4 walker,shoeData[${imprintCount}];
 uniform int shoeCount;
 uniform vec4 shoeBox;
@@ -284,3 +289,5 @@ void brushAside(inout vec3 p,float grain){
   }
 }
 `
+
+export const bendStems = 'attribute vec3 rooted;\n' + stemContact

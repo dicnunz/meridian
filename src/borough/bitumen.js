@@ -1,3 +1,4 @@
+import { treadShader } from '../footfall.js'
 import { civicPaving } from './gardens/slate.js'
 import { tramPools } from './lakeside/roadGlow.js'
 import { lux, drops } from './gleam.js'
@@ -45,6 +46,7 @@ ${ironwork}
 ${stationSetts}
 ${courts}
 ${civicPaving}
+${treadShader}
 ${lux}
 ${drops}
 ${tramPools}
@@ -130,6 +132,7 @@ void main(){
   }else if(garden)c=publicPlot(p,a,large,rough,flags,d,walk);
   else if(type>=18.)c=buildingPlot(p,a,large,rough,type,flags,d);
   else c=sett(u,a,rough,large,type,flags,d);
+  if(d<15.25&&shoeCount>0)c=pressSoles(c,vPos.xz,d,rough*.73);
   float sunN=clamp(dot(N,sun),.0,1.);
   float view=clamp(-dot(I,N),.0,1.);
   float fresnel=pow(1.-view,4.);

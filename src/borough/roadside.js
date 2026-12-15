@@ -30,9 +30,10 @@ export function job(build, i) {
 export function unit(build, ranges) {
   return ranges.map(([k, ...r]) => [job(build, k), ...r])
 }
-export function roadside() {
+export function roadside(plots) {
   const lights = signals()
   const survey = streetPlan((x, z, h) => districts(x + bell.x, z + bell.z, h), streets, lights)
+  plots.lamps(survey)
   publicCrossings(survey)
   const readout = new DataTexture(lights.info, lights.count, 1)
   readout.minFilter = readout.magFilter = NearestFilter

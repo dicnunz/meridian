@@ -3,7 +3,7 @@
 // used when planting. The renderer needs two distance fields. A texel
 // records signed distances, so a slim stone arris is still visible
 // between the gravel and the turf when the visitor kneels nearby.
-import { bounds, contains, nearest, area, bezier, count } from '../axis.js'
+import { bounds, area, bezier, count } from '../axis.js'
 import { plotRing } from '../courts.js'
 import { publicSpace, squareName } from '../quarters.js'
 import { cityNetwork } from '../network.js'
@@ -58,10 +58,26 @@ export class Plot {
     this.limit = this.ring.concat([this.ring[0]])
   }
   fits(x, z, r = 0) {
-    const p = [x, z]
-    if (x < this.a + r || x > this.c - r || z < this.b + r || z > this.d - r || !contains(this.ring, p))
-      return false
-    return !r || nearest(this.limit, p).d > r
+    if (x < this.a + r || x > this.c - r || z < this.b + r || z > this.d - r) return false
+    // Exact odd winding and edge clearance in a single pass. A bed
+    // has thousands of offsets. No closest-point objects per segment.
+    let odd = false
+    const line = this.limit
+    for (let i = 1; i < line.length; i++) {
+      const a = line[i - 1],
+        b = line[i]
+      const px = x - a[0],
+        pz = z - a[1],
+        dx = b[0] - a[0],
+        dz = b[1] - a[1]
+      if (a[1] > z !== b[1] > z && px < (dx * pz) / dz) odd = !odd
+      if (r <= 0 || abs(px) > r + abs(dx) || abs(pz) > r + abs(dz)) continue
+      const t = max(0, min(1, (px * dx + pz * dz) / max(1e-10, dx * dx + dz * dz)))
+      const s = px - dx * t,
+        w = pz - dz * t
+      if (s * s + w * w <= r * r) return false
+    }
+    return odd
   }
   // k=1 is the inlaid surface, k=-1 or -2 cuts a void in a surface.
   stripe(w, points, k = 0) {

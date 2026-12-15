@@ -1,3 +1,6 @@
+import { plantBeds } from './gardens/beds.js'
+import { makeGarden } from './gardens/grove.js'
+import { grade } from './grade.js'
 import { carDistrict } from './driving.js'
 import { installFootways } from './footways/population.js'
 import { stopPins } from './lakeside/waybill.js'
@@ -27,7 +30,7 @@ import { roadside } from './roadside.js'
 import { U, uni, mesh, cascadeCache, shader, renderer } from '../render.js'
 import { shadowBounds } from '../cluster.js'
 import { bell } from '../bell/survey.js'
-import { registerGround, tiles } from './feet.js'
+import { districts, registerGround, tiles } from './feet.js'
 import { drawCells } from './matrix.js'
 import { roadVertex, roadSurface } from './bitumen.js'
 
@@ -93,7 +96,12 @@ export function placeCity(parts) {
   delete ground.userData.civic
   const asphalt = shader(roadVertex, roadSurface)
   for (let [g, , t] of parts) if (t.surface === 'street') localMesh(g, asphalt, t)
-  const signs = roadside()
+  const plots = makeGarden(
+    mask,
+    (x, z, h) => districts(bell.x + x, bell.z + z, h ?? grade(x, z) - 0.524),
+    streets,
+  )
+  const signs = roadside(plots)
   const plate = shadowPlate(renderer, U)
   uni('guildWindow', 0)
   const brick = shader(elevationVertex, elevationSurface, {
@@ -151,13 +159,14 @@ export function placeCity(parts) {
   const wires = overhead(signs)
   const lineStep = electric(signs, wires, parts)
   const cover = avenueTrees(signs)
-  const kit = installStreetKit(signs, cover)
+  const kit = installStreetKit(signs, cover, plots)
   cover.trees.push(...roofTrees)
   publicPlaces(kit)
   installFootways(signs.field.data, trading().directory, stopPins, carDistrict().walkers)
   const daybreak = fitDawn(collection, signs, cover)
   windowSurvey(uni, mirrors, cover.trees)
   plantStands(cover.trees)
+  plantBeds(plots, signs)
   return function cityStep(p, clock, fast, settings) {
     stores(p, clock, fast)
     daybreak(p, clock, settings)
