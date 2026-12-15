@@ -1,3 +1,4 @@
+import { fleetMeshes } from './borough/lakeside/model.js'
 import { furnishing } from './borough/suites/model.js'
 import { fabricate } from './borough/stores/fabricate.js'
 import { roadworks } from './borough/works.js'
@@ -48,7 +49,7 @@ self.onmessage = ({ data }) => {
       : data.landmark === 'station'
         ? stationMeshes()
         : data.landmark === 'streets'
-          ? roadworks(data.profile)
+          ? roadworks(data.profile).concat(fleetMeshes())
           : settlement(i, j, level)
     const { shipment, transfer, bytes } = loadCargo(parts)
     self.postMessage({ id, shipment, bytes, elapsed: performance.now() - t }, transfer)

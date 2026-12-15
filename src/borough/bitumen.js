@@ -1,3 +1,4 @@
+import { tramPools } from './lakeside/roadGlow.js'
 import { lux, drops } from './gleam.js'
 import { courts } from './pavers.js'
 import { reflections } from '../paving.js'
@@ -44,6 +45,7 @@ ${stationSetts}
 ${courts}
 ${lux}
 ${drops}
+${tramPools}
 void main(){
   float d=length(vPos);
   float type=floor(district.x+.5);
@@ -151,5 +153,6 @@ void main(){
   if(wetMirror>.0&&!mirroring&&N.y>.711&&type!=14.&&type!=19.&&type!=15.)
      c=wetPaving(c,p,I,N,tar?clamp(4.538-gutter,0.,4.538):type==8.?1.714:5.316,1.,d,rough,vPos.y+eye.y);
   #endif
+  if(d<142.)c=streetcarPool(c,p,-I,wet);
   finish(atmos(c,vPos),1.);
 }`

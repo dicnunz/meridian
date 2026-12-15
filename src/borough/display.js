@@ -134,7 +134,7 @@ export function placeCity(parts) {
   trading().rooms = directoryOfHouses(collection.stock, trading().directory)
   const suiteStep = guildRooms(trading())
   const wires = overhead(signs)
-  const lineStep = electric(signs, wires)
+  const lineStep = electric(signs, wires, parts)
   const cover = avenueTrees(signs)
   const kit = installStreetKit(signs, cover)
   cover.trees.push(...roofTrees)

@@ -2,7 +2,7 @@ import { Matrix4, Vector4, Euler } from 'three'
 import { bell } from '../../bell/survey.js'
 import { crown } from '../embedded.js'
 import { step, dist, lerp, sub, unit, clamp, cross } from '../axis.js'
-import { atRail, hourglass, circuit } from '../line.js'
+import { atRail, hourglass, circuit, tramAt, schedule } from '../line.js'
 const { max, min, sqrt, sin, cos, atan2, hypot, acos, PI, round } = Math
 
 // Wheelbase, body and roof dimensions for the Hollis 150 series.
@@ -41,11 +41,10 @@ export const part = Object.freeze({
   power: 16,
   handle: 17,
   strap: 18, // 18–19
-  wind: 20, // 20–21
-  lever: 22,
-  catcher: 23,
+  lever: 20,
+  catcher: 21,
 })
-export const pieces = 24
+export const pieces = 22
 export const bearing = (v) => atan2(v[0], v[1])
 const angled = (v, h) => atan2(h, v)
 // The curve cannot be represented by banking a rigid box on a tangent.
@@ -74,8 +73,15 @@ function bogie(s) {
     b = rotatingAxle(s + spindle)
   return { ...linked(a, b), wheels: [a, b] }
 }
+export function controlForce(event) {
+  // Integrate acceleration over the response time of the brake valve.
+  // This also eases the hand, straps and gauges across discrete notches.
+  const dt = 0.294
+  return (tramAt(event.t - dt).velocity - tramAt(event.t + dt).velocity) / (dt * 2)
+}
 export function ridingFrame(event) {
-  const { s, id, velocity, braking } = event
+  const { s, id, velocity } = event
+  const braking = controlForce(event)
   const back = bogie(s - truck),
     fore = bogie(s + truck)
   const pose = linked(back, fore)
@@ -93,6 +99,7 @@ export function ridingFrame(event) {
   pose.roll += lean
   pose.heading = atan2(pose.v[0], -pose.v[1])
   pose.angle = bearing(pose.v)
+  pose.braking = braking
   pose.bend = bend
   pose.swing = 0.021 * load - 0.064 * bend
   pose.heave = bounce
@@ -203,23 +210,28 @@ function accessories(rig, e, f, weather, request) {
     m[part.strap + i]
       .makeRotationFromEuler(
         around.set(
-          e.braking * 0.041 * min(1, e.velocity * 0.63),
+          f.braking * 0.041 * min(1, e.velocity * 0.63),
           0,
           f.swing + ((0.016 * e.velocity) / 14) * sin(e.t * 5.384 + i * 1.643),
           'YXZ',
         ),
       )
       .setPosition(side * barWidth, strapLevel, 0)
-    const a = weather > 0.31 ? 0 : 0.137 + 0.113 * sin(e.id * 27.9 + i * 2.259)
-    m[part.wind + i].makeRotationX(a).setPosition(side * 0.812, 2.783, endWall - 0.219)
   }
   m[part.tread].makeTranslation(-0.18 * footTravel(door), 0, 0)
   const wiping = hourglass(clamp((weather - 0.16) * 2))
-  const sweep = 1.73 * wiping * (0.5 - 0.5 * cos(e.t * (3.748 + 2.73 * weather)))
+  // Harmonic with the schedule so even the first stroke of another
+  // lap is continuous. Vary the wiped area as showers come and go.
+  const phase = ((2 * PI * (322 + e.id * 6)) / schedule.period) * e.t
+  const sweep = 1.73 * wiping * (0.5 - 0.5 * cos(phase))
+  rig.clear = [phase % (2 * PI), wiping]
   m[part.wiper].makeRotationZ(-0.893 + sweep).setPosition(0, 2.719, endWall + 0.047)
-  const handle = e.dwell ? -0.421 : e.braking > 0.42 ? -0.31 : e.braking < -0.021 ? 0.763 : 0.082
+  const coast = hourglass(clamp(e.velocity * 1.43))
+  const traction = hourglass(clamp(-f.braking * 0.857))
+  const handle =
+    -0.421 + 0.503 * coast - 0.392 * hourglass(clamp(f.braking * 0.714)) * coast + 0.681 * traction
   m[part.power].makeRotationY(handle).setPosition(0.352, 1.944, 5.948)
-  m[part.lever].makeRotationX(0.06 + max(0, e.braking) * 0.103).setPosition(-0.243, 1.827, 5.989)
+  m[part.lever].makeRotationX(0.06 + max(0, f.braking) * 0.103).setPosition(-0.243, 1.827, 5.989)
   const pull = request > 0 ? 0.049 * sin(PI * clamp(request, 0, 1)) : 0
   m[part.handle].makeTranslation(0, -pull, 0)
   m[part.catcher].makeRotationX(0.029 * f.swing).setPosition(0, 0.412, endWall - 0.163)
@@ -249,10 +261,10 @@ export function tramRig() {
       rig.info.set(
         e.door,
         e.velocity,
-        clamp(2.681 + e.braking * 1.436 + 0.26 * sin(e.t * 0.231), 0.16, 5),
+        clamp(2.681 + pose.braking * 1.436 + 0.26 * sin((e.t * 32 * PI) / schedule.period), 0.16, 5),
         e.dwell ? 1 : 0,
       )
-      rig.saloon.set(e.braking, request, e.next.index, e.id)
+      rig.saloon.set(pose.braking, request, e.next.index, e.id)
       return pose
     },
   }

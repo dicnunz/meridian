@@ -1,3 +1,4 @@
+import { rollingStock } from './cars.js'
 import { streets } from '../space.js'
 import { unit } from '../roadside.js'
 import { repeat } from '../repeat.js'
@@ -38,8 +39,9 @@ export function overhead({ paint, field }) {
   return wires
 }
 
-export function electric(signs, wires) {
+export function electric(signs, wires, parts) {
   const { islands, hall } = depotSurvey(streets, signs.field)
+  const coaches = rollingStock(wires, parts)
   const timers = platforms.map(() => new Vector4())
   uni('lakesideInfo', timers)
   const opaque = shader(depotVertex, solidLine, { mask: castSolid })
@@ -70,6 +72,7 @@ export function electric(signs, wires) {
   )
   return function runLine(p, t, fast, settings) {
     const now = serviceClock(t)
+    coaches(p, now, fast)
     for (let d of platforms) {
       const { id, seconds, departure } = nextService(now, d)
       timers[d.index].set(seconds, departure, id, 0)

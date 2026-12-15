@@ -1,3 +1,4 @@
+import { tramPools } from '../borough/lakeside/roadGlow.js'
 import { handover } from './veil.js'
 import { diaphragm } from './lucent/sign.js'
 import { hallField } from './radiance.js'
@@ -185,6 +186,7 @@ uniform vec4 waterClock;
   stonework +
   hallField +
   lobes +
+  tramPools +
   `
 void main(){
  float m=floor(colourKey.w+.5);
@@ -479,6 +481,7 @@ void main(){
     vec3 exterior=lit(stone*(.58+.628*tilt))*light;
     result=mix(result,exterior,reach*(.974-.51*wet));
  }
+ if(local.y<.387&&d<142.)result=streetcarPool(result,local.xz,view,wet);
  finish(atmos(result,vPos),1.);
 }
 `

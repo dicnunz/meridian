@@ -45,6 +45,7 @@ export const L = Object.freeze({
   shadow: 226,
   wool: 227,
   button: 228,
+  mirror: 229,
 })
 export const inputs = `
 centroid varying vec4 tintMetal,shape;
@@ -117,7 +118,7 @@ float pointer(vec2 p,float ang,float w,float start,float length,float fw) {
 vec3 face(float m,vec2 q){
     bool watch=m==197.;
     vec3 base=signPaint(vec2(q.x,1.-q.y),watch?19:m==198.?18:31);
-    vec2 p=q*2.-1.;
+    vec2 p=vec2(q.x,1.-q.y)*2.-1.;
     float fw=max(.0025,.71*max(fwidth(p.x),fwidth(p.y)));
     if(watch){
        float hour=pointer(p,gardenHands.x,.049,-.153,.571,fw);
@@ -197,6 +198,46 @@ export const solidLine =
   dials +
   stationPaper +
   `
+#ifdef ONBOARD
+varying vec2 enamelLight;
+uniform mat4 hollisBody;
+uniform sampler2D hollis;
+vec3 luminaire(vec3 p,vec3 ray,float gloss){
+   vec3 r=ray*mat3(hollisBody);
+   vec2 hv=vec2(0.);
+   if(r.y>.05){
+      float h=(3.016-p.y)/r.y;
+      vec2 q=p.xz+r.xz*h;
+      float z=abs(q.y);
+      vec2 delta=vec2(q.x,min(abs(z-min(2.,floor(z/1.563+.5))*1.563),abs(z-5.037)));
+      float k=dot(delta,delta)/(.052+(.292-gloss*.507)*abs(h));
+      hv=vec2(1./(1.+k),1./(1.+.61*abs(h)));
+   }
+   float wall=(sign(r.x)*1.21-p.x)/(r.x+1.e-7);
+   vec2 hit=p.yz+r.yz*wall;
+   float window=smoothstep(1.51,1.848,hit.x)*(1.-smoothstep(2.584,2.899,hit.x))*(1.-smoothstep(5.19,5.73,abs(hit.y)));
+   window*=1.-.648*(1.-smoothstep(.043,.11,abs(fract(hit.y*.941+.5)-.5)));
+   return vec3(1.,.644,.311)*hv.x*hv.y*.516+window*air(ray)*(.275+.871*gloss);
+}
+vec3 carriageLight(vec3 n,float reach,float cosine,float inside, vec3 base) {
+   vec3 sky=1.35*texture2D(hollis,enamelLight).rgb;
+   vec3 local=2.41*texture2D(hollis,enamelLight-vec2(.0,.5)).rgb;
+   float beam=clamp(1.-(1.-reach)/max(.083,.494*(.6+.4*day)*(1.-storm*.76)),.0,1.);
+   float high=.5+.5*n.y;
+   vec3 ambient=mix(vec3(.029,.043,.053),vec3(.073,.088,.107),high);
+   vec3 glass=sky*sky*(.691+.517*inside);
+   vec3 bulb=local*local;
+   float rain=(1.-.346*storm);
+   float power=(.067+day*.933)*rain;
+   vec3 light=(glass+ambient)*power*mix(vec3(.581,.724,1.029),vec3(1.,.984,.933),day);
+   light+=(bulb+vec3(.014,.009,.005)*inside)*(1.107-.652*day);
+   vec3 directSun=mix(vec3(1.17,1.06,.924),vec3(1.367,.757,.324),gold);
+   light+=cosine*directSun*beam*day*(1.-.96*storm)*1.021;
+   light+=stormPulse.w*.61*(glass+ambient)*vec3(.632,.859,1.112);
+   if(torch.w>.001)light+=max(vec3(.0),lit(vec3(1.))-vec3(.09+day*.875))*.833;
+   return base*sqrt(max(light,vec3(.0001)));
+}
+#endif
 void main(){
    float m=floor(tintMetal.w+.5);
    float d=length(vPos);
@@ -253,6 +294,50 @@ void main(){
       if(m==1.||m==15.||m==210.||m==211.||m==216.)glint=.156+.078*storm;
       paint*=1.+.123*f;
    }
+
+   #ifdef ONBOARD
+   float height=body.y;
+   if(m==210.||m==211.){
+      int id=int(source.w+.5);
+      vec3 exterior=id==0?vec3(.036,.236,.189):id==1?vec3(.594,.105,.066):id==2?vec3(.062,.201,.31):id==3?vec3(.349,.061,.081):id==4?vec3(.118,.341,.309):id==5?vec3(.681,.325,.043):vec3(.113,.163,.171);
+      vec3 upper=id==0?vec3(.994,.849,.533):id==2?vec3(.903,.884,.794):id==3?vec3(.984,.707,.419):id==5?vec3(.996,.872,.631):vec3(.974,.888,.716);
+      paint*=m==210.?exterior:upper;
+      vec2 u=(body.xz+body.y*vec2(.64,1.3))*3.417;
+      paint*=.961+.067*noise(u)+.027*f;
+      glint=.214+.067*storm;
+   }
+   if(m==222.){
+      float ring=1.-smoothstep(.24,.92,letter.y);
+      vec2 q=vec2(cos(letter.x*6.2831),sin(letter.x*6.2831))*letter.y;
+      float fresnel=sin(q.x*102.)+.241*cos(q.y*39.);
+      paint*=.916+.099*fresnel;
+      emission=paint*(.853+ring*.729+.326*dark);
+   }
+   if(m==228.||(m==158.&&source.y>0.)){
+      if(source.y>0.)emission+=vec3(1.,.21,.029)*(.64+.151*sin(clock*4.81));
+      glint=.221;
+   }
+   if(m==223.){glint=.093;paint*=.924+.097*noise(letter*107.);}
+   if(m==224.){
+      vec2 q=body.xz;
+      float rim=smoothstep(.796,1.321,abs(body.x));
+      float worn=noise(q*1.211)+.526*noise(q*8.592)+.373*noise(q*53.);
+      paint*=.717+.221*worn-.173*rim;
+      glint=.08+.19*storm;
+   }
+   if(m==225.){
+      vec2 q=letter*vec2(43.,31.);
+      float r=length(fract(q)-.5);
+      paint*=1.-.298*(1.-smoothstep(.18,.29,r))*near;
+      glint=.14;
+   }
+   if(m==221.){
+      paint=vec3(.113,.17,.16);
+      emission+=vec3(.863,.554,.273)*.496*dark;
+      glint=.27;
+   }
+   if(m==208.)emission=vec3(1.13,.051,.029)*(source.x>.1||carriage.w>.5?1.:.311);
+   #endif
    paint*=1.+seam;
    float shade=streetShade(Tpost,N,d);
    float bounced=.499+.163*N.y+.061*max(.0,-dot(sun,N));
@@ -260,6 +345,34 @@ void main(){
    float contact=1.-.297*exp(-3.967*max(.0,body.y));
    vec3 c=lit(paint*(bounced+.705*incidence))*shade;
    if(day<.874)c+=lampColour(districtLight(Tpost.xz),paint,.774);
+   #ifdef ONBOARD
+   float cabin=1.-smoothstep(1.051,1.218,abs(body.x));
+   cabin*=smoothstep(.752,.926,height)*(1.-smoothstep(3.113,3.224,height))*(1.-smoothstep(6.146,6.337,abs(body.z)));
+   // Daylight through the side windows and practical incandescent
+   // lamps make up the ambient term under the barrel roof.
+   float up=smoothstep(1.022,1.698,height);
+   float under=smoothstep(1.731,2.91,height);
+   float shadow=1.-.41*cabin*(1.-.71*up);
+   c*=mix(.65,1.,smoothstep(.22,.821,height));
+   c*=shadow;
+   c+=cabin*(paint+.024)*vec3(1.069,.741,.439)*(.127+.483*dark)*(.648+.362*up);
+   if(enamelLight.x>.0){
+      vec3 bounce=carriageLight(N,shade,incidence,cabin,paint);
+      if(day<.87)bounce+=lampColour(districtLight(Tpost.xz),paint,.642*(1.-cabin));
+      float intensity=1.-smoothstep(22.,36.,d);
+      c=mix(c,bounce,intensity*(.636+.303*cabin));
+   }
+   if(cabin>.04&&glint>.056&&d<21.){
+      vec3 warm=luminaire(body,reflect(I,N),glint);
+      c+=warm*warmth*glint*cabin*(.729+.553*fresnel);
+   }
+   if(m==203.)c*=1.061;
+   if(m==229.) {
+      vec3 ray=reflect(I,N);
+      c=cityReflection(ray,d,.039)*.91+.01;
+      glint=.176;
+   }
+   #endif
    c=c*contact+emission;
    if(d<214.){
        vec3 r=reflect(I,N);
@@ -279,6 +392,9 @@ export const lineGlass =
   inputs +
   weathering +
   `
+#ifdef ONBOARD
+uniform vec2 wiperPhase;
+#endif
 float rainGlass(vec2 q,float t){
    vec2 a=q+vec2(.0,t);
    vec2 id=floor(a);
@@ -297,6 +413,21 @@ void main(){
    vec3 N=alignFace(I);
    float edge=pow(clamp(1.+dot(N,I),.0,1.),3.);
    float wet=smoothstep(.121,.841,storm)*(1.-smoothstep(5.,21.,d));
+   #ifdef ONBOARD
+   if(tintMetal.w==220.){
+      vec2 p=body.xy-vec2(0.,2.719);
+      float r=length(p),a=atan(p.x,-p.y);
+      float left=a+.893;
+      float extent=1.73*wiperPhase.y;
+      float sweep=smoothstep(-.041,.01,left)*(1.-smoothstep(extent-.01,extent+.041,left));
+      // Each half-cycle crosses this point once. Rivulets build up
+      // again with the time since the blade swept through this pixel.
+      float arc=acos(clamp(1.-2.*left/max(.01,extent),-1.,1.));
+      float dt=min(mod(wiperPhase.x-arc,6.283185),mod(wiperPhase.x+arc,6.283185));
+      float wiped=sweep*smoothstep(.327,.381,r)*(1.-smoothstep(.773,.821,r));
+      wet*=1.-(.994-.582*smoothstep(.12,6.06,dt))*wiped;
+   }
+   #endif
    float water=.0;
    if(wet>.01){
       vec2 q=letter*vec2(12.491,5.931);
@@ -315,6 +446,11 @@ void main(){
       a+=.369*etch;
       c+=lit(vec3(.316)*etch);
    }
+   #ifdef ONBOARD
+   float dark=1.-smoothstep(.08,.848,day);
+   a*=.71+.071*dark;
+   c+=vec3(.114,.069,.031)*dark;
+   #endif
    finish(atmos(c,vPos),min(.89,a));
 }
 `

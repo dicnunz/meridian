@@ -1,3 +1,4 @@
+import { fleetMeshes } from './lakeside/model.js'
 import { ridge } from './grade.js'
 import { roadworks } from './works.js'
 import { unloadCargo } from '../cargo.js'
@@ -11,7 +12,7 @@ export function prepareCity() {
     typeof WORKSHOP_SOURCE !== 'string' ||
     new URLSearchParams(location.search).has('foreground')
   )
-    return Promise.resolve().then(() => roadworks(profile))
+    return Promise.resolve().then(() => roadworks(profile).concat(fleetMeshes()))
   return new Promise((resolve, reject) => {
     let link,
       worker,
@@ -30,7 +31,7 @@ export function prepareCity() {
         } catch {}
       }
       Promise.resolve()
-        .then(() => roadworks(profile))
+        .then(() => roadworks(profile).concat(fleetMeshes()))
         .then(resolve, reject)
     }
     try {

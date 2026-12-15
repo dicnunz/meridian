@@ -194,7 +194,7 @@ export async function textures() {
         tx.anisotropy = 1
         tx.premultiplyAlpha = true
       }
-      if (n === 'hangar.webp' || n === 'indirect.webp' || n === 'atrium.webp') {
+      if (n === 'hangar.webp' || n === 'indirect.webp' || n === 'atrium.webp' || n === 'hollis.webp') {
         tx.anisotropy = 1
         tx.generateMipmaps = false
         tx.minFilter = T.LinearFilter
