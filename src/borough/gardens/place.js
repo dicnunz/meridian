@@ -1,3 +1,4 @@
+import { pitchMarket } from './marketHall.js'
 import { standClock } from './horloge.js'
 import { booths } from './booths.js'
 import { sitePlan } from './sites.js'
@@ -21,6 +22,7 @@ function flight(s) {
 export function makePlaces(layout, kit, field) {
   const plan = sitePlan(layout, field)
   for (let s of plan.sites) {
+    if (s.type === 'market') pitchMarket(s)
     if (s.type === 'clock') standClock(s)
     if (s.type === 'fountain' || s.type === 'basin') flight(s)
   }

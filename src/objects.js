@@ -1,3 +1,4 @@
+import { marketCover } from './borough/gardens/umbrellas.js'
 import { roofOfCar } from './borough/lakeside/passage.js'
 import { shelterRoof } from './borough/lakeside/platform.js'
 import { insideShop } from './borough/stores/visit.js'
@@ -447,6 +448,7 @@ export function sheltered(p) {
     (p.deck?.suite && p.deck.cover) ||
     insideShop(p)?.roof ||
     (underGlass(p) ? hallRoof : roofOfCar(p) || shelterRoof(p)) ||
+    marketCover(p) ||
     roofs.find((box) => p.y >= box[1] && p.y < box[1] + box[4] && contact(box, p.x, p.z))
   if (!p.roof && p.y < 2.32 && p.y >= 0 && ground(p.x, p.z) < 0.11) {
     const road = p.x - shift(p.z)

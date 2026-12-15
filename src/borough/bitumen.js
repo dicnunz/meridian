@@ -1,3 +1,4 @@
+import { dripEdge } from './gardens/umbrellas.js'
 import { treadShader } from '../footfall.js'
 import { civicPaving } from './gardens/slate.js'
 import { tramPools } from './lakeside/roadGlow.js'
@@ -50,6 +51,7 @@ ${treadShader}
 ${lux}
 ${drops}
 ${tramPools}
+${dripEdge}
 void main(){
   float d=length(vPos);
   float type=floor(district.x+.5);
@@ -136,7 +138,8 @@ void main(){
   float sunN=clamp(dot(N,sun),.0,1.);
   float view=clamp(-dot(I,N),.0,1.);
   float fresnel=pow(1.-view,4.);
-  float wet=smoothstep(.31,.89,storm);
+  float cover=garden&&storm>.13 ? rainCover(vPos+eye)*(1.-smoothstep(21.,38.,d)) : 0.;
+  float wet=smoothstep(.31,.89,storm)*(1.-cover);
   if(type==14.){
     vec3 r=reflect(I,N);
     c=mix(c,air(r)*vec3(.997,.942,.91),.172+.621*fresnel);
@@ -159,8 +162,8 @@ void main(){
   if(type!=15.&&type!=19.) c+=speculars(I,N,rough,d,wet);
   c+=passingLights(vPos);
   #ifndef ECONOMY
-  if(wetMirror>.0&&!mirroring&&N.y>.711&&type!=14.&&type!=19.&&type!=15.)
-     c=wetPaving(c,p,I,N,tar?clamp(4.538-gutter,0.,4.538):type==8.?1.714:5.316,1.,d,rough,vPos.y+eye.y);
+  if(wetMirror>.0&&!mirroring&&N.y>.711&&type!=14.&&type!=19.&&type!=15.&&cover<.999)
+     c=mix(wetPaving(c,p,I,N,tar?clamp(4.538-gutter,0.,4.538):type==8.?1.714:5.316,1.,d,rough,vPos.y+eye.y),c,cover);
   #endif
   if(d<142.)c=streetcarPool(c,p,-I,wet);
   finish(atmos(c,vPos),1.);

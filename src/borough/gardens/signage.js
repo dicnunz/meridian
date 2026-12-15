@@ -74,6 +74,39 @@ export function gardenSigns(ctx) {
           type(measure, x, y + 106, 14, paper, 'Arial', 500, 90, 1.3)
         }
     })
+  sheet(
+    28,
+    '#113831',
+    () => {
+      outline(18, 18, 988, 220, 21, brass, 2)
+      outline(24, 24, 976, 208, 16, light, 1.4)
+      const mid = 512
+      for (let s of [-1, 1]) {
+        const x = mid + s * 417
+        for (let offset of [0, 7]) circle(x, 128, 42 + offset, brass, 2.15)
+        for (let i = 0; i < 12; i++) {
+          const a = (i * Math.PI) / 6
+          const point = (r, d) => [x + r * Math.sin(a + d), 128 + r * Math.cos(a + d)]
+          poly([point(34, 0), point(20, -0.216), point(12, 0), point(20, 0.216)], paper)
+        }
+        circle(x, 128, 7, brass)
+        for (let y of [60, 196])
+          poly(
+            [
+              [mid + s * 217, y],
+              [mid + s * 344, y],
+            ],
+            brass,
+            1.6,
+          )
+        for (let y of [60, 196]) circle(mid + s * 204, y, 4, paper)
+      }
+      type('THE    •    NORTH    •    WALK', 512, 68, 22, brass, 'Arial', 600, 367, 4.6)
+      type('Glass Market', 512, 161, 104, paper, 'Georgia,serif', 500, 680, 5)
+      type('PRODUCE   /   FLOWERS   /   CAFÉ', 512, 204, 18, light, 'Arial', 600, 357, 4.37)
+    },
+    2,
+  )
   sheet(25, '#132f2c', () => {
     local(0, 0, 1, 0.5, () => {
       circle(256, 256, 251, brass)

@@ -1,3 +1,4 @@
+import { dripEdge } from './borough/gardens/umbrellas.js'
 import { trading } from './borough/stores/visit.js'
 import { discharges } from './lightning.js'
 import { rainy } from './tempest.js'
@@ -40,6 +41,7 @@ export function precipitation() {
     attribute float jitter;
     uniform vec3 observer;
     uniform float snowfall,clearance;
+    ${dripEdge}
     uniform vec4 roof;
     uniform vec2 roofAngle;
     varying vec2 st;
@@ -54,7 +56,7 @@ export function precipitation() {
       float d=length(p);
       mat2 basis=mat2(roofAngle.x,roofAngle.y,-roofAngle.y,roofAngle.x);
       vec2 shelter=abs(basis*(p.xz-roof.xy))-roof.zw;
-      if((max(shelter.x,shelter.y)<.0&&p.y<5.)||d>20.||d<clearance){
+      if((max(shelter.x,shelter.y)<.0&&p.y<5.)||d>20.||d<clearance||rainCover(p+eye)>.38){
         gl_Position=vec4(2.,2.,2.,1.);
         return;
       }

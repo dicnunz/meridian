@@ -1,3 +1,4 @@
+import { makeHall } from './overhead.js'
 import { asters, preserves, hanging } from './sundries.js'
 import { clockTower, hands } from './horloge.js'
 import { canopy, kiosk, checkout } from './kiosk.js'
@@ -16,6 +17,7 @@ export function installParks(plan, signs) {
   const draw = (key, build, ranges, material = signs.paint, options = {}, name = key) => {
     return repeat(pieces[key], unit(build, ranges), material, 'square-' + name, options)
   }
+  makeHall(draw)
   for (let [key, market] of [
     ['canopy', canopy],
     ['kiosk', kiosk],

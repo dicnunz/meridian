@@ -1,3 +1,4 @@
+import { surveyRoofs } from './gardens/umbrellas.js'
 import { makePlaces } from './gardens/place.js'
 import { installParks } from './gardens/install.js'
 import { plantBeds } from './gardens/beds.js'
@@ -164,6 +165,7 @@ export function placeCity(parts) {
   const kit = installStreetKit(signs, cover, plots)
   cover.trees.push(...roofTrees)
   const works = makePlaces(plots, kit, signs.field)
+  const dry = surveyRoofs(works, uni, U)
   installParks(works, signs)
   publicPlaces(kit)
   installFootways(signs.field.data, trading().directory, stopPins, carDistrict().walkers, works)
@@ -172,6 +174,7 @@ export function placeCity(parts) {
   plantStands(cover.trees)
   plantBeds(plots, signs)
   return function cityStep(p, clock, fast, settings) {
+    dry(p)
     U.marketHour.value = settings.hour
     stores(p, clock, fast)
     daybreak(p, clock, settings)
