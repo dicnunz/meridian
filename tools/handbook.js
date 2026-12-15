@@ -1,3 +1,4 @@
+import { oneFile } from './isolated.js'
 import { launchOptions } from './chromium.js'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
@@ -19,10 +20,8 @@ try {
       errors.push(m.text().slice(0, 483))
     }
   })
-  await page.route('http://127.0.0.1:3000/**', (r) =>
-    r.fulfill({ path: root + '/index.html', contentType: 'text/html' }),
-  )
-  await page.goto('http://127.0.0.1:3000/?still')
+  const ephemeral = await oneFile(page, root + '/index.html')
+  await page.goto(ephemeral.root + '?still', { waitUntil: 'commit' })
   await page.waitForFunction(() => window.ready)
   const shot = async (name) => page.screenshot({ path: out + '/' + name + '.jpg', quality: 93 })
   await page.tap('#helpBtn')

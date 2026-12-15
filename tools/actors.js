@@ -1,3 +1,4 @@
+import { oneFile } from './isolated.js'
 import { launchOptions } from './chromium.js'
 import { chromium } from 'playwright'
 import { writeFileSync, mkdirSync } from 'node:fs'
@@ -16,10 +17,8 @@ try {
   page.on('console', (m) => {
     if (m.type() === 'error') (console.error(m.text().slice(0, 1000)), errors.push(m.text().slice(0, 300)))
   })
-  await page.route('http://127.0.0.1:3000/**', (r) =>
-    r.fulfill({ path: build + '/index.html', contentType: 'text/html' }),
-  )
-  await page.goto('http://127.0.0.1:3000/?still&site=1')
+  const ephemeral = await oneFile(page, build + '/index.html')
+  await page.goto(ephemeral.root + '?still&site=1', { waitUntil: 'commit' })
   await page.waitForFunction(() => window.ready, null, { timeout: 180000 })
   let people = await page.evaluate(() => {
     let { p, scene, frame, settings } = check

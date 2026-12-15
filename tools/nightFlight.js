@@ -1,3 +1,4 @@
+import { oneFile } from './isolated.js'
 import { chromium } from 'playwright'
 import { launchOptions } from './chromium.js'
 import fs from 'node:fs'
@@ -23,10 +24,8 @@ try {
     errors.push(String(e))
     console.error(e)
   })
-  await page.route('http://127.0.0.1:3000/**', (r) =>
-    r.fulfill({ path: root + '/index.html', contentType: 'text/html' }),
-  )
-  await page.goto('http://127.0.0.1:3000/?still&site=1')
+  const ephemeral = await oneFile(page, root + '/index.html')
+  await page.goto(ephemeral.root + '?still&site=1', { waitUntil: 'commit' })
   await page.waitForFunction(() => window.ready)
   const key = (k) => page.keyboard.press(k)
   const frame = async (hour, weather, style = 'auto', testMode = true) =>

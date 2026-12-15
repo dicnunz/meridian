@@ -1,3 +1,4 @@
+import { oneFile } from './isolated.js'
 import { chromium } from 'playwright'
 import { launchOptions } from './chromium.js'
 import fs from 'node:fs'
@@ -10,9 +11,7 @@ const errors = [],
 try {
   const page = await browser.newPage({ viewport: { width: 1080, height: 630 }, hasTouch: true })
   page.setDefaultTimeout(420000)
-  await page.route('http://127.0.0.1:3000/**', (route) =>
-    route.fulfill({ path: root + '/index.html', contentType: 'text/html' }),
-  )
+  const ephemeral = await oneFile(page, root + '/index.html')
   page.on('pageerror', (e) => {
     console.log(e)
     errors.push(String(e))
@@ -20,7 +19,7 @@ try {
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text().slice(0, 700))
   })
-  await page.goto('http://127.0.0.1:3000/?still')
+  await page.goto(ephemeral.root + '?still', { waitUntil: 'commit' })
   await page.waitForFunction(() => window.ready)
   const snap = async (key) => page.screenshot({ path: out + '/' + key + '.jpg', quality: 93 })
   const click = (id) => page.tap('#' + id)

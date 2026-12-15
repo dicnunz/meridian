@@ -1,3 +1,4 @@
+import { oneFile } from './isolated.js'
 import { chromium } from 'playwright'
 import { launchOptions } from './chromium.js'
 import fs from 'node:fs'
@@ -15,10 +16,8 @@ try {
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text().slice(0, 840))
   })
-  await page.route('http://127.0.0.1:3000/**', (r) =>
-    r.fulfill({ path: root + '/index.html', contentType: 'text/html' }),
-  )
-  await page.goto('http://127.0.0.1:3000/?still')
+  const ephemeral = await oneFile(page, root + '/index.html')
+  await page.goto(ephemeral.root + '?still', { waitUntil: 'commit' })
   await page.waitForFunction(() => window.ready, null, { timeout: 420000 })
   const snap = (name) => page.screenshot({ path: out + '/' + name + '.jpg', quality: 94 })
   const show = async (now) =>

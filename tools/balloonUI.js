@@ -1,3 +1,4 @@
+import { oneFile } from './isolated.js'
 // Inspect both input paths, auto-reeling in both directions, the landing,
 // mid-air bookmarks and exits to each form of nearby transport.
 import { chromium } from 'playwright'
@@ -13,9 +14,7 @@ const browser = await chromium.launch(launchOptions())
 try {
   const page = await browser.newPage({ viewport: { width: 1040, height: 591 }, hasTouch: true })
   page.setDefaultTimeout(420000)
-  await page.route('http://127.0.0.1:3000/**', (r) =>
-    r.fulfill({ path: root + '/index.html', contentType: 'text/html' }),
-  )
+  const ephemeral = await oneFile(page, root + '/index.html')
   page.on('pageerror', (e) => {
     errors.push(String(e))
     console.log(e)
@@ -27,7 +26,7 @@ try {
       errors.push(msg)
     }
   })
-  await page.goto('http://127.0.0.1:3000/?still&site=33')
+  await page.goto(ephemeral.root + '?still&site=33', { waitUntil: 'commit' })
   await page.waitForFunction(() => window.ready)
   const frame = async (name, t = 0, hour = 15.58, scale = '.54', pose = null) => {
     const state = await page.evaluate(

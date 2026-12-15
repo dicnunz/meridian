@@ -19,12 +19,9 @@ try {
     errors.push(String(e))
   })
   page.setDefaultTimeout(120000)
-  const direct = process.env.MERIDIAN_FILE
+  const direct =
+    process.env.MERIDIAN_FILE || (process.env.MERIDIAN_BUILD && process.env.MERIDIAN_BUILD + '/index.html')
   const preview = direct ? await oneFile(page, direct) : null
-  if (!direct && process.env.MERIDIAN_BUILD)
-    await page.route('http://127.0.0.1:3000/**', (route) =>
-      route.fulfill({ path: process.env.MERIDIAN_BUILD + '/index.html', contentType: 'text/html' }),
-    )
   await page.goto(
     (preview?.root || 'http://127.0.0.1:3000/') +
       (options.live

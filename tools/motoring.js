@@ -1,3 +1,4 @@
+import { oneFile } from './isolated.js'
 // Repeatable moving-view benchmark. Take a one-pixel synchronous read
 // so software and hardware rasterizers both report completed frames.
 import { chromium } from 'playwright'
@@ -41,10 +42,8 @@ try {
     }
   })
   page.on('pageerror', (e) => errors.push(String(e)))
-  await page.route('http://127.0.0.1:3000/**', (r) =>
-    r.fulfill({ path: root + '/index.html', contentType: 'text/html' }),
-  )
-  await page.goto('http://127.0.0.1:3000/?still&site=22' + query)
+  const ephemeral = await oneFile(page, root + '/index.html')
+  await page.goto(ephemeral.root + '?still&site=22' + query)
   await page.waitForFunction(() => window.ready)
   const rows = []
   console.log('Viewport', width, height, 'resolution', scale, 'frames per leg', count)

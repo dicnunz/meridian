@@ -1,3 +1,4 @@
+import { oneFile } from './isolated.js'
 // Exercise actual key handlers and render the launch without using a second
 // pose generator. Step the simulation at 60 Hz between inspection frames.
 import fs from 'node:fs'
@@ -11,9 +12,7 @@ const errors = []
 try {
   const page = await browser.newPage({ viewport: { width: 1148, height: 669 } })
   page.setDefaultTimeout(420000)
-  await page.route('http://127.0.0.1:3000/**', (r) =>
-    r.fulfill({ path: root + '/index.html', contentType: 'text/html' }),
-  )
+  const ephemeral = await oneFile(page, root + '/index.html')
   page.on('pageerror', (e) => {
     errors.push(String(e))
     console.error(String(e))
@@ -24,7 +23,7 @@ try {
       errors.push(m.text())
     }
   })
-  await page.goto('http://127.0.0.1:3000/?still&site=32')
+  await page.goto(ephemeral.root + '?still&site=32', { waitUntil: 'commit' })
   await page.waitForFunction(() => window.ready)
   const key = (code) => page.keyboard.press(code)
   const pose = async () => {

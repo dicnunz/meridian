@@ -1,3 +1,4 @@
+import { oneFile } from './isolated.js'
 // Work through a full order with the actual desktop and touch bindings.
 import { chromium } from 'playwright'
 import { launchOptions } from './chromium.js'
@@ -14,9 +15,7 @@ const errors = []
 try {
   const page = await browser.newPage({ viewport: { width: 998, height: 596 }, hasTouch: true })
   page.setDefaultTimeout(420000)
-  await page.route('http://127.0.0.1:3000/**', (r) =>
-    r.fulfill({ path: build + '/index.html', contentType: 'text/html' }),
-  )
+  const ephemeral = await oneFile(page, build + '/index.html')
   page.on('console', (m) => {
     if (m.type() === 'error') {
       errors.push(m.text().slice(0, 700))
@@ -70,7 +69,7 @@ try {
     if (label) await snap(label)
     return ret
   }
-  await page.goto('http://127.0.0.1:3000/?still&site=28')
+  await page.goto(ephemeral.root + '?still&site=28', { waitUntil: 'commit' })
   await page.waitForFunction(() => window.ready)
   await key('b')
   const start = stands[7]

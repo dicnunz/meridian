@@ -1,3 +1,4 @@
+import { oneFile } from './isolated.js'
 // Render A/B/A with the clock and camera fixed. The second control image
 // identifies changes caused by other systems with their own frame state.
 import { chromium } from 'playwright'
@@ -20,10 +21,8 @@ try {
     }
   })
   page.on('pageerror', (e) => errors.push(String(e)))
-  await page.route('http://127.0.0.1:3000/**', (r) =>
-    r.fulfill({ path: root + '/index.html', contentType: 'text/html' }),
-  )
-  await page.goto('http://127.0.0.1:3000/?still&site=22')
+  const ephemeral = await oneFile(page, root + '/index.html')
+  await page.goto(ephemeral.root + '?still&site=22', { waitUntil: 'commit' })
   await page.waitForFunction(() => window.ready)
   const rows = []
   const sites = [

@@ -1,3 +1,4 @@
+import { oneFile } from './isolated.js'
 // Test proximity, line delivery, navigation and the hand-off between
 // walking, sitting and transport controls with the actual binary build.
 import { chromium } from 'playwright'
@@ -24,9 +25,7 @@ const errors = []
 try {
   const page = await browser.newPage({ viewport: { width: 1024, height: 623 }, hasTouch: true })
   page.setDefaultTimeout(420000)
-  await page.route('http://127.0.0.1:3000/**', (r) =>
-    r.fulfill({ path: build + '/index.html', contentType: 'text/html' }),
-  )
+  const ephemeral = await oneFile(page, build + '/index.html')
   page.on('console', (m) => {
     if (m.type() === 'error') {
       errors.push(m.text().slice(0, 460))
@@ -88,7 +87,7 @@ try {
   }
   const person = street()
   console.log('pedestrian', person)
-  await page.goto('http://127.0.0.1:3000/?still&site=1')
+  await page.goto(ephemeral.root + '?still&site=1', { waitUntil: 'commit' })
   await page.waitForFunction(() => window.ready)
   const a = await frame('approach', { street: person })
   assert.equal(a.prompt, 'Say hello')

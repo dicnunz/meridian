@@ -1,3 +1,4 @@
+import { oneFile } from './isolated.js'
 import { launchOptions } from './chromium.js'
 // Local WebGL diagnostics. The runner uses Chromium's software rasterizer,
 // so timings are only comparable within runs on the same machine.
@@ -16,11 +17,9 @@ try {
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text().slice(0, 950))
   })
-  await page.route('http://127.0.0.1:3000/**', (route) =>
-    route.fulfill({ path: folder + '/index.html', contentType: 'text/html' }),
-  )
+  const ephemeral = await oneFile(page, folder + '/index.html')
   let start = Date.now()
-  await page.goto('http://127.0.0.1:3000/?still')
+  await page.goto(ephemeral.root + '?still', { waitUntil: 'commit' })
   await page.waitForFunction(() => window.ready)
   console.log('Load and first render', Date.now() - start, 'ms')
   let measurements = []

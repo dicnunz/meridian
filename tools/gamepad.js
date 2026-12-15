@@ -1,3 +1,4 @@
+import { oneFile } from './isolated.js'
 import { launchOptions } from './chromium.js'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
@@ -24,10 +25,8 @@ try {
     if (m.type() === 'error') errors.push(m.text())
   })
   page.setDefaultTimeout(420000)
-  await page.route('http://127.0.0.1:3000/**', (r) =>
-    r.fulfill({ path: root + '/index.html', contentType: 'text/html' }),
-  )
-  await page.goto('http://127.0.0.1:3000/?still')
+  const ephemeral = await oneFile(page, root + '/index.html')
+  await page.goto(ephemeral.root + '?still', { waitUntil: 'commit' })
   await page.waitForFunction(() => window.ready)
   const input = await page.evaluate(() => {
     let { p, move, frame, mode, settings, places, visit, landAt } = check

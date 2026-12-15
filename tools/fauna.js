@@ -1,3 +1,4 @@
+import { oneFile } from './isolated.js'
 import { chromium } from 'playwright'
 import { launchOptions } from './chromium.js'
 import fs from 'node:fs'
@@ -11,9 +12,7 @@ const errors = []
 try {
   const page = await browser.newPage({ viewport: { width: 1016, height: 634 } })
   page.setDefaultTimeout(420000)
-  await page.route('http://127.0.0.1:3000/**', (r) =>
-    r.fulfill({ path: root + '/index.html', contentType: 'text/html' }),
-  )
+  const ephemeral = await oneFile(page, root + '/index.html')
   page.on('pageerror', (e) => {
     errors.push(String(e))
     console.log(String(e))
@@ -45,7 +44,7 @@ try {
       return old.apply(this, arguments)
     }
   })
-  await page.goto('http://127.0.0.1:3000/?still&site=3')
+  await page.goto(ephemeral.root + '?still&site=3', { waitUntil: 'commit' })
   await page.waitForFunction(() => window.ready)
   await page.keyboard.press('b')
   async function sample(t, at, more = {}, res = '.48', photo = '') {

@@ -1,3 +1,4 @@
+import { oneFile } from './isolated.js'
 import { launchOptions } from './chromium.js'
 // Capture the station itself for the semigloss paint and glass. Six equal-time
 // square views per location are resampled into a single equirectangular atlas.
@@ -15,16 +16,14 @@ const sites = [
 const browser = await chromium.launch(launchOptions())
 try {
   const page = await browser.newPage({ viewport: { width: size, height: size } })
-  await page.route('http://127.0.0.1:3000/**', (r) =>
-    r.fulfill({ path: root + '/index.html', contentType: 'text/html' }),
-  )
+  const ephemeral = await oneFile(page, root + '/index.html')
   page.setDefaultTimeout(150000)
   const errors = []
   page.on('pageerror', (e) => errors.push(String(e)))
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text())
   })
-  await page.goto('http://127.0.0.1:3000/?still')
+  await page.goto(ephemeral.root + '?still', { waitUntil: 'commit' })
   await page.waitForFunction(() => window.ready)
   const payload = await page.evaluate(
     ({ sites, N }) => {

@@ -1,3 +1,4 @@
+import { oneFile } from './isolated.js'
 import { launchOptions } from './chromium.js'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
@@ -15,10 +16,8 @@ try {
     if (m.type() === 'error') errors.push(m.text().slice(0, 1500))
   })
   page.setDefaultTimeout(230000)
-  await page.route('http://127.0.0.1:3000/**', (route) =>
-    route.fulfill({ path: folder + '/index.html', contentType: 'text/html' }),
-  )
-  await page.goto('http://127.0.0.1:3000/?still' + (aa === 'no' ? '&noaa' : ''))
+  const ephemeral = await oneFile(page, folder + '/index.html')
+  await page.goto(ephemeral.root + '?still' + (aa === 'no' ? '&noaa' : ''))
   await page.waitForFunction(() => window.ready)
   for (let site of sites.split(',')) {
     let stats = await page.evaluate(

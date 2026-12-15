@@ -1,3 +1,4 @@
+import { oneFile } from './isolated.js'
 import { layoutIssues } from './fit.js'
 import { launchOptions } from './chromium.js'
 import { chromium } from 'playwright'
@@ -16,10 +17,8 @@ try {
     if (m.type() === 'error') errors.push(m.text().slice(0, 1100))
   })
   page.on('pageerror', (e) => errors.push(String(e)))
-  await page.route('http://127.0.0.1:3000/**', (route) =>
-    route.fulfill({ path: root + '/index.html', contentType: 'text/html' }),
-  )
-  await page.goto('http://127.0.0.1:3000/?still')
+  const ephemeral = await oneFile(page, root + '/index.html')
+  await page.goto(ephemeral.root + '?still', { waitUntil: 'commit' })
   await page.waitForFunction(() => window.ready)
   const record = async (initial) => {
     const state = await page.evaluate((initial) => {

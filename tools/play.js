@@ -1,3 +1,4 @@
+import { oneFile } from './isolated.js'
 import { launchOptions } from './chromium.js'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
@@ -10,9 +11,7 @@ const errors = []
 try {
   const page = await browser.newPage({ viewport: { width: 806, height: 510 }, hasTouch: true })
   page.setDefaultTimeout(420000)
-  await page.route('http://127.0.0.1:3000/**', (r) =>
-    r.fulfill({ path: input + '/index.html', contentType: 'text/html' }),
-  )
+  const ephemeral = await oneFile(page, input + '/index.html')
   page.on('pageerror', (e) => {
     console.error(e)
     errors.push(String(e))
@@ -20,7 +19,7 @@ try {
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text().slice(0, 500))
   })
-  await page.goto('http://127.0.0.1:3000/?still')
+  await page.goto(ephemeral.root + '?still', { waitUntil: 'commit' })
   await page.waitForFunction(() => window.ready)
   const snap = (name) => page.screenshot({ path: out + '/' + name + '.jpg', quality: 91 })
   await page.evaluate(() => {

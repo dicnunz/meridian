@@ -1,3 +1,4 @@
+import { oneFile } from './tools/isolated.js'
 // Each orbit visits 64 longitudes on one axial band. Alternate directions to
 // exercise both periodic seams and unload/rebuild every neighborhood cache.
 import { chromium } from 'playwright'
@@ -45,11 +46,10 @@ async function init() {
   page.on('console', (m) => {
     if (m.type() === 'error') failures.push(m.text().slice(0, 750))
   })
-  if (process.env.MERIDIAN_BUILD)
-    await page.route('http://127.0.0.1:3000/**', (route) =>
-      route.fulfill({ path: process.env.MERIDIAN_BUILD + '/index.html', contentType: 'text/html' }),
-    )
-  await page.goto('http://127.0.0.1:3000/?still', { timeout: 420000 })
+  const preview = process.env.MERIDIAN_BUILD
+    ? await oneFile(page, process.env.MERIDIAN_BUILD + '/index.html')
+    : null
+  await page.goto((preview?.root || 'http://127.0.0.1:3000/') + '?still', { timeout: 420000 })
   await page.waitForFunction(() => window.ready, {}, { timeout: 420000 })
   return page
 }

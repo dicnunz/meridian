@@ -1,3 +1,4 @@
+import { oneFile } from './isolated.js'
 // Test the hinge and the real bindings. Use the same five locations as
 // the postcards but match on names to catch changes to the itinerary.
 import { chromium } from 'playwright'
@@ -53,10 +54,8 @@ try {
     errors.push(String(e))
     console.error(e)
   })
-  await page.route('http://127.0.0.1:3000/**', (r) =>
-    r.fulfill({ path: root + '/index.html', contentType: 'text/html' }),
-  )
-  await page.goto('http://127.0.0.1:3000/?still&site=22')
+  const ephemeral = await oneFile(page, root + '/index.html')
+  await page.goto(ephemeral.root + '?still&site=22', { waitUntil: 'commit' })
   await page.waitForFunction(() => window.ready)
   const key = (s) => page.keyboard.press(s)
   const tap = async (id) => {

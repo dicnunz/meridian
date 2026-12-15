@@ -1,3 +1,4 @@
+import { oneFile } from './tools/isolated.js'
 import { launchOptions } from './tools/chromium.js'
 import { chromium } from 'playwright'
 import fs from 'node:fs'
@@ -28,11 +29,13 @@ try {
       console.error(m.text().slice(0, 1200))
     }
   })
-  if (process.env.MERIDIAN_BUILD)
-    await page.route('http://127.0.0.1:3000/**', (route) =>
-      route.fulfill({ path: process.env.MERIDIAN_BUILD + '/index.html', contentType: 'text/html' }),
-    )
-  await page.goto('http://127.0.0.1:3000/?still&' + (process.env.MERIDIAN_FLAGS || ''), { timeout: 180000 })
+  const preview = process.env.MERIDIAN_BUILD
+    ? await oneFile(page, process.env.MERIDIAN_BUILD + '/index.html')
+    : null
+  await page.goto(
+    (preview?.root || 'http://127.0.0.1:3000/') + '?still&' + (process.env.MERIDIAN_FLAGS || ''),
+    { timeout: 180000 },
+  )
   await page.waitForFunction(() => window.ready, {}, { timeout: 240000 })
   console.log(
     'Driver',

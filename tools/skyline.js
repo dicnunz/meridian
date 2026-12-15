@@ -1,3 +1,4 @@
+import { oneFile } from './isolated.js'
 // Check changes of resolution at the same instant and pose. Observing
 // the running application also exercises its framebuffer allocation,
 // depth decoding and transition between alternative projections.
@@ -48,10 +49,8 @@ try {
     if (m.type() === 'error') errors.push(m.text().slice(0, 2700))
   })
   page.on('pageerror', (e) => errors.push(String(e)))
-  await page.route('http://127.0.0.1:3000/**', (r) =>
-    r.fulfill({ path: root + '/index.html', contentType: 'text/html' }),
-  )
-  await page.goto('http://127.0.0.1:3000/?still&site=22' + (projection === 'log' ? '&logdepth' : ''))
+  const ephemeral = await oneFile(page, root + '/index.html')
+  await page.goto(ephemeral.root + '?still&site=22' + (projection === 'log' ? '&logdepth' : ''))
   await page.waitForFunction(() => window.ready)
   const rows = []
   for (const params of scenarios) {

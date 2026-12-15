@@ -94,13 +94,9 @@ try {
     }
     requestAnimationFrame(tick)
   })
-  const isolation = process.argv.includes('--local') ? await oneFile(page, root + '/index.html') : null
-  if (!isolation)
-    await page.route('http://127.0.0.1:3000/**', (r) =>
-      r.fulfill({ path: root + '/index.html', contentType: 'text/html' }),
-    )
+  const isolation = await oneFile(page, root + '/index.html')
   const start = Date.now()
-  await page.goto(isolation?.root || 'http://127.0.0.1:3000/', { waitUntil: 'commit' })
+  await page.goto(isolation.root, { waitUntil: 'commit' })
   await page.waitForFunction(() => window.ready)
   console.log('ready', Date.now() - start)
   await page.waitForFunction(() => timings.frames.length >= 8)
@@ -125,7 +121,7 @@ try {
     times.frames.slice(move, move + 14).map((q) => q.dt),
   )
   console.log('errors', errors)
-  if (isolation) assert.deepEqual(isolation.requests, [isolation.root])
+  assert.deepEqual(isolation.requests, [isolation.root])
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

@@ -1,3 +1,4 @@
+import { oneFile } from './isolated.js'
 import { chromium } from 'playwright'
 import { launchOptions } from './chromium.js'
 import { pavement } from '../src/traffic.js'
@@ -25,9 +26,7 @@ try {
   const errors = []
   const page = await browser.newPage({ viewport: { width: 1114, height: 715 }, hasTouch: true })
   page.setDefaultTimeout(420000)
-  await page.route('http://127.0.0.1:3000/**', (r) =>
-    r.fulfill({ path: build + '/index.html', contentType: 'text/html' }),
-  )
+  const ephemeral = await oneFile(page, build + '/index.html')
   page.on('console', (m) => {
     if (m.type() === 'error') {
       errors.push(m.text().slice(0, 920))
@@ -38,7 +37,7 @@ try {
     errors.push(String(e))
     console.error(e)
   })
-  await page.goto('http://127.0.0.1:3000/?still&site=1')
+  await page.goto(ephemeral.root + '?still&site=1', { waitUntil: 'commit' })
   await page.waitForFunction(() => window.ready)
   const shot = async (name, clock, hour, weather, person, scale = '1', pose = {}) => {
     const result = await page.evaluate(

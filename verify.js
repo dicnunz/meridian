@@ -1,3 +1,4 @@
+import { oneFile } from './tools/isolated.js'
 import { launchOptions } from './tools/chromium.js'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
@@ -10,11 +11,10 @@ try {
     if (m.type() === 'error') errors.push(m.text())
   })
   page.setDefaultTimeout(420000)
-  if (process.env.MERIDIAN_BUILD)
-    await page.route('http://127.0.0.1:3000/**', (route) =>
-      route.fulfill({ path: process.env.MERIDIAN_BUILD + '/index.html', contentType: 'text/html' }),
-    )
-  await page.goto('http://127.0.0.1:3000/?still')
+  const preview = process.env.MERIDIAN_BUILD
+    ? await oneFile(page, process.env.MERIDIAN_BUILD + '/index.html')
+    : null
+  await page.goto((preview?.root || 'http://127.0.0.1:3000/') + '?still')
   await page.waitForFunction(() => window.ready)
   const steps = await page.evaluate(() => {
     const { p, landAt, keys, move, mode, cruise, ground, frame, settings } = check

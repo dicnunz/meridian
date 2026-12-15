@@ -1,3 +1,4 @@
+import { oneFile } from './isolated.js'
 // Reproducible JS workloads. Skip renderer submissions after starting the
 // real game to measure landscape generation and simulation in isolation.
 // Timings here explicitly exclude rendering. Pair with bench.js and live.js.
@@ -28,10 +29,8 @@ try {
       console.error(errors.at(-1))
     }
   })
-  await page.route('http://127.0.0.1:3000/**', (route) =>
-    route.fulfill({ path: build + '/index.html', contentType: 'text/html' }),
-  )
-  await page.goto('http://127.0.0.1:3000/?still&calc')
+  const ephemeral = await oneFile(page, build + '/index.html')
+  await page.goto(ephemeral.root + '?still&calc', { waitUntil: 'commit' })
   await page.waitForFunction(() => window.ready)
   await page.evaluate(() => {
     const r = check.renderer
