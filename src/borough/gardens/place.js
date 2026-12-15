@@ -1,3 +1,6 @@
+import { arbor } from './wisteria.js'
+import { victory } from './victory.js'
+import { selene } from './selene.js'
 import { civicSites } from './council.js'
 import { arrangeTerraces } from './terrace.js'
 import { pitchMarket } from './marketHall.js'
@@ -26,6 +29,9 @@ export function makePlaces(layout, kit, field) {
   for (let s of plan.sites) {
     if (s.type === 'market') pitchMarket(s)
     if (s.type === 'clock') standClock(s)
+    if (s.type === 'arbour' || s.type === 'pergola') arbor(s)
+    if (s.type === 'arch') victory(s)
+    if (s.type === 'steps') selene(s)
     if (s.type === 'fountain' || s.type === 'basin') flight(s)
   }
   civicSites(plan)

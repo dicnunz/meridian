@@ -1,3 +1,8 @@
+import { garlands } from './wisteria.js'
+import { gate } from './victory.js'
+import { stair } from './selene.js'
+import { raisedGround } from './raised.js'
+import { registerGround } from '../feet.js'
 import { civicDraw } from './council.js'
 import roosts from './roosts.json' with { type: 'json' }
 import { installFlocks } from './pigeons.js'
@@ -18,6 +23,7 @@ import { runningWater, waterCourse, waterLight } from './jets.js'
 
 export function installParks(plan, signs) {
   uni('marketHour', 12)
+  registerGround(raisedGround(plan))
   cisterns(plan)
   installFlocks(roosts, plan.layout.get)
   const { pieces } = plan
@@ -25,7 +31,18 @@ export function installParks(plan, signs) {
     return repeat(pieces[key], unit(build, ranges), material, 'square-' + name, options)
   }
   civicDraw(draw, plan, signs, repeat)
+  draw('victory', gate, [
+    [2, 34, 14, 0, 0],
+    [1, 108, 54, 67, 32],
+    [0, 882, 493, 279, 174],
+  ])
+  draw('selene', stair, [
+    [2, 17, 7, 0, 0],
+    [1, 57, 25, 36, 19],
+    [0, 421, 272, 187, 81],
+  ])
   makeHall(draw)
+  garlands(draw)
   furnishings(draw)
   dinnerTables(plan)
   setMarket(plan)

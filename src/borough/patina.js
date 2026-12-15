@@ -52,6 +52,7 @@ export const S = Object.freeze({
   bunting: 127,
   casting: 133,
   standard: 134,
+  moon: 135,
 })
 
 export const civicVaryings = `
@@ -203,6 +204,8 @@ export const outdoorSurface =
   civicVaryings +
   enamelSampling +
   `
+uniform sampler2D lunation;
+uniform float marketHour;
 vec3 stallColour(float j){return ${dye};}
 vec3 shopMark(vec2 p,vec2 origin,vec2 extent){
    return texture2D(cityAtlas,(origin+mix(vec2(6.),extent-6.,vec2(p.x,1.-p.y)))*vec2(1./2048.,-1./4096.)+vec2(0.,1.)).rgb;
@@ -403,6 +406,23 @@ void main(){
       baseHue=mix(vec3(.564,.848,.737),vec3(1.,.739,.391),rubbed);
       spec=(.043+.137*rubbed+.168*edge+.124*storm)*(.149+.806*cavity);
       emission=base*(.076+.181*dark)+baseHue*(edge*.064*cavity+.041*rubbed*dark);
+   }
+   if(m==135.){
+      // One turn per habitat day. LROC albedo over LOLA height.
+      vec2 q=vec2(tex.x+.04166667*(marketHour-12.),clamp(tex.y,.009,.991)*.5);
+      vec3 albedo=texture2D(lunation,q+vec2(.0,.5)).rgb;
+      float h=texture2D(lunation,q).r;
+      vec2 u=vec2(1./1024.,.0);
+      vec2 slope=vec2(texture2D(lunation,q+u).r-texture2D(lunation,q-u).r,
+                      texture2D(lunation,q+u.yx).r-texture2D(lunation,q-u.yx).r);
+      vec3 east=normalize(vec3(N.z,.001,-N.x));
+      vec3 north=cross(N,east);
+      N=normalize(N-2.586*(east*slope.x+north*slope.y)*(1.-smoothstep(9.,29.,d)));
+      float glint=.47+.53*dot(N,normalize(vec3(.28,.51,.63)));
+      incidence=max(0.,dot(N,sun));
+      base=albedo*albedo*(.807+.387*h)*vec3(.98,1.,1.09);
+      emission=base*(.161+dark*(.112+glint*.791))+vec3(.142,.21,.36)*fresnel;
+      spec=.036;
    }
    if(m==116.){
      vec2 q=plot.xz+plot.y*vec2(1.321,.744);

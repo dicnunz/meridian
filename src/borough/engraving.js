@@ -1,3 +1,4 @@
+import { promise } from './gardens/victory.js'
 import { inscription } from './gardens/castings.js'
 import { gardenSigns } from './gardens/signage.js'
 import { printDial } from './dawn/sunPrint.js'
@@ -96,6 +97,7 @@ export function cityGraphics() {
   printDial(graph)
   gardenSigns(graph)
   inscription(graph)
+  promise(graph)
   const texture = new CanvasTexture(a)
   texture.anisotropy = 8
   texture.name = 'City engravings'

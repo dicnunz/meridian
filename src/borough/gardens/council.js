@@ -64,7 +64,7 @@ export function civicSites(plan) {
   }
   plan.casts = casts
 }
-function rosette(b, x, y, z, r, k) {
+export function rosette(b, x, y, z, r, k) {
   const n = k === 2 ? 9 : 6
   disc(b, x, y, z + 0.013, r, bronzeGreen, M.copper, k === 2 ? 36 : 20)
   arc(b, x, y, z + 0.016, r * 0.965, r * 0.965, r * 0.092, 0.042, 0, tau, brass, M.brass, k === 2 ? 36 : 20)

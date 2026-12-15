@@ -203,3 +203,7 @@ The public sculptures in Bellwether use geometry from eight [Poly Haven](https:/
 - [Carved Wooden Elephant](https://polyhaven.com/a/carved_wooden_elephant) by Greg Zaal
 - [Horse Head](https://polyhaven.com/a/horse_head) by Tina
 - [Lion Head](https://polyhaven.com/a/lion_head) by Tina
+
+### Selene Steps
+
+[CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/) from NASA’s Scientific Visualization Studio, visualizer Ernie Wright (STC). The brass instrument combines the Lunar Reconnaissance Orbiter Camera (LROC) colour map with the Lunar Orbiter Laser Altimeter (LOLA) elevation map to illuminate craters on the sphere. The two data layers are stored together in `assets/lunation.jpg`. The sculpture’s one-turn-per-day drive and the colour of its light are artistic choices.
