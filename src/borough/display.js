@@ -1,4 +1,4 @@
-import { overhead } from './lakeside/service.js'
+import { overhead, electric } from './lakeside/service.js'
 import { trading } from './stores/visit.js'
 import { guildRooms } from './suites/install.js'
 import { directoryOfHouses } from './suites/census.js'
@@ -134,6 +134,7 @@ export function placeCity(parts) {
   trading().rooms = directoryOfHouses(collection.stock, trading().directory)
   const suiteStep = guildRooms(trading())
   const wires = overhead(signs)
+  const lineStep = electric(signs, wires)
   const cover = avenueTrees(signs)
   const kit = installStreetKit(signs, cover)
   cover.trees.push(...roofTrees)
@@ -145,6 +146,7 @@ export function placeCity(parts) {
     stores(p, clock, fast)
     daybreak(p, clock, settings)
     suiteStep(p, clock, fast, settings)
+    lineStep(p, clock, fast, settings)
     signs.step(p, clock)
     plate.update()
   }

@@ -1,3 +1,4 @@
+import { shelterRoof } from './borough/lakeside/platform.js'
 import { insideShop } from './borough/stores/visit.js'
 import { hallRoof, underGlass } from './bell/survey.js'
 import { printWork } from './printWork.js'
@@ -444,6 +445,7 @@ export function sheltered(p) {
   p.roof =
     (p.deck?.suite && p.deck.cover) ||
     insideShop(p)?.roof ||
+    shelterRoof(p) ||
     (underGlass(p)
       ? hallRoof
       : roofs.find((box) => p.y >= box[1] && p.y < box[1] + box[4] && contact(box, p.x, p.z)))
