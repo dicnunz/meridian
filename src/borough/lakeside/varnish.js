@@ -36,6 +36,15 @@ export const L = Object.freeze({
   belt: 217,
   paper: 218,
   decal: 219,
+  glass: 220,
+  opaque: 221,
+  glow: 222,
+  leather: 223,
+  roof: 224,
+  tread: 225,
+  shadow: 226,
+  wool: 227,
+  button: 228,
 })
 export const inputs = `
 centroid varying vec4 tintMetal,shape;
@@ -118,7 +127,7 @@ vec3 face(float m,vec2 q){
        base=mix(base,vec3(.817,.146,.044),second);
     }else{
        float each=m==198.?carriage.y*.072:carriage.z*.2;
-       float a=mix(-2.338,1.738,clamp(each,.0,1.));
+       float a=mix(-2.141995,1.427997,clamp(each,.0,1.));
        base=mix(base,vec3(.987,.411,.142),pointer(p,a,.029,-.162,.871,fw));
     }
     float r=length(p);
