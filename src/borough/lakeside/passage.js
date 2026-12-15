@@ -1,3 +1,4 @@
+import { practice, startTurn, endTurn, gong, turnSnapshot, recoverTurn } from './practice.js'
 import { bell } from '../../bell/survey.js'
 import { platforms, schedule, tramAt, fleet, hourglass, modulo, circuit } from '../line.js'
 import { clamp, delta } from '../axis.js'
@@ -270,6 +271,7 @@ export function boardAt(p, ticket) {
 export function jumpLine(p, target) {
   const q = p.streetcar
   if (!q) return
+  q.training = null
   let d = platforms[target] ?? platforms[q.ticket] ?? q.event.next
   if (d === q.event.here && boarding(q.event) && !q.transfer) {
     transition(p, false)
@@ -298,6 +300,7 @@ export function jumpLine(p, target) {
 export function callFor(p, index) {
   const q = p.streetcar
   if (!q || q.transfer) return ''
+  if (q.training?.active) endTurn(p)
   if (index === q.ticket || index == null) {
     q.ticket = null
     q.request = 0
@@ -312,6 +315,7 @@ export function callFor(p, index) {
 export function lineAction(p) {
   const q = p.streetcar
   if (q) {
+    if (q.training?.active) return { label: 'Hand back', use: () => drivingTurn(p) }
     if (q.transfer) return { label: q.transfer.enter ? 'Boarding…' : 'Alighting…', use: () => '' }
     if (boarding(q.event))
       return {
@@ -359,6 +363,7 @@ function selectSeat(p) {
 export function takeSeat(p) {
   const q = p.streetcar
   if (!q || q.transfer || q.sit) return ''
+  if (q.training?.active) return gong(p)
   coachView(p, 0)
   const stand = q.seat >= 0
   const i = stand ? q.seat : selectSeat(p)
@@ -390,10 +395,22 @@ function settleSeat(p, dt) {
     q.sit = null
   }
 }
+export function drivingTurn(p) {
+  const q = p.streetcar
+  if (!q) return ''
+  if (q.training?.active) {
+    endTurn(p)
+    coachView(p, 0)
+    return 'Back in the saloon'
+  }
+  if (!startTurn(p)) return 'Finish boarding first'
+  coachView(p, 1)
+  return 'Driving turn · W power · S brake · Space for bell'
+}
 export function coachView(p, which) {
   const q = p.streetcar
   if (!q || q.transfer) return
-  const view = which ?? (q.view + 1) % 3
+  const view = which ?? (q.training?.active ? (q.view === 1 ? 2 : 1) : (q.view + 1) % 3)
   if (q.view === view) return view
   p.zoom = 1
   if (q.view === 0) q.stored = { angle: p.yaw - q.pose.heading, pitch: p.pitch }
@@ -491,8 +508,7 @@ function moveInCar(p, dt, f, s, boost) {
 export function syncRide(p, dt = 0, f = 0, s = 0, boost = false) {
   const q = p.streetcar
   if (!q) return
-  const time = lineTime(p)
-  const e = tramAt(time, q.id)
+  const e = practice(p, dt, f) ?? tramAt(lineTime(p), q.id)
   if (e.s !== q.event.s) {
     const m = modulo(e.s - q.event.s, circuit)
     if (m < 1.896) q.meters += m
@@ -505,7 +521,7 @@ export function syncRide(p, dt = 0, f = 0, s = 0, boost = false) {
     transition(p, false)
     return
   }
-  if (dt > 0) moveInCar(p, dt, f, s, boost)
+  if (dt > 0 && !q.training?.active) moveInCar(p, dt, f, s, boost)
   if (!q.transfer) setWorld(p)
 }
 export function saveRide(p) {
@@ -516,6 +532,7 @@ export function saveRide(p) {
     time: q.event.t,
     view: q.view,
     stored: q.stored,
+    turn: turnSnapshot(q),
     seat: q.seat,
     x: q.x,
     z: q.z,
@@ -550,6 +567,10 @@ export function restoreRide(p, rec) {
   }
   if (Number.isInteger(rec.ticket) && platforms[rec.ticket] && rec.ticket !== e.here.index)
     q.ticket = rec.ticket
+  if (rec.turn) {
+    recoverTurn(p, rec.turn)
+    q.pose = carPose(q.event, q.pose.matrix)
+  }
   setWorld(p)
   return true
 }

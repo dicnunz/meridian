@@ -1,3 +1,4 @@
+import { drivingCertificate } from './certificate.js'
 import { platforms, schedule, circuit } from '../line.js'
 import { faceplates } from './plates.js'
 import { impressions, punched } from './punch.js'
@@ -6,7 +7,7 @@ const contact = 0x123ad
 function ownPrint(g, sheet, k, x, y, w, h) {
   g.drawImage(sheet, ...faceplates[k], x, y, w, h)
 }
-export function souvenir(sheet, card, hour, artwork) {
+export function souvenir(sheet, card, hour, artwork, driver) {
   const canvas = document.createElement('canvas')
   const g = canvas.getContext('2d')
   const w = (canvas.width = 1824),
@@ -79,15 +80,25 @@ export function souvenir(sheet, card, hour, artwork) {
   g.clip()
   ownPrint(g, sheet, 16, 71, 52, 108, 108)
   g.restore()
-  copy('Lakeside Line', 204, 105, 72, paper)
+  copy(driver ? 'Driver’s card' : 'Lakeside Line', 204, 105, 72, paper)
   mono('B E L L W E T H E R    •    M U N I C I P A L   E L E C T R I C', w - 72, 84, 22, gold, 'right')
-  const seq = ((contact + card.rides * 11 + card.off * 17 + (card.on + 220) * 29) % 1000000)
+  const seq = (
+    (contact +
+      (driver
+        ? driver.count * 61 + driver.distance
+        : card.rides * 11 + card.off * 17 + (card.on + 220) * 29)) %
+    1000000
+  )
     .toString()
     .padStart(6, '0')
   const seconds = Math.floor(hour * 60)
   const time =
     String(Math.floor(seconds / 60) % 24).padStart(2, '0') + '.' + String(seconds % 60).padStart(2, '0')
   mono('E L   ' + seq + '    /    A L L   S T O P S    /    ' + time, w - 72, 130, 21, paper, 'right')
+  if (driver) {
+    drivingCertificate(driver, { g, w, h, copy, mono, line, rect, ring, ink, brown, gold, paper })
+    return canvas
+  }
   g.drawImage(artwork, 68, 202, 383, 575)
   ownPrint(g, sheet, 21, 478, 201, 1152, 576)
   g.save()
@@ -169,12 +180,14 @@ export function souvenir(sheet, card, hour, artwork) {
   }
   return canvas
 }
-export function keepTicket(sheet, card, hour, artwork, done) {
-  souvenir(sheet, card, hour, artwork).toBlob((blob) => {
+export function keepTicket(sheet, card, hour, artwork, done, driver) {
+  souvenir(sheet, card, hour, artwork, driver).toBlob((blob) => {
     if (!blob) return
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = 'Lakeside-line-' + impressions(card) + '-stops.png'
+    a.download = driver
+      ? 'Lakeside-line-' + driver.count + '-trips.png'
+      : 'Lakeside-line-' + impressions(card) + '-stops.png'
     document.body.append(a)
     a.click()
     a.remove()

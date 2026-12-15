@@ -1,3 +1,4 @@
+import { runningTime } from './intervals.js'
 import { mod, smooth } from '../../land.js'
 import { bell } from '../../bell/survey.js'
 import { platforms, headway, schedule, tramAt, hourglass } from '../line.js'
@@ -304,7 +305,7 @@ function seated(frame, chair) {
 export function carriageGuests(now, frame, event, take) {
   const { here: d, next, id } = event
   const leg = d.index
-  const run = round((now - event.t) / headway)
+  const run = round((runningTime(now, id) - event.t) / headway)
   const age = durationAt(event)
   const fixed = commuters(id)
   for (let i = 0; i < fixed.length; i++) {

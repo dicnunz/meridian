@@ -1,3 +1,4 @@
+import { followInterval, relativePass, regularIntervals } from './lakeside/intervals.js'
 import { bell } from '../bell/survey.js'
 import { X, Z, shift, hash, mod } from '../land.js'
 import { schedule, headway, circuit, railLocation } from './line.js'
@@ -13,6 +14,11 @@ export function serviceClock(t) {
 }
 export function changeService(dt) {
   service += dt
+  regularIntervals()
+}
+export function workService(time, dt, advance, id, parts) {
+  followInterval(time - dt, serviceClock(time - dt), dt, advance, id, parts)
+  service += advance - dt
 }
 export function timeOfPass(s) {
   s = mod(s, circuit)
@@ -25,7 +31,7 @@ export function timeOfPass(s) {
 }
 export const phaseDistance = (t, at) => mod(t - at + headway * 0.5, headway) - headway * 0.5
 export function gateClosed(t, seconds) {
-  const until = phaseDistance(serviceClock(t), seconds)
+  const until = relativePass(serviceClock(t), seconds)
   return until > -6.4 && until < 2.84
 }
 const rules = new WeakMap()
@@ -75,7 +81,7 @@ export function state(arm, t) {
   if (!n.signal) return 2
   const r = rule(n)
   if (r.rail !== null && !arm.edge.trunk) {
-    const x = phaseDistance(serviceClock(t), r.rail)
+    const x = relativePass(serviceClock(t), r.rail)
     if (x >= -6.79 && x <= 2.41 && arm.edge.type !== 'rail') return 0
     if (x >= -9.343 && x < -6.79 && arm.edge.type !== 'rail') return 1
   }
@@ -90,7 +96,7 @@ export function state(arm, t) {
       if (!free && r.rail !== null) {
         // Account for travel from the stop line to the centre island
         // when presenting a red lens to the fast through platoon.
-        const x = phaseDistance(serviceClock(t) + (arm.cut + 5.52) / (Z / 144), r.rail)
+        const x = relativePass(serviceClock(t), r.rail, (arm.cut + 5.52) / (Z / 144))
         if (abs(x) < 1.466) return 0
         if (x >= -3.618 && x < 0) return 1
       }
@@ -141,6 +147,6 @@ export function stopAtRail(bend, t) {
     }
     critical.set(bend, (window = { first, last }))
   }
-  const when = phaseDistance(serviceClock(t), r.rail)
+  const when = relativePass(serviceClock(t), r.rail)
   return when > window.first && when < window.last
 }

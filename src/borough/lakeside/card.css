@@ -570,3 +570,445 @@
     font-size: 9px;
   }
 }
+
+/* Under the brass rim of the original speedometer is the same cream
+   and russet enamel used on the municipal company's paperwork. */
+#cabLog {
+  margin-left: auto;
+  border-radius: 7px;
+  font-size: 13px;
+  padding: 7px 14px;
+  width: auto;
+  color: #ffe4ad;
+  border-color: #e1bc7480;
+  font-weight: 600;
+}
+#cabLog[aria-pressed='true'],
+#cabLog:hover {
+  background: #ffdf9e;
+  color: #1b3a32;
+}
+#cabLog + button {
+  margin-left: 0;
+}
+.cabBook {
+  padding: 21px 27px 16px;
+}
+.cabBook h3 {
+  margin: 10px 0;
+  font:
+    normal 28px/1.1 Georgia,
+    serif;
+  letter-spacing: -0.025em;
+}
+.cabBook p,
+.rubric div {
+  font:
+    normal 14px/1.42 Arial,
+    sans-serif;
+  color: #203c35;
+}
+.rubric {
+  margin: 16px 0 14px;
+}
+.rubric div {
+  display: flex;
+  gap: 10px;
+  margin: 9px 0;
+  align-items: baseline;
+}
+.rubric b {
+  font-weight: 600;
+}
+.rubric dt {
+  flex: 0 0 24px;
+  text-align: center;
+  color: #903927;
+  font:
+    600 13px/1.65 ui-monospace,
+    monospace;
+  border: 1px solid #bd8f68;
+  border-radius: 3px;
+}
+.cabBook #driveTip {
+  font-weight: 600;
+  font-size: 13px;
+}
+#ratingScore {
+  color: #234d43;
+}
+.cabBook .cardButtons {
+  margin: 14px 0;
+}
+.cabBook .cardButtons:not(:has(button:not([hidden]))) {
+  display: none;
+}
+#logTake {
+  background: var(--bottle);
+  color: var(--paper);
+}
+#logSave:hover {
+  background: #e3cda8;
+}
+#logTake:hover {
+  background: #285147;
+}
+.cabBook .perforation {
+  margin-block: 14px 10px;
+}
+#logTotal {
+  color: #524126;
+  font:
+    normal 13px/1.37 Arial,
+    sans-serif;
+}
+@media (max-width: 825px) {
+  .cabBook {
+    padding: 14px 16px;
+  }
+  .cabBook p,
+  .rubric div {
+    font-size: 13px;
+  }
+}
+@media (max-width: 674px) {
+  .cardMast small {
+    display: none;
+  }
+  .cabBook {
+    padding-bottom: 5px;
+  }
+  #cabLog {
+    font-size: 12px;
+    padding: 6px 9px;
+    height: 31px;
+  }
+  .cabBook h3 {
+    font-size: 23px;
+    margin: 4px 0 6px;
+  }
+  .cabBook p,
+  .rubric div {
+    font-size: 12.5px;
+  }
+  .rubric {
+    margin: 9px 0;
+  }
+  .rubric div {
+    margin: 5px 0;
+  }
+  .cabBook .perforation {
+    display: none;
+  }
+  .cabBook .cardButtons {
+    margin: 9px 0 6px;
+  }
+  #logTotal {
+    font-size: 12px;
+    margin-top: 8px;
+  }
+}
+@media (max-width: 401px) {
+  .cardMast {
+    gap: 7px;
+    padding-inline: 10px;
+  }
+  .cardMast .punchIcon {
+    display: none;
+  }
+  .cardMast h2 {
+    font-size: 20px;
+  }
+}
+@media (max-width: 326px) {
+  .cardMast h2 {
+    font-size: 18px;
+  }
+}
+#meterRail {
+  --enamel: #ffdea0;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: max(calc(var(--pad) * 0.74 - 4px), env(safe-area-inset-top));
+  font-variant-numeric: tabular-nums;
+  width: 310px;
+  text-shadow: none;
+  border: 1px solid #cdb98b9c;
+  box-shadow: 0 4px 21px #131b1854;
+  border-radius: 10px;
+  padding: 3px;
+  background: linear-gradient(118deg, #102b28ed, #0d1f20f0);
+  backdrop-filter: blur(12px);
+}
+#meterFace {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  border: 1px solid #e5cb8e45;
+  border-radius: 7px;
+  padding: 7px 14px 8px 10px;
+}
+#meterDial {
+  text-align: center;
+  color: #fff2ce;
+  width: 48px;
+  flex: none;
+}
+#dialSpeed {
+  display: block;
+  font:
+    normal 30px/0.96 Georgia,
+    serif;
+}
+#meterDial small {
+  text-transform: uppercase;
+  font:
+    600 9px/1 Arial,
+    sans-serif;
+  letter-spacing: 1.4px;
+  color: var(--enamel);
+}
+#brassStrip {
+  flex: 1;
+  min-width: 0;
+}
+#lineOrders {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  color: #fff5df;
+  font-size: 14px;
+  line-height: 1.2;
+}
+#orderNote {
+  color: var(--enamel);
+  font-weight: 600;
+}
+#orderSpan {
+  font:
+    14px/1 ui-monospace,
+    monospace;
+}
+#orderGuide {
+  display: block;
+  font:
+    12px/1.1 Arial,
+    sans-serif;
+  white-space: pre;
+  color: #e5eddf;
+}
+#runRule {
+  position: relative;
+  height: 4px;
+  margin: 8px 0;
+  background: repeating-linear-gradient(to right, #a4bba549 0 1px, transparent 1px 5%), #415858;
+}
+#runRule i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+#ringMark {
+  background: #e8bc6b;
+}
+#runMark {
+  z-index: 2;
+  width: 3px;
+  height: 10px;
+  top: -3px !important;
+  transform: translateX(-1px);
+  background: white;
+  box-shadow: 0 1px 2px #0c2727;
+}
+#brakeMark {
+  z-index: 1;
+  right: 0;
+  background: #ec8056;
+  min-width: 2px;
+}
+#meterRail[data-signal='rang'] #ringMark {
+  background: #66c6a0;
+}
+#meterRail[data-signal='brake'] #orderNote {
+  color: #ff9871;
+}
+#meterRail[data-signal='dwell'] #runRule {
+  height: 1px;
+  margin: 9px 0 10px;
+  background: #e8d19880;
+}
+#meterRail[data-signal='dwell'] #runRule i {
+  display: none;
+}
+#meterRail[data-signal='bell'] #ringMark {
+  box-shadow: 0 0 10px #ffa34aab;
+}
+.workingLine #lineOptions #tramSeat.bellCue {
+  background: #f6d895;
+  color: #1d332b;
+  text-shadow: none;
+}
+.workingLine #tramSeat.bellCue kbd {
+  border-color: #7260449d;
+}
+#traction,
+.workingLine #touch,
+.workingLine #speed,
+.workingLine #compass,
+.workingLine #bearing {
+  display: none;
+}
+@media (pointer: coarse) {
+  .workingLine #traction {
+    position: absolute;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    left: max(var(--pad), env(safe-area-inset-left));
+    right: max(var(--pad), env(safe-area-inset-right));
+    bottom: max(24vh, 126px);
+  }
+  #traction button {
+    user-select: none;
+    touch-action: none;
+    width: 78px;
+    height: 78px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    font-size: 15px;
+    font-weight: 600;
+    background: #0d2926af;
+    border: 1px solid #fcfaf063;
+    box-shadow:
+      0 2px 12px #0003,
+      inset 0 0 0 4px #fffcf010;
+    backdrop-filter: blur(12px);
+  }
+  #traction button.held {
+    color: #10312e;
+    background: #ffe2a3;
+    box-shadow: 0 0 0 5px #ffe4a42d;
+  }
+  #traction #closeValve.held {
+    background: #f19972;
+  }
+  #traction kbd {
+    display: none;
+  }
+}
+@media (max-width: 1050px) {
+  .workingLine #now {
+    display: none;
+  }
+  .workingLine .brand span {
+    display: none;
+  }
+  .workingLine #lineQword {
+    display: none;
+  }
+  #hud:has(#lineOptions:not([hidden])) #bearing {
+    top: calc(var(--pad) * 0.79 + 96px);
+  }
+  #hud:has(#lineOptions:not([hidden])) #bearing:not([hidden]) ~ #errand {
+    top: calc(var(--pad) * 0.79 + 138px);
+  }
+  #hud:has(#errand:not([hidden])) #lineOptions {
+    margin: 0;
+  }
+  #hud:has(#lineOptions:not([hidden])) #errand {
+    top: calc(var(--pad) * 0.79 + 94px);
+  }
+}
+@media (max-width: 890px), (max-height: 500px) {
+  #meterRail {
+    width: 266px;
+    padding: 2px;
+  }
+  #meterFace {
+    padding: 6px 10px;
+    gap: 6px;
+  }
+  #meterDial {
+    width: 44px;
+  }
+  #dialSpeed {
+    font-size: 25px;
+  }
+  #lineOrders {
+    font-size: 13px;
+  }
+  #orderSpan {
+    font-size: 13px;
+  }
+  #orderGuide {
+    font-size: 11px;
+    letter-spacing: -0.01em;
+  }
+  #runRule {
+    margin: 6px 0;
+  }
+  .workingLine #lineOptions kbd {
+    display: none;
+  }
+}
+@media (max-width: 670px) {
+  .workingLine #lineOptions #lineQword {
+    display: inline;
+  }
+  .workingLine #lineOptions {
+    left: max(var(--pad), env(safe-area-inset-left));
+    right: max(var(--pad), env(safe-area-inset-right));
+    justify-content: space-between;
+  }
+  .workingLine #tramSeat {
+    min-width: 64px;
+    justify-content: center;
+  }
+  #meterRail {
+    top: max(calc(103px + env(safe-area-inset-top)), 100px);
+    width: min(296px, 91vw);
+  }
+  .workingLine #hud #errand {
+    top: max(178px, calc(178px + env(safe-area-inset-top))) !important;
+  }
+  .workingLine #toast {
+    top: max(184px, calc(184px + env(safe-area-inset-top)));
+  }
+  #lineOptions kbd {
+    display: none;
+  }
+}
+@media (max-width: 670px) and (max-height: 541px) {
+  .workingLine #hud header .brand {
+    visibility: hidden;
+  }
+  .workingLine #hud #lineOptions {
+    top: max(12px, env(safe-area-inset-top));
+    right: auto;
+  }
+  .workingLine #hud #lineQword {
+    display: none;
+  }
+  #meterRail {
+    top: max(55px, calc(46px + env(safe-area-inset-top)));
+  }
+  .workingLine #hud #errand {
+    display: none;
+  }
+  #traction button {
+    width: 64px;
+    height: 64px;
+  }
+}
+@media (max-height: 424px) {
+  #traction button {
+    width: 60px;
+    height: 60px;
+    font-size: 13px;
+  }
+  .workingLine #traction {
+    bottom: 112px;
+  }
+}

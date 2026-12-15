@@ -74,11 +74,24 @@ function activity(p) {
       [basic, alt, [p.pod.gate ? 'Skip launch' : 'Orbit', 'R'], view, ['Return to dock', 'X']],
       'Use the cabin camera for the instrument panel. O returns you to the habitat.',
     ]
+  if (p.streetcar?.training?.active)
+    return [
+      'Driving the Lakeside Line',
+      [['Power', 'W'], ['Brake', 'S'], ['Bell', 'Space'], view, ['Driver’s card', 'Q'], ['Hand back', 'X']],
+      'Wait for the doors to close, then take power. Release to coast. Ring in the gold section, brake at the red mark and ease off to roll the last few metres. Score 80 going into each stop to qualify.',
+    ]
   if (p.streetcar)
     return [
       'Lakeside Line',
-      [basic,['Sit or stand','Space'],view,['Line guide','Q'],['Request stop or step off','X'],['Skip to stop','R']],
-      'Pull the cord to get off at the next stop. Pull again while moving to cancel. The copper buttons in the line guide let you choose a different stop.',
+      [
+        basic,
+        ['Sit or stand', 'Space'],
+        view,
+        ['Line guide', 'Q'],
+        ['Request stop or step off', 'X'],
+        ['Take controls', '3'],
+      ],
+      'Pull the cord to get off at the next stop. Pull again while moving to cancel. Choose another stop in the line guide, or skip to the next one with R.',
     ]
   if (p.tram)
     return [

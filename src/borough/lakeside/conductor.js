@@ -1,3 +1,4 @@
+import { serviceEvent, timetableRevision } from './intervals.js'
 import { bell } from '../../bell/survey.js'
 import {
   atRail,
@@ -107,12 +108,14 @@ export const inRange = (x, z) =>
   abs(z - bell.z) < 294 &&
   (x - bell.x > -39 || x - bell.x < -1124 || abs(z - bell.z) > 227)
 const nearCache = Array.from({ length: fleet }, () => ({}))
-let cached = NaN
+let cached = NaN,
+  revision
 function update(t) {
-  if (cached === t) return
+  if (cached === t && revision === timetableRevision()) return
+  revision = timetableRevision()
   cached = t
   for (let i = 0; i < fleet; i++) {
-    const e = tramAt(t, i)
+    const e = serviceEvent(t, i)
     const r = nearCache[i],
       path = atRail(e.s)
     r.e = e
@@ -121,7 +124,12 @@ function update(t) {
     r.pose = null
   }
 }
-export function streetcarNear(x, z, t, range = 10) {
+export function streetcarNear(x, z, t, range = 10, car) {
+  if (car?.event.managed) {
+    const cx = bell.x + car.pose.p[0],
+      cz = bell.z + car.pose.p[1]
+    if (abs(cx - x) <= range && abs(cz - z) <= range) return { x: cx, z: cz, pose: car.pose, e: car.event }
+  }
   update(t)
   for (let data of nearCache) {
     if (abs(data.x - x) > range || abs(data.z - z) > range) continue

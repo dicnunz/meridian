@@ -10,6 +10,7 @@
       <small>Bellwether Municipal Electric</small>
       <h2 id="lineHeading">Lakeside Line</h2>
     </div>
+    <button type="button" id="cabLog" aria-pressed="false">Driver’s card</button>
     <button data-close aria-label="Close guide" type="button"><i data-i="close"></i></button>
   </div>
   <div class="lineBody">
@@ -19,6 +20,44 @@
         <span id="timesLabel">Stop</span>
       </div>
       <div id="stopList" role="group" aria-label="Stops on the loop"></div>
+    </div>
+    <div class="cabBook" hidden>
+      <div class="timesTitle">
+        <span id="ratingTitle">Municipal driving turn</span>
+        <span id="ratingScore"></span>
+      </div>
+      <h3 id="ratingName">Take the controls</h3>
+      <p id="ratingText"></p>
+      <dl class="rubric">
+        <div>
+          <dt>23</dt>
+          <dd><b>Leave on time.</b> Once the doors close, hold power to set off. Release to coast.</dd>
+        </div>
+        <div>
+          <dt>18</dt>
+          <dd><b>Sound the bell.</b> Ring once in the gold section before each stop.</dd>
+        </div>
+        <div>
+          <dt>35</dt>
+          <dd>
+            <b>Work the brake.</b> Slow down as the white mark meets the red. Ease off to roll the last few
+            metres.
+          </dd>
+        </div>
+        <div>
+          <dt>24</dt>
+          <dd>
+            <b>Ride smoothly.</b> Keep hard stops to a minimum. The supervisor takes the two main crossings.
+          </dd>
+        </div>
+      </dl>
+      <p id="driveTip"></p>
+      <div class="cardButtons">
+        <button type="button" id="logTake"></button>
+        <button type="button" id="logSave">Keep card</button>
+      </div>
+      <div class="perforation" aria-hidden="true"></div>
+      <div id="logTotal"></div>
     </div>
     <div class="tripCard">
       <div class="cardFold">

@@ -1,9 +1,10 @@
+import { serviceEvent } from './intervals.js'
 import { Vector2, Vector3, Vector4, Matrix4 } from 'three'
 import { mesh, shader, uni, U, camera } from '../../render.js'
 import { bell } from '../../bell/survey.js'
 import { streetProjection } from '../bitumen.js'
 import { castSolid } from '../patina.js'
-import { fleet, tramAt, atRail } from '../line.js'
+import { fleet, atRail } from '../line.js'
 import { solidLine, lineGlass, inputs } from './varnish.js'
 import { salonSheet } from './model.js'
 import { pieces, tramRig } from './carriage.js'
@@ -122,7 +123,8 @@ export function rollingStock(wires, parts) {
       }
     }
     function update(p, t, fast) {
-      const e = tramAt(t, id)
+      const e =
+        p.streetcar?.id === id && p.streetcar.event.managed ? p.streetcar.event : serviceEvent(t, id)
       const eye = U.eye.value
       const at = atRail(e.s).p
       const far = fast ? 441 : 873
@@ -132,6 +134,7 @@ export function rollingStock(wires, parts) {
       glass.visible = d < 362
       if (!show) return
       const request = p.streetcar?.id === id ? p.streetcar.request || 0 : 0
+      e.wipeTime = p.now
       const pose = value.update(e, wires, U.storm.value, request)
       if (d < 104) {
         const k = min(1, (104 - d) / 32)

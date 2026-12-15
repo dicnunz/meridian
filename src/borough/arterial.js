@@ -1,7 +1,8 @@
+import { relativePass } from './lakeside/intervals.js'
 import { cityNetwork } from './network.js'
 import { bell } from '../bell/survey.js'
 import { X, Z, shift } from '../land.js'
-import { phaseDistance, serviceClock, timeOfPass, rule, state } from './timing.js'
+import { serviceClock, timeOfPass, rule, state } from './timing.js'
 import { railLocation } from './line.js'
 
 const { abs } = Math
@@ -22,13 +23,13 @@ export function crossings() {
 // The arrival time splits a journey into two cubic Hermite sections.
 // Both join the timetable at its original speed. A 2.25 s correction
 // leaves enough room in the shorter leg to stay below 60 km/h.
+const relativeSpeed = { delta: 0 }
 export function railWindow(z, dir, t) {
   const d = z - bell.z
   if (abs(abs(d) - 278) >= zone) return null
   const crossing = crossings()[+(d > 0)]
   const free = dir * (z - crossing.z)
-  const arrival = serviceClock(t) - free / rate
-  const x = phaseDistance(arrival, crossing.pass)
+  const x = relativePass(serviceClock(t), crossing.pass, -free / rate, t, relativeSpeed)
   const lead = abs(x)
   if (lead >= 8.87) return null
   const s = lead / 8.87
@@ -38,9 +39,14 @@ export function railWindow(z, dir, t) {
   const span = zone / rate - end * delta
   const u = abs(offset) / span
   const advance = rate * delta
-  const speed = rate + (advance * end * 6 * u * (1 - u)) / span
+  // The gap can still shift on approach under supervision. Include the
+  // change of the shift itself in the velocity of each road car.
+  const shape = 1 - u * u * (3 - 2 * u)
+  const level = (advance * end * 6 * u * (1 - u)) / span
+  const slope = ((2.25 * 6 * s * (s - 1)) / 8.87) * relativeSpeed.delta
+  const speed = rate + level - (rate * shape + level * (1 - u)) * slope
   const dv = (advance * (6 - 12 * u)) / (span * span)
-  return { distance: -advance * (1 - u * u * (3 - 2 * u)), speed, braking: dv < -0.493 }
+  return { distance: -advance * shape, speed, braking: dv < -0.493 }
 }
 
 // The four regional links still use the long-distance cruise
@@ -102,7 +108,7 @@ export function regionalApproach(p, axis, speed, leader, front) {
     const travel = seconds(toRail, speed, maxRate, bike ? 1.609 : 2.916)
     const late = leader < toRail + 26 ? min(3.6, max(0.071, (maxRate - front) * 0.173)) : 0
     if (leader < toRail + 7.1 && front < 2.1) brake = true
-    let diff = phaseDistance(serviceClock(p.now + travel), next.rail)
+    let diff = relativePass(serviceClock(p.now + travel), next.rail)
     if (diff >= -2.81 - late && diff < 2.27) brake = true
   }
   // Do not call for an emergency stop from inside the stopping

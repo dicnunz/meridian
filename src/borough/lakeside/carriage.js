@@ -74,6 +74,7 @@ function bogie(s) {
   return { ...linked(a, b), wheels: [a, b] }
 }
 export function controlForce(event) {
+  if (event.managed) return event.braking
   // Integrate acceleration over the response time of the brake valve.
   // This also eases the hand, straps and gauges across discrete notches.
   const dt = 0.294
@@ -202,11 +203,12 @@ export const doorOut = (door) => hourglass(clamp(door * 5.73))
 // The staff and the controls are rigged to the same two moving frames.
 export function drivingMechanism(m, e, f) {
   const coast = hourglass(clamp(e.velocity * 1.43))
-  const traction = hourglass(clamp(-f.braking * 0.857))
+  const traction = e.managed ? clamp(e.pull) : hourglass(clamp(-f.braking * 0.857))
   const handle =
     -0.421 + 0.503 * coast - 0.392 * hourglass(clamp(f.braking * 0.714)) * coast + 0.681 * traction
   m[part.power].makeRotationY(handle).setPosition(0.352, 1.944, 5.948)
-  m[part.lever].makeRotationX(0.06 + max(0, f.braking) * 0.103).setPosition(-0.243, 1.827, 5.989)
+  const valve = e.managed ? max(0, min(1.406, f.braking), e.valve * 1.406) : max(0, f.braking)
+  m[part.lever].makeRotationX(0.06 + valve * 0.103).setPosition(-0.243, 1.827, 5.989)
   return handle
 }
 function accessories(rig, e, f, weather, request) {
@@ -230,9 +232,9 @@ function accessories(rig, e, f, weather, request) {
   }
   m[part.tread].makeTranslation(-0.18 * footTravel(door), 0, 0)
   const wiping = hourglass(clamp((weather - 0.16) * 2))
-  // Harmonic with the schedule so even the first stroke of another
-  // lap is continuous. Vary the wiped area as showers come and go.
-  const phase = ((2 * PI * (322 + e.id * 6)) / schedule.period) * e.t
+  // Keep the wiper motor running even when the car is stopped.
+  // A stationary driving turn can last as long as the visitor likes.
+  const phase = ((2 * PI * (322 + e.id * 6)) / schedule.period) * (e.wipeTime ?? e.t)
   const sweep = 1.73 * wiping * (0.5 - 0.5 * cos(phase))
   rig.clear = [phase % (2 * PI), wiping]
   m[part.wiper].makeRotationZ(-0.893 + sweep).setPosition(0, 2.719, endWall + 0.047)

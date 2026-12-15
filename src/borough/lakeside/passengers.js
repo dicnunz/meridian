@@ -78,7 +78,7 @@ export function streetcarParty(people) {
       return
     const now = serviceClock(t)
     const range = U.fast.value ? 63 : 109
-    const near = streetcarNear(eye.x, eye.z, now, range)
+    const near = streetcarNear(eye.x, eye.z, now, range, p.streetcar)
     let n = 0
     if (near) {
       const f = near.pose

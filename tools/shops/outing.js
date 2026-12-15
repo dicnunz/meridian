@@ -15,7 +15,7 @@ export async function excursion(name, test) {
   try {
     const page = await browser.newPage({
       viewport: { width: 1240, height: 778 },
-      hasTouch: true,
+      hasTouch: !options.includes('fine'),
       acceptDownloads: true,
     })
     page.setDefaultTimeout(480000)

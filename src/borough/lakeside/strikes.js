@@ -118,12 +118,12 @@ export function crossed(t, elapsed, play) {
     play(note, t - note.t)
   }
 }
-export function wiperStrike(e, dt) {
+export function wiperStrike(e, dt, time = e.t) {
   const n = 2 * (322 + 6 * e.id)
   return (
     dt > 0 &&
     dt < 0.536 &&
-    floor((e.t * n) / schedule.period + 1e-8) !== floor(((e.t - dt) * n) / schedule.period + 1e-8)
+    floor((time * n) / schedule.period + 1e-8) !== floor(((time - dt) * n) / schedule.period + 1e-8)
   )
 }
 export function inStep(stride) {

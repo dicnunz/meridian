@@ -1,6 +1,7 @@
+import { relativePass } from './lakeside/intervals.js'
 import { headway, railLocation } from './line.js'
 import { mod } from '../land.js'
-import { state, gateClosed, throughGate, rule, timeOfPass, serviceClock, phaseDistance } from './timing.js'
+import { state, gateClosed, throughGate, rule, timeOfPass, serviceClock } from './timing.js'
 import { laneRun } from './lanes.js'
 import { cityNetwork } from './network.js'
 
@@ -34,7 +35,7 @@ export function interval(l, t, limit = 39) {
   let r = rule(l.junction)
   let left = r.major ? throughInterval(r, t) : mod(r.phase.get(l) - t, r.limit)
   if (r.rail !== null && l.edge.type !== 'rail') {
-    const x = phaseDistance(serviceClock(t), r.rail)
+    const x = relativePass(serviceClock(t), r.rail)
     if (x >= -6.79 && x <= 2.41) {
       left = 2.41 - x
       const end = t + left + 0.001
@@ -45,7 +46,7 @@ export function interval(l, t, limit = 39) {
   const pass = crossingTrace(l)
   if (pass !== null) {
     // Don't start a new pedestrian movement through a streetcar.
-    const x = phaseDistance(serviceClock(t), pass)
+    const x = relativePass(serviceClock(t), pass)
     if (x > -2.83 && x < 2.447) return 0
     left = Math.min(left, mod(-2.83 - x, headway))
   }

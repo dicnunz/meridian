@@ -100,6 +100,11 @@ export function gamepad({ p, open, toast, swing, musical, tabletop }) {
         entry.click()
         select(entry)
       }
+      if (hit(11)) click('cabLog')
+      if ($('cabLog').getAttribute('aria-pressed') === 'true') {
+        if (hit(0) && !$('logTake').hidden) click('logTake')
+        return
+      }
       if (hit(0)) click('rideLine')
       if (hit(2) && !$('skipLine').hidden) click('skipLine')
       if (hit(3)) click('pinStop')
@@ -311,13 +316,19 @@ export function gamepad({ p, open, toast, swing, musical, tabletop }) {
     if (hit(5) && p.mode === 'walk' && $('hello') && !$('hello').hidden) click('hello')
     if (hit(5) && p.mode !== 'walk') click('cruise')
     if (hit(3)) click(p.mode === 'rail' ? 'cruise' : 'cockpit')
+    if (p.streetcar && hit(10)) click('takeCar')
     if (hit(11)) {
       restore()
       p.zoom = 1
       p.yaw = p.heading
       p.pitch = p.mode === 'drive' ? -0.046 : 0
     }
-    const vehicle = p.mode === 'drive' || p.mode === 'tractor' || p.mode === 'boat' || p.mode === 'bike'
+    const vehicle =
+      p.streetcar?.training?.active ||
+      p.mode === 'drive' ||
+      p.mode === 'tractor' ||
+      p.mode === 'boat' ||
+      p.mode === 'bike'
     if (p.mode === 'walk' && lt > 0 && !p.derby && !p.match && !p.scope) {
       if (!triggerZoom) {
         priorZoom = p.zoom

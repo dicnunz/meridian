@@ -1,3 +1,5 @@
+import { recordPage } from './duty.js'
+import { depotBook } from './practice.js'
 import { bell } from '../../bell/survey.js'
 import { platforms, tramAt } from '../line.js'
 import { step } from '../axis.js'
@@ -68,8 +70,15 @@ export function lineMenu({ p, U, settings, go, pin, say }) {
     menu.close()
     if (text) say(text)
   }
+  const log = recordPage(p, say, hide)
   function nextStop(mode) {
     const d = chosen
+    if (p.streetcar?.training?.active) {
+      if (mode) return hide('Arrived at ' + jumpLine(p, d.index))
+      const note = lineAction(p).use()
+      if (d === origin && standing) return hide(note)
+      return hide(callFor(p, d.index))
+    }
     if (!origin) {
       if (!mode) {
         hide()
@@ -93,6 +102,17 @@ export function lineMenu({ p, U, settings, go, pin, say }) {
   }
   ride.onclick = () => nextStop(false)
   skip.onclick = () => nextStop(true)
+  $('logSave').onclick = () =>
+    keepTicket(
+      sheet(),
+      cardFor(p),
+      settings.hour,
+      $('lithograph'),
+      () => {
+        $('logSave').textContent = 'Card ready'
+      },
+      depotBook(p),
+    )
   $('pinStop').onclick = () => {
     hide()
     pin(stopPins[chosen.index])
@@ -140,7 +160,24 @@ export function lineMenu({ p, U, settings, go, pin, say }) {
           : on?.ticket === d.index
             ? 'Stay aboard'
             : 'Ride here'
-    skip.textContent = 'Skip ahead'
+    if (on?.training?.active) ride.textContent = here ? 'Hand back' : 'Ride along'
+    skip.textContent = on?.training?.active ? 'End & skip' : 'Skip ahead'
+    const record = log.select(d)
+    $('timesLabel').textContent = record ? 'Best' : origin ? 'Time' : 'Stop'
+    const book = record ? depotBook(p) : null
+    for (let [i, b] of buttons.entries()) {
+      const at = standing && i === origin?.index
+      const value = book?.best[i]
+      b.querySelector('em').textContent = record
+        ? value
+          ? (value >= 80 ? '✓ ' : '') + value
+          : '–'
+        : at
+          ? 'Here'
+          : origin
+            ? length(times[i])
+            : '›'
+    }
     $('pinStop').title = 'Pin ' + d.name
   }
   return function open(initial) {
@@ -151,6 +188,7 @@ export function lineMenu({ p, U, settings, go, pin, say }) {
     standing = !q || boarding(q.event)
     waiting = d && !d.ready ? max(0.01, d.seconds + journeyStart) : 0
     const from = q?.event || (d ? tramAt(lineTime(p) + waiting, d.id) : null)
+    log.reset(() => select(chosen))
     const selected = platforms[initial] || platforms[q?.ticket] || from?.next || platforms[0]
     const first = origin ? (origin.index + Number(!standing)) % 8 : 0
     const stamps = impressions(card)
@@ -191,7 +229,6 @@ export function lineMenu({ p, U, settings, go, pin, say }) {
       b.classList.toggle('onPass', punched(card, j))
       b.classList.toggle('arrived', at)
       list.append(b)
-      b.querySelector('em').textContent = at ? 'Here' : origin ? length(times[j]) : '›'
     })
     select(selected)
   }

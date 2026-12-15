@@ -1,3 +1,4 @@
+import { runningTime } from './intervals.js'
 // Contact and air paths are distinct. Standing on a platform you hear
 // the forward bogie, desk and leading door pass in order. On board, the
 // wood transmits the bass and the closed doors keep out the high end.
@@ -46,7 +47,7 @@ function region(e, pose, p) {
 }
 export function nearCar(ear, p) {
   if (!inEarshot(ear)) return
-  const car = streetcarNear(ear.x, ear.z, lineTime(p), 109)
+  const car = streetcarNear(ear.x, ear.z, lineTime(p), 109, p.streetcar)
   if (!car || abs(car.pose.y - ear.y) > 96) return
   return car
 }
@@ -142,6 +143,7 @@ function turning(ctx, master, noise, oscillator, library, trace) {
     lastStep = -1,
     wasSeat = 0,
     handle = null
+  let lastClock
   let active = false,
     vanish = 0
   function tick(p, ear, time, weather, item) {
@@ -161,7 +163,10 @@ function turning(ctx, master, noise, oscillator, library, trace) {
     const { pose: f, e } = item,
       q = p.streetcar
     const { roof, inside } = region(e, f, p)
-    const now = lineTime(p)
+    const now = runningTime(lineTime(p), e.id)
+    const strokeTime = p.now ?? e.t
+    const wallDt = last < 0 || car !== e.id ? 0 : strokeTime - lastClock
+    lastClock = strokeTime
     const dt = last < 0 || car !== e.id ? 0 : now - last
     const jump = dt < 0 || dt > 0.536
     last = now
@@ -234,7 +239,7 @@ function turning(ctx, master, noise, oscillator, library, trace) {
     slats(time, 0.046 * openSlide(e.door), 671 + 432 * opening, 0.043)
     const wet = weather === 3 || weather === 5 ? 1 : 0
     const wipe = clamp(2 * ((p.storm ?? wet) - 0.16))
-    const blade = (e.t * 2 * PI * (322 + 6 * e.id)) / schedule.period
+    const blade = (strokeTime * 2 * PI * (322 + 6 * e.id)) / schedule.period
     brush(time, 0.041 * wipe * abs(sin(blade)), 1119 + 1963 * (0.5 - 0.5 * cos(blade)))
     const rain = inside * wet * (1 - roof) * (0.26 + 0.74 * clamp(p.rainLevel ?? 1))
     downpour(time, 0.056 * rain, 1962 + 251 * sin(time * 0.983), 0.172)
@@ -251,9 +256,9 @@ function turning(ctx, master, noise, oscillator, library, trace) {
           play(t, place, kind, level, rate * tuning)
         }
       })
-      if (wipe > 0.4 && wiperStrike(e, dt))
-        play(time, 'nose', 'wipe', 0.067 * wipe, 0.966 + 0.093 * cos(blade))
     }
+    if (!jump && wipe > 0.4 && wiperStrike(e, wallDt, strokeTime))
+      play(time, 'nose', 'wipe', 0.067 * wipe, 0.966 + 0.093 * cos(blade))
     const gong = p.lineChime
     if (gong && gong !== handle) {
       handle = gong

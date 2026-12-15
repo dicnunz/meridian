@@ -1,3 +1,4 @@
+import { cabHUD, clearHandles, installHandles } from './borough/lakeside/duty.js'
 import { lineMenu, lineHUD } from './borough/lakeside/waybill.js'
 import {
   saveRide,
@@ -162,6 +163,7 @@ export function bufferedKeys() {
 }
 export function resetInputs() {
   clearSticks()
+  clearHandles(p)
   tapped.clear()
   keys.clear()
   touch.x = touch.y = 0
@@ -504,9 +506,10 @@ export function input() {
     p.zoom = 1
     say(['Driver’s seat', 'Hood view', 'Open road', 'Chase camera · Drag to orbit'][p.driveCam])
   }
+  installHandles(p, say)
   $('tramSeat').onclick = () => {
     const note = carSeat(p)
-    if (note) say(note)
+    if (note && !p.streetcar?.training?.active) say(note)
   }
   $('cruise').onclick = () => {
     if (p.pod?.gate) {
@@ -1019,8 +1022,7 @@ export function input() {
     keys.add(e.code)
     if (e.repeat) return
     if (p.streetcar && e.code === 'Space') {
-      const note = carSeat(p)
-      if (note) say(note)
+      $('tramSeat').click()
       return
     }
     if (p.match && e.code === 'Space') {
@@ -1049,6 +1051,12 @@ export function input() {
     )
       tapped.add(e.code)
     switch (e.code) {
+      case 'Digit3':
+        if (p.streetcar && !p.streetcar.transfer && !p.streetcar.sit) {
+          e.preventDefault()
+          $('takeCar').click()
+        }
+        break
       case 'Digit1':
         show('found')
         break
@@ -1998,7 +2006,7 @@ export function hud(dt) {
   if (p.streetcar) {
     const q = p.streetcar,
       e = q.event
-    text('seatWord', q.seat >= 0 ? 'Stand' : 'Sit')
+    text('seatWord', q.training?.active ? 'Bell' : q.seat >= 0 ? 'Stand' : 'Sit')
     $('tramSeat').disabled = !!(q.transfer || q.sit)
     const s = Math.ceil(e.dwell ? e.departure : e.eta)
     const tim = Math.floor(s / 60) + ':' + pad(s % 60)
@@ -2015,6 +2023,7 @@ export function hud(dt) {
           : 'From ' + e.here.name,
     )
   }
+  cabHUD(p, text)
   if (p.tram) {
     const q = p.tram,
       t = Math.max(0, Math.ceil(totalTime - q.age))
@@ -2097,7 +2106,7 @@ export function hud(dt) {
           ? 'Cabin'
           : 'View'
         : p.streetcar
-          ? ['Cab', 'View', 'Cabin'][p.streetcar.view]
+          ? ['Cab', 'View', p.streetcar.training?.active ? 'Cab' : 'Cabin'][p.streetcar.view]
           : p.tram
             ? p.tram.outside
               ? 'Cabin'
@@ -2138,7 +2147,11 @@ export function hud(dt) {
         ? 'Return to cockpit'
         : 'Show aircraft exterior'
       : p.streetcar
-        ? ['Look over the controls', 'Show car exterior', 'Return to your place'][p.streetcar.view]
+        ? [
+            'Look over the controls',
+            'Show car exterior',
+            p.streetcar.training?.active ? 'Return to cab' : 'Return to your place',
+          ][p.streetcar.view]
         : p.tram
           ? p.tram.outside
             ? 'Return to tram cabin'
@@ -2227,9 +2240,11 @@ export function hud(dt) {
               ? 'Circuit'
               : 'Cruise'
           : p.streetcar
-            ? p.streetcar.ticket != null
-              ? 'Skip ride'
-              : 'Next stop'
+            ? p.streetcar.training?.active
+              ? 'End & skip'
+              : p.streetcar.ticket != null
+                ? 'Skip ride'
+                : 'Next stop'
             : p.tram
               ? 'Skip ride'
               : deep
