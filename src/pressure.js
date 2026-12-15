@@ -285,3 +285,39 @@ export const architecturalGlass = `
  glass*=mix(.98,1.14,day);
  bar*=.42;
 `
+
+// Both sides of the rim sit in the same moving air as the ground.
+// The thick collars eclipse the axial strip light. Its long source
+// leaves an extended penumbra behind the braces on the outer glass.
+export const windowHaze = `
+ float reach=smoothstep(1860.,18240.,dist);
+ float clear=day*(1.-smoothstep(.13,.811,storm));
+ float dry=1.-smoothstep(.16,.95,storm);
+ float toward=dot(ray,sun);
+ float along=clamp(.694+.361*toward,.0,1.);
+ float rib=band(spokes,.00568);
+ float arch=band(r-.691,.0087)+band(r-.943,.0117)+band(r-.155,.0033);
+ float umbra=band(bk,.0076)+band(br-.695,.0127)+band(br-.948,.0251);
+ float shade=clamp(.612*umbra+.713*rib+.469*arch,.0,1.);
+ vec3 steel=vec3(.036,.046,.063);
+ vec3 film=mix(cap,cap*.687+steel*shade,clear*reach*shade);
+ vec3 haze=atmos(film,vPos);
+ // Give the lattice a readable silhouette even far down the barrel.
+ // Integrated line coverage suppresses subpixel flicker in flight.
+ float latticeWeight=clamp(shade+.28*bar,.0,1.)*smoothstep(.084,.221,r);
+ float aperture=smoothstep(.0,.29,.996-r);
+ float ringShadow=exp(-abs(r-.694)*92.)+.752*exp(-abs(r-.945)*66.);
+ float occlusion=clamp(.689*latticeWeight+.142*ringShadow+.189*backWall,.0,1.);
+ float visibility=exp(-dist*.0000108)*reach;
+ float veil=visibility*clear;
+ haze*=1.-mix(.132,.187,smoothstep(25000.,53500.,dist))*veil*occlusion;
+ haze+=vec3(.061,.108,.124)*aperture*veil*(1.-latticeWeight);
+ float glow=exp(-r*6.85)*reach*clear*(.64+.38*along);
+ float bloom=exp(-r*r*7.)*aperture;
+ haze+=vec3(1.,.761,.481)*(glow*.708+bloom*.132*veil)*(1.-.604*occlusion);
+ // At night, retain the colour and parallax of the lit concourses.
+ float clubs=band(r-.93913,.00187)+band(r-.69207,.00121)+band(r-.12827,.00187);
+ float warmStrip=.314+.686*panes(a*61.115498,.217);
+ haze+=vec3(.96,.536,.233)*visibility*(1.-day)*dry*.123*clubs*warmStrip;
+ c=haze;
+`

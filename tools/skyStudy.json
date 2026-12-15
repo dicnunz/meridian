@@ -1,0 +1,808 @@
+{
+  "views": [
+    {
+      "hour": 15.67,
+      "clock": 17.44,
+      "name": "arrival",
+      "site": 0
+    },
+    {
+      "hour": 15.67,
+      "clock": 17.44,
+      "name": "up",
+      "site": 0,
+      "p": {
+        "pitch": 0.44,
+        "yaw": 0.224
+      }
+    },
+    {
+      "hour": 17.79,
+      "clock": 17.44,
+      "name": "ridge",
+      "site": 0
+    },
+    {
+      "hour": 21.3,
+      "clock": 17.44,
+      "name": "night",
+      "site": 0
+    },
+    {
+      "hour": 15.67,
+      "clock": 17.44,
+      "name": "wheat",
+      "site": 8
+    },
+    {
+      "hour": 15.67,
+      "clock": 17.44,
+      "name": "forest",
+      "site": 4
+    },
+    {
+      "hour": 15.67,
+      "clock": 17.44,
+      "name": "bridge",
+      "site": 2
+    },
+    {
+      "hour": 15.67,
+      "clock": 17.44,
+      "name": "solstice",
+      "site": 5
+    },
+    {
+      "name": "doubles",
+      "at": [
+        -18603.368454627693,
+        8963.873,
+        -0.13920149287040673,
+        -0.5279580057135759
+      ],
+      "mode": "fly",
+      "p": {
+        "y": 64.60800061035157,
+        "landing": false
+      },
+      "hour": 14.4,
+      "fov": 57,
+      "clock": 12.548,
+      "weather": 0
+    },
+    {
+      "name": "driver",
+      "at": [
+        -18408.769454627694,
+        8613.75,
+        0,
+        0.05
+      ],
+      "mode": "drive",
+      "hour": 11.938
+    },
+    {
+      "name": "speed",
+      "at": [
+        -18465.689454627693,
+        8665.25,
+        -0.5,
+        -0.308
+      ],
+      "hour": 14.36,
+      "tier": 0.48
+    },
+    {
+      "hour": 18.3,
+      "clock": 17.56,
+      "fov": 50,
+      "name": "sun",
+      "at": [
+        -18337.145454627695,
+        8356.286,
+        0.148,
+        0.117
+      ]
+    },
+    {
+      "hour": 20.21,
+      "clock": 17.56,
+      "fov": 62,
+      "name": "cityrise",
+      "at": [
+        -18552.887454627693,
+        8223.76,
+        1.093,
+        -0.28
+      ],
+      "mode": "fly",
+      "alt": 218.33
+    },
+    {
+      "hour": 14.32,
+      "clock": 17.56,
+      "fov": 62,
+      "name": "high",
+      "at": [
+        -18233.786454627694,
+        8613.672,
+        -1.17,
+        -0.486
+      ],
+      "mode": "fly",
+      "alt": 117.46
+    },
+    {
+      "hour": 17.23,
+      "clock": 17.56,
+      "fov": 62,
+      "name": "diagonal",
+      "at": [
+        -18342.429454627694,
+        8810.812,
+        0.026,
+        0.112
+      ]
+    },
+    {
+      "hour": 21.11,
+      "clock": 17.56,
+      "fov": 62,
+      "name": "lampNight",
+      "at": [
+        -18678.257454627696,
+        8575.41,
+        -1.57,
+        0.071
+      ]
+    },
+    {
+      "hour": 12.3,
+      "clock": 17.56,
+      "fov": 45,
+      "name": "leaves",
+      "at": [
+        -18477.453454627695,
+        8552.44,
+        -1.658,
+        0.159
+      ],
+      "mode": "fly",
+      "alt": 9.31
+    },
+    {
+      "name": "north",
+      "mode": "fly",
+      "at": [
+        -18404,
+        8551,
+        0,
+        0.13
+      ],
+      "p": {
+        "yaw": 0,
+        "pitch": 0.13,
+        "y": 141,
+        "landing": false
+      },
+      "hour": 13.717,
+      "weather": 0,
+      "fov": 61
+    },
+    {
+      "name": "south",
+      "mode": "fly",
+      "at": [
+        -18387,
+        8660,
+        3.14,
+        0.148
+      ],
+      "p": {
+        "yaw": 3.14,
+        "pitch": 0.148,
+        "y": 141,
+        "landing": false
+      },
+      "hour": 13.717,
+      "weather": 0,
+      "fov": 61
+    },
+    {
+      "name": "over",
+      "mode": "fly",
+      "at": [
+        -18500,
+        8620,
+        1.025,
+        0.38
+      ],
+      "p": {
+        "yaw": 1.025,
+        "pitch": 0.38,
+        "y": 323,
+        "landing": false
+      },
+      "hour": 13.717,
+      "weather": 0,
+      "fov": 61
+    },
+    {
+      "name": "upward",
+      "mode": "fly",
+      "at": [
+        -18917,
+        8620,
+        1.92,
+        1.068
+      ],
+      "p": {
+        "yaw": 1.92,
+        "pitch": 1.068,
+        "y": 650,
+        "landing": false
+      },
+      "hour": 13.717,
+      "weather": 0,
+      "fov": 61
+    },
+    {
+      "name": "highway",
+      "mode": "fly",
+      "at": [
+        -17745,
+        9940,
+        -0.456,
+        0.003
+      ],
+      "p": {
+        "yaw": -0.456,
+        "pitch": 0.003,
+        "y": 276,
+        "landing": false
+      },
+      "hour": 13.717,
+      "weather": 0,
+      "fov": 61
+    },
+    {
+      "name": "wind",
+      "mode": "fly",
+      "at": [
+        -19000,
+        8551,
+        -2.812,
+        0.402
+      ],
+      "p": {
+        "yaw": -2.812,
+        "pitch": 0.402,
+        "y": 721,
+        "landing": false
+      },
+      "hour": 13.717,
+      "weather": 0,
+      "fov": 61
+    },
+    {
+      "name": "cloudpath",
+      "mode": "fly",
+      "at": [
+        -19000,
+        8551,
+        1.464,
+        0.12
+      ],
+      "p": {
+        "yaw": 1.464,
+        "pitch": 0.12,
+        "y": 1639,
+        "landing": false
+      },
+      "hour": 13.717,
+      "weather": 0,
+      "fov": 61
+    },
+    {
+      "name": "topside",
+      "mode": "fly",
+      "at": [
+        -19030,
+        8551,
+        1.073,
+        -0.182
+      ],
+      "p": {
+        "yaw": 1.073,
+        "pitch": -0.182,
+        "y": 3846,
+        "landing": false
+      },
+      "hour": 13.717,
+      "weather": 0,
+      "fov": 61
+    },
+    {
+      "name": "stratosphere",
+      "mode": "fly",
+      "at": [
+        -18274,
+        8751,
+        -2.24,
+        0.33
+      ],
+      "p": {
+        "yaw": -2.24,
+        "pitch": 0.33,
+        "y": 8686,
+        "landing": false
+      },
+      "hour": 13.717,
+      "weather": 0,
+      "fov": 61
+    },
+    {
+      "name": "groundward",
+      "mode": "fly",
+      "at": [
+        -18881,
+        9157,
+        0.69,
+        -0.824
+      ],
+      "p": {
+        "yaw": 0.69,
+        "pitch": -0.824,
+        "y": 2146,
+        "landing": false
+      },
+      "hour": 13.717,
+      "weather": 0,
+      "fov": 61
+    },
+    {
+      "name": "cap",
+      "mode": "fly",
+      "at": [
+        6914,
+        32874,
+        2.948,
+        0.538
+      ],
+      "p": {
+        "yaw": 2.948,
+        "pitch": 0.538,
+        "y": 1122,
+        "landing": false
+      },
+      "hour": 13.717,
+      "weather": 0,
+      "fov": 61
+    },
+    {
+      "name": "near",
+      "mode": "fly",
+      "at": [
+        8143,
+        -46134,
+        0.131,
+        0.395
+      ],
+      "p": {
+        "yaw": 0.131,
+        "pitch": 0.395,
+        "y": 1235,
+        "landing": false
+      },
+      "hour": 13.717,
+      "weather": 0,
+      "fov": 61
+    },
+    {
+      "name": "core",
+      "mode": "fly",
+      "at": [
+        8744,
+        -42205,
+        -0.228,
+        0.452
+      ],
+      "p": {
+        "yaw": -0.228,
+        "pitch": 0.452,
+        "y": 11002,
+        "landing": false
+      },
+      "hour": 13.717,
+      "weather": 0,
+      "fov": 61
+    },
+    {
+      "name": "storm",
+      "mode": "fly",
+      "at": [
+        -18444,
+        8475,
+        0.28,
+        0.345
+      ],
+      "p": {
+        "yaw": 0.28,
+        "pitch": 0.345,
+        "y": 301,
+        "landing": false
+      },
+      "hour": 14.6,
+      "weather": 3,
+      "fov": 61
+    },
+    {
+      "name": "sunrise",
+      "mode": "fly",
+      "at": [
+        -18238,
+        8593,
+        -1.213,
+        0.08
+      ],
+      "p": {
+        "yaw": -1.213,
+        "pitch": 0.08,
+        "y": 118,
+        "landing": false
+      },
+      "hour": 6.997,
+      "weather": 0,
+      "fov": 61
+    },
+    {
+      "name": "western",
+      "mode": "fly",
+      "at": [
+        -18381,
+        8350,
+        1.387,
+        0.114
+      ],
+      "p": {
+        "yaw": 1.387,
+        "pitch": 0.114,
+        "y": 118,
+        "landing": false
+      },
+      "hour": 17.527,
+      "weather": 0,
+      "fov": 61
+    },
+    {
+      "name": "dusk",
+      "mode": "fly",
+      "at": [
+        -18455,
+        8553,
+        -0.338,
+        0.173
+      ],
+      "p": {
+        "yaw": -0.338,
+        "pitch": 0.173,
+        "y": 116,
+        "landing": false
+      },
+      "hour": 18.925,
+      "weather": 0,
+      "fov": 61
+    },
+    {
+      "name": "starlight",
+      "mode": "fly",
+      "at": [
+        -18455,
+        8553,
+        -0.338,
+        0.176
+      ],
+      "p": {
+        "yaw": -0.338,
+        "pitch": 0.176,
+        "y": 120,
+        "landing": false
+      },
+      "hour": 22.199,
+      "weather": 0,
+      "fov": 61
+    },
+    {
+      "name": "urban",
+      "mode": "fly",
+      "at": [
+        -18705,
+        8581,
+        1.369,
+        -0.333
+      ],
+      "p": {
+        "yaw": 1.369,
+        "pitch": -0.333,
+        "y": 326,
+        "landing": false
+      },
+      "hour": 20.1,
+      "weather": 0,
+      "fov": 61
+    },
+    {
+      "hour": 15.67,
+      "clock": 17.44,
+      "name": "rim",
+      "site": 7
+    },
+    {
+      "hour": 15.67,
+      "clock": 17.44,
+      "name": "cloud",
+      "site": 6
+    },
+    {
+      "hour": 15.67,
+      "clock": 17.44,
+      "name": "falls",
+      "site": 12
+    },
+    {
+      "name": "mallday",
+      "hour": 11.42,
+      "at": [
+        -18407.769454627694,
+        8820.75,
+        0.011,
+        -0.35
+      ],
+      "p": {
+        "y": 87,
+        "landing": false
+      },
+      "mode": "fly",
+      "fov": 48,
+      "clock": 23.18
+    },
+    {
+      "name": "lineday",
+      "hour": 11.42,
+      "at": [
+        -18465.389454627693,
+        8942.75,
+        0,
+        -0.38
+      ],
+      "p": {
+        "y": 142,
+        "landing": false
+      },
+      "mode": "fly",
+      "fov": 36,
+      "clock": 23.18
+    },
+    {
+      "name": "wayday",
+      "hour": 11.42,
+      "at": [
+        -18127.369454627693,
+        8280.75,
+        -2.14,
+        -0.61
+      ],
+      "p": {
+        "y": 371,
+        "landing": false
+      },
+      "mode": "fly",
+      "fov": 53,
+      "clock": 23.18
+    },
+    {
+      "name": "archday",
+      "hour": 11.42,
+      "at": [
+        -18489.289454627695,
+        8336.75,
+        3.045,
+        -0.32
+      ],
+      "p": {
+        "y": 113,
+        "landing": false
+      },
+      "mode": "fly",
+      "fov": 57,
+      "clock": 23.18
+    },
+    {
+      "name": "westday",
+      "hour": 11.42,
+      "at": [
+        -19438.769454627694,
+        9507.75,
+        0.58,
+        -0.541
+      ],
+      "p": {
+        "y": 794,
+        "landing": false
+      },
+      "mode": "fly",
+      "fov": 66,
+      "clock": 23.18
+    },
+    {
+      "name": "mallnight",
+      "hour": 21.08,
+      "at": [
+        -18407.769454627694,
+        8820.75,
+        0.011,
+        -0.35
+      ],
+      "p": {
+        "y": 87,
+        "landing": false
+      },
+      "mode": "fly",
+      "fov": 48,
+      "clock": 23.18
+    },
+    {
+      "name": "linenight",
+      "hour": 21.08,
+      "at": [
+        -18465.389454627693,
+        8942.75,
+        0,
+        -0.38
+      ],
+      "p": {
+        "y": 142,
+        "landing": false
+      },
+      "mode": "fly",
+      "fov": 36,
+      "clock": 23.18
+    },
+    {
+      "name": "waynight",
+      "hour": 21.08,
+      "at": [
+        -18127.369454627693,
+        8280.75,
+        -2.14,
+        -0.61
+      ],
+      "p": {
+        "y": 371,
+        "landing": false
+      },
+      "mode": "fly",
+      "fov": 53,
+      "clock": 23.18
+    },
+    {
+      "name": "archnight",
+      "hour": 21.08,
+      "at": [
+        -18489.289454627695,
+        8336.75,
+        3.045,
+        -0.32
+      ],
+      "p": {
+        "y": 113,
+        "landing": false
+      },
+      "mode": "fly",
+      "fov": 57,
+      "clock": 23.18
+    },
+    {
+      "name": "westnight",
+      "hour": 21.08,
+      "at": [
+        -19438.769454627694,
+        9507.75,
+        0.58,
+        -0.541
+      ],
+      "p": {
+        "y": 794,
+        "landing": false
+      },
+      "mode": "fly",
+      "fov": 66,
+      "clock": 23.18
+    },
+    {
+      "name": "malldusk",
+      "hour": 18.989,
+      "at": [
+        -18407.769454627694,
+        8820.75,
+        0.011,
+        -0.35
+      ],
+      "p": {
+        "y": 87,
+        "landing": false
+      },
+      "mode": "fly",
+      "fov": 48,
+      "clock": 23.18
+    },
+    {
+      "name": "linedusk",
+      "hour": 18.989,
+      "at": [
+        -18465.389454627693,
+        8942.75,
+        0,
+        -0.38
+      ],
+      "p": {
+        "y": 142,
+        "landing": false
+      },
+      "mode": "fly",
+      "fov": 36,
+      "clock": 23.18
+    },
+    {
+      "name": "waydusk",
+      "hour": 18.989,
+      "at": [
+        -18127.369454627693,
+        8280.75,
+        -2.14,
+        -0.61
+      ],
+      "p": {
+        "y": 371,
+        "landing": false
+      },
+      "mode": "fly",
+      "fov": 53,
+      "clock": 23.18
+    },
+    {
+      "name": "archdusk",
+      "hour": 18.989,
+      "at": [
+        -18489.289454627695,
+        8336.75,
+        3.045,
+        -0.32
+      ],
+      "p": {
+        "y": 113,
+        "landing": false
+      },
+      "mode": "fly",
+      "fov": 57,
+      "clock": 23.18
+    },
+    {
+      "name": "westdusk",
+      "hour": 18.989,
+      "at": [
+        -19438.769454627694,
+        9507.75,
+        0.58,
+        -0.541
+      ],
+      "p": {
+        "y": 794,
+        "landing": false
+      },
+      "mode": "fly",
+      "fov": 66,
+      "clock": 23.18
+    }
+  ]
+}

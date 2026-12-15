@@ -28,11 +28,24 @@ float shape(vec3 q, float layer,float weather,bool light){
   float h=smoothstep(bottom,bottom+.112,layer)*(1.-smoothstep(.371,.963,layer));
   float cover=.528*zones+.472*mid;
   float threshold=.644-.298*weather+.354*(1.-h);
-  if(cover<threshold-.088)return 0.;
+  if(cover<threshold-.103)return 0.;
   float rough=textureLod(cloudNoise,q*.000423+vec3(.13,.35,clock*.001),0.).r;
-  float detail=light?.5:textureLod(cloudNoise,q*.001216,0.).r;
-  float body=cover+.273*(rough-.5)+.103*(detail-.5);
-  return h*smoothstep(threshold-.049,threshold+.185,body);
+  // Shape erosion is strongest on windward edges. Use the large
+  // billows to displace the small features, so the clouds keep their
+  // depth when passing from a clear patch into thick vapour.
+  float edge=cover+.271*(rough-.5)-threshold;
+  if(edge<-.132)return 0.;
+  if(!light){
+    vec3 billow=vec3(mid-rough,rough-.5,mid-zones);
+    float detail=textureLod(cloudNoise,q*.001417+.212*billow,0.).r;
+    edge+=.127*(detail-.502);
+    if(strata>.94 && edge<.097){
+      vec3 fold=vec3(detail-.5,billow.z,billow.x);
+      float wisp=textureLod(cloudNoise,q*.002863+fold*.167,.0).r;
+      edge+=.043*(wisp-.54);
+    }
+  }
+  return h*smoothstep(-.061,.146,edge);
 }
 float heightOf(vec3 q){
    return (R-length(q.xy)-floorHeight)/thickness;
@@ -41,10 +54,11 @@ float sunPath(vec3 point,vec3 light,float weather){
   vec3 a=point+light*98.;
   vec3 b=point+light*297.;
   vec3 c=point+light*614.;
-  float shadow=shape(a,heightOf(a),weather,true)*.94;
-  shadow+=shape(b,heightOf(b),weather,true)*1.11;
-  shadow+=shape(c,heightOf(c),weather,true)*1.34;
-  return exp(-shadow);
+  float shadow=shape(a,heightOf(a),weather,true)*1.124;
+  shadow+=shape(b,heightOf(b),weather,true)*1.35;
+  shadow+=shape(c,heightOf(c),weather,true)*1.614;
+  // A broad lobe carries the second scattering into the shade.
+  return .768*exp(-shadow)+.232*exp(-.283*shadow);
 }
 vec3 sky(vec3 ray,float phase){
   vec3 c=mix(vec3(.81,.87,.904),vec3(.297,.573,.793),smoothstep(-.08,.9,ray.y));
@@ -82,10 +96,10 @@ vec4 underCloud(vec3 o,vec3 d,vec3 l,float end,float u,float cover,float shift){
   // The premultiplied colour can exceed the extinction term in direct
   // light. Hazy shadowed air absorbs more of the distant view.
   float openSky=scatter/total;
-  float optical=weight*(.532+.318*gold)*(1.-exp(-.000305*dist*total/9.));
-  float extinction=optical*mix(.316,.101,openSky);
+  float optical=weight*(.771+.416*gold)*(1.-exp(-.000401*dist*total/9.));
+  float extinction=optical*mix(.381,.124,openSky);
   vec3 scattered=vec3(.278,.367,.498)*extinction*(1.-.76*openSky);
-  scattered+=vec3(1.,.9-.228*gold,.774-.355*gold)*(.194*optical*openSky);
+  scattered+=vec3(1.,.9-.228*gold,.774-.355*gold)*(.278*optical*openSky);
   return vec4(scattered,extinction);
 }
 void integrate(inout vec4 cloud,vec3 o,vec3 dir,vec3 light,vec2 interval,
@@ -98,7 +112,7 @@ void integrate(inout vec4 cloud,vec3 o,vec3 dir,vec3 light,vec2 interval,
   count=clamp(count+int(min(8.,lengthOf*.0012)),8,52);
   float dt=lengthOf/float(count);
   vec3 bright=mix(vec3(.112,.144,.251),vec3(1.149,1.149,1.142)+gold*vec3(.123,-.037,-.182),day);
-  vec3 dark=mix(vec3(.039,.061,.108),vec3(.355,.445,.573)+gold*vec3(.149,-.014,-.069),day);
+  vec3 dark=mix(vec3(.039,.061,.108),vec3(.261,.356,.478)+gold*vec3(.171,.023,-.059),day);
   for(int i=0;i<52;i++){
     if(i>=count||cloud.a>.986)break;
     // Rotate through a low-discrepancy sequence down each ray. Reusing
@@ -109,18 +123,23 @@ void integrate(inout vec4 cloud,vec3 o,vec3 dir,vec3 light,vec2 interval,
     float h=heightOf(q);
     float rho=shape(q,h,weather,false);
     if(rho<.0022)continue;
-    float a=1.-exp(-rho*dt*.0056);
+    float a=1.-exp(-rho*dt*.00494);
     a*=1.-smoothstep(24000.,extent,dist);
     float transmittance=sunPath(q,light,weather);
     float elevation=smoothstep(-.33,1.,h);
-    float ambient=.075+.559*elevation;
-    float lit=.529*transmittance+.071*sqrt(transmittance)+ambient-.129*rho;
+    float ambient=.087+.531*elevation;
+    float lit=.615*transmittance+.073*sqrt(transmittance)+ambient-.13*rho;
+    // Warm light along a sunward rim, cool light reflected from the
+    // surface below. Thin highlights must stay separate from the body.
     vec3 color=mix(dark,bright,lit);
-    float rim=.079+.43*scatter;
-    color+=vec3(1.,.852,.636)*rim*transmittance*(1.-rho*.98)*day;
+    float rim=.067+.49*scatter;
+    float powder=1.-exp(-3.7*rho);
+    float lining=transmittance*(.81+.71*powder)*(1.-.858*rho);
+    color+=vec3(1.,.867-.125*gold,.703-.204*gold)*rim*lining*day;
+    color+=vec3(.024,.033,.027)*powder*(1.-elevation)*day;
     float peak=max(.001,max(color.r,max(color.g,color.b)));
-    float toe=max(0.,peak-.916);
-    color*=1.-(toe-.157*(1.-exp(-6.37*toe)))/peak;
+    float toe=max(0.,peak-.937);
+    color*=1.-(toe-.263*(1.-exp(-3.8*toe)))/peak;
     color*=1.-weather*.402;
     // Lamp light picks out the undersides of clouds. The volume uses
     // a co-rotating wind frame. Undo its drift to leave the light over
@@ -132,7 +151,7 @@ void integrate(inout vec4 cloud,vec3 o,vec3 dir,vec3 light,vec2 interval,
       float under=(1.-smoothstep(.051,.82,h))*(1.-smoothstep(.0,.82,day));
       color+=vec3(.345,.139,.046)*power*power*under*(.726+.42*rho);
     }
-    color=mix(color,air,.069+.674*smoothstep(220.,31000.,dist));
+    color=mix(color,air,.059+.732*smoothstep(220.,31000.,dist));
     cloud.rgb+=color*a*(1.-cloud.a);
     cloud.a+=a*(1.-cloud.a);
   }

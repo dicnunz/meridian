@@ -7,7 +7,7 @@ import { heightLimits, lattice, fieldSelection } from './lattice.js'
 import { reliefMap, library } from './archive.js'
 import { forView, shadowBounds } from './cluster.js'
 import { staticLighting, shadowMotion } from './rollingShade.js'
-import { architecturalGlass, architecturalSkin, stencil } from './pressure.js'
+import { architecturalGlass, architecturalSkin, stencil, windowHaze } from './pressure.js'
 import { pathAtlas } from './alder.js'
 import { waterSurface } from './swell.js'
 import { temperatureInversion, bridgeLamp, inversionNoise } from './afterdark.js'
@@ -1333,11 +1333,7 @@ export function sky() {
  glass+=vec3(.049,.058,.066)*glint*day*sharp*(1.-observatory);
  ${architecturalGlass}
  vec3 cap=frameFinish(glass,ray,dist,r,a,spokes,bar);
- float seaHaze=mix(.000033,.0000505,day);
- float mist=storm*.922*(1.-observatory)*smoothstep(6.,1773.,dist);
- c=mix(c,cap,exp(-dist*seaHaze)*(1.-mist));
- float glow=exp(-r*5.)*day*smoothstep(1500.,21500.,dist);
- c+=vec3(1.,.82,.55)*glow;
+ ${windowHaze}
  finish(c,1.);
  }`,
       { depthWrite: true, depthTest: true },
