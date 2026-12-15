@@ -705,7 +705,9 @@
     display: none;
   }
   .dayPage {
-    grid-template-columns: 41% 1fr;
+    display: grid;
+    align-items: center;
+    grid-template-columns: 41% minmax(0, 1fr);
     grid-template-rows: 1fr auto;
     gap: 8px 12px;
     padding: 9px 11px;
