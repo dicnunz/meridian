@@ -1,3 +1,9 @@
+import { driverBook, milepost } from './parkway/book.js'
+import { playerOnRoad } from './parkway/drives.js'
+import { roadLocation } from './parkway/wayfinder.js'
+import { closestLane } from './parkway/surface.js'
+import { settleInto } from './parkway/pilot.js'
+import { roadPhoto, recallRoad } from './parkway/bookmark.js'
 import { changeSeat, riseUp, closeSeat, ticket } from './parkway/windowSeat.js'
 import { signShop } from './borough/signshop/shop.js'
 import { navigation } from './borough/guides/roadScreen.js'
@@ -86,7 +92,7 @@ import { park, fieldDoor, battingSpot } from './ballpark.js'
 import { ladder, useLadder } from './loft.js'
 import { mount, byTractor } from './tiller.js'
 import { telescope, useScope, pointScope, opticsTargets } from './scope.js'
-import { chart } from './chart.js'
+import { chart, atlasRelief } from './chart.js'
 import { C, L, X, Z, mod, wrap, ground, woods, shift, clamp, piers } from './land.js'
 import {
   p,
@@ -95,6 +101,7 @@ import {
   submerge,
   resurface,
   driveTo,
+  motorwayTrip,
   cruise,
   keys,
   blocked,
@@ -123,6 +130,12 @@ import {
 import { nearWater, launch, moor } from './sailing.js'
 const $ = (id) => document.getElementById(id)
 const icons = {
+  highway: '<path d="m6 3-4 18M18 3l4 18M12 3v3m0 4v3m0 5v3M3 8h18"/>',
+  wheel:
+    '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M3 10q9-5 18 0M12 14v7M3 11l7 1m4 0 7-1"/>',
+  coach:
+    '<rect x="4" y="3" width="16" height="16" rx="3"/><path d="M5 13h14M9 6h6M7 16h2m6 0h2M7 19v2m10-2v2M2 9v3m20-3v3"/>',
+  fork: '<path d="M5 21V4m0 14L18 5M11 5h7v7"/>',
   book: '<path d="M3 5q5-2 9 2 4-4 9-2v14q-5-2-9 1-4-3-9-1zM12 7v13M6 9l3 1m-3 3 3 1m9-5-3 1m3 3-3 1"/>',
   map: '<path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15m6-12v15"/>',
   logo: '<circle cx="20" cy="20" r="16"/><ellipse cx="20" cy="20" rx="9" ry="16" transform="rotate(37 20 20)"/><path d="M4 26C-6 39 21 24 33 15Q43 7 35 9M9 20Q22 20 31 8"/><circle cx="34" cy="14" r="2.4" fill="currentColor"/>',
@@ -183,6 +196,7 @@ export function resetInputs() {
   touch.x = touch.y = 0
   $('nub').style.transform = ''
 }
+export let roadBook
 let showHelp,
   showGarage,
   showPhotos,
@@ -216,6 +230,7 @@ function show(id, local = null) {
   if (id === 'lineGuide') showLine(local)
   if (id === 'days') guideBook.open(local)
   if (id === 'signs') showSigns(local)
+  if (id === 'roadBook') roadBook.open(local)
   if (id === 'tableBook') showSupper(local)
   menu.scrollTop = 0
   if (id === 'atlas') $('destinations').querySelector('.chosen')?.scrollIntoView({ block: 'nearest' })
@@ -307,7 +322,9 @@ const bindings = [
   ['Garage', 'Y'],
   ['City guide · 24 outings & passport', '5'],
   ['Ghost Signs · Restore a wall and print it', '6'],
-  ['Street navigator in Bellwether', '8'],
+  ['Road book · Scenic drives, bridges and coaches', '7'],
+  ['Coach · Change seat, stand, skip ahead', 'C, X, R'],
+  ['Street and motorway directions', '8'],
   ['Bellwether shops & cabinet', '1'],
   ['Gantry shift · Use the controls at either freight crane', 'X'],
   ['Steer trolley · Lower onto green pad · Change view', 'WASD · Space · V'],
@@ -448,6 +465,45 @@ export function input() {
   $('gsOpen').onclick = $('gsShelves').onclick = () => {
     menu.close()
     show('signs')
+  }
+  roadBook = driverBook({
+    p,
+    settings,
+    menu,
+    say,
+    relief: () => atlasRelief(U),
+    walk: () => travelMode('walk'),
+    show: (opts) => show('roadBook', opts),
+    move: (spot) => {
+      target = null
+      visit(spot)
+    },
+    atlas: () => show('atlas'),
+    depart: (plan, how, same) => {
+      target = null
+      const q = same && p.mode === 'drive' && !p.cruise?.passenger && playerOnRoad(p)
+      if (q && how !== 'coach') {
+        const slot = q.r.closed ? closestLane(q.v) : 1
+        p.highwayGoal = plan.to
+        p.cruise = null
+        if (how) {
+          p.v = Math.max(0, p.v)
+          settleInto(p, plan, slot)
+        }
+      } else motorwayTrip(plan, how)
+    },
+  })
+  $('roadBtn').onclick = () => show('roadBook')
+  $('roadMap').onclick = () => {
+    const opts = choice?.express
+      ? { span: choice.span, portal: choice.portal, dir: choice.roadway.v < 0 ? -1 : 1 }
+      : null
+    menu.close()
+    show('roadBook', opts)
+  }
+  $('rbHelp').onclick = () => {
+    menu.close()
+    show('roadBook')
   }
   $('cityBtn').onclick = () => show('days')
   $('cityMap').onclick = () => {
@@ -1198,7 +1254,10 @@ export function input() {
       tapped.add(e.code)
     switch (e.code) {
       case 'Digit8':
-        navigatorControl.toggle()
+        navigatorControl.toggle(roadBook.cue.visible())
+        break
+      case 'Digit7':
+        show('roadBook')
         break
       case 'Digit6':
         show('signs')
@@ -1474,6 +1533,7 @@ function bookmark() {
     alt: p.mode === 'fly' ? Math.max(1, p.y - Math.max(0, ground(p.x, p.z))) : 0,
     rail: p.mode === 'rail' ? { ...p.rail } : null,
     aerostat: saveBalloon(p),
+    roadway: roadPhoto(p),
     tram: tramRecall(p),
     streetcar: saveRide(p),
     plane: p.plane ? saveFlight(p) : null,
@@ -1501,6 +1561,7 @@ function boardingPoint() {
     storey: storey(p),
     rail: p.mode === 'rail' ? { ...p.rail } : null,
     aerostat: saveBalloon(p),
+    roadway: roadPhoto(p),
     tram: tramRecall(p),
     streetcar: saveRide(p),
     plane: p.plane ? saveFlight(p) : null,
@@ -1518,6 +1579,10 @@ export function visit(v) {
     const at = labPoint(0, 1.27)
     landAt(at.x, at.z, v.yaw, -0.112)
   } else landAt(v.x, v.z, v.yaw, v.pitch, v.alt)
+  if (v.roadway && recallRoad(p, v.roadway, () => mode('drive'), blocked)) {
+    p.zoom = 1
+    return
+  }
   if (v.upper) p.y = station.top + station.gallery + 1.72
   if (v.pod) {
     placeExplorer(p, v.pod, v.pod.terminal ? terminalDoor : back)
@@ -1594,24 +1659,28 @@ function openMap(local = null) {
     if (v.hike) level = 'Woodland · 2.12 km circuit'
     if (v.plot) level = v.roof ? 'Entrance + roof garden' : 'Street entrance'
     let alt = v.alt ? ' · Fly +' + v.alt + ' m' : ''
+    if (v.express || v.roadway) level = 'Motorway · ' + (v.span != null ? 'Bridge' : 'On the deck')
     schedule =
-      v.zenith != null || p.tram || p.streetcar || (p.plane && v.air != null)
+      v.express || v.roadway || v.zenith != null || p.tram || p.streetcar || (p.plane && v.air != null)
         ? null
         : cityPair(p, v)
           ? cityDrive(p, v)
           : itinerary(p, v)
-    $('roadTrip').disabled = !schedule
-    $('roadTrip').title = schedule
-      ? 'Automatic drive · ' +
-        distanceTo(schedule.total) +
-        ' by road, ' +
-        distanceTo(schedule.walk) +
-        ' from drop-off'
-      : 'Select a surface destination farther away'
+    $('roadTrip').disabled = !schedule && !v.express
+    text('roadTrip', v.express ? 'Cruise' : 'Drive')
+    $('roadTrip').title = v.express
+      ? 'Start the car here'
+      : schedule
+        ? 'Automatic drive · ' +
+          distanceTo(schedule.total) +
+          ' by road, ' +
+          distanceTo(schedule.walk) +
+          ' from drop-off'
+        : 'Select a surface destination farther away'
     const road = schedule ? ' · ' + distanceTo(schedule.total) + ' by road' : ''
     text('survey', v.pod ? 'Survey craft · R to orbit' : level + (schedule ? road : alt))
     text('target', v.pod ? 'Cabin view' : 'Set bearing')
-    text('travel', v.dive ? 'Dive here' : v.pod ? 'Free flight' : 'Travel here')
+    text('travel', v.express ? 'Walk here' : v.dive ? 'Dive here' : v.pod ? 'Free flight' : 'Travel here')
     $('findChoice').title = 'Zoom to ' + name
     return schedule
   }
@@ -1645,6 +1714,7 @@ function openMap(local = null) {
   const own = {
     name: 'Here',
     aerostat: saveBalloon(p),
+    roadway: roadPhoto(p),
     tram: tramRecall(p),
     streetcar: saveRide(p),
     plane: p.plane ? saveFlight(p) : null,
@@ -1680,6 +1750,7 @@ function openMap(local = null) {
     local: view,
   })
   $('roadTrip').onclick = () => {
+    if (choice.express) return roadBook.fast(choice)
     if (!schedule) return
     target = choice
     driveTo(schedule)
@@ -1722,7 +1793,15 @@ function openMap(local = null) {
     for (const [i, place] of locations.items.entries()) {
       const distance = Math.hypot(wrap(place.x - p.x), place.z - p.z)
       const level = place.dive ? -place.dive : place.aerostat?.line || place.alt
-      const where = place.pod ? 'Orbit' : level ? Math.round(level) + ' m' : distanceTo(distance)
+      const where = place.pod
+        ? 'Orbit'
+        : place.roadway
+          ? place.roadway.ticket
+            ? 'Coach'
+            : 'Motorway'
+          : level
+            ? Math.round(level) + ' m'
+            : distanceTo(distance)
       const prefix = locations.durable ? 'Saved ' : 'Session '
       selector.add(new Option(prefix + pad(i + 1) + ' · ' + place.name + ' · ' + where, String(i)))
     }
@@ -1927,7 +2006,9 @@ function nearby() {
     home = addressAt(p),
     airDock = atFloat(p),
     onLawn = atBalloon(p)
+  const road = playerOnRoad(p)
   const site = () => {
+    if (road) return roadLocation(road)
     if (p.plane) return ports[p.plane.port].field + ' Air'
     if (p.tram) return tramTitle
     if (p.aerostat) return 'Observation balloon'
@@ -1961,12 +2042,13 @@ function nearby() {
     if (p.deck === helios || p.deck === gallery || p.deck === south || p.deck?.railside) return p.deck.name
     return p.y > 13200 ? 'Solar spine' : pier?.name || name
   }
-  return { i, j, home, airDock, onLawn, label: site() }
+  return { i, j, home, airDock, onLawn, label: site(), road }
 }
 const metresHUD = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 export function hud(dt) {
   guideBook?.watch(dt)
   navigatorControl?.draw(target)
+  if (p.pastime || p.yard) roadBook?.cue.hide()
   if (p.pastime) return p.pastime.display?.()
   if (tabletop?.open()) {
     tabletop.display()
@@ -1981,13 +2063,16 @@ export function hud(dt) {
   compass(guide)
   horizon($('horizon'), guide)
   pin()
-  const { i, j, home, airDock, onLawn, label } = nearby()
+  const { i, j, home, airDock, onLawn, label, road } = nearby()
+  roadBook?.draw(road)
   const cityLabel = label !== 'Bellwether' && p.y < 221 && inBorough(p.x, p.z)
   text(
     'sector',
-    guide
-      ? guide.height
-      : (cityLabel ? 'Bellwether · ' : 'Sector ') + String.fromCharCode(65 + i) + ' ' + pad(j + 1),
+    road
+      ? milepost(road)
+      : guide
+        ? guide.height
+        : (cityLabel ? 'Bellwether · ' : 'Sector ') + String.fromCharCode(65 + i) + ' ' + pad(j + 1),
   )
   text('place', label)
   const order = offering(p)

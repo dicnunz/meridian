@@ -1,0 +1,124 @@
+<section id="roadBook" hidden aria-label="Road book" data-panel="drives">
+  <div class="rbBanner">
+    <svg viewBox="0 0 73 40" aria-hidden="true" class="rbWing">
+      <g stroke-width="1.55">
+        <path d="M21 14H2l4 4h14m-12 3h12m-7 3h8m-3 3h4M52 14h19l-4 4H53m12 3H53m7 3h-8m3 3h-4" />
+        <circle cx="36.5" cy="20" r="16.5" />
+        <circle cx="36.5" cy="20" r="13.3" stroke-width=".9" />
+        <path d="M25 27q3-8 7-13h9q4 5 7 13M27 22h19M30 22v5m13-5v5M29 18h15M36.5 15v1m0 3v1m0 3v3" />
+        <path d="M33 10h7M33 30h7" />
+      </g>
+    </svg>
+    <h2>Road <i>book</i></h2>
+    <div id="rbCovered" title="Approximate road coverage in 50 m sections"></div>
+    <button id="rbFull" title="Habitat map (M)" aria-label="Habitat map">
+      <i data-i="map"></i><span>Habitat map</span>
+    </button>
+    <button data-close aria-label="Close road book"><i data-i="close"></i></button>
+  </div>
+  <nav class="rbTabs" aria-label="Road book sections">
+    <button data-rb-tab="drives">Scenic drives</button>
+    <button data-rb-tab="plan">Plan a route</button>
+    <button data-rb-tab="spans">Bridges<span id="rbCount"></span></button>
+    <button data-rb-tab="rally" hidden>Time trials</button>
+  </nav>
+  <div class="rbContent">
+    <div class="rbSide">
+      <div id="rbChoices" aria-label="Available routes"></div>
+      <div id="rbPlanner" hidden>
+        <div class="rbTickets">
+          <label>
+            <span>A</span>
+            <select aria-label="Starting point" id="rbFrom"></select>
+          </label>
+          <label>
+            <span>B</span>
+            <select aria-label="Destination" id="rbTo"></select>
+          </label>
+          <button id="rbSwap" aria-label="Reverse the journey" title="Reverse the journey">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 19V4L3 9m13-4v15l5-5" /></svg>
+          </button>
+        </div>
+        <div id="rbLegends">
+          <button id="rbA" aria-pressed="false">Pick start</button>
+          <button id="rbB" aria-pressed="true">Pick finish</button>
+        </div>
+        <div id="rbItinerary"></div>
+        <div id="rbBounds">
+          <label><input type="checkbox" id="rbDriven" />Mark roads traveled</label>
+          <span id="rbSummary"></span>
+        </div>
+      </div>
+    </div>
+    <div class="rbMain">
+      <div class="rbMedia">
+        <canvas width="736" height="414" id="rbCover"></canvas>
+        <div id="rbInset" hidden>
+          <canvas
+            id="rbSheet"
+            tabindex="0"
+            role="application"
+            aria-label="Road map. Pan with arrows, zoom with plus and minus, Home to fit the route. Use the departure and destination lists to choose a district."
+          ></canvas>
+          <div class="rbScale">
+            <button id="rbZoomIn" aria-label="Zoom in">+</button>
+            <button id="rbZoomOut" aria-label="Zoom out">−</button>
+            <button id="rbFit" aria-label="Fit route" title="Fit route"><i data-i="focus"></i></button>
+            <button id="rbWhole" aria-label="All roads" title="All roads"><i data-i="fit"></i></button>
+          </div>
+          <span id="rbInstruction"></span>
+        </div>
+        <div id="rbFrameLabel">
+          <span id="rbPhotoLabel"></span
+          ><button id="rbView"><i data-i="map"></i><span>Route map</span></button>
+        </div>
+        <div id="rbCaption">
+          <span id="rbStrip"></span>
+          <strong id="rbMiles"></strong>
+        </div>
+      </div>
+      <div id="rbAbout">
+        <div class="rbHeading">
+          <div>
+            <div id="rbKicker"></div>
+            <h3 id="rbName"></h3>
+          </div>
+          <button id="rbReverse" hidden title="Change direction"></button>
+        </div>
+        <p id="rbText"></p>
+        <div id="rbExplorer" hidden>
+          <button id="rbSky"><i data-i="plane"></i>Fly to view</button>
+          <button id="rbPrint"></button>
+          <span id="rbEntry"></span>
+        </div>
+        <div id="rbRallyDetails" hidden></div>
+      </div>
+      <div class="rbActions">
+        <div id="rbActionsInfo"></div>
+        <button id="rbCoach"><i data-i="coach"></i>Coach</button>
+        <button id="rbHand"><i data-i="wheel"></i>Drive</button>
+        <button id="rbCruise"><i data-i="car"></i><span>Auto drive</span></button>
+        <button hidden id="rbTimeTrial">Start trial</button>
+      </div>
+    </div>
+  </div>
+  <div id="rbProof" hidden>
+    <div id="rbBind">
+      <button id="rbBack" aria-label="Back to bridges">
+        <svg viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6" /></svg>
+      </button>
+      <h3 id="rbProofTitle">Bridge print</h3>
+    </div>
+    <div id="rbInlay">
+      <canvas id="rbCard" role="img" aria-label="Illustrated plate of your first crossing"></canvas>
+    </div>
+    <div id="rbColours">
+      <div>
+        <button data-rb-ink="0">Color</button>
+        <button data-rb-ink="1">Three inks</button>
+        <button data-rb-ink="2">Cyanotype</button>
+      </div>
+      <button id="rbExport">Save PNG</button>
+    </div>
+  </div>
+</section>

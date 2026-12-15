@@ -1,0 +1,18 @@
+<div id="roadCue" hidden>
+  <button id="rcRoute" type="button" aria-label="Road book, route and directions">
+    <canvas width="188" height="152" id="rcTrack" aria-hidden="true"></canvas>
+    <div id="rcCopy">
+      <span><b id="rcNumber"></b><span id="rcMetres"></span></span>
+      <strong id="rcNext"></strong>
+      <span id="rcInstruction"></span>
+    </div>
+    <div id="rcProgress" hidden><div></div></div>
+  </button>
+  <div class="rcControls">
+    <button id="rcTurn" hidden><i data-i="fork"></i>Take exit</button>
+    <button id="rcForward" hidden><i data-i="fast"></i><span>Next stop</span></button>
+    <button id="rcClear" hidden title="End directions" aria-label="End directions">
+      <i data-i="close"></i>
+    </button>
+  </div>
+</div>

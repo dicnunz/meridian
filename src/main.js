@@ -82,6 +82,7 @@ import {
   pollPad,
   bufferedKeys,
   hud,
+  roadBook,
   input,
   paused,
   settings,
@@ -397,6 +398,7 @@ async function init() {
         move(elapsed / n)
         if (i === Math.min(7, n - 1)) for (let code of released) keys.delete(code)
       }
+      roadBook?.travel(elapsed)
       clock += elapsed
       if (!advanceSun(p, settings, elapsed))
         settings.hour = mod(settings.hour + (settings.cycle * elapsed) / 3600, 24)
@@ -690,6 +692,7 @@ async function init() {
   }
   if (test)
     window.check = {
+      roadBook,
       trading,
       castReady: cast.has('traveller') ? cast.size : 0,
       cascadeStats: cascadeCache.stats,

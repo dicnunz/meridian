@@ -15,13 +15,13 @@ export const ticket = (index) => {
   const [n, s] = pair
   return n + 1 + (s > 0 ? 'A' : 'B')
 }
-export function coachBoard(p, seat = 0) {
+export function coachBoard(p, seat = 0, recall = false) {
   const c = p.cruise
   const net = infrastructure()
   // Leave the nose behind the white line on arrival. Resolve this
   // on a copy so the same itinerary can also be driven by car.
   const end = c.plan.legs.at(-1)
-  if (c.plan.to != null && end.id >= 4) {
+  if (!recall && c.plan.to != null && end.id >= 4) {
     const trim = min(4.24, max(0, end.length - 0.25))
     c.plan = {
       ...c.plan,

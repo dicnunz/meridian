@@ -3274,6 +3274,7 @@
       /*FOUND*/
       /*SUPPER*/
       /*DAYS*/
+      /*ROADBOOK*/
       /*POSTCARD*/
       /*VIEWFINDER*/
       #destinations button {
@@ -3357,7 +3358,7 @@
       <canvas id="horizon" width="512" height="320" aria-hidden="true" hidden></canvas>
       <div id="ocular" hidden><span id="focal"></span></div>
       <header>
-        <div class="brand"><i data-i="logo"></i><span>MERIDIAN</span><button id="cityBtn" title="City guide (5)" aria-label="City guide"><i data-i="book"></i>City guide <kbd>5</kbd></button></div>
+        <div class="brand"><i data-i="logo"></i><span>MERIDIAN</span><button id="cityBtn" title="City guide (5)" aria-label="City guide"><i data-i="book"></i>City guide <kbd>5</kbd></button><button id="roadBtn" title="Road book (7)" aria-label="Road book"><i data-i="highway"></i>Road book <kbd>7</kbd></button></div>
         <div id="compass"><canvas id="tape" width="720" height="90"></canvas></div>
         <div class="row">
           <div id="now"><i data-i="sun"></i><span id="time">15:30</span></div>
@@ -3454,6 +3455,7 @@
           <button id="swing"><kbd>Space</kbd> <span id="swingAction">Swing</span></button>
         </div>
       </div>
+      <!--ROADCUE-->
       <button id="streetDial" hidden title="Street navigator (8) · Open map" aria-label="Street navigator, open map">
        <canvas width="320" height="320" aria-hidden="true"></canvas><span></span>
       </button>
@@ -3535,6 +3537,7 @@
       <!--LUCENT-->
       <!--FOUND-->
       <!--SUPPER-->
+      <!--ROADBOOK-->
       <!--DAYS-->
       <!--LETTERS-->
       <!--HANDBOOK-->
@@ -3582,7 +3585,7 @@
             <option value="off">Off</option>
           </select></label
         >
-        <label class="line" title="A small heading-up map inside Bellwether. Auto shows it for walking directions, a guided drive or the chase camera."
+        <label class="line" title="Turn guidance in Bellwether and on motorways. Auto shows it when following directions, in the chase camera or driving on the motorway."
           >Street navigator<select id="navigation">
             <option value="auto">Auto</option>
             <option value="on">In Bellwether</option>
@@ -3619,6 +3622,7 @@
         <button class="action" id="photo">Save photograph</button>
         <button class="action" id="foundBtn">Bellwether shops &amp; cabinet</button>
         <button class="action" id="dayBtn">Days in Bellwether · City guide</button>
+        <button class="action" id="rbHelp">Road book · Motorways and coaches</button>
         <button class="action" id="gsShelves">Ghost Signs · Restore a mural</button>
         <button class="action" id="supperBtn">The Saturday Table &amp; picnic cards</button>
         <button class="action" id="lakesideBtn">Lakeside Line &amp; travel pass</button>
@@ -3683,6 +3687,7 @@
         <div class="top">
           <h2>Habitat map</h2>
           <button id="citySpot" title="Show the district map"><i data-i="map"></i>Bellwether</button>
+          <button id="roadMap" aria-label="Road book" title="Road book"><i data-i="highway"></i><span>Road book</span></button>
           <button id="cityMap" aria-label="City guide"><i data-i="book"></i>City guide</button>
           <button data-close aria-label="Close"><i data-i="close"></i></button>
         </div>

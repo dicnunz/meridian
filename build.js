@@ -65,6 +65,9 @@ const template = fs.readFileSync('src/index.html', 'utf8')
 for (const token of [
   '<!--GAME-->',
   '<!--DAYS-->',
+  '<!--ROADBOOK-->',
+  '/*ROADBOOK*/',
+  '<!--ROADCUE-->',
   '/*DAYS*/',
   '/*CIVICMAP*/',
   '<!--HANDBOOK-->',
@@ -100,6 +103,9 @@ const shell = template
       '\n' +
       fs.readFileSync('src/borough/signshop/proofs.html', 'utf8'),
   )
+  .replace('<!--ROADBOOK-->', () => fs.readFileSync('src/parkway/book.html', 'utf8'))
+  .replace('<!--ROADCUE-->', () => fs.readFileSync('src/parkway/HUD.html', 'utf8'))
+  .replace('/*ROADBOOK*/', () => fs.readFileSync('src/parkway/book.css', 'utf8'))
   .replace('/*CIVICMAP*/', () => fs.readFileSync('src/borough/guides/chart.css', 'utf8'))
   .replace('/*DAYS*/', () =>
     ['guides/days', 'signshop/proofs', 'signshop/cradle']

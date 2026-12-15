@@ -346,9 +346,13 @@ export function motorwayTrip(plan, auto = true) {
   landAt(origin.x, origin.z, origin.heading)
   p.y = origin.y + 1.72
   mode('drive')
-  settleInto(p, plan)
+  settleInto(p, plan, auto === 'coach' ? 2 : (plan.slot ?? 1))
   placeCar(p, p.cruise)
   if (auto === 'coach') coachBoard(p)
+  if (plan.rolling && plan.legs[0].id < 4) {
+    p.v = auto === 'coach' ? 21.9 : !auto ? 12.31 : 28.31
+    p.braking = false
+  }
   p.zoom = 1
   if (!auto) p.cruise = null
 }

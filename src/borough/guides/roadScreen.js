@@ -204,10 +204,10 @@ export function navigation({ node, select, p, say }) {
     } catch {}
     previousTime = -1
   }
-  function toggle() {
-    select.value = !node.hidden || pref === 'on' ? 'off' : 'on'
+  function toggle(onMotorway = false) {
+    select.value = pref === 'off' ? 'on' : onMotorway || !node.hidden || pref === 'on' ? 'off' : 'on'
     select.onchange()
-    say(pref === 'on' ? 'Street navigator on · Bellwether' : 'Street navigator off')
+    say(pref === 'on' ? 'Navigator on' : 'Navigator off')
   }
   function bearing(target) {
     return pref !== 'off' && target ? walking(p, target) : null

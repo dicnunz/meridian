@@ -1,3 +1,4 @@
+import { motorwayLayer, atlasStops, expressPoint } from './parkway/mapInk.js'
 import { bell, exchange, inBorough } from './bell/survey.js'
 import { hitShop } from './borough/guides/paper.js'
 import { engraving, projected } from './borough/guides/engraving.js'
@@ -140,10 +141,14 @@ import { ports, courseLength, sampleAirway } from './airroute.js'
 const airway = ports.map((d) =>
   Array.from({ length: 321 }, (_, j) => sampleAirway(d.index, (courseLength(d.index) * j) / 320)),
 )
+export function atlasRelief(U) {
+  if (!shaded) shaded = relief(U.height.value.image.data, U.biomes.value.image)
+  return shaded
+}
 export function chart({ U, p, places, initial, selected, local }) {
   const map = $('map'),
     ctx = map.getContext('2d')
-  if (!shaded) shaded = relief(U.height.value.image.data, U.biomes.value.image)
+  atlasRelief(U)
   const locals = labels(places)
   const w = map.width,
     h = map.height,
@@ -719,7 +724,7 @@ export function chart({ U, p, places, initial, selected, local }) {
                 ? 'Zenith Tram · 34.5 km across the cylinder. Travel to the platform, then choose Board tram.'
                 : zoom >= 91
                   ? 'G gallery · B books · W garden · M market · P car. Gold marks a roof garden.'
-                  : 'Zoom in for shops and parked cars. A gold edge marks a roof garden.'
+                  : 'Colored lines mark motorways. Zoom in to visit bridges, exits, shops and parked cars.'
     if ($('mapHint').textContent !== hint) $('mapHint').textContent = hint
     const sx = cx - (centerX * w * zoom) / C,
       sy = cy - (centerZ * h * zoom) / L
@@ -743,6 +748,7 @@ export function chart({ U, p, places, initial, selected, local }) {
     }
     engraving(ctx, city, layer, choice)
     transit()
+    const motorwayView = motorwayLayer(ctx, p, centerX, centerZ, zoom, w, h)
     if (city?.active && layer === 'transit') drawCars(ctx, city, p, px, py)
     cableRoute()
     flightPath()
@@ -893,6 +899,7 @@ export function chart({ U, p, places, initial, selected, local }) {
         targets.push({ x, y, q, size: radius + 5.3 })
       }
     }
+    if (!city?.active) atlasStops(ctx, motorwayView, targets, size, labels)
     if (!cover && tx >= 0 && ty >= 0 && tx <= w && ty <= h) {
       if (!choice.name) disk(tx, ty, 9, '#ffcf84', '#0e2634')
       disk(tx, ty, size + 10, null, '#ffcf84', 4.35)
@@ -984,6 +991,7 @@ export function chart({ U, p, places, initial, selected, local }) {
         return shopPin(d, b > d.b ? 1 : -1)
       }
     }
+    if (!best && !city?.active) best = expressPoint(wx(x), wz(y), zoom)
     return best
   }
   function select(x, y) {

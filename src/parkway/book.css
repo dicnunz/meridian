@@ -1,0 +1,1634 @@
+/* Touring atlas, ink on varnished paper */
+#roadBtn {
+  display: flex;
+  height: 35px;
+  padding: 0 13px;
+  font: 600 13px Arial;
+  letter-spacing: 0.1px;
+  gap: 7px;
+  border: 1px solid var(--hair);
+  border-radius: 30px;
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+}
+#roadBtn:hover {
+  background: #102b3edd;
+}
+#roadBtn svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.72;
+}
+#roadBtn kbd {
+  font: 11px monospace;
+  padding: 2px 5px;
+  border-color: #ffffff60;
+}
+#atlas .top #roadMap {
+  width: auto;
+  border-radius: 20px;
+  gap: 6px;
+  padding: 0 13px;
+  font-size: 14px;
+}
+@media (max-width: 1460px) {
+  #roadBtn kbd,
+  #cityBtn kbd {
+    display: none;
+  }
+  #roadBtn,
+  #cityBtn {
+    padding: 0 11px;
+  }
+  .brand {
+    gap: 9px;
+  }
+}
+@media (max-width: 1310px) {
+  .brand > span {
+    display: none;
+  }
+}
+@media (max-width: 912px) {
+  #cityBtn,
+  #roadBtn {
+    width: 35px;
+    padding: 0;
+    gap: 0;
+    font-size: 0;
+  }
+  #cityBtn kbd,
+  #roadBtn kbd {
+    display: none;
+  }
+}
+@media (max-width: 728px) {
+  #roadMap span {
+    display: none;
+  }
+  #atlas .top #roadMap {
+    width: 34px;
+    padding: 0;
+  }
+  .brand {
+    gap: 6px;
+  }
+}
+@media (max-width: 565px) {
+  #hud #compass {
+    width: min(28vw, calc(100vw - 288px));
+    left: calc(50% - 12px);
+  }
+  #atlas #cityMap {
+    font-size: 0;
+    gap: 0;
+    padding: 0;
+    width: 34px;
+  }
+}
+@media (max-width: 435px) {
+  .brand > svg:first-child {
+    display: none;
+  }
+}
+@media (max-width: 377px) {
+  #atlas .top #citySpot {
+    width: 34px;
+    padding: 0;
+    font-size: 0;
+    gap: 0;
+  }
+  #atlas .top #citySpot svg {
+    display: block;
+  }
+}
+#roadBook {
+  --rbCream: #faf6e9;
+  --rbInk: #102e3c;
+  --rbSea: #0e3443;
+  --rbTeal: #106052;
+  --rbGold: #ffca68;
+  --rbEdge: #13334532;
+  --rbPaper: #eae7d8;
+  --rbSide: clamp(16px, 2.1vw, 28px);
+  --rbFont: Georgia, 'Times New Roman', serif;
+  width: min(1100px, 93vw);
+  height: min(758px, 92dvh);
+  min-height: 460px;
+  border-radius: 18px;
+  background: var(--rbInk);
+  border: 1px solid #ffecbc70;
+  color: var(--rbCream);
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  overflow: hidden;
+  position: relative;
+  isolation: isolate;
+}
+#roadBook :is(button, select):focus-visible {
+  outline: 3px solid #ea8d16;
+  outline-offset: -3px;
+}
+.rbBanner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: linear-gradient(98deg, #0d2d3f, #134960 67%, #123b4d);
+  padding: 14px 21px 14px 23px;
+  min-height: 73px;
+  border-bottom: 1px solid #ffc764b3;
+}
+.rbBanner h2 {
+  font: normal 37px/1 var(--rbFont);
+  letter-spacing: -1.4px;
+  white-space: nowrap;
+}
+.rbBanner h2 i {
+  font-weight: normal;
+}
+.rbBanner button {
+  flex: none;
+  height: 34px;
+  padding: 0 12px;
+  gap: 7px;
+  border: 1px solid #e7f5fa51;
+  border-radius: 7px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.rbBanner button:last-child {
+  width: 34px;
+  border-radius: 50%;
+  padding: 0;
+}
+.rbBanner .rbWing {
+  width: 69px;
+  height: 39px;
+  color: var(--rbGold);
+}
+#rbCovered {
+  margin-left: auto;
+  padding: 0 12px;
+  font:
+    13px/1.3 'Courier New',
+    monospace;
+  text-align: right;
+  color: #e3f5ee;
+  letter-spacing: 0.1px;
+  white-space: nowrap;
+}
+#rbCovered b {
+  color: var(--rbGold);
+}
+.rbTabs {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-evenly;
+  gap: 2px;
+  padding: 0 19px;
+  height: 46px;
+  background: #0c2938;
+}
+.rbTabs button {
+  flex: 1;
+  position: relative;
+  padding: 0 10px;
+  font: bold 13px/1.3 Arial;
+  color: #cee1e4;
+  letter-spacing: 0.38px;
+}
+.rbTabs button[aria-pressed='true'] {
+  color: #ffcf7e;
+  background: #37576a47;
+  box-shadow: inset 0 -3px #ffcf7e;
+}
+#rbCount {
+  font: 12px/1 monospace;
+  margin-left: 1px;
+}
+.rbContent {
+  display: grid;
+  grid-template-columns: minmax(253px, 31.7%) minmax(0, 1fr);
+  min-height: 0;
+  color: var(--rbInk);
+  background: var(--rbCream);
+}
+.rbMain {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  min-width: 0;
+  min-height: 0;
+  background: linear-gradient(112deg, #fefbf0, #f3eddd);
+}
+#roadBook[data-panel='plan'] .rbMain {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.rbSide {
+  background: var(--rbPaper);
+  border-right: 1px solid var(--rbEdge);
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+}
+#rbChoices {
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #23465763 transparent;
+  overscroll-behavior: contain;
+}
+#rbChoices button {
+  width: 100%;
+  min-height: 76px;
+  border-bottom: 1px solid #2f4b5626;
+  padding: 13px 13px 13px 16px;
+  gap: 13px;
+  text-align: left;
+  justify-content: flex-start;
+  position: relative;
+  white-space: normal;
+  transition: background 0.18s;
+}
+#rbChoices button:hover {
+  background: #ffffff75;
+}
+#rbChoices button[aria-pressed='true'] {
+  background: #fffdf3;
+  box-shadow: inset 4px 0 #da8c20;
+}
+#rbChoices canvas {
+  flex: 0 1 auto;
+  height: auto;
+  width: 32%;
+  max-width: 97px;
+  border: 1px solid #223c4426;
+  border-radius: 3px;
+}
+#rbChoices small {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  font: 11.1px/1.14 Arial;
+  letter-spacing: 0.16px;
+  color: #52646c;
+  margin-bottom: 5px;
+}
+#rbChoices small b {
+  font: 600 11px/1.14 monospace;
+  color: #88521a;
+}
+#rbChoices strong {
+  display: block;
+  font: normal clamp(16px, 1.45vw, 18px)/1.1 var(--rbFont);
+  letter-spacing: -0.4px;
+}
+#rbChoices .rbSeen {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  line-height: 15px;
+  border-radius: 50%;
+  text-align: center;
+  margin-left: auto;
+  font-weight: 700;
+  color: white;
+  background: #0b6d53;
+}
+.rbMedia {
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+  overflow: hidden;
+  background: #193949;
+}
+#rbCover,
+#rbInset,
+#rbSheet {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#rbCover {
+  object-fit: cover;
+}
+#rbCover.wide {
+  object-position: 50% 58%;
+}
+#rbFrameLabel,
+#rbCaption {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 14px 18px;
+  left: 0;
+  right: 0;
+  color: #fffcf0;
+  pointer-events: none;
+  text-shadow: 0 1px 8px #081018bb;
+}
+#rbFrameLabel {
+  top: 0;
+  background: linear-gradient(#06172370, transparent);
+}
+#rbPhotoLabel {
+  font: 600 11px Arial;
+  text-transform: uppercase;
+  letter-spacing: 1.8px;
+}
+#rbView {
+  pointer-events: auto;
+  margin-left: auto;
+  color: #fff9e8;
+  background: #0a2534cb;
+  border: 1px solid #f8edd789;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 1px 6px #12242b38;
+  padding: 8px 12px;
+  border-radius: 5px;
+  gap: 7px;
+}
+#rbView:hover {
+  background: var(--rbInk);
+}
+#rbView svg {
+  width: 16px;
+  height: 16px;
+}
+#rbCaption {
+  bottom: 0;
+  align-items: flex-end;
+  justify-content: space-between;
+  background: linear-gradient(transparent, #061824c9);
+  padding-top: 40px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+#rbStrip {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.rbRoad {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 21px;
+  color: #0c2c3a;
+  border-radius: 4px;
+  padding: 0 6px;
+  font: 800 13px/1 Arial;
+  text-shadow: none;
+}
+#rbStrip svg {
+  height: 12px;
+  width: 12px;
+  stroke-width: 2.5;
+}
+#rbMiles {
+  font-weight: 600;
+  white-space: nowrap;
+}
+#rbAbout {
+  padding: 18px var(--rbSide) 16px;
+}
+#rbKicker {
+  font: bold 11px/1.25 Arial;
+  letter-spacing: 1.13px;
+  color: #82501a;
+  text-transform: uppercase;
+}
+#rbName {
+  font: normal clamp(25px, 2.6vw, 36px)/1.05 var(--rbFont);
+  letter-spacing: -1.17px;
+  margin-top: 7px;
+  color: #113846;
+}
+.rbHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 10px;
+}
+#rbText {
+  color: #344e55;
+  line-height: 1.4;
+  font-size: 15px;
+  margin-top: 8px;
+  max-width: 76ch;
+}
+#rbExplorer {
+  margin-top: 13px;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+#rbEntry {
+  margin-left: auto;
+  text-align: right;
+  font: 12px/1.26 Arial;
+  max-width: 47%;
+  color: #375760;
+}
+#rbSheet {
+  touch-action: none;
+  cursor: grab;
+}
+#rbSheet:active {
+  cursor: grabbing;
+}
+#rbSheet:focus-visible {
+  outline: 2px solid #f1c688;
+  outline-offset: -3px;
+}
+#rbInstruction {
+  position: absolute;
+  top: 14px;
+  left: 15px;
+  color: var(--rbCream);
+  font: 600 12px/1.24 Arial;
+  max-width: 76%;
+  padding: 8px 12px;
+  background: #081e2dd9;
+  border-radius: 5px;
+  pointer-events: none;
+}
+#rbInstruction:empty {
+  display: none;
+}
+.rbScale {
+  position: absolute;
+  bottom: 16px;
+  right: 16px;
+  background: #0b2333f2;
+  color: #fffcf2;
+  border-radius: 8px;
+  border: 1px solid #abc6cd70;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.rbScale button {
+  width: 34px;
+  height: 34px;
+  line-height: 1;
+  font-size: 23px;
+}
+.rbScale button + button {
+  border-top: 1px solid #99b1bc4f;
+}
+.rbScale svg {
+  width: 18px;
+  height: 18px;
+}
+#rbPlanner {
+  min-height: 0;
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 13px;
+}
+.rbTickets {
+  padding: 19px 19px 0;
+  position: relative;
+  display: grid;
+  row-gap: 10px;
+}
+.rbTickets label {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  padding-right: 46px;
+}
+.rbTickets span {
+  display: block;
+  width: 23px;
+  height: 23px;
+  flex: none;
+  text-align: center;
+  color: #0c2d3c;
+  font: bold 13px/23px Arial;
+  background: #8fdbd2;
+  border-radius: 50%;
+  border: 1px solid #102a363b;
+}
+.rbTickets label:nth-child(2) span {
+  background: #ffbc60;
+}
+.rbTickets select {
+  width: 100%;
+  min-width: 0;
+  height: 37px;
+  padding: 0 6px;
+  background: #fffcf1;
+  border: 1px solid #203e4b4f;
+  border-radius: 5px;
+  font: 600 14px Arial;
+}
+#rbSwap {
+  position: absolute;
+  top: 43px;
+  right: 15px;
+  width: 34px;
+  height: 35px;
+  border-radius: 5px;
+  border: 1px solid #17364366;
+}
+#rbSwap:hover {
+  background: #ffffff7a;
+}
+#rbSwap:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+#rbLegends {
+  padding: 0 17px;
+  display: flex;
+  gap: 8px;
+}
+#rbLegends button {
+  flex: 1;
+  border: 1px solid #27434941;
+  border-radius: 5px;
+  padding: 9px;
+  font: 600 13px Arial;
+}
+#rbLegends button[aria-pressed='true'] {
+  background: var(--rbSea);
+  color: #fffdf2;
+}
+#rbLegends button[aria-pressed='false']:hover {
+  background: #fffdf1;
+}
+#rbItinerary {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 0 17px;
+  position: relative;
+  border-top: 1px solid var(--rbEdge);
+}
+.rbPortion {
+  display: flex;
+  gap: 12px;
+  border-bottom: 1px solid var(--rbEdge);
+  padding: 14px 2px;
+  position: relative;
+  color: #143541;
+}
+.rbPortion > div {
+  flex: 1;
+}
+.rbPortion .rbRoad {
+  height: 24px;
+  margin-top: 1px;
+  border: 1px solid #37434133;
+}
+.rbPortion strong {
+  display: block;
+  font: normal 19px/1.2 var(--rbFont);
+  letter-spacing: -0.55px;
+  margin-bottom: 5px;
+}
+.rbPortion p {
+  display: block;
+  color: #4e6566;
+  font: 13px/1.36 Arial;
+}
+.rbPortion button {
+  font-size: 13px;
+  justify-content: flex-start;
+  padding: 7px 0;
+  gap: 7px;
+  white-space: normal;
+  text-align: left;
+  width: 100%;
+  color: #0e604e;
+  font-weight: bold;
+}
+.rbPortion button:last-child {
+  padding-bottom: 0;
+}
+.rbPortion button:hover {
+  text-decoration: underline;
+}
+.rbPortion button svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+#rbBounds {
+  padding: 0 19px 16px;
+  display: grid;
+  gap: 7px;
+}
+#rbBounds label {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 600;
+}
+#rbBounds input {
+  accent-color: var(--rbSea);
+}
+#rbSummary {
+  font: 12px/1.36 Arial;
+  color: #425762;
+}
+.rbActions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin: 0 var(--rbSide);
+  padding: 15px 0 19px;
+  min-height: 72px;
+  border-top: 1px solid var(--rbEdge);
+}
+#rbActionsInfo {
+  flex: 1;
+  min-width: 0;
+  font: 13px/1.32 Arial;
+  color: #38565a;
+  display: flex;
+  flex-direction: column;
+}
+#rbActionsInfo b {
+  font-size: 14px;
+  color: var(--rbInk);
+  margin-bottom: 1px;
+}
+.rbActions button,
+#rbExplorer button,
+#rbReverse {
+  gap: 8px;
+  border-radius: 5px;
+  height: 39px;
+  font: 600 14px Arial;
+  color: var(--rbInk);
+  background: #fffbed91;
+  border: 1px solid #28475162;
+  padding: 0 clamp(12px, 1.37vw, 22px);
+}
+#rbReverse,
+#rbExplorer button {
+  height: 32px;
+  padding: 0 11px;
+  gap: 6px;
+  font-size: 13px;
+  background: transparent;
+}
+#rbReverse svg,
+#rbExplorer svg {
+  width: 16px;
+  height: 16px;
+}
+.rbActions button:hover,
+#rbExplorer button:hover,
+#rbReverse:hover {
+  background: #fffefb;
+}
+#rbCruise,
+#rbTimeTrial {
+  color: #fdf9ec;
+  background: var(--rbSea);
+  min-width: 142px;
+  border-color: #091e2b;
+}
+#rbCruise:hover,
+#rbTimeTrial:hover {
+  background: #17556a;
+}
+#rbPrint:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (max-width: 995px) {
+  #roadBook {
+    --rbSide: 18px;
+  }
+  .rbActions button {
+    padding: 0 11px;
+  }
+  .rbActions {
+    gap: 8px;
+  }
+  #rbCruise {
+    min-width: 0;
+  }
+  #rbChoices button {
+    padding: 11px 10px 11px 13px;
+    gap: 10px;
+  }
+  #rbChoices canvas {
+    width: 31%;
+  }
+  #rbText {
+    font-size: 14px;
+  }
+  #rbActionsInfo {
+    font-size: 12px;
+  }
+  #rbCovered {
+    font-size: 12px;
+  }
+  #rbEntry {
+    font-size: 11.4px;
+  }
+}
+@media (max-width: 910px) {
+  .rbBanner {
+    padding: 10px 17px;
+    min-height: 60px;
+  }
+  .rbBanner h2 {
+    font-size: 30px;
+  }
+  .rbBanner .rbWing {
+    width: 54px;
+    height: 32px;
+  }
+  .rbContent {
+    grid-template-columns: 231px minmax(0, 1fr);
+  }
+  #rbPlanner {
+    gap: 10px;
+  }
+  .rbTickets {
+    padding: 12px 10px 0;
+    row-gap: 6px;
+  }
+  .rbTickets label {
+    gap: 7px;
+    padding-right: 39px;
+  }
+  .rbTickets select {
+    font-size: 13px;
+    padding: 0 3px;
+  }
+  #rbSwap {
+    right: 8px;
+    top: 35px;
+  }
+  #rbItinerary {
+    padding: 0 10px;
+  }
+  #rbLegends {
+    padding: 0 10px;
+  }
+  #rbBounds {
+    padding: 0 11px 12px;
+  }
+  #rbActionsInfo {
+    display: none;
+  }
+  #roadBook[data-panel='plan'] #rbActionsInfo {
+    display: flex;
+    flex-direction: row;
+    gap: 8px;
+    justify-content: center;
+    flex-basis: 100%;
+  }
+  #roadBook[data-panel='plan'] .rbActions {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .rbActions button {
+    flex: 1;
+    padding: 0 9px;
+    gap: 5px;
+  }
+  .rbActions {
+    padding: 13px 0 16px;
+  }
+  #rbExplorer button {
+    font-size: 12px;
+    padding: 0 7px;
+  }
+  #rbCovered {
+    padding: 0;
+  }
+}
+@media (max-width: 791px) {
+  #rbCovered {
+    font-size: 11px;
+  }
+  .rbActions {
+    min-height: 0;
+  }
+  .rbActions button {
+    font-size: 13px;
+  }
+  #rbAbout {
+    padding-top: 15px;
+    padding-bottom: 14px;
+  }
+  #rbName {
+    font-size: 24px;
+  }
+  #rbText {
+    font-size: 13px;
+  }
+  #rbKicker {
+    font-size: 10px;
+  }
+  #rbEntry {
+    max-width: 42%;
+  }
+  #rbName {
+    letter-spacing: -0.6px;
+  }
+  #rbFrameLabel,
+  #rbCaption {
+    padding: 11px 12px;
+    font-size: 13px;
+  }
+  #rbCaption {
+    padding-top: 28px;
+  }
+  #rbPhotoLabel {
+    font-size: 10px;
+  }
+  #rbView {
+    font-size: 12px;
+    padding: 6px 9px;
+  }
+  #rbExplorer {
+    gap: 5px;
+  }
+  #rbFull span {
+    display: none;
+  }
+  #rbFull {
+    padding: 0;
+    width: 34px;
+  }
+}
+@media (max-width: 699px) and (orientation: portrait), (max-width: 585px) {
+  #roadBook {
+    height: min(94dvh, 822px);
+    min-height: 491px;
+    --rbSide: 15px;
+    border-radius: 13px;
+  }
+  .rbBanner {
+    padding: 8px 12px;
+    min-height: 50px;
+    gap: 9px;
+  }
+  .rbBanner .rbWing {
+    width: 43px;
+    height: 29px;
+  }
+  .rbBanner h2 {
+    font-size: 25px;
+    letter-spacing: -0.7px;
+  }
+  #rbCovered {
+    margin-left: auto;
+    font: 11px Arial;
+    max-width: 110px;
+    white-space: normal;
+  }
+  .rbTabs {
+    padding: 0 4px;
+    gap: 0;
+    height: 39px;
+  }
+  .rbTabs button {
+    font: 600 12px Arial;
+    letter-spacing: 0;
+    gap: 2px;
+    padding: 0 4px;
+  }
+  #rbCount {
+    display: none;
+  }
+  .rbContent {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 85px minmax(0, 1fr);
+  }
+  .rbSide {
+    border: 0;
+    border-bottom: 1px solid var(--rbEdge);
+  }
+  #rbChoices {
+    display: flex;
+    overflow: auto hidden;
+    align-items: stretch;
+    scrollbar-width: none;
+    touch-action: pan-x;
+  }
+  #rbChoices button {
+    display: flex;
+    flex-direction: column;
+    padding: 8px;
+    gap: 6px;
+    width: auto;
+    min-width: 116px;
+    max-width: 160px;
+    justify-content: center;
+    min-height: 0;
+    flex: none;
+    border: 0;
+    border-right: 1px solid var(--rbEdge);
+  }
+  #rbChoices button[aria-pressed='true'] {
+    box-shadow: inset 0 -3px #d78922;
+  }
+  #rbChoices small {
+    display: none;
+  }
+  #rbChoices strong {
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    display: block;
+    font-size: 14px;
+    letter-spacing: -0.3px;
+  }
+  #rbChoices canvas {
+    height: 43px;
+    width: 79px;
+  }
+  #roadBook[data-panel='plan'] .rbContent {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  #rbPlanner {
+    display: grid;
+    grid-template-areas: 'tickets' 'buttons' 'roll';
+    grid-template-rows: auto auto auto;
+    gap: 7px;
+    padding: 10px;
+  }
+  .rbTickets {
+    padding: 0;
+    grid-area: tickets;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 43px;
+  }
+  .rbTickets label {
+    padding: 0;
+    gap: 4px;
+  }
+  .rbTickets select {
+    font-size: 13px;
+    padding: 0;
+    max-width: calc(100% - 22px);
+    height: 34px;
+  }
+  .rbTickets span {
+    width: 18px;
+    height: 18px;
+    font-size: 12px;
+    line-height: 18px;
+  }
+  #rbSwap {
+    top: 0;
+    left: calc(50% - 16px);
+    width: 32px;
+    height: 34px;
+    transform: rotate(90deg);
+  }
+  #rbLegends {
+    grid-area: buttons;
+    padding: 0;
+    gap: 8px;
+  }
+  #rbLegends button {
+    font-size: 12px;
+    padding: 7px 5px;
+  }
+  #rbBounds {
+    display: none;
+  }
+  #rbItinerary {
+    grid-area: roll;
+    display: flex;
+    max-height: 78px;
+    overflow: auto hidden;
+    scrollbar-width: thin;
+    padding: 0;
+    touch-action: pan-x;
+  }
+  .rbPortion {
+    border-bottom: 0;
+    border-right: 1px solid var(--rbEdge);
+    padding: 6px 13px 5px 4px;
+    min-width: 189px;
+    gap: 8px;
+    flex: none;
+  }
+  .rbPortion + .rbPortion {
+    padding-left: 12px;
+  }
+  .rbPortion strong {
+    font-size: 16px;
+    margin-bottom: 2px;
+  }
+  .rbPortion p {
+    font-size: 12px;
+  }
+  .rbPortion .rbRoad {
+    height: 18px;
+    font-size: 12px;
+  }
+  .rbPortion button {
+    display: none;
+  }
+  #roadBook[data-panel='plan'] .rbMain {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .rbActions {
+    padding: 10px 0 13px;
+    gap: 6px;
+  }
+  .rbActions button {
+    font-size: 13px;
+    height: 39px;
+    padding: 0 10px;
+  }
+  .rbActions svg {
+    width: 17px;
+    height: 17px;
+  }
+  #rbAbout {
+    padding: 16px var(--rbSide) 14px;
+  }
+  #rbText {
+    font-size: 14px;
+    line-height: 1.34;
+  }
+  #rbName {
+    font-size: 25px;
+  }
+  #rbEntry {
+    font-size: 12px;
+    max-width: 43%;
+  }
+  #rbInstruction {
+    left: 11px;
+    top: 10px;
+    font-size: 11px;
+    max-width: 81%;
+  }
+  .rbScale {
+    right: 9px;
+    bottom: 9px;
+  }
+  .rbScale button {
+    width: 31px;
+    height: 31px;
+  }
+  #rbKicker {
+    font-size: 10.5px;
+  }
+  #rbMiles {
+    font-size: 13px;
+  }
+  #rbView {
+    font-size: 12px;
+  }
+}
+@media (max-width: 440px) {
+  #rbCovered {
+    font-size: 0;
+  }
+  #rbCovered b {
+    font: 12px monospace;
+    color: var(--rbGold);
+  }
+  #rbCovered b:after {
+    content: ' km';
+  }
+  #roadBook {
+    --rbSide: 13px;
+  }
+  #rbMain {
+    grid-template-rows: minmax(0, 1fr) auto auto;
+  }
+  #rbName {
+    font-size: 23px;
+    letter-spacing: -0.75px;
+  }
+  #rbText {
+    font-size: 13.5px;
+  }
+  #rbKicker {
+    letter-spacing: 0.7px;
+    font-size: 10px;
+  }
+  #rbExplorer {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 5px 9px;
+  }
+  #rbEntry {
+    margin: 0;
+    grid-column: 1/-1;
+    max-width: 100%;
+    font-size: 12px;
+    text-align: left;
+  }
+  .rbActions button {
+    padding: 0 7px;
+  }
+  .rbBanner h2 {
+    font-size: 23px;
+  }
+  #rbInstruction {
+    max-width: 76%;
+    padding: 7px 9px;
+  }
+  #rbPhotoLabel {
+    letter-spacing: 1px;
+  }
+}
+@media (max-width: 359px) {
+  #rbCovered b {
+    display: none;
+  }
+  .rbBanner .rbWing {
+    width: 32px;
+  }
+  .rbTabs button {
+    font-size: 11px;
+  }
+  #rbKicker {
+    font-size: 9.5px;
+  }
+  #rbName {
+    font-size: 21px;
+  }
+  #rbText {
+    font-size: 13px;
+  }
+  #rbActionsInfo b {
+    font-size: 12px;
+  }
+  #rbExplorer button {
+    padding: 0 5px;
+  }
+  .rbActions button {
+    font-size: 12.5px;
+    padding: 0 7px;
+  }
+  .rbActions svg {
+    width: 15px;
+    height: 15px;
+  }
+  #rbReverse {
+    padding: 0 7px;
+  }
+}
+@media (min-width: 586px) and (max-height: 610px) {
+  #roadBook {
+    min-height: 321px;
+    --rbSide: 14px;
+  }
+  .rbBanner {
+    min-height: 0;
+    gap: 10px;
+    padding: 6px 12px;
+  }
+  .rbBanner h2 {
+    font-size: 24px;
+  }
+  .rbBanner .rbWing {
+    width: 42px;
+    height: 26px;
+  }
+  .rbTabs {
+    height: 33px;
+  }
+  .rbTabs button {
+    font-size: 12px;
+  }
+  .rbContent {
+    grid-template-columns: minmax(211px, 31%) minmax(0, 1fr);
+  }
+  #rbChoices button {
+    padding: 9px 11px;
+    gap: 9px;
+    min-height: 60px;
+  }
+  #rbChoices canvas {
+    width: 31%;
+  }
+  #rbChoices strong {
+    font-size: 15px;
+  }
+  #rbChoices small {
+    font-size: 10px;
+    margin-bottom: 3px;
+  }
+  #rbPlanner {
+    gap: 8px;
+  }
+  .rbTickets {
+    padding: 10px 9px 0;
+    row-gap: 5px;
+  }
+  .rbTickets label {
+    padding: 0 36px 0 0;
+  }
+  .rbTickets select {
+    height: 33px;
+    font-size: 13px;
+  }
+  #rbSwap {
+    right: 7px;
+    top: 28px;
+  }
+  #rbLegends button {
+    padding: 6px 4px;
+  }
+  #rbLegends {
+    padding: 0 9px;
+  }
+  #rbBounds {
+    display: none;
+  }
+  #rbAbout {
+    padding: 10px var(--rbSide);
+  }
+  #rbName {
+    margin-top: 3px;
+    font-size: 23px;
+  }
+  #rbText {
+    font-size: 13px;
+    margin-top: 5px;
+    line-height: 1.3;
+  }
+  #rbExplorer {
+    margin-top: 7px;
+  }
+  #rbExplorer button,
+  #rbReverse {
+    height: 28px;
+  }
+  .rbActions {
+    min-height: 0;
+    padding: 8px 0 10px;
+    gap: 6px;
+  }
+  .rbActions button {
+    font-size: 13px;
+    height: 34px;
+  }
+  #rbFrameLabel,
+  #rbCaption {
+    padding: 8px 11px;
+  }
+  #rbCaption {
+    padding-top: 22px;
+  }
+  #rbPhotoLabel {
+    font-size: 9.5px;
+  }
+  .rbScale {
+    right: 10px;
+    bottom: 10px;
+  }
+  #rbInstruction {
+    top: 8px;
+    left: 8px;
+    font-size: 11px;
+  }
+}
+@media (min-width: 586px) and (max-height: 461px) {
+  #rbText {
+    display: none;
+  }
+  #rbAbout {
+    padding: 8px var(--rbSide);
+  }
+  #rbKicker {
+    font-size: 10px;
+  }
+  #rbName {
+    font-size: 20px;
+  }
+  #rbFrameLabel {
+    display: flex;
+    top: 0;
+    padding: 6px 9px;
+  }
+  #rbFrameLabel #rbPhotoLabel,
+  #rbFrameLabel #rbView span {
+    display: none;
+  }
+  #rbView {
+    padding: 0 6px;
+  }
+  #rbExplorer button {
+    height: 24px;
+  }
+  #rbCaption {
+    font-size: 12px;
+  }
+  .rbScale button {
+    height: 28px;
+    width: 31px;
+  }
+  #rbInstruction {
+    padding: 5px 8px;
+  }
+  .rbPortion {
+    padding: 7px 0;
+  }
+  .rbPortion button {
+    display: none;
+  }
+  #rbView {
+    height: 27px;
+  }
+}
+
+#roadCue {
+  position: absolute;
+  left: max(var(--pad), env(safe-area-inset-left));
+  top: calc(max(var(--pad) * 0.79, env(safe-area-inset-top)) + 59px);
+  width: 281px;
+  z-index: 1;
+}
+#rcRoute {
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  padding: 0;
+  justify-content: flex-start;
+  text-align: left;
+  border: 1px solid #fffbec50;
+  background: #0c2331e0;
+  border-radius: 11px;
+  backdrop-filter: blur(14px);
+  color: #fcfbf4;
+  position: relative;
+  gap: 0;
+  box-shadow: 0 2px 13px #0b141d22;
+}
+#rcRoute:hover {
+  background: #0c2331fa;
+}
+#rcRoute.rcNow {
+  border-color: #ffcc78;
+}
+#rcTrack {
+  width: 93px;
+  height: 76px;
+  flex: none;
+  border-right: 1px solid #fffdf126;
+}
+#rcCopy {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 3px;
+  padding: 6px 9px 7px;
+}
+#rcCopy span,
+#rcNext {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#rcCopy > span:first-child {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  font: bold 12px Arial;
+  color: #fcdd9d;
+  font-variant-numeric: tabular-nums;
+}
+#rcNumber {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 800 12px/1 Arial;
+  color: #0d202c;
+  border-radius: 3px;
+  min-width: 28px;
+  height: 18px;
+  padding: 0 3px;
+}
+#rcNext {
+  font: 600 14px/1.15 Arial;
+  letter-spacing: -0.12px;
+}
+#rcInstruction {
+  font: 12px/1.28 Arial;
+  color: #d3e7e5;
+  font-variant-numeric: tabular-nums;
+}
+#rcProgress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: #122f3b;
+}
+#rcProgress div {
+  background: #ffca65;
+  height: 100%;
+  transform-origin: left;
+}
+.rcControls {
+  display: flex;
+  gap: 5px;
+  margin: 7px 0 0 0;
+}
+.rcControls button {
+  height: 30px;
+  gap: 5px;
+  padding: 0 11px;
+  font: bold 12px Arial;
+  color: #fdf8e6;
+  background: #0b202fcb;
+  border: 1px solid #f0eddf52;
+  border-radius: 17px;
+  backdrop-filter: blur(11px);
+}
+.rcControls button:hover {
+  background: #0d2233;
+}
+.rcControls svg {
+  width: 16px;
+  height: 16px;
+}
+#rcClear {
+  width: 30px;
+  padding: 0;
+}
+@media (max-width: 922px), (max-height: 586px) {
+  #roadCue {
+    top: calc(max(var(--pad) * 0.79, env(safe-area-inset-top)) + 51px);
+    width: 234px;
+  }
+  #rcTrack {
+    width: 73px;
+    height: 64px;
+  }
+  #rcCopy {
+    padding: 4px 8px 5px;
+    gap: 2px;
+  }
+  #rcNext {
+    font-size: 13px;
+  }
+  #rcCopy > span:first-child {
+    font-size: 11.5px;
+  }
+  #rcNumber {
+    font-size: 11px;
+    min-width: 24px;
+    height: 17px;
+  }
+  #rcInstruction {
+    font-size: 11px;
+  }
+}
+@media (max-width: 650px), (max-height: 471px) {
+  #roadCue {
+    width: 201px;
+    top: calc(max(var(--pad) * 0.79, env(safe-area-inset-top)) + 46px);
+  }
+  #rcCopy {
+    padding: 6px 8px 6px;
+  }
+  #rcTrack {
+    display: none;
+  }
+  .rcControls {
+    margin-top: 4px;
+    gap: 4px;
+  }
+  .rcControls button {
+    height: 28px;
+    font-size: 11.5px;
+    padding: 0 9px;
+  }
+  #rcClear {
+    width: 28px;
+  }
+}
+@media (max-height: 444px) and (min-width: 560px) {
+  #roadCue {
+    width: 178px;
+  }
+  #rcInstruction {
+    display: none;
+  }
+}
+
+#rbProof {
+  position: absolute;
+  inset: 0;
+  background: #102e3d;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 12px;
+}
+#rbBind {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 14px 21px;
+  border-bottom: 1px solid #f5d19465;
+}
+#rbBind h3 {
+  font:
+    normal clamp(21px, 2vw, 31px)/1.18 Georgia,
+    serif;
+  letter-spacing: -0.5px;
+}
+#rbProof button {
+  border: 1px solid #f8e0b864;
+  border-radius: 5px;
+  height: 36px;
+  padding: 0 15px;
+  font-weight: 600;
+}
+#rbProof #rbBack {
+  width: 35px;
+  height: 35px;
+  padding: 0;
+  border-radius: 50%;
+}
+#rbInlay {
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 12px clamp(12px, 2vw, 25px);
+}
+#rbCard {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 9px #04141d86);
+}
+#rbColours {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 7px 22px 20px;
+}
+#rbColours > div {
+  display: flex;
+  gap: 7px;
+}
+#rbProof button[aria-pressed='true'] {
+  background: #fff1cf;
+  color: #112c37;
+}
+#rbProof #rbExport {
+  background: #ffc863;
+  color: #102e3d;
+  padding: 0 28px;
+}
+@media (max-width: 626px) {
+  #rbColours {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  #rbColours button {
+    flex: 1 1 auto;
+    font-size: 12px;
+    padding: 0 8px;
+  }
+  #rbProof #rbExport {
+    flex-basis: auto;
+  }
+  #rbBind {
+    padding: 10px 14px;
+  }
+  #rbColours {
+    padding: 4px 15px 17px;
+    gap: 9px;
+  }
+}
+@media (max-height: 482px) {
+  #rbProof {
+    gap: 2px;
+  }
+  #rbBind {
+    padding: 4px 15px;
+  }
+  #rbColours {
+    padding: 4px 12px 10px;
+  }
+  #rbColours button {
+    height: 30px;
+  }
+}
