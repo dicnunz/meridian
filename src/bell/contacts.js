@@ -13,6 +13,7 @@ const limit = 190
 const vertex = `
 attribute vec4 stand,feet;
 attribute vec3 weight;
+attribute vec2 incline;
 varying vec4 shoes;
 varying vec3 pressure;
 varying vec2 delta;
@@ -21,7 +22,7 @@ void main(){
   float c=cos(stand.w),s=sin(stand.w);
   vec2 d=mat2(c,-s,s,c)*delta;
   float x=(stand.x-eye.x+d.x)/R;
-  float h=stand.y+.0093;
+  float h=stand.y+.0093+dot(incline,delta);
   vPos=vec3((R-h)*sin(x),h-eye.y+(R-h)*2.*sin(x*.5)*sin(x*.5),stand.z-eye.z+d.y);
   shoes=feet;
   pressure=weight;
@@ -56,6 +57,7 @@ export function contacts() {
   }
   const stand = channel('stand', 4),
     feet = channel('feet', 4),
+    incline = channel('incline', 2),
     weight = channel('weight', 3)
   const material = shader(vertex, fragment, { depthWrite: false, transparent: true, forceSinglePass: true })
   const o = mesh(g, material, 0.836)
@@ -65,25 +67,29 @@ export function contacts() {
     o.layers.mask = U.mirroring.value ? 0 : 1
   }
   let n = 0
-  function take(person, d) {
+  function take(person, d, street, slope) {
     if (d > 45 || n >= limit) return
     const p = person.position
     const level = p.y - bell.top
-    if (level > 0.002 && level < bell.gallery - 0.002) return
+    if (!street && level > 0.002 && level < bell.gallery - 0.002) return
     const { x: w, y: h } = person.scale
     const j = person.userData.joints
     const a = j[5].elements,
       b = j[8].elements
     stand.setXYZW(n, p.x, p.y, p.z, person.rotation.y)
     feet.setXYZW(n, a[12] * w, (a[14] + 0.052) * w, b[12] * w, (b[14] + 0.052) * w)
-    const shadow = (y) => Math.max(0, 1 - 8.49 * Math.max(0, h * (y - 0.089)))
-    weight.setXYZ(n, shadow(a[13]), shadow(b[13]), Math.min(1, (45 - d) * 0.069))
+    const u = slope?.u || 0,
+      v = slope?.v || 0
+    incline.setXY(n, u, v)
+    const shadow = (a) =>
+      Math.max(0, 1 - 8.49 * Math.max(0, h * (a[13] - 0.089) - w * (u * a[12] + v * a[14])))
+    weight.setXYZ(n, shadow(a), shadow(b), Math.min(1, (45 - d) * 0.069))
     n++
   }
   function end() {
     g.instanceCount = n
     o.visible = n > 0
-    if (n) stand.needsUpdate = feet.needsUpdate = weight.needsUpdate = true
+    if (n) incline.needsUpdate = stand.needsUpdate = feet.needsUpdate = weight.needsUpdate = true
     n = 0
   }
   return { take, end }

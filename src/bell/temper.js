@@ -191,8 +191,10 @@ uniform vec4 waterClock;
 void main(){
  float m=floor(colourKey.w+.5);
  if(mirroring&&(local.y<.019||m==9.||m==24.))discard;
- if(m!=24.&&conservatory(eye-gardenOrigin)<.0)discard;
  float d=max(.0001,length(vPos));
+ // The same movable bags travel all over town. Never fade a handheld
+ // piece with the distant station silhouette (all props retire at 38 m).
+ if(m!=24.&&d>40.&&conservatory(eye-gardenOrigin)<.0)discard;
  vec3 view=-vPos/d;
  vec3 dx=dFdx(vPos),dy=dFdy(vPos);
  vec3 faceNormal=safeUnit(cross(dx,dy));

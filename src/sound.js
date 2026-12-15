@@ -1,8 +1,9 @@
+import { streetVoices, voicesNear } from './borough/footways/ears.js'
 import { inEarshot, lakesideAudio } from './borough/lakeside/soundscape.js'
 import { footCall } from './borough/walkCall.js'
 import { exchangeAcoustics } from './bell/acoustics.js'
 import { inGarden } from './bell/survey.js'
-let footBus, arcade, hollis
+let footBus, arcade, hollis, passers
 import { balloonAudio } from './capstan.js'
 import { launchSound } from './launchSound.js'
 import { hoofbeats } from './deerSound.js'
@@ -329,6 +330,8 @@ export function ambience(time, weather, day, ear = p) {
     s = Math.abs(p.v)
   if (!winchNoise && p.aerostat) winchNoise = balloonAudio(ctx, master, noise, oscillator)
   if (winchNoise) winchNoise(p, t)
+  if (!passers && voicesNear(ear)) passers = streetVoices(ctx, master)
+  if (passers) passers(p, t, weather, ear)
   if (!hollis && inEarshot(ear)) hollis = lakesideAudio(ctx, master, noise, oscillator)
   if (hollis) hollis(p, t, weather, ear)
   if (!skyRide && p.tram) skyRide = makeTramAudio(ctx, master, noise, oscillator)

@@ -46,7 +46,14 @@ export function umbrellas() {
     dress(actor, pose, id, identity, t, dist, lod) {
       // Open-air walkers carry umbrellas. Never take one into a shop or
       // place it in the path of an aisle, roof or cafe seating.
-      if (!pose?.walk || pose.aboard || U.rainLevel.value < 0.052 || U.snowfall.value > 0.49 || dist > 76)
+      if (
+        !pose?.walk ||
+        pose.hood ||
+        pose.aboard ||
+        U.rainLevel.value < 0.052 ||
+        U.snowfall.value > 0.49 ||
+        dist > 76
+      )
         return
       if (hash(identity, 621, 308) < 0.156) return
       const colour = canopyChoice(identity)

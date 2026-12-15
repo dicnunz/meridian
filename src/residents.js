@@ -1,3 +1,4 @@
+import { lampSpill } from './borough/footways/lamps.js'
 import { cabCostume, motorman } from './borough/lakeside/uniform.js'
 import { roomPortrait } from './bell/radiance.js'
 import { contacts } from './bell/contacts.js'
@@ -32,6 +33,7 @@ export function articulated() {
   uni('variation', new T.Vector4())
   const colour =
     roomPortrait +
+    lampSpill +
     indoorLight +
     cornea +
     marketLamps +
@@ -177,7 +179,10 @@ export function articulated() {
       vec3 colour=lit(c*lighting+spec+.034*sheen)*key+room;
       if(materialTint.w>1.1&&materialTint.w<1.4){
         float front=.31+.33*max(.0,n.y)+.21*max(.0,dot(n,view));
-        colour+=c*vec3(1.061,.956,.881)*front*mix(.321,.832,day);
+        // Keep the naturally warmer fingertips in the same exposure
+        // as the forearm. The close camera can still catch a nail.
+        colour*=.896;
+        colour+=c*vec3(.131,.114,.092)*front*mix(.319,.644,day);
       }
       vec3 local=vPos+eye;
       vec3 shop=local-(local.x<0.?vec3(-22052.495,24.114,29670.9):vec3(38278.838,27.959,4670.9));
@@ -195,6 +200,7 @@ export function articulated() {
         colour=c*vec3(1.079,1.031,.953)*overhead+spec*.381+.074*sheen;
       }
       if(aboard>.5)colour+=vec3(.851,.691,.422)*c*(.157+.652*(1.-day))*(.84+.231*n.y);
+      colour+=localSpill(local,n,c,view,d);
       colour=portraitLight(local-gardenOrigin,c,n,colour,directLight,initialKey,sheen);
       colour+=passingLights(vPos)*.22+stallLight(local,c);
       vec3 car=(local-cabInterior[3].xyz)*mat3(cabInterior);
@@ -355,7 +361,7 @@ export function jointObject(g, mat, kind = 'citizen') {
 }
 // The supporting foot moves backwards at exactly the walking speed. During
 // swing the knee is solved as a two-link mechanism above a raised ankle.
-export function stride(m, id, seconds, speed = 1.25, glance = 0, standing = 0) {
+export function stride(m, id, seconds, speed = 1.25, glance = 0, slope = null, ratioXZ = 1) {
   const gait = Math.min(1, speed / 1.22)
   const beat = seconds * (0.904 + hash(id, 83, 7) * 0.054)
   const phase = mod(beat, 1)
@@ -389,11 +395,12 @@ export function stride(m, id, seconds, speed = 1.25, glance = 0, standing = 0) {
     const v = lifting ? (u - ratio) / (1 - ratio) : u / ratio
     const z = (lifting ? -0.5 * Math.cos(Math.PI * v) : 0.5 - v) * step
     const high = lifting ? Math.sin(v * Math.PI) * gait : 0
-    const foot = 0.089 + high * (0.114 + 0.031 * Math.sin(v * tau))
+    const x = s * 0.094 + sway
+    const ramp = slope ? (x * slope.u + z * slope.v) * ratioXZ : 0
+    const foot = 0.089 + ramp + high * (0.114 + 0.031 * Math.sin(v * tau))
     const heel = lifting
       ? 0.42 * Math.sin(v * tau) * gait + 0.081 * gait
       : gait * (0.31 * smooth(0.77, 1, v) - 0.22 * (1 - smooth(0, 0.27, v)))
-    const x = s * 0.094 + sway
     const dy = hip - foot
     const radial = clamp(Math.hypot(z, dy), 0.46, 0.864)
     const alpha =
@@ -404,7 +411,7 @@ export function stride(m, id, seconds, speed = 1.25, glance = 0, standing = 0) {
     const flex = Math.atan2(z - kz, ky - foot)
     set(limb, x, hip, 0, -alpha, 0, -s * 0.014)
     set(limb + 1, x - 0.007 * s, ky, kz, -flex, 0, s * 0.013)
-    set(limb + 2, x - 0.001 * s, foot, z, heel, s * 0.076, 0)
+    set(limb + 2, x - 0.001 * s, foot, z, heel - (slope?.v || 0), s * 0.076, slope?.u || 0)
     const arm = 9 + k * 3
     const shoulder = bodyPoint.set(s * 0.19, 0.431, 0.008).applyMatrix4(m[0])
     const armAngle = (s < 0 ? 1 : -1) * 0.376 * twist - 0.036 + 0.011 * breath
@@ -595,7 +602,7 @@ export function residents(forms = new Map()) {
       z -= clearance * Math.sin(angle) * steer
     }
     const dist = Math.hypot(distance, vertical - 1.36)
-    const busy = pose?.shop >= 413052 && pose?.shop < 413500
+    const busy = pose?.borough || (pose?.shop >= 413052 && pose?.shop < 413500)
     const lod =
       dist < (U.fast.value ? (busy ? 3.64 : 5) : busy ? 7.641 : 13)
         ? 2
@@ -650,7 +657,16 @@ export function residents(forms = new Map()) {
         pose.aboard,
         pose.counter,
       )
-    else stride(obj.userData.joints, id, seconds, speed / size, glance + (pose?.look || 0))
+    else
+      stride(
+        obj.userData.joints,
+        id,
+        seconds,
+        speed / size,
+        glance + (pose?.look || 0),
+        pose?.grade,
+        weight / size,
+      )
     if (lod === 2) {
       const joints = obj.userData.joints[2].elements
       const towards = Math.atan2(-side, -forward) - Math.atan2(joints[8], joints[10])
@@ -678,7 +694,7 @@ export function residents(forms = new Map()) {
       obj.userData.look.set(0, 0, 0, 0)
     }
     if (!pose?.terminal && !pose?.indoors) canopies.dress(obj, pose, id, identity, seconds, dist, lod)
-    if (busy && pose.indoors) contact.take(obj, dist)
+    if (busy && (pose.indoors || pose.borough)) contact.take(obj, dist, pose.borough, pose.grade)
     if (members && busy && lod < 2 && !apron && members.assign(key, lod, obj)) obj.visible = false
     return obj
   }

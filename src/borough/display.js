@@ -1,3 +1,5 @@
+import { installFootways } from './footways/population.js'
+import { stopPins } from './lakeside/waybill.js'
 import { overhead, electric } from './lakeside/service.js'
 import { trading } from './stores/visit.js'
 import { guildRooms } from './suites/install.js'
@@ -139,6 +141,7 @@ export function placeCity(parts) {
   const kit = installStreetKit(signs, cover)
   cover.trees.push(...roofTrees)
   publicPlaces(kit)
+  installFootways(signs.field.data, trading().directory, stopPins)
   const daybreak = fitDawn(collection, signs, cover)
   windowSurvey(uni, mirrors, cover.trees)
   plantStands(cover.trees)
