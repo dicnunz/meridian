@@ -1332,7 +1332,9 @@ export function input() {
         }
         break
       case 'KeyX':
-        $('elevator').click()
+        if (e.repeat) break
+        if (p.mode === 'drive' && !$('roadCue').hidden && !$('rcJoin').hidden) $('rcJoin').click()
+        else $('elevator').click()
         break
       case 'KeyO':
         orbitalTrip()

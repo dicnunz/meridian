@@ -85,6 +85,7 @@ uni('pondMirror', 0)
 uni('pixels', new T.Vector2())
 uni('aboard', 0)
 uni('eye', new T.Vector3())
+uni('landfall', new T.Vector4())
 uni('clock', 0)
 uni('shoeBox', new T.Vector4())
 uni('shoeCount', 0)
@@ -1076,11 +1077,13 @@ function makeGrid(n, min, levels, compact = false) {
  if(p.y< -38299.&&p.y> -39094.)erodedVerge(c,p,d,h,normal);
  if(h>510.)c=snowTracks(c,p,grain,d);
  if(abs(r.x)<70.&&h>2.1)c=villageGround(p,r,c,grain,d);
+ vec3 junctionTar=tar;
  tar*=.92+.14*smoothstep(.38,.77,abs(abs(dist-2.)-1.));
  float lineMask=smoothstep(9.92,10.13,max(abs(r.x),abs(r.y)));
  tar=mix(tar,vec3(.95,.88,.74),lineMask*(1.-smoothstep(.085,.085+aa,abs(dist-3.94))));
  tar=mix(tar,vec3(.99,.71,.25),lineMask*(1.-smoothstep(.065,.065+aa,abs(dist-.15))));
  c=mix(c,tar,(1.-smoothstep(4.55,4.55+aa,dist))*(1.-smoothstep(1.,6.,aa)));
+ c=bellMouth(c,junctionTar,p,r,d,aa,grain);
  c*=sunlit*(.68+.4*smoothstep(.2,.64,haze));
  if(h<=.296){
  vec3 bankBed=c;

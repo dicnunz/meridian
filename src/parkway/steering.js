@@ -2,6 +2,7 @@
 // requests the adjacent lane. The steering actuator applies torque to
 // the heading only. Wheel speed, grip, momentum, collisions and the
 // measured position on the road still come from the normal car model.
+import { leaving, turnRack } from './turns.js'
 import { clamp, smooth, mix } from '../land.js'
 import { infrastructure } from './rightOfWay.js'
 import { closestLane, trafficSide, roadAxis, angleDelta, motoring } from './surface.js'
@@ -152,6 +153,10 @@ export function wheelAssist(p, s, dt, authority, before) {
   const net = infrastructure()
   const local = net?.traffic?.watch(p)
   const q = local ? local.q : net && motoring(p, query)
+  if (p.assist?.turn) {
+    const turn = turnRack(net, p, q, s, dt, authority, before)
+    if (turn != null) return turn
+  }
   const difference = q && angleDelta(roadAxis(q), p.heading)
   if (!q || abs(difference) > 0.54) {
     p.assist = null
@@ -164,7 +169,16 @@ export function wheelAssist(p, s, dt, authority, before) {
   if (!a || a.id !== q.r.id || a.side !== side) a = p.assist = acquire(q, u, a, input)
   a.position = u
   if (q.r.closed) command(p, a, q, local, u, input, dt)
-  else a.target = 0
+  else {
+    a.target = 0
+    if (!a.turn) {
+      leaving(p, q, a)
+      if (a.turn) {
+        const response = turnRack(net, p, q, s, dt, authority, before)
+        if (response != null) return response
+      }
+    }
+  }
   // Observe the bend speed on the very tight off-ramps. Releasing the
   // accelerator or braking always takes precedence over the governor.
   let cap = Infinity

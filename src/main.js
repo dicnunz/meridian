@@ -1,3 +1,4 @@
+import { paintLanding } from './parkway/landfalls.js'
 import { raceDay } from './parkway/club/glow.js'
 import { rideCamera } from './parkway/windowSeat.js'
 import { fleetStock } from './parkway/depot.js'
@@ -526,6 +527,7 @@ async function init() {
     showSwing(U.porchMotion.value, p)
     U.clock.value = clock
     U.captive.value.w = 0
+    paintLanding(motorway, p, U.landfall.value)
     U.eye.value.set(p.x, p.y + p.bob, p.z)
     if (!aim && p.pastime?.optical) return p.pastime.optical(renderer, U)
     if (p.pod || p.dive) {

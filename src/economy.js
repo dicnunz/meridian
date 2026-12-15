@@ -173,6 +173,7 @@ void main(){
      if(storm>.7)street*=.82+.13*grain;
      c=mix(c,street,(1.-smoothstep(4.55,4.55+aa,dist))*(1.-smoothstep(1.,6.,aa)));
    }
+   c=bellMouth(c,vec3(tar)*(1.-.12*storm),p,r,d,aa,grain);
    if((city>.0||dist<9.3)&&d<73.&&autoCount>0)c*=roadContact(vPos);
    c*=tractorAO(p);
    if(d<15.25&&shoeCount>0)c=pressSoles(c,uvw,d,grain);

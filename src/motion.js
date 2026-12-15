@@ -191,7 +191,7 @@ export function landAt(x, z, ang = 0, pitch = 0.04, alt = 0) {
   leaveCoach(p)
   trading()?.shut()
   p.shopUntil = 0
-  p.assist = p.highwayGoal = p.rub = null
+  p.turnQueue = p.assist = p.highwayGoal = p.rub = null
   p.warnUntil = 0
   infrastructure()?.traffic?.reset()
   returnToBay(p)
@@ -337,7 +337,7 @@ export function mode(name) {
     p.landing = true
   }
   p.mode = name
-  p.assist = null
+  p.turnQueue = p.assist = null
   p.v = p.vx = p.vz = p.vy = p.roll = p.bob = p.stepOffset = p.stepSpeed = 0
   if (name === 'drive') {
     p.x = wrap(p.x)

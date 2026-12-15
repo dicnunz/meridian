@@ -41,6 +41,44 @@ export function paintPanel(p) {
   p.colour = enamel
   p.edge = white
   switch (p.style) {
+    case 'tableFork': {
+      p.colour = blue
+      rect(white, 0, 0.764, 4, 0.609, 0.04)
+      letter(n.name, 0, 0.764, 3.461, 0.365, navy)
+      for (let [k, q] of [n.right, n.left].entries()) {
+        const y = 0.039 - k * 0.742
+        rect(accent[q.course.key], -1.512, y, 0.814, 0.542, 0.061)
+        letter(q.course.code, -1.512, y, 0.625, 0.293, navy)
+        letter(q.via, 0.031, y, 2.093, 0.369)
+        letter(k ? '#then' : '#side', 1.549, y, 0.547, 0.518, white)
+      }
+      rect(white, 0, -0.34, 3.826, 0.016)
+      break
+    }
+    case 'rightTurn':
+    case 'leftTurn': {
+      const left = p.style === 'leftTurn'
+      const s = left ? -1 : 1
+      const k = -s * 0.397
+      rect(accent[n.course.key], k - 0.644, 0.304, 0.951, 0.532, 0.062)
+      letter(n.course.code, k - 0.644, 0.306, 0.705, 0.346, navy)
+      letter(n.dir.toUpperCase(), k + 0.575, 0.31, 1.254, 0.244)
+      letter(n.via, k, -0.326, 2.413, 0.413)
+      letter('#side', s * 1.26, 0, 0.711, 0.68, white, 0, left)
+      break
+    }
+    case 'giveWay':
+      clear(white)
+      letter('#giveWay', 0, 0.116, 1.055, 0.916, 0xbf3022)
+      letter('#giveWay', 0, 0.149, 0.767, 0.672, white)
+      letter('YIELD', 0, -0.444, 0.802, 0.187, ink)
+      break
+    case 'noEntry':
+      clear(white)
+      rect(0xc31a1d, 0, 0.145, 0.942, 0.941, 0.468)
+      rect(white, 0, 0.145, 0.695, 0.179, 0.014)
+      letter('NO ENTRY', 0, -0.472, 0.929, 0.135, ink)
+      break
     case 'through':
       p.colour = blue
       header(n.course, n.dir, -1.121, 0.783, 0.939)

@@ -1,3 +1,5 @@
+import { roundCorner } from './turns.js'
+import { station } from './landfalls.js'
 import { wrap, C, clamp } from '../land.js'
 import { pose, loopS, bearing, available } from './tape.js'
 import { crossings, landmark } from './crossings.js'
@@ -150,7 +152,12 @@ function traces(g, net, v, ledger, width) {
 
 // The large habitat chart, small motorway chart and live route dial
 // use the same street geometry, with different paper and line weights.
-export function ink(g, net, v, { style = 'habitat', plan, ledger, metres = 0, player = null } = {}) {
+export function ink(
+  g,
+  net,
+  v,
+  { style = 'habitat', plan, ledger, metres = 0, player = null, turning = null } = {},
+) {
   const inset = style === 'dial',
     book = style === 'book',
     map = !inset && !book
@@ -167,6 +174,29 @@ export function ink(g, net, v, { style = 'habitat', plan, ledger, metres = 0, pl
   for (let r of net.lanes) {
     if (r.closed) parts(r, v, cols[r.id], step)
     else if (inset || s > (map ? 0.058 : 0.019)) parts(r, v, slips, detail ? 1 : 3)
+  }
+  if (inset && s > 0.119) {
+    for (let c of net.interchanges) {
+      if (!inside(v, c.x, c.z, 320)) continue
+      const service = new Path2D()
+      const move = (x, z, first = false) => {
+        const p = v.point(x, z)
+        if (first) service.moveTo(p.x, p.y)
+        else service.lineTo(p.x, p.y)
+      }
+      for (let t = -752; t <= 752; t += 16) {
+        const p = station(c, 0, t, false)
+        move(p.x, p.z, t === -752)
+      }
+      for (let sign of [-1, 1]) {
+        const a = station(c, -12, 48 * sign, false),
+          b = station(c, 12, 48 * sign, false)
+        move(a.x, a.z, true)
+        move(b.x, b.z)
+      }
+      stroke(g, service, '#0e2937', slim + 3.32)
+      stroke(g, service, '#719090', slim + 0.975)
+    }
   }
   const casing = map ? '#0d2027ed' : inset ? '#162e36' : '#0c202c'
   for (let n = 0; n < 4; n++) stroke(g, cols[n], casing, wide + (map ? 3.44 : 2.4))
@@ -199,6 +229,15 @@ export function ink(g, net, v, { style = 'habitat', plan, ledger, metres = 0, pl
       const a = v.point(loc.x, loc.z)
       disc(g, a.x, a.y, 5, paper, night, 1.66)
     }
+  }
+  if (turning) {
+    const path = new Path2D()
+    roundCorner(turning, (p) => {
+      const u = v.point(p.x, p.z)
+      path.lineTo(u.x, u.y)
+    })
+    stroke(g, path, '#112a37', 6.299)
+    stroke(g, path, turning.waiting ? '#f58a56' : '#ffcd58', 3.822)
   }
   if (player) {
     const a = v.point(player.x, player.z)

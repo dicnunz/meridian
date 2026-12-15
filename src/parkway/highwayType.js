@@ -43,6 +43,10 @@ function icon(g, name) {
       [11, 48],
     )
     g.restore()
+  } else if (name === '#then') {
+    draw(true, 1, [98, 99], [77, 99], [77, 62], [43, 62], [43, 92], [1, 49], [43, 5], [43, 39], [98, 39])
+  } else if (name === '#giveWay') {
+    draw(true, 1, [50, 99], [1, 2], [99, 2])
   } else if (name === '#chevron') {
     draw(true, 1, [8, 3], [49, 3], [95, 50], [49, 97], [8, 97], [48, 50])
   } else if (name === '#arrow') {

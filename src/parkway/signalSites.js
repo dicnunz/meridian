@@ -1,3 +1,4 @@
+import { fitLandings } from './landfalls.js'
 // The same swaths that stream the road also carry a survey of
 // its signs. Tall objects must clear the overhead deck, the bridge
 // wires and the row of lanterns along the median.
@@ -312,5 +313,6 @@ export function installSigns(net) {
         if (q) add(q, 'kilometre', 0.702, 1.211, 0.119, 1.851, { course: r.course, k })
       }
   for (let r of net.lanes) r.signs.sort((a, b) => a.s - b.s)
+  fitLandings(net, { frames, totals })
   return (net.directions = { frames, missed, totals })
 }

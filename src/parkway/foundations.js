@@ -1,3 +1,4 @@
+import { assessLandings } from './landfalls.js'
 // Locate support piers between farm lots and right-of-way crossings.
 // Distance along a support line is measured on the as-built alignment.
 import { ground, lane, Z, developed, wrap, clamp, smooth } from '../land.js'
@@ -140,12 +141,15 @@ export function structurePlan(network, lookup = laneGrid(network.lanes)) {
 export function motorSurvey(network) {
   const { columns, lookup } = structurePlan(network)
   const scratch = {}
+  const landings = assessLandings(network)
   function reserve(x, z, pad, height, y) {
     const key = tile(x, z)
+    const c = landings.fields.get(key)
+    if (c && landings.keep(c, x, z, pad)) return true
     if (!lookup.grid.has(key) && !columns.bases.has(key)) return false
     const h = y ?? ground(x, z)
     if (columns.near(x, z, h, pad)) return true
     return !!lookup.read(x, z, h + height + 2.43, height + 6, pad, scratch)
   }
-  return { ...network, columns, lookup, reserve }
+  return { ...network, columns, lookup, reserve, landings }
 }

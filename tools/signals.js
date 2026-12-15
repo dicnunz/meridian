@@ -25,6 +25,15 @@ assert.equal(totals.span, 2 * crossings.length)
 assert.equal(totals.gate, 2 * interchanges.length)
 assert.equal(totals.local, 2 * interchanges.length)
 assert.equal(totals.speed, links.length)
+for (let kind of ['tableFork', 'rightTurn', 'leftTurn', 'giveWay', 'noEntry'])
+  assert.equal(totals[kind], 2 * interchanges.length)
+for (const c of interchanges) {
+  assert.equal(c.posts.length, 10)
+  for (const post of c.posts) {
+    assert(net.landings.mast(post.p.x, post.p.y + 1.72, post.p.z, 0.215))
+    assert(net.landings.keep(c, post.p.x, post.p.z, 1.1))
+  }
+}
 assert(totals.kilometre > 900)
 const { max, min, abs } = Math
 let faces = 0,

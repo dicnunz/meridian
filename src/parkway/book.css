@@ -1760,3 +1760,53 @@
     max-width: 37%;
   }
 }
+
+#rcDistrict {
+  display: flex;
+  gap: 3px;
+  width: 100%;
+}
+#rcDistrict button {
+  transition: none;
+  flex: 1;
+  padding: 0 5px;
+  justify-content: center;
+}
+#rcDistrict #rcThrough {
+  flex: 0 0 19%;
+}
+#rcDistrict button[aria-pressed='true'],
+#rcJoin {
+  transition: none;
+  background: #ffd571;
+  color: #112839;
+  border-color: #ffefb5;
+}
+#rcJoin.active {
+  background: #112839eb;
+  color: #ffefc2;
+  border-color: #ffefba66;
+}
+#rcJoin:hover,
+#rcDistrict button[aria-pressed='true']:hover {
+  background: #ffe297;
+  color: #162e36;
+}
+#rcDistrict path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (max-width: 650px), (max-height: 471px) {
+  #rcDistrict button {
+    font-size: 11px;
+    gap: 1px;
+    padding: 0 2px;
+    height: 31px;
+  }
+  #rcDistrict svg {
+    width: 14px;
+  }
+}

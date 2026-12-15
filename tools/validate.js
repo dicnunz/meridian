@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process'
 import { surveyImage } from './encode.js'
 
 const geometry =
-  'check loop water traffic tiller gait range derby quality birds cityBirds coach falls orbit hull parcels streets commons powertrain follow hiking cycling route passing tennis swing ruts linen garden grip pedals kestrel viaduct diveSurvey homes towers arcades visitors clearance carshare zenith neighbours stalls deliveries seaplane corridor footprints tempest helm alder woodland attitude deer glades excursion terminalWalk concourse rollingShade serviceBays cluster sward archive veranda doorplates districtLights forestWarp sundial winch spans lattice workshop cascade screens preparation facets energy glassQuarter loungeSeats repetition rounds lightmeter yard reliefExhibit boroughNet lakeside trolleyWire pickup rollingStock lakesideRide boarders motorman doorway binding gong qualify intervals stopWalk civicWay turns footTraffic boroughParking courtyard civicGardens arboretum flowerBeds squareWorks marketDay vitreous onTerrace saturday bronzeWorks promenade gantry grind boating telescope fairfield northCommon houses albumPages outing civicMap cityGuide aisles promWalk pathsOnFoot squareGuests streetWorks illuminance forestry upperWalk ghostSigns skyways roadworks longDrive overpass motorcade handling steering motorClub signals roadPhotos mileBook pedestrian boulevard curbside arterial westDrive landRegistry keystone rooftop gables dawnRide dawnOptics groveWalk koi mirrors glaziers shophands stoops joinery shopwalk shoproutes stockroom keepsakes guildwalk residenceCollection'.split(
+  'check loop water traffic tiller gait range derby quality birds cityBirds coach falls orbit hull parcels streets commons powertrain follow hiking cycling route passing tennis swing ruts linen garden grip pedals kestrel viaduct diveSurvey homes towers arcades visitors clearance carshare zenith neighbours stalls deliveries seaplane corridor footprints tempest helm alder woodland attitude deer glades excursion terminalWalk concourse rollingShade serviceBays cluster sward archive veranda doorplates districtLights forestWarp sundial winch spans lattice workshop cascade screens preparation facets energy glassQuarter loungeSeats repetition rounds lightmeter yard reliefExhibit boroughNet lakeside trolleyWire pickup rollingStock lakesideRide boarders motorman doorway binding gong qualify intervals stopWalk civicWay turns footTraffic boroughParking courtyard civicGardens arboretum flowerBeds squareWorks marketDay vitreous onTerrace saturday bronzeWorks promenade gantry grind boating telescope fairfield northCommon houses albumPages outing civicMap cityGuide aisles promWalk pathsOnFoot squareGuests streetWorks illuminance forestry upperWalk ghostSigns skyways roadworks longDrive overpass motorcade handling steering districtTurns motorClub signals roadPhotos mileBook pedestrian boulevard curbside arterial westDrive landRegistry keystone rooftop gables dawnRide dawnOptics groveWalk koi mirrors glaziers shophands stoops joinery shopwalk shoproutes stockroom keepsakes guildwalk residenceCollection'.split(
     ' ',
   )
 const additional =
@@ -14,7 +14,7 @@ const additional =
     ' ',
   )
 const browser =
-  'play cafe inlet surveycraft guides garage tour riding traveller match nearby lounge listen balcony score roadtrip diving houseTour television arcadeWalk prints local parking reflection crossing hello market seaplaneUI outdoors squall viewfinder portrait regatta ramble nightFlight fauna terminal departures portUI skyline motoring clusterView mail verandaUI balloonUI handbook reader duet roundTrip darkroom yardUI bellDrive streetsUI dawnUI fieldUI gardenUI verify independent map gamepad arrival winchAudio courtAudio startup antipodes lengthwise walkIn showcase filmUI outfitUI brewUI passageUI guildUI cabinetUI homeUI dwellingUI suiteAudio streetcarUI ticketsUI pilotUI carAudio promenadeUI pavementAudio stripesUI picnicUI craneUI clubUI fairAudio opticUI tennisUI penaltyUI warwickUI jazzUI butterfliesUI ghostsUI daysUI civicMapUI roadAtlasUI pavementAtlasUI motorwayUI coachUI touringUI laneUI motorClubUI motorSound'.split(
+  'play cafe inlet surveycraft guides garage tour riding traveller match nearby lounge listen balcony score roadtrip diving houseTour television arcadeWalk prints local parking reflection crossing hello market seaplaneUI outdoors squall viewfinder portrait regatta ramble nightFlight fauna terminal departures portUI skyline motoring clusterView mail verandaUI balloonUI handbook reader duet roundTrip darkroom yardUI bellDrive streetsUI dawnUI fieldUI gardenUI verify independent map gamepad arrival winchAudio courtAudio startup antipodes lengthwise walkIn showcase filmUI outfitUI brewUI passageUI guildUI cabinetUI homeUI dwellingUI suiteAudio streetcarUI ticketsUI pilotUI carAudio promenadeUI pavementAudio stripesUI picnicUI craneUI clubUI fairAudio opticUI tennisUI penaltyUI warwickUI jazzUI butterfliesUI ghostsUI daysUI civicMapUI roadAtlasUI pavementAtlasUI motorwayUI coachUI touringUI laneUI landUI motorClubUI motorSound'.split(
     ' ',
   )
 const world = [...geometry, ...additional]
@@ -47,7 +47,11 @@ for (const name of tests) {
     args.push(survey)
     if (
       full &&
-      (name === 'cityGuide' || name === 'pathsOnFoot' || name === 'motorcade' || name === 'steering')
+      (name === 'cityGuide' ||
+        name === 'pathsOnFoot' ||
+        name === 'motorcade' ||
+        name === 'steering' ||
+        name === 'districtTurns')
     )
       args.push('--long')
     if (name === 'footTraffic' && full) args.push('', 128)

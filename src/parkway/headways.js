@@ -3,7 +3,7 @@
 // through movements. A missing car in a district convoy leaves a longer
 // gap. Keeping its reservation also makes the timing independent of LOD.
 import { carAt } from '../traffic.js'
-import { shift, X, Z, mod, mix } from '../land.js'
+import { shift, X, Z, mod, mix, floor, smooth } from '../land.js'
 import { pose } from './tape.js'
 const { abs, round, min, hypot } = Math
 export const pulse = 16
@@ -45,6 +45,13 @@ export function atGrade(l, other, v, start, wanted) {
   const a = pose(left, left.len),
     b = pose(right, 0)
   const width = hypot(a.x - b.x, a.z - b.z)
+  // Crown of the district road and the two sixty-one mm bridge
+  // lips. Cache this short profile with the service timetable.
+  const levels = Float32Array.from({ length: 17 }, (_, i) => {
+    const t = i / 16
+    const land = floor(mix(a.x, b.x, t), mix(a.z, b.z, t))
+    return mix(land, mix(a.y, b.y, t), smooth(0.273, 0.5, abs(t - 0.5)))
+  })
   const pace = 9.86
   const crossing = width / pace
   const busy = reservations(axis, l)
@@ -70,7 +77,24 @@ export function atGrade(l, other, v, start, wanted) {
     least = min(least, clear(middle + move, busy))
     changes.push(move)
   }
-  return { left, right, a, b, v, axis, width, crossing, pace, start, d0, duration, changes, least, busy }
+  return {
+    left,
+    right,
+    a,
+    b,
+    v,
+    axis,
+    width,
+    levels,
+    crossing,
+    pace,
+    start,
+    d0,
+    duration,
+    changes,
+    least,
+    busy,
+  }
 }
 
 // Continuous speed at the kerb and the bridge. u is time measured
@@ -101,11 +125,12 @@ export function acrossTown(c, elapsed, epoch, out) {
   const u = (elapsed - off) / c.crossing
   const { a, b } = c
   out.x = mix(a.x, b.x, u)
-  out.y = mix(a.y, b.y, u)
+  const i = min(15, Math.floor(16 * u))
+  out.y = mix(c.levels[i], c.levels[i + 1], 16 * u - i)
   out.z = mix(a.z, b.z, u)
   out.dx = (b.x - a.x) / c.width
   out.dz = (b.z - a.z) / c.width
-  out.grade = (b.y - a.y) / c.width
+  out.grade = ((c.levels[i + 1] - c.levels[i]) * 16) / c.width
   out.bank = mix(a.bank, b.bank, u)
   out.r = null
   out.k = 0

@@ -84,6 +84,7 @@ export function carAt(axis, i, j, k, dir, group, t, town = urban(i, j), offset =
   return { x, z, angle, brake, seed, d, speed }
 }
 export function traffic(p, t, callback, range = 469, which = -1, direction = 0) {
+  const queue = which === -1 && p.mode === 'drive' && p.turnQueue?.until >= t ? p.turnQueue.cars : null
   const a = Math.round((p.x - shift(p.z)) / X),
     b = Math.round(p.z / Z)
   // On either side of a midpoint, include both sets of through traffic.
@@ -103,10 +104,18 @@ export function traffic(p, t, callback, range = 469, which = -1, direction = 0) 
             if (direction && dir !== direction) continue
             let v = carAt(axis, i, j, k, dir, group, t, town, offset)
             let d = Math.hypot(v.x - p.x, v.z - p.z)
-            if (Math.abs(v.z) > 49992 || d >= range) continue
+            const tail = queue?.get(v.seed)
+            const elapsed = tail ? t - tail.stamp : Infinity
+            const local = tail && elapsed >= 0 ? Math.max(0, tail.lag - 3.239 * elapsed) : 0
+            if (Math.abs(v.z) > 49992 || d >= range + local) continue
             if (hash(v.seed - k, 80763, 4295) * 3.79 + 0.41 < k) continue
-            if (which === -1 && p.mode === 'drive' && p.cruise?.tails) {
-              const correction = p.cruise.tails.get(v.seed)
+            if (local || (which === -1 && p.mode === 'drive' && p.cruise?.tails)) {
+              const correction = local || p.cruise?.tails?.get(v.seed)
+              if (local && elapsed < 0.05) {
+                v.brake = tail.brake
+                v.speed = tail.speed
+                v.queued = true
+              }
               if (correction > 0) {
                 v.d -= correction
                 if (axis) {

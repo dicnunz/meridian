@@ -1,3 +1,4 @@
+import { offerRamp, joinRamp } from './turns.js'
 import { rallyHud } from './club/navigator.js'
 import { clamp } from '../land.js'
 import { ink, projection } from './mapInk.js'
@@ -64,6 +65,22 @@ export function roadCue({ net, p, say, finder, show, ledger, walk, club }) {
   const lanes = $('rcLanes')
   const laneButtons = Array.from(lanes.children)
   const branch = $('rcBranch')
+  const district = $('rcDistrict'),
+    join = $('rcJoin')
+  const choices = Array.from(district.children)
+  choices.forEach((button, i) => {
+    button.onclick = () => {
+      const t = p.assist?.turn
+      if (t?.open && !t.entry) t.select = i - 1
+      button.blur()
+    }
+  })
+  join.onclick = () => {
+    const t = p.assist?.turn
+    if (t?.entry && t.open) t.cancel = true
+    else joinRamp(p, net)
+    join.blur()
+  }
   laneButtons.forEach((el, lane) => {
     el.onclick = () => {
       if (p.assist) p.assist.select = lane
@@ -83,6 +100,7 @@ export function roadCue({ net, p, say, finder, show, ledger, walk, club }) {
     if (!branch.hidden && branch.lastElementChild.textContent !== a.exitLabel)
       branch.lastElementChild.textContent = a.exitLabel
   }
+  const coarse = window.matchMedia('(pointer: coarse)')
   const gauge = $('rcProgress')
   const map = $('rcTrack'),
     g = map.getContext('2d', { alpha: false })
@@ -124,14 +142,79 @@ export function roadCue({ net, p, say, finder, show, ledger, walk, club }) {
     g.fillStyle = '#335460'
     for (let k = 4; k < 94; k += 8) for (let j = 5; j < 76; j += 8) g.fillRect(k, j, 0.78, 0.78)
     const plan = v.c?.plan
-    ink(g, net, view, { style: 'dial', plan, metres: v.c?.travel || 0, player: p })
+    ink(g, net, view, { style: 'dial', plan, metres: v.c?.travel || 0, player: p, turning: v.turning })
   }
   function hide() {
     if (!panel.hidden) panel.hidden = true
     timer = -Infinity
   }
+  function landing(turn, requested) {
+    const {
+      at: { c, side, info },
+      go,
+      entry,
+      remaining,
+      open,
+    } = turn
+    const progress = remaining ?? 0
+    const compass = (dir) => (c.axis ? (dir > 0 ? 'South' : 'North') : dir > 0 ? 'East' : 'West')
+    const title = entry ? info.via : go ? c.name + ' · ' + compass(side * go) : c.name
+    const verb = go < 0 ? 'Left' : go > 0 ? 'Right' : 'Ahead'
+    const prompt = turn.waiting
+      ? 'Yielding to traffic'
+      : entry
+        ? requested
+          ? 'Hold throttle · ' + info.dir
+          : 'X · Take ramp ' + info.dir
+        : open
+          ? coarse.matches
+            ? 'Tap a direction'
+            : 'A / D · Choose a turn'
+          : go
+            ? 'Joining district road'
+            : 'Through to ' + info.via
+    byHand.hidden = clear.hidden = shift.hidden = true
+    panel.hidden = false
+    selection(null)
+    gauge.hidden = true
+    button.classList.toggle('rcNow', progress < 53)
+    const road = info.course
+    if (oldCode !== road.key) {
+      oldCode = road.key
+      $('rcNumber').style.backgroundColor = road.codeColour
+    }
+    put('rcNumber', road.code)
+    put('rcMetres', verb + (progress > 9 ? ' · ' + turnDistance(progress) : ''))
+    put('rcNext', title)
+    put('rcInstruction', prompt)
+    if (entry) {
+      if (!district.hidden) district.hidden = true
+      join.hidden = requested && !open
+      join.classList.toggle('active', requested)
+      if (!join.hidden) {
+        const label = requested ? 'Cancel turn' : 'Turn ' + verb.toLowerCase() + ' · ' + road.code
+        if (join.lastElementChild.textContent !== label) join.lastElementChild.textContent = label
+      }
+    } else {
+      if (!join.hidden) join.hidden = true
+      district.hidden = !open
+    }
+    if (!entry && open) {
+      const l = choices[0].lastElementChild,
+        r = choices[2].firstElementChild
+      if (l.textContent !== compass(-side)) l.textContent = compass(-side)
+      if (r.textContent !== compass(side)) r.textContent = compass(side)
+      for (let i = 0; i < 3; i++) {
+        const state = String(go === i - 1)
+        if (choices[i].getAttribute('aria-pressed') !== state)
+          choices[i].setAttribute('aria-pressed', state)
+      }
+    }
+    diagram({ left: max(0, progress), axis: p.heading, turning: turn })
+  }
   function draw(data, suppressed = false) {
     if (p.trial && !suppressed) {
+      district.hidden = join.hidden = true
       panel.hidden = false
       button.hidden = byHand.hidden = clear.hidden = shift.hidden = true
       selection(p.assist?.id < 4 && p.assist)
@@ -140,7 +223,12 @@ export function roadCue({ net, p, say, finder, show, ledger, walk, club }) {
     }
     if (button.hidden) button.hidden = false
     rally.close()
-    if (!data || suppressed || $('navigation').value === 'off') return hide()
+    if (suppressed || $('navigation').value === 'off') return hide()
+    const offer = p.assist?.turn || offerRamp(p, net)
+    if (offer && p.mode === 'drive' && !p.directSteer) return landing(offer, offer === p.assist?.turn)
+    if (!district.hidden) district.hidden = true
+    if (!join.hidden) join.hidden = true
+    if (!data) return hide()
     if (p.mode === 'walk' || (p.mode === 'bike' && $('navigation').value !== 'on')) return hide()
     if (panel.hidden) panel.hidden = false
     const { goal, c, first, kind, q, l, exit, left, auto, drive, remaining, upcoming, bearing, suggest } =

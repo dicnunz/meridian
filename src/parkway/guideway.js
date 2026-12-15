@@ -75,6 +75,21 @@ export function gantry(level, q, sink) {
     const f = heavy ? 0.173 : 0.068
     const cap = width + 0.067
     const a = width * 1.13
+    if (q.landing) {
+      // Galvanised shoe let into a circular concrete foundation.
+      pillar(u, -0.46, 0, u, 0.39, 0, 0.566, 0.57, 0x918c7b, 1, 0.519, 0.516)
+      box(u, 0.427, 0, 0.456, 0.211, 0.476, channel, 1)
+      if (near) {
+        box(u, 0.528, 0, 0.467, 0.026, 0.446, silver, 2)
+        for (let i of [-1, 1])
+          for (let j of [-1, 1]) {
+            const x = u + 0.172 * i,
+              z = 0.16 * j
+            box(x, 0.566, z, 0.047, 0.087, 0.047, iron, 2)
+            box(x, 0.568, z, 0.069, 0.032, 0.068, silver, 2)
+          }
+      }
+    }
     pillar(u, 0.458, 0, u, h, 0, a, a, arm, 2, width, width)
     if (mid) {
       box(u, 0.931, 0, a + 0.033, 0.513, a + 0.033, channel, 1)

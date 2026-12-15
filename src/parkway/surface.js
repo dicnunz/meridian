@@ -47,7 +47,7 @@ export function againstConcrete(q, pad) {
 export function rack(x, eye, z, radius = 0.288) {
   const net = infrastructure()
   if (!net) return false
-  if (net.columns.near(x, z, eye, radius)) return true
+  if (net.columns.near(x, z, eye, radius) || net.landings.mast(x, eye, z, radius)) return true
   const q = net.lookup.read(x, z, eye + 2.11, 6.24, radius, wall)
   if (q) {
     // Clear the underside of the slab. At the ramp nose the

@@ -249,10 +249,14 @@ export function life(cast) {
     sideStreets(p, t)
     if (p.y - ground(p.x, p.z) < 500) {
       visitors(p, t, people)
-      traffic(p, t, ({ x, z, angle, brake, seed, d: travel, speed }, axis, dir, i, j, d) => {
+      traffic(p, t, ({ x, z, angle, brake, seed, d: travel, speed, queued }, axis, dir, i, j, d) => {
         let lat = axis ? i * X + shift(p.z) - dir * 2.12 - p.x : z - p.z
         let ahead = axis ? z - p.z : x - p.x
-        if (!motorway && ((p.mode === 'drive' && !p.cruise) || p.mode === 'tractor')) {
+        if (
+          !queued &&
+          !motorway &&
+          ((p.mode === 'drive' && !p.cruise && !p.assist?.turn) || p.mode === 'tractor')
+        ) {
           const near = 2.35
           let side = axis ? -dir : dir
           let avoid =

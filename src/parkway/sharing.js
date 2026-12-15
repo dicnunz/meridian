@@ -25,7 +25,7 @@ function keepClear(slot, v, radius, wing) {
   return min(outer[slot] + wing, max(lane, v + pad + step * (slot - order)))
 }
 function crossing(p, q, u, a) {
-  a.same = u.r === q.r
+  a.same = !!q && u.r === q.r
   if (a.same) {
     a.gap = signed(q.r, q.s - u.s) * u.dir
     a.lateral = q.v * u.dir
@@ -35,7 +35,7 @@ function crossing(p, q, u, a) {
       z = p.z - u.z
     a.gap = u.fx * x + u.fz * z
     a.lateral = u.v * u.dir + u.fx * z - u.fz * x
-    a.coast = abs(u.y - q.y) < 4.51 && abs(a.lateral - u.v * u.dir) < 5.32
+    a.coast = abs(u.y - (q?.y ?? p.y - 1.506)) < 4.51 && abs(a.lateral - u.v * u.dir) < 5.32
   }
 }
 function steerAround(a, local, dt) {
@@ -256,6 +256,7 @@ export function roadUsers(net) {
     stopped: [],
     stack: [],
     q: null,
+    cross: false,
     side: 1,
     half: 0,
     radius: 0,
@@ -276,6 +277,7 @@ export function roadUsers(net) {
     local.near.length = 0
     local.stopped.length = 0
     local.q = null
+    local.cross = false
     time = NaN
   }
   function include(u) {
@@ -298,8 +300,16 @@ export function roadUsers(net) {
     if (t === time && px === p.x && pz === p.z) return local
     const q =
       (p.mode === 'walk' || p.mode === 'bike' || p.mode === 'drive') && !p.deck && motoring(p, query)
-    if (!q) {
-      if (local.q) reset()
+    // A give-way queue keeps its clock while the player's front
+    // wheels are on the short piece of district tarmac between
+    // ramps. Releasing the clock here would teleport the follower.
+    const cross =
+      !q &&
+      p.mode === 'drive' &&
+      !p.deck &&
+      (p.assist?.turn || (local.cross && abs(p.x - local.leaveX) + abs(p.z - local.leaveZ) < 166))
+    if (!q && !cross) {
+      if (local.q || local.cross) reset()
       return local
     }
     let dt = t - time
@@ -312,25 +322,30 @@ export function roadUsers(net) {
     time = t
     counter++
     local.q = q
-    local.side = trafficSide(q)
+    if (cross && !local.cross) {
+      local.leaveX = p.x
+      local.leaveZ = p.z
+    }
+    local.cross = !!cross
+    local.side = q ? trafficSide(q) : 1
     const foot = p.mode === 'walk',
       car = p.mode === 'drive'
     local.radius = p.cruise?.passenger ? 1.245 : car ? 1.01 : foot ? 0.321 : 0.431
     local.half = p.cruise?.passenger ? 6.04 : car ? 2.31 : foot ? 0.342 : 1.025
     local.dx = foot ? p.vx || 0 : sin(p.heading) * p.v
     local.dz = foot ? p.vz || 0 : -cos(p.heading) * p.v
-    local.speed = local.side * (local.dx * q.r.dx[q.k] + local.dz * q.r.dz[q.k])
-    local.lower = local.upper = q.v * local.side
+    local.speed = q ? local.side * (local.dx * q.r.dx[q.k] + local.dz * q.r.dz[q.k]) : p.v
+    local.lower = local.upper = (q?.v ?? 0) * local.side
     const c = p.cruise
     local.driving = !!c?.motorway && car
-    local.guiding = false
-    if (local.driving && q.r.closed) {
+    local.guiding = !!p.assist?.turn
+    if (local.driving && q?.r.closed) {
       const g = c.plan.legs[c.index]
       const d = min(g.length, c.t + max(42, 2.85 * p.v))
       const want = abs(onLine(net, g, d, c.lane, false, future, c.transfer).v)
       local.lower = min(local.lower, want, g.enter && c.t < 129 ? stripes[2] : Infinity)
       local.upper = max(local.upper, want)
-    } else if (car && !c && q.r.closed && p.assist?.id === q.r.id && p.assist.side === local.side) {
+    } else if (car && !c && q?.r.closed && p.assist?.id === q.r.id && p.assist.side === local.side) {
       local.lower = min(local.lower, p.assist.target)
       local.upper = max(local.upper, p.assist.target)
       local.guiding = true
@@ -379,7 +394,7 @@ export function roadUsers(net) {
       steerAround(a, local, dt)
       a.spawn = false
     }
-    if (q.r.closed) adjust(local)
+    if (q?.r.closed) adjust(local)
     for (let a of local.near) applyOffset(a, dt)
     return local
   }

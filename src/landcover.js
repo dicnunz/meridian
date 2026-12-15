@@ -1,3 +1,4 @@
+import { turningArcs } from './parkway/roadPaint.js'
 import { townShadows } from './sundial.js'
 import { flightLevel } from './altitude.js'
 import { trailSurface } from './alder.js'
@@ -19,6 +20,7 @@ export const landCover =
   gardenSurvey +
   countryside +
   district +
+  turningArcs +
   treadShader +
   distantTraffic +
   `

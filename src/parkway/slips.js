@@ -6,6 +6,10 @@ const terminal = 48
 export const arm = 547
 export const exitStart = 715
 export const callWidth = terminal
+// Leave the first turning radius on the ground. Pull both toe joints
+// entirely off the traffic lanes, including where the through road
+// crosses at an angle. The zero on the survey is still the intersection.
+export const throat = 11.28
 export const quarter = PI * 0.5
 const paces = 108
 
@@ -19,7 +23,7 @@ export function approach(route, site, side, armSide, run = arm) {
   const { x, z, dx, dz } = baseLine(r, edge)
   const zAt = z + side * dx * terminal
   const bias = dx * (shift(zAt) - shift(z))
-  const start = bias + armSide * 3.69
+  const start = bias + armSide * throat
   const along = armSide * run - start,
     length = abs(along)
   const at = (s, v) => [x + dx * s - dz * v, z + dz * s + dx * v]
@@ -60,7 +64,7 @@ export function approach(route, site, side, armSide, run = arm) {
     floors[j] = y
   }
   // Forward and backward passes avoid crests over 9.7 percent.
-  const delta = (length / paces) * 0.094
+  const delta = (length / paces) * (top - low > 0.086 * length ? 0.09582 : 0.094)
   for (let k = 0; k < 2; k++) {
     for (let j = 1; j <= paces; j++) heights[j] = max(heights[j], heights[j - 1] - delta)
     for (let j = paces - 1; j >= 0; j--) heights[j] = max(heights[j], heights[j + 1] - delta)
@@ -107,7 +111,12 @@ export function approach(route, site, side, armSide, run = arm) {
     gap,
     accel,
     slope,
-    axis: { x: X - dx * armSide * 3.69, z: Z - dz * armSide * 3.69, dx: dx * armSide, dz: dz * armSide },
+    axis: {
+      x: X - dx * armSide * throat,
+      z: Z - dz * armSide * throat,
+      dx: dx * armSide,
+      dz: dz * armSide,
+    },
   }
 }
 
