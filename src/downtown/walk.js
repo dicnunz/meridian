@@ -1,3 +1,4 @@
+import { guests } from './verge.js'
 // Travel on both sides of the same curved kerb. Distances are chart
 // metres and the pitches of the long and short streets differ. The
 // physical tangent (for gait, footsteps and turning the head) includes
@@ -164,6 +165,21 @@ export function crowd(block) {
       })
     }
   }
+  for (const q of block.stock)
+    if (q.kind === 'tearoom' && q.loaded) {
+      for (const guest of guests(q)) {
+        const actor = start + 28 + out.rest.length
+        const prop = guest.takeaway ? 'drink' : null
+        out.rest.push({
+          ...guest,
+          actor,
+          role: floor(24 * hash(actor, 8317)),
+          early: hash(actor, 422) * 29.7,
+          prop,
+          range: 0.137 + 0.773 * hash(q.seed, 1197),
+        })
+      }
+    }
   return out
 }
 export function streetCrowd(p, range, t, day, lag, pass) {

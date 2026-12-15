@@ -1,20 +1,13 @@
 import { wayfinder } from './directory.js'
 import { junction } from './traffic.js'
-import { X, Z, shift, ground, hash, mod, rng } from './land.js'
+import { civicShop } from './downtown/depots.js'
+import { X, Z, shift, ground, mod } from './land.js'
 const stone = 0xd2cfc1,
   chrome = 0x727e83,
   ink = 0x223339,
   warm = 0xffd79a,
   walnut = 0x895835,
   ivory = 0xf1e4c8
-const palettes = [
-  [0xbe6f48, 0x344b51, 0xf3dbad],
-  [0xe0d5be, 0x7d422f, 0xe6ba7e],
-  [0x62757b, 0x264246, 0xf0d8b7],
-  [0xe9e2cf, 0xb97136, 0x52605c],
-  [0xae9b77, 0x63463e, 0xf3e7bc],
-  [0xdbae78, 0x385953, 0xe8d5a6],
-]
 function sign(B, x, y, z, w, n) {
   B.box(x, y, z - 0.033, w + 0.13, w * 0.25 + 0.12, 0.11, ink)
   B.quad(
@@ -154,25 +147,10 @@ function coffee(B, x, z, rot, kind) {
     B.block(0, -0.081 - 0.14 * j, 5.72 + j * 0.4, 3.02, 0.169, 0.44)
   }
 }
-function storefront(B, x, z, rot, key, short = false) {
-  const random = rng(key)
-  const w = short ? 11.43 : 16 + random() * 7.7,
-    d = short ? 7.6 : 10.56
-  const y = ground(x, z) + 0.18
-  if (y < 4.3 || y > 265) return
-  let h = 4.83 + 3.43 * Math.floor(random() * 3.37)
-  const [color, trim, sand] = palettes[Math.floor(random() * palettes.length)]
+function storefront(B, plan) {
+  if (!plan) return
+  const { x, y, z, rot, w, h, d, key, color, trim, sand } = plan
   B.origin(x, y, z, rot)
-  const corners = [
-    [-1, -1],
-    [1, -1],
-    [-1, 1],
-    [1, 1],
-  ].map(([u, v]) => {
-    let [a, , b] = B.point(w * u * 0.5, 0, d * v * 0.5)
-    return ground(a, b)
-  })
-  if (Math.max(...corners) - Math.min(...corners) > 3.15) return
   B.box(0, h * 0.5 - 1, 0, w, h + 2, d, color, key % 3 === 0 ? 18 : 14)
   B.block(0, h * 0.5 - 1, 0, w, h + 2, d)
   endwall(B, w, d, h, key, trim)
@@ -293,12 +271,9 @@ export function promenade(B, i, j, bar = B) {
     const x0 = x + shift(b)
     for (let k of [-3, -2, -1, 1, 2, 3]) {
       const a = x0 + k * 64
-      const key = Math.floor(hash(i & 63, j * 11 + k, side * 704) * 1024)
       if ((port || sol) && side === -1 && k === 1) coffee(bar, a, b, 0, port ? 0 : 1)
-      else if (Math.abs(k) < 2 || key % 4) storefront(B, a, b, side === -1 ? 0 : Math.PI, key)
-      let vz = z + k * 56,
-        ax = x + shift(vz) + side * 16.8
-      if (key % 5 && (!port || side === 1)) storefront(B, ax, vz, (-side * Math.PI) / 2, key + 17, true)
+      else storefront(B, civicShop(i, j, side, k, false))
+      storefront(B, civicShop(i, j, side, k, true))
     }
     for (let s of [-1, 1]) {
       let a = x0 + s * 18.8

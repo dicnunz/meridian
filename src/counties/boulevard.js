@@ -1,7 +1,7 @@
 import { entrance, garden } from '../parcels.js'
 // Every tree, pole and slatted seat has a reserved position in the
 // curb strip. The walking lane runs behind this strip to the gates.
-import { hash, rng, shift, ground, X, Z } from '../land.js'
+import { blocksOf, townSeed, hash, rng, shift, ground, X, Z } from '../land.js'
 import { pillar } from '../viaduct.js'
 import { suburbs, roadEdges, quarter, ringDistance } from './form.js'
 import { carriageways, bearing, clearance } from './chart.js'
@@ -28,6 +28,36 @@ function rank(plan, line, p, space) {
     v = p.z - plan.z
   if (roadEdges(plan, u, v) < space) return false
   return safe(plan, p, space)
+}
+// An older city with the full six rows of towers may open a flight of
+// steps directly onto one of the new avenues. Protect the distance from
+// its glass doors right through to the toe. Do this after the placement
+// pass so that existing garden, bench and lamp seeds stay stable.
+function apron(plan, stock, forest) {
+  const { i, j } = plan
+  if (townSeed(i, j)() < 0.75) return { stock, forest }
+  const lots = new Map()
+  for (const b of blocksOf(i, j)) {
+    if (abs(b.u) === 6 || abs(b.v) === 6) lots.set(b.u * 16 + b.v, b)
+  }
+  function free(x, z, pad) {
+    const dx = x - plan.x
+    const dz = z - plan.z
+    if (abs(dx) > 507 || abs(dz) > 365) return true
+    const v = round(dz / 56)
+    const u = round((dx - shift(plan.z + v * 56)) / 64)
+    if (abs(u) > 6 || abs(v) > 6) return true
+    const p = lots.get(u * 16 + v)
+    if (!p) return true
+    const a = abs(x - p.a),
+      b = abs(z - p.b) - p.d * 0.5
+    if (a < p.w * 0.5 + 4.576 + pad && b < 4.576 + pad) return false
+    return a >= 2.49 + pad || b >= 9.437 + pad
+  }
+  return {
+    stock: stock.filter((o) => free(o.x, o.z, o.kind === 'grid' ? 1.382 : 0.962)),
+    forest: forest.filter((q) => free(q[0], q[1], 1.382)),
+  }
 }
 export function nursery(plan) {
   // No new lots are admitted after this survey.
@@ -193,7 +223,7 @@ export function nursery(plan) {
         }
       }
   }
-  open = { forest, stock, crossings }
+  open = { ...apron(plan, stock, forest), crossings }
   memory.set(plan, open)
   return open
 }

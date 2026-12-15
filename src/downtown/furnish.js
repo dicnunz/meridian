@@ -1,3 +1,4 @@
+import { lunch } from './alfresco.js'
 import { ground } from '../land.js'
 import { place, tar, zinc, stone, tan } from '../counties/shell.js'
 import { fixture, bench } from '../counties/fixtures.js'
@@ -206,6 +207,7 @@ function cycle(B, o, fine) {
   }
 }
 export function streetItem(B, glass, o, fine) {
+  if (o.kind === 'tearoom' || o.kind === 'border') return lunch(B, o, fine)
   if (o.kind === 'cycles' || o.kind === 'shelter') {
     place(B, o)
     if (o.kind === 'cycles') cycle(B, o, fine)

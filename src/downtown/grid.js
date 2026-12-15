@@ -1,7 +1,8 @@
 // The square commercial plots use the same sheared coordinates as
 // their street markings. u, v in a parcel are relative to its centre.
 // The path, the physical furniture and the lighting share one plan.
-import { X, Z, urban, ground, shift, hash, rng, smooth } from '../land.js'
+import { verge } from './verge.js'
+import { blocksOf, X, Z, urban, ground, shift, hash, rng, smooth } from '../land.js'
 import { premise } from '../cityPlans.js'
 import { pillar } from '../viaduct.js'
 const { max, min, abs, hypot, round, floor } = Math
@@ -180,11 +181,13 @@ export function blocks(i, j) {
     wards: [],
     lamps: [],
   }
+  const lots = new Map(blocksOf(i, j).map((p) => [p.u * 16 + p.v, p]))
   for (let u = -5; u <= 5; u++)
     for (let v = -5; v <= 5; v++) {
       if (!u || !v) continue
       const block = square(i, j, u, v)
       furnish(town, block)
+      verge(town, block, lots.get(u * 16 + v))
       town.wards.push(block)
     }
   if (cache.size >= 23) cache.delete(cache.keys().next().value)
