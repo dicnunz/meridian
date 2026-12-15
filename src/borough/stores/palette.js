@@ -66,6 +66,8 @@ export const P = Object.freeze({
   glaze: 135,
   printGlass: 136,
   lens: 137,
+  crema: 138,
+  basalt: 139,
 })
 export const both = [-1, 1],
   pi = Math.PI,

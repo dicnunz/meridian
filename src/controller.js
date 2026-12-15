@@ -91,6 +91,25 @@ export function gamepad({ p, open, toast, swing, musical, tabletop }) {
     }
     if (hit(8)) return openPanel('atlas')
     if (hit(9)) return openPanel('settings')
+    if ($('found') && !$('found').hidden) {
+      const guide = !$('townList').hidden
+      if (hit(4)) click(guide ? 'listPrev' : 'foundPrev')
+      else if (hit(5)) click(guide ? 'listNext' : 'foundNext')
+      else if (hit(3)) click(guide ? 'browseCase' : 'browseShops')
+      else if (hit(2) && !guide) click('caseKeep')
+      else {
+        const list = [...$('found').querySelectorAll('button,input,select')].filter(
+          (e) => !e.disabled && e.getClientRects().length,
+        )
+        if (!list.length) return
+        const n = list.indexOf(document.activeElement)
+        const active = list[n] || list[0]
+        if (dir && hor && active.type === 'range') adjust(active, hor)
+        else if (dir) select(list[(Math.max(0, n) + (vert || hor) + list.length) % list.length])
+        if (hit(0)) active.click()
+      }
+      return
+    }
     if (!$('club').hidden) {
       if (hit(4) || (dir && hor < 0)) click('clubPrev')
       if (hit(5) || (dir && hor > 0)) click('clubNext')
@@ -217,6 +236,11 @@ export function gamepad({ p, open, toast, swing, musical, tabletop }) {
       const action = code && (heldDirection !== code || now >= axisRepeat)
       if (action) axisRepeat = now + (heldDirection === code ? 133 : 386)
       heldDirection = code
+      if ($('found') && !$('found').hidden && (rx || ry || rt !== lt)) {
+        $('found').dispatchEvent(
+          new CustomEvent('magnify', { detail: [rx * 0.082, ry * 0.082, (rt - lt) * 0.047] }),
+        )
+      }
       menuStep(hit, action, vert, hor)
       return
     }

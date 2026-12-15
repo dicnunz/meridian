@@ -89,6 +89,7 @@ export const C = Object.freeze({
 // A curved section with a right-angled return. Samples share their
 // corner normals, and a true bottom and top surface catch raking light.
 export function arc(B, x, y, z, a, b, dr, d, start, end, col, mat, n = 18) {
+  if (B.macro) n = Math.max(48, 3 * n)
   const at = (s, h, w) => [x + Math.sin(s) * (a + h), y + Math.cos(s) * (b + h), z + w]
   const length = 0.5 * (a + b) * (end - start)
   for (const side of [-1, 1]) {
@@ -126,6 +127,7 @@ export function circle(B, x, y, z, r, h, d, col, mat, n = 24) {
   arc(B, x, y, z, r, r, h, d, 0, tau, col, mat, n)
 }
 export function disc(B, x, y, z, r, col, mat, n = 28) {
+  if (B.macro) n = Math.max(52, 3 * n)
   for (let i = 0; i < n; i++) {
     const t = (i * tau) / n,
       s = ((i + 1) * tau) / n
@@ -165,6 +167,10 @@ export function blade(B, a, b, depth, width, c, m) {
   }
 }
 export function jewel(B, x, y, z, r, h, col, mat, n = 9, k = 4) {
+  if (B.macro) {
+    n = Math.max(18, n * 2)
+    k *= 2
+  }
   patch(
     B,
     n,

@@ -1,3 +1,5 @@
+import { findings } from './borough/stores/found.js'
+import { trading } from './borough/stores/visit.js'
 import { startRental } from './borough/wheels.js'
 import { inBorough } from './bell/survey.js'
 import { onRun, deliveryGuide, post as postRound } from './bell/dispatch.js'
@@ -154,7 +156,7 @@ export function resetInputs() {
   touch.x = touch.y = 0
   $('nub').style.transform = ''
 }
-let showHelp, showGarage, showPhotos, showLetters
+let showHelp, showGarage, showPhotos, showLetters, showFound
 function show(id, local = null) {
   tabletop?.exit()
   musical?.leave()
@@ -172,6 +174,7 @@ function show(id, local = null) {
   if (id === 'garage') showGarage()
   if (id === 'album') showPhotos(local)
   if (id === 'club') photoClub.show()
+  if (id === 'found') showFound(local)
   if (id === 'letters') showLetters()
   menu.scrollTop = 0
   if (id === 'atlas') $('destinations').querySelector('.chosen')?.scrollIntoView({ block: 'nearest' })
@@ -250,6 +253,7 @@ const bindings = [
   ['Walk · Drive · Rail · Fly', 'G V N F'],
   ['Cruise or change rail view', 'R'],
   ['Garage', 'Y'],
+  ['Bellwether shops & cabinet', '1'],
   ['Bicycle · E bell · C view', 'L'],
   ['Change view, telescope or sofa TV', 'C'],
   ['Nearby action or step away', 'X'],
@@ -291,6 +295,29 @@ export function input() {
   $('photoWalks').onclick = () => {
     menu.close()
     show('club')
+  }
+  showFound = findings({
+    p,
+    U,
+    settings,
+    service: trading(),
+    say,
+    pin: (site) => {
+      menu.close()
+      target = site
+      pin()
+      say('Pinned · ' + site.name + ' · ' + site.kind)
+    },
+    go: (site) => {
+      menu.close()
+      target = null
+      visit(site)
+      say(site.name + ' · Walk in to browse')
+    },
+  })
+  $('foundBtn').onclick = () => {
+    menu.close()
+    show('found', 'guide')
   }
   tabletop = switches(p, camera, U, resetInputs)
   musical = duet(p, resetInputs)
@@ -570,6 +597,7 @@ export function input() {
     const local = bellAction(p, settings)
     if (local) {
       if (local.sound && !audio.on) soundBtn()
+      if (local.wares) return show('found', local.wares())
       if (local.cycle) return rideBike(local.cycle)
       if (local.yard) return tabletop.join()
       if (local.keys) return musical.join()
@@ -943,6 +971,9 @@ export function input() {
     )
       tapped.add(e.code)
     switch (e.code) {
+      case 'Digit1':
+        show('found')
+        break
       case 'KeyH':
         $('hud').hidden = !$('hud').hidden
         break

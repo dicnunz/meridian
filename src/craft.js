@@ -49,11 +49,17 @@ export function bevel(B, x, y, z, w, h, d, r, tint, material = 0, options = {}) 
   const inner = size.map((a) => a - radius)
   const keys = size.map((a, i) => {
     let b = inner[i]
-    if (coarse) return [-a, -b, b, a]
+    if (coarse && !B.macro) return [-a, -b, b, a]
     let values = [-a, -a + radius * 0.534, -b]
     if (b > 1.46 * radius) values.push(0)
     if (plump && b > 1.93 * radius) values.push(-b * 0.563, b * 0.563)
     values.push(b, a - radius * 0.534, a)
+    if (B.macro) {
+      for (let t of [0.173, 0.751]) {
+        const c = a - t * radius
+        values.push(-c, c)
+      }
+    }
     return values.sort((u, v) => u - v)
   })
   let co = Math.cos(tilt),
@@ -112,6 +118,10 @@ export function bevel(B, x, y, z, w, h, d, r, tint, material = 0, options = {}) 
 // Profile entries [radius, height] in rising order, optionally returning
 // inside at the top lip. This gives a real, hollow body to bowls and cups.
 export function turned(B, x, y, z, profile, col, mat = 0, segments = 18) {
+  if (B.macro) {
+    segments = Math.max(40, Math.ceil(segments * 3.25))
+    profile = B.finishProfile(profile)
+  }
   const slopes = [],
     distance = [0]
   for (let j = 0; j + 1 < profile.length; j++) {
@@ -141,6 +151,11 @@ export function turned(B, x, y, z, profile, col, mat = 0, segments = 18) {
 // Rotation-minimising frame along a polyline: conduit, cord, moulding
 // or a piping seam. Rounded silhouette, continuous along joints.
 export function pipe(B, points, r, tint, mat = 0, n = 6) {
+  if (B.macro) {
+    n = Math.max(n * 2, 16)
+    if (points.length > 2 && typeof tint !== 'function' && typeof r !== 'function')
+      points = B.finishProfile(points, true)
+  }
   let path = points.map((p, i) =>
     norm(sub(points[Math.min(i + 1, points.length - 1)], points[Math.max(0, i - 1)])),
   )

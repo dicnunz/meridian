@@ -220,44 +220,111 @@ function mannequin(B) {
     [0.487, 0.048, 0.042],
     [0.537, 0.047, 0.042],
   ]
+  if (B.macro) contour = B.finishProfile(contour)
+  const side = B.macro ? 56 : 16
+  const garment = (t, j, raised = 0) => {
+    const [y, x, z] = contour[j],
+      a = contour[max(0, j - 1)],
+      b = contour[Math.min(contour.length - 1, j + 1)]
+    const dy = b[0] - a[0],
+      u = sin(t),
+      v = cos(t)
+    const slope = -(u * u * z * (b[1] - a[1]) + v * v * x * (b[2] - a[2])) / dy
+    return [[(x + raised) * u, y, (z + raised) * v], [u * z, slope, v * x], t * 0.093, y]
+  }
   patch(
     B,
-    16,
+    side,
     contour.length - 1,
-    (u, v, i, j) => {
-      const t = u * tau
-      let [y, x, z] = contour[j]
-      let slope = j < 2 ? -0.15 : j === 7 ? 0.87 : j === 6 ? 0.63 : j === 2 ? 0.23 : j === 4 ? -0.4 : 0
-      return [[x * sin(t), y, z * cos(t)], [z * sin(t), slope * 0.127, x * cos(t)], u * 0.62, y]
-    },
-    (i, j) => (j < 8 ? white : ivory),
-    (i, j) => (j < 8 ? P.velvet : P.cloth),
+    (u, v, i, j) => garment(u * tau, j),
+    (i, j) => (contour[j][0] < 0.487 ? white : ivory),
+    (i, j) => (contour[j][0] < 0.487 ? P.velvet : P.cloth),
   )
-  for (let s of both) {
-    B.quad(
-      [0, 0.309, 0.066],
-      [s * 0.094, 0.446, 0.051],
-      [s * 0.049, 0.491, 0.016],
-      [0, 0.461, 0.063],
-      bone,
-      P.cloth,
-      0.083,
-      0.178,
+  // Cut each facing against the same sequence of elliptical sections
+  // as the body. Even the tips sit on the fabric in a side view.
+  const row = (y) => contour.findIndex((p) => p[0] >= y)
+  const low = row(0.312),
+    high = row(0.487)
+  function trim(from, to, side, cut, shade, fabric, raised, n = 2) {
+    patch(
+      B,
+      B.macro ? n * 3 : n,
+      to - from,
+      (u, v, i, j) => {
+        const [a, b] = cut(contour[j + from][0], v)
+        if (side < 0) u = 1 - u
+        return garment(side * (a + u * (b - a)), j + from, raised + 0.0011 * sin(u * pi))
+      },
+      shade,
+      fabric,
     )
-    B.quad(
-      [0, 0.301, 0.071],
-      [s * 0.111, 0.432, 0.057],
-      [s * 0.097, 0.461, 0.041],
-      [s * 0.043, 0.47, 0.077],
-      twill,
-      P.fabric,
-      0.116,
-      0.183,
-    )
-    B.beam([s * 0.087, 0.265, 0.048], [s * 0.053, 0.271, 0.071], 0.009, cream, P.cloth)
   }
-  for (let i = 0; i < 4; i++)
-    disc(B, 0, 0.218 + i * 0.029, i === 0 ? 0.086 : 0.073, 0.0056, gilt, M.brass, 8)
+  const collar = (y) => 0.012 + Math.min(0.618, (y - 0.312) * 3.42)
+  for (let s of both) {
+    trim(low, high, s, (y) => [0, collar(y)], bone, P.cloth, 0.0019, 4)
+    trim(low, high, s, (y) => [0, 0.014 + Math.min(0.14, (y - 0.312) * 1.04)], 0x4b2f31, P.silk, 0.00345)
+    const fold = (y) => {
+      const a = collar(y)
+      const w = y > 0.451 ? 0.118 + (y - 0.451) * 1.47 : Math.min(0.244, (y - 0.312) * 1.9)
+      return [a * 0.755, a + w]
+    }
+    trim(low, high, s, fold, 0x4d3931, P.cloth, 0.0045, 3)
+    if (B.macro) trim(low, high, s, (y) => [fold(y)[0], fold(y)[0] + 0.016], creamThread, P.silk, 0.0062)
+    trim(row(0.451), high, s, (y, v) => [0.014 + 0.239 * v, 0.25 + 0.337 * v], milk, P.cloth, 0.0069)
+    const pocketY = row(0.244)
+    if (B.macro) {
+      const line = [...Array(9)].map((v, i) => garment(s * (0.323 + i * 0.067), pocketY, 0.0024)[0])
+      pipe(B, line, 0.0033, 0x47332b, P.cloth)
+    } else
+      B.beam(
+        garment(s * 0.39, pocketY, 0.0023)[0],
+        garment(s * 0.821, pocketY, 0.0023)[0],
+        0.0051,
+        0x47332b,
+        P.cloth,
+      )
+  }
+  const frontZ = (y) => {
+    let i = max(1, row(y)),
+      a = contour[i - 1],
+      b = contour[i]
+    return a[2] + ((b[2] - a[2]) * (y - a[0])) / (b[0] - a[0])
+  }
+  for (let y of [0.209, 0.237, 0.265, 0.293]) {
+    const z = frontZ(y)
+    jewel(B, 0, y, z + 0.001, 0.0052, 0.0052, bronze, M.brass, 7, 3)
+    disc(B, 0, y, z + 0.0062, 0.0033, gilt, M.brass, 7)
+  }
+  const knot = frontZ(0.471)
+  jewel(B, 0, 0.471, knot + 0.008, 0.014, 0.017, 0x643033, P.silk, 9, 6)
+  if (B.macro) {
+    B.tube(0, 0.181, 0, 0.061, 0.011, oak, P.grain, 19)
+    patch(
+      B,
+      side,
+      1,
+      (u, v, i, j) => {
+        const [pos] = garment(u * tau, 0)
+        return [[pos[0] * (1 - v), pos[1], pos[2] * (1 - v)], [0, -1, 0], pos[0], pos[2]]
+      },
+      0x784837,
+      P.cloth,
+    )
+    pipe(
+      B,
+      contour.slice(0, low + 1).map((_, j) => garment(0, j, 0.0008)[0]),
+      0.0013,
+      creamThread,
+      P.silk,
+    )
+    pipe(
+      B,
+      contour.slice(0, high + 1).map((_, j) => garment(pi, j, 0.0013)[0]),
+      0.00139,
+      creamThread,
+      P.cloth,
+    )
+  }
   B.tube(0, 0.519, 0, 0.051, 0.02, oak, P.grain, 11, 0.039)
   jewel(B, 0, 0.555, 0, 0.021, 0.032, gilt, M.brass, 9, 4)
 }

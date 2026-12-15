@@ -8,7 +8,9 @@ import { carveDoors } from '../src/borough/shops/joinery.js'
 import { assembleSteps } from '../src/borough/shops/treads.js'
 import { setHeightMap } from '../src/land.js'
 import { clearance } from '../src/borough/space.js'
-import { drawPlan } from '../src/borough/stores/plan.js'
+import { bindings, selectStock, arrangeSelection, inspectStock } from '../src/borough/stores/select.js'
+import { titleOf, shelfKey, byline, annotation } from '../src/borough/stores/ticket.js'
+import { drawPlan, pose } from '../src/borough/stores/plan.js'
 const { abs } = Math
 setHeightMap(readFileSync(process.argv[2]))
 const { stock, blocks } = titles()
@@ -88,6 +90,61 @@ function measure(job, g) {
   }
   intervals.push({ x, y, z, w, h, d })
 }
+let aimed = 0,
+  exact = 0,
+  tableCount = 0,
+  itemsChecked = 0
+const selectedTypes = new Set()
+function inspection(r, parts) {
+  const nodes = bindings(
+    r,
+    parts.map((a) => a[2]),
+  )
+  const [x, z] = r.front
+  const player = pose(r, x, z, 1.72, 0, -0.171)
+  const action = inspectStock(r, nodes, player)
+  assert.ok(action?.wares, 'clerk desk ' + r.e.id)
+  const { collection, bay } = action.wares()
+  assert.ok(bay > 0 && bay <= collection.length)
+  assert.equal(new Set(collection.map(shelfKey)).size, collection.length)
+  assert.ok(collection.length >= 2)
+  for (let a of collection) {
+    assert.ok(a.shop === r.e.id && a.address && a.name && a.size.every((n) => n > 0))
+    assert.ok(a.place.every(Number.isFinite) && titleOf(a) && byline(a) && annotation(a))
+    selectedTypes.add(a.kind)
+  }
+  tableCount++
+  for (let v of nodes) {
+    const f = v.item
+    itemsChecked += v.stock.length
+    if (!v.stock.length) continue
+    const [c, s] = f.dir
+    const back = f.name === 'display' ? -1 : 1
+    // A test camera is placed in front of each fixture and looks
+    // straight at a particular physical item on one of its shelves.
+    for (let i = 0; i < v.stock.length; i += Math.max(1, Math.ceil(v.stock.length / 5))) {
+      const target = v.stock[i]
+      const view = pose(
+        r,
+        target.x + s * back * 1.317,
+        target.z + c * back * 1.317,
+        target.y,
+        Math.atan2(-s * back, c * back),
+        0,
+      )
+      const h = selectStock(r, nodes, view)
+      assert.ok(h, 'missed target ' + [r.e.id, f.id, i, target.kind])
+      if (h.selected === target) exact++
+      if (!selectedTypes.has(h.selected.kind)) {
+        const { collection } = arrangeSelection(r, nodes, h.selected)
+        assert.equal(collection[0].kind, h.selected.kind)
+        assert.equal(collection[0].variant, h.selected.variant)
+        selectedTypes.add(h.selected.kind)
+      }
+      aimed++
+    }
+  }
+}
 const begin = performance.now()
 for (let v of g.list) {
   item = v.block.id
@@ -137,6 +194,7 @@ for (let v of g.list) {
       }
       rendered += (mesh.index.count / 3) * n
     }
+    inspection(r, kit.parts)
     assert.ok(kit.bays >= 3)
     assert.equal(rendered, kit.faces + kit.placed)
     assert.ok(kit.pieces >= 7)
@@ -162,7 +220,19 @@ console.log({
   errors,
 })
 console.log({ kinds: kinds.size, intersections, samplesChecked, overshoot, maxSpill })
+console.log({
+  tableCount,
+  aimed,
+  exact,
+  itemsChecked,
+  accessibleTypes: selectedTypes.size,
+  unlisted: [...kinds].filter((n) => !selectedTypes.has(n)),
+})
 assert.equal(errors, 0)
+assert.equal(tableCount, visits)
+assert.equal(itemsChecked, objects)
+assert.ok(exact / aimed > 0.64)
+assert.equal(selectedTypes.size, kinds.size)
 assert.equal(samplesChecked, objects)
 assert.equal(intersections, 0)
 assert.equal(overshoot, 0)

@@ -15,6 +15,10 @@ export function page(B, x, y, z, w, d, tile, range = 1, part = 0) {
 }
 export const bookplateShader = `
 uniform sampler2D printer;
+#ifdef MACRO_PRESS
+uniform vec4 proofsA,proofsB;
+uniform float sheetGrid;
+#endif
 uniform vec3 gardenHands;
 
 float handStroke(vec2 p,float angle,float reach,float width){
@@ -37,8 +41,18 @@ vec3 showTime(vec3 c,vec2 uv,float face) {
    return mix(c,vec3(.86,.643,.317),knob);
 }
 vec3 sheetInk(vec2 uv,float number,vec4 crop){
+   #ifdef MACRO_PRESS
+   float k=.0;
+   for(int j=0;j<4;j++){
+      if(number==proofsA[j])k=float(j);
+      if(number==proofsB[j])k=4.+float(j);
+   }
+   vec2 start=vec2(mod(k,sheetGrid),floor(k/sheetGrid))*256.;
+   vec2 coord=(start+crop.xy+clamp(uv,.0,1.)*crop.zw)/(256.*sheetGrid);
+   #else
    vec2 start=vec2(mod(number,8.),floor(number/8.))*256.;
    vec2 coord=(start+crop.xy+clamp(uv,.0,1.)*crop.zw)*vec2(1./2048.,1./2304.);
+   #endif
    coord.y=1.-coord.y;
    return texture(printer,coord).rgb;
 }

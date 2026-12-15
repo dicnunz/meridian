@@ -1,0 +1,127 @@
+<section id="found" aria-labelledby="foundHeading" hidden>
+  <div class="case-bar">
+    <div class="case-business">
+      <svg viewBox="0 0 44 44" aria-hidden="true">
+        <path
+          d="M4 33v-4a18 18 0 0 1 36 0v4M2 34h40M8 38h28M10 33v-4a12 12 0 0 1 24 0v4M16 33v-4a6 6 0 0 1 12 0v4M22 11v12M22 11v-5M5 29h10m14 0h10M9.5 16.5 18 25m8 0 8.5-8.5M18 8l4-5 4 5"
+        />
+      </svg>
+      <h2 id="foundHeading">Bellwether</h2>
+    </div>
+    <div class="case-links">
+      <button id="foundBack" hidden>Back to shop</button>
+      <button id="browseShops">
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M4 12v8h16v-8M4 4h16l2 6a3.33 3.33 0 0 1-6.66 0 3.34 3.34 0 0 1-6.68 0 3.33 3.33 0 0 1-6.66 0ZM9 20v-5h6v5"
+          /></svg
+        ><span>Shop guide</span>
+      </button>
+      <button id="browseCase">
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M5 3h14a1 1 0 0 1 1 1v15H4V4a1 1 0 0 1 1-1ZM5 21v-2M19 21v-2M4 12h16M12 4v8M10 8v1M14 8v1M10 15h4"
+          /></svg
+        ><span>Cabinet</span><small id="foundCount"></small>
+      </button>
+    </div>
+    <button id="foundClose" aria-label="Close" data-close><i data-i="close"></i></button>
+  </div>
+  <div id="turnRoom" class="case-spread">
+    <div class="case-stage">
+      <div class="case-crown">
+        <span id="foundShelf"></span>
+        <span id="foundPage"></span>
+      </div>
+      <figure>
+        <canvas
+          id="closer"
+          width="612"
+          height="552"
+          tabindex="0"
+          aria-label="3D view. Drag or use arrow keys to turn. Scroll to zoom."
+        ></canvas>
+        <div id="caseWait" role="status" hidden>Preparing the display…</div>
+        <div id="caseGesture">
+          <button id="foundPrev" aria-label="Previous piece"><i data-i="up"></i></button>
+          <button id="foundNext" aria-label="Next piece"><i data-i="up"></i></button>
+        </div>
+      </figure>
+      <div class="case-optics">
+        <span id="turnHint">Drag to turn</span>
+        <div>
+          <button id="caseSun" title="Move the light" aria-label="Move light"><i data-i="sun"></i></button>
+          <button id="caseMinus" title="Zoom out" aria-label="Zoom out">
+            <svg viewBox="0 0 24 24"><path d="M6 12h12" /></svg>
+          </button>
+          <button id="casePlus" title="Zoom in" aria-label="Zoom in">
+            <svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12" /></svg>
+          </button>
+          <button id="caseHome" title="Reset view" aria-label="Reset view"><i data-i="fit"></i></button>
+        </div>
+      </div>
+    </div>
+    <article class="case-stock">
+      <div class="case-proof" id="proof">
+        <div class="case-caption">
+          <canvas id="makerSeal" width="56" height="56" aria-hidden="true"></canvas>
+          <span id="foundGuild"></span>
+        </div>
+        <div aria-live="polite" aria-atomic="true">
+          <h3 id="foundTitle"></h3>
+          <p id="foundEdition"></p>
+        </div>
+        <div class="case-rule"></div>
+        <p id="foundCopy"></p>
+        <div id="caseOptions" hidden></div>
+        <div class="case-at">
+          <div><strong id="foundFrom"></strong><span id="foundAddress"></span></div>
+          <button id="foundOrigin" aria-label="Pin this shop" title="Pin this shop">
+            <i data-i="locate"></i>
+          </button>
+        </div>
+      </div>
+      <div class="case-buttons">
+        <button id="caseDo" hidden></button>
+        <button id="caseKeep" aria-pressed="false">Keep in cabinet</button>
+      </div>
+      <div id="caseMessage" aria-live="polite"></div>
+    </article>
+  </div>
+  <article id="townList" hidden>
+    <div class="directory-title">
+      <div>
+        <span class="found-subtitle">Twelve trades</span>
+        <h3>Shop guide</h3>
+      </div>
+      <span id="caseStamps"></span>
+    </div>
+    <div id="tradeMarks" role="group" aria-label="Filter by trade"></div>
+    <div class="guide-controls">
+      <label for="searchTrade"
+        ><i data-i="focus"></i
+        ><input
+          id="searchTrade"
+          type="search"
+          placeholder="Find a shop, street or trade"
+          maxlength="70"
+          spellcheck="false"
+          autocomplete="off"
+      /></label>
+      <button id="allTrades">All trades</button>
+    </div>
+    <div class="guide-lines">
+      <span id="guideResults" aria-live="polite"></span>
+      <span>Nearest first</span>
+    </div>
+    <div id="nearShops" tabindex="0"></div>
+    <div class="guide-foot">
+      <span>Walk in and inspect a piece to keep it. Each trade has its own stamp.</span>
+      <div>
+        <button id="listPrev" aria-label="Previous shops"><i data-i="up"></i></button
+        ><span id="guidePage"></span
+        ><button id="listNext" aria-label="More shops"><i data-i="up"></i></button>
+      </div>
+    </div>
+  </article>
+</section>

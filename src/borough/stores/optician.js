@@ -35,7 +35,7 @@ const white = 0xffffff,
 export function drum(B, x, y, z, r, d, col, mat, n = 14, end = r) {
   patch(
     B,
-    n,
+    B.macro ? Math.max(52, 3 * n) : n,
     1,
     (u, t) => {
       const a = u * tau,

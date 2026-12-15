@@ -33,6 +33,39 @@ const white = 0xffffff,
 function leafBlade(B, x, y, z, az, length, width, rise, arch, hue = leaf, steps = 3) {
   let c = cos(az),
     s = sin(az)
+  if (B.macro) {
+    const twist = sin(az * 131.341 + rise * 7.7) * 0.236
+    patch(
+      B,
+      6,
+      max(9, steps * 3),
+      (u, t) => {
+        const a = u * 2 - 1
+        const w =
+          (0.009 + 0.991 * sin(pi * pow(t, 1.268)) ** 0.811) *
+          width *
+          (1 + 0.05 * sin(t * tau * 7.96 + twist))
+        const rotate = t * twist + az
+        const c2 = cos(rotate),
+          s2 = sin(rotate)
+        const bend = sin(pi * t) * arch
+        const dr = rise + arch * pi * cos(pi * t)
+        const side = sin(t * 3 + 0.9) * twist * width * 1.17
+        const flutter = (t - 0.623) * 0.764 + sin(t * 13) * 0.085
+        const h = y + bend + rise * t + (abs(a) * 0.272 + a * a * 0.068 + flutter * a) * w
+        const slope = 0.266 * Math.sign(a) + a * 0.201 + flutter
+        return [
+          [x + length * t * s + c2 * (w * a + side), h, z + length * t * c - s2 * (w * a + side)],
+          [-s * dr - c2 * length * slope, length, -c * dr + s2 * length * slope],
+          u,
+          t,
+        ]
+      },
+      hue,
+      P.green,
+    )
+    return
+  }
   let last
   for (let j = 0; j <= steps; j++) {
     let t = j / steps
@@ -216,6 +249,41 @@ function bloom(B, x, y, z, normal, r, petals = 8, fixed = false) {
     const edge = high + 0.137 * sin(i * 3.46)
     const color = i % 3 === 0 ? 0xe2d6cb : 0xfffff9
     const mat = fixed ? M.paper : P.petal
+    if (B.macro) {
+      const f = petals > 8 ? 0.497 : 0.672
+      patch(
+        B,
+        5,
+        8,
+        (u, v) => {
+          const twist = sin(i * 7.418) * 0.041
+          const bend = (u - 0.5) * 2
+          const phi = t + bend * lo * 0.981 + v * twist
+          const tip = pow(abs(bend), 2) * f
+          const step = 0.067 + (0.94 - 0.35 * tip) * v
+          const radius = step * (0.944 + 0.099 * sin(i * 1.833)) * (1 - 0.106 * tip)
+          const height =
+            -0.096 +
+            edge * v * v +
+            0.071 * sin(pi * v) +
+            0.184 * bend * bend * (0.61 + 0.39 * v) +
+            0.019 * sin(bend * 12 + v * 3) * v
+          const slope = bend * 0.549
+          const inv = 0.19 + 0.691 * edge * v
+          const q = pos(phi, radius, height)
+          const dx = sx * cos(phi) + ux * sin(phi),
+            dy = uy * sin(phi),
+            dz = sz * cos(phi) + uz * sin(phi)
+          const a = nx - dx * inv + slope * (sx * sin(phi) - ux * cos(phi))
+          const b = ny - dy * inv - slope * uy * cos(phi)
+          const c = nz - dz * inv + slope * (sz * sin(phi) - uz * cos(phi))
+          return [q, [a, b, c], u, v]
+        },
+        color,
+        mat,
+      )
+      continue
+    }
     let a = pos(t - lo, 0.082, -0.079),
       b = pos(t + lo, 0.082, -0.079)
     let c = pos(t + lo, 0.632, 0.074),
@@ -227,6 +295,15 @@ function bloom(B, x, y, z, normal, r, petals = 8, fixed = false) {
   }
   let at = pos(0, 0, 0.139)
   jewel(B, ...at, r * 0.304, r * 0.277, petals > 8 ? 0xf3ab36 : 0xd89a31, M.fruit, 6, 3)
+  if (B.macro) {
+    // Pollen follows two counter-rotating spirals at the centre.
+    for (let i = 0; i < 46; i++) {
+      const dr = sqrt((i + 0.37) / 46) * 0.278
+      const p = pos(i * 2.39996, dr, 0.143 + sqrt(0.105 - dr * dr))
+      const end = [p[0] + r * 0.046 * nx, p[1] + r * 0.046 * ny, p[2] + r * 0.046 * nz]
+      B.beam(p, end, r * 0.044, i % 3 ? 0xffd853 : 0x805319, M.fruit)
+    }
+  }
 }
 function cuttings(B, kind) {
   const foot = planter(B, kind)

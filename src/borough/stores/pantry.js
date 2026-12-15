@@ -44,7 +44,7 @@ const white = 0xffffff,
 export function wrap(B, r, y, h, tile, count = 4, arc = 2.62, n = 8, part = 0) {
   patch(
     B,
-    n,
+    B.macro ? Math.max(32, 4 * n) : n,
     1,
     (u, t) => {
       let a = (u - 0.5) * arc,
@@ -209,18 +209,7 @@ function coffeeCup(B, coffee = true) {
     P.slip,
     6,
   )
-  B.tube(0, 0.092, 0, 0.056, 0.004, coffee ? 0x8b502d : 0x552b18, M.drink, 14)
-  if (coffee) {
-    for (let i = 0; i < 7; i++) {
-      let t = i * 0.0071,
-        z = 0.024 - t
-      for (let k of both) {
-        const x = (0.028 - i * 0.0023) * k
-        B.beam([0, 0.0966, z], [x, 0.0966, z - 0.01], 0.0047, cream, M.ceramic)
-      }
-    }
-    B.beam([0, 0.097, -0.034], [0, 0.097, 0.027], 0.0042, bone, M.ceramic)
-  }
+  B.tube(0, 0.092, 0, 0.055, 0.004, coffee ? 0x8b502d : 0x552b18, coffee ? P.crema : M.drink, 17)
 }
 function handmill(B) {
   bevel(B, 0, 0.079, 0, 0.19, 0.158, 0.156, 0.013, 0x9e532f, P.grain, { coarse: true })
@@ -321,8 +310,8 @@ function boule(B, long = false, brownBread = false) {
   const w = long ? 0.277 : 0.185,
     h = long ? 0.051 : 0.087,
     d = long ? 0.073 : 0.131
-  const n = long ? 26 : 21,
-    m = 12
+  const n = B.macro ? (long ? 144 : 113) : long ? 32 : 28,
+    m = B.macro ? 60 : 14
   const cuts = (s, t) => {
     let a = t * tau,
       x = s * 2 - 1
@@ -340,9 +329,17 @@ function boule(B, long = false, brownBread = false) {
       let score = cuts(u, t)
       const y = cos(a),
         z = sin(a)
+      const speck = B.macro
+        ? 0.0077 * sin(39 * x + a * 5.0) + 0.0117 * sin(23 * x - a * 3) + 0.0068 * sin(a * 16.0 - 17 * x)
+        : 0
+      const bevel = cuts(u + 0.004, t) - cuts(u - 0.004, t)
       return [
-        [x * w, max(0.002, h * 0.723 + h * shape * y * (1 - score * 0.099)), z * d * shape],
-        [(x * abs(x) * h) / w, y, (z * h) / d],
+        [
+          x * w,
+          max(0.0014, h * 0.724 + h * shape * y * (1 - score * 0.138 + speck)),
+          z * d * shape * (1 + speck * 0.66),
+        ],
+        [shape < 0.0001 ? Math.sign(x) * 3.6 : (x * abs(x) * h) / w + bevel * 1.754, y, (z * h) / d],
         u * w * 2,
         t * 0.58,
       ]
@@ -350,7 +347,15 @@ function boule(B, long = false, brownBread = false) {
     (i, j) => {
       let score = cuts((i + 0.5) / n, (j + 0.5) / m)
       const bake = brownBread ? 0xa65723 : long ? 0xe6a255 : 0xc37b33
-      return score > 0.34 ? 0xf6c584 : tint(bake, 0.91 + 0.047 * cos(i * 3) + 0.097 * cos((j * tau) / m))
+      if (B.macro) {
+        const t = min(1, max(0, 1.545 * score - 0.228))
+        const mix = (k) => Math.round(((bake >> k) & 255) * (1 - t) + ((0xf8c47a >> k) & 255) * t)
+        const base = mix(0) + (mix(8) << 8) + (mix(16) << 16)
+        return tint(base, 0.984 + 0.034 * cos(i * 0.816) + 0.042 * cos((j * tau) / m))
+      }
+      return score > 0.23
+        ? 0xf2b969
+        : tint(bake, 0.951 + 0.019 * cos(i * 1.787) + 0.067 * cos((j * tau) / m))
     },
     P.biscuit,
   )
@@ -388,8 +393,9 @@ function roll(B) {
     14,
   )
   const path = []
-  for (let i = 0; i < 32; i++) {
-    let t = i / 31,
+  const n = B.macro ? 97 : 32
+  for (let i = 0; i < n; i++) {
+    let t = i / (n - 1),
       r = 0.006 + 0.061 * t,
       a = tau * t * 2.53
     path.push([sin(a) * r, 0.076 - t * 0.005, cos(a) * r])
@@ -399,6 +405,31 @@ function roll(B) {
     let a = (tau * i) / 6
     jewel(B, 0.057 * cos(a), 0.076, 0.056 * sin(a), 0.006, 0.004, flour, M.ceramic, 5, 2)
   }
+}
+// A twisted star nozzle leaves scalloped ridges round each fruit.
+function swirl(B, x, y, z, az) {
+  patch(
+    B,
+    44,
+    12,
+    (u, t) => {
+      let a = u * tau,
+        theta = a + az + t * 1.461
+      let scallop = 0.174 * cos(7 * a)
+      let s = sin(theta),
+        c = cos(theta)
+      let r = 0.0262 * (1 + scallop) * pow(1 - t, 0.51)
+      let d = 1.186 * sin(7 * a)
+      return [
+        [x + r * s, y + t * 0.029, z + r * c],
+        [s + c * d, 0.232 + t * t, c - s * d],
+        u * 0.163,
+        t * 0.035,
+      ]
+    },
+    flour,
+    M.ceramic,
+  )
 }
 function cake(B) {
   turned(
@@ -432,7 +463,8 @@ function cake(B) {
   for (let i = 0; i < 11; i++) {
     let a = (i * tau) / 11,
       r = 0.112
-    jewel(B, r * sin(a), 0.293, r * cos(a), 0.027, 0.022, flour, M.ceramic, 6, 3)
+    if (B.macro) swirl(B, r * sin(a), 0.288, r * cos(a), a)
+    else jewel(B, r * sin(a), 0.293, r * cos(a), 0.027, 0.022, flour, M.ceramic, 6, 3)
     jewel(B, r * sin(a), 0.319, r * cos(a), 0.018, 0.018, i % 3 ? cerise : blackberry, M.fruit, 7, 4)
   }
   B.tube(0, 0.284, 0, 0.064, 0.012, chocolate, M.ceramic, 11)
@@ -443,7 +475,7 @@ function tart(B) {
   const r = 0.115
   patch(
     B,
-    32,
+    B.macro ? 118 : 32,
     3,
     (u, v, i, j) => {
       const a = u * tau,

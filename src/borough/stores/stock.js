@@ -6,8 +6,7 @@ const { min, max, atan2 } = Math
 
 // Centre every object on its footprint. Give the packing code its actual
 // dimensions, including handles, gilding and any flared foot or cap.
-export function plate(kind, materialize, finish) {
-  const b = new Slab({})
+export function plate(kind, materialize, finish, b = new Slab({})) {
   materialize(b)
   const p = b.p
   let left = Infinity,

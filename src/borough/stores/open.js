@@ -1,3 +1,6 @@
+import { cabinet } from './cabinet.js'
+import { shopList } from './directory.js'
+import { bindings, inspectStock } from './select.js'
 import { firstVisit } from './warm.js'
 import { items, shelfVisibility } from './goods.js'
 import * as T from 'three'
@@ -92,7 +95,15 @@ export function openBusinesses(market) {
         o.visible = false
         return o
       })
-      kit = { meshes, field, stats: data.perf }
+      kit = {
+        meshes,
+        field,
+        stats: data.perf,
+        nodes: bindings(
+          r,
+          parts.map((row) => row[2]),
+        ),
+      }
       stock.set(r.e.id, kit)
       if (stock.size > 2)
         for (let [id, item] of stock) {
@@ -144,9 +155,14 @@ export function openBusinesses(market) {
   function ready(r) {
     return sceneRoom != null && r === active.request
   }
-  const state = shopService(market, streets, { prepare, show, gate, hide, ready })
+  function use(r, p) {
+    return sceneRoom && inspectStock(r, sceneRoom.nodes, p)
+  }
+  const state = shopService(market, streets, { prepare, show, gate, hide, ready, use })
   registerGround(state.surface)
   setTrade(state)
+  state.directory = shopList(market)
+  state.cabinet = cabinet(state.directory)
   state.address = (id) => market.doors.lookup.get(id)
   state.details = () => ({
     current: state.current?.r.e.id,
