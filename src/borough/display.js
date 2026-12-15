@@ -1,3 +1,4 @@
+import { installPaintings } from './signshop/wall.js'
 import { installElevations } from './upstairs/view.js'
 import { registerSurvey } from './guides/paper.js'
 import { layTable } from './gardens/picnic.js'
@@ -134,6 +135,7 @@ export function placeCity(parts) {
         delete g.userData.mirrors
         delete g.userData.horizon
         delete g.userData.illumination
+        installPaintings(collection.stock)
         installElevations(g.userData.elevations, signs.paint)
         delete g.userData.elevations
         installUtility(g.userData.utilities, signs.paint, signs.field)

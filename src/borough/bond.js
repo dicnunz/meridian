@@ -1,3 +1,4 @@
+import { commission } from './signshop/register.js'
 import { entranceBay } from './shops/fitting.js'
 import { hash } from '../land.js'
 import { contains } from './axis.js'
@@ -177,6 +178,11 @@ export function skin(block) {
               : 8
             : 31
           : q.screen
+      if (commission(b, q) >= 0) {
+        // Leave the shop window and ground-floor entrance intact.
+        q.screen = q.topBand = side
+        q.blind = b.levels - 1
+      }
       q.market = sales && publicBay && !blocked && !tiny
       q.counter = blocked
         ? side === 0 && seed < 0.236
