@@ -239,7 +239,7 @@ export function galleryGames(p, reset) {
   }
   function type(e) {
     if (!p.pastime) return false
-    if (e.code === 'Tab') return true
+    if (e.code === 'Tab' || p.pastime.native?.(e)) return true
     if (e.code === 'Enter' && e.target.closest?.('#pastime button') && !e.target.hasAttribute('data-hold'))
       return true
     e.preventDefault()

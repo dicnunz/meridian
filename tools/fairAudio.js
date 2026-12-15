@@ -1,4 +1,4 @@
-// Render with Chromium's own Web Audio implementation. The two
+// Render with Chromium's own Web Audio implementation. The three
 // instruments share the same mixer, gain stages and filters as play.
 import fs from 'node:fs'
 import { strict as assert } from 'node:assert'
@@ -13,12 +13,15 @@ try {
   const source = await build({
     stdin: {
       contents: `
+   import {opticalSounds} from './src/borough/gardens/focalBell.js'
    import {regattaSound} from './src/borough/gardens/coachHorn.js'
    import {induction} from './src/borough/gardens/armature.js'
    import {boatRace,raceStep} from './src/borough/gardens/channel.js'
    window.fairAudio=(ctx,master,bursts)=>{
      ${audio}
      const cup=regattaSound(ctx,master,noise,oscillator)
+     const shutter=opticalSounds(ctx,master,noise,oscillator)
+     for(let [i,key] of ['switch','record','focus','tick','rare','shutter'].entries())shutter([[key,i]],48+i*1.34)
      let r=boatRace(0)
      const motor=induction(ctx,master,noise,oscillator)
      for(let frame=0;frame<49*40;frame++){
@@ -52,7 +55,7 @@ try {
   await page.addScriptTag({ content: source.outputFiles[0].text })
   const log = await page.evaluate(async () => {
     const hz = 24000
-    const ctx = new OfflineAudioContext(2, 49 * hz, hz)
+    const ctx = new OfflineAudioContext(2, 58 * hz, hz)
     const master = ctx.createGain()
     master.gain.value = 0.61
     master.connect(ctx.destination)
@@ -71,7 +74,7 @@ try {
       right = buffer.getChannelData(1)
     let peak = 0
     const secs = []
-    for (let j = 0; j < 49; j++) {
+    for (let j = 0; j < 58; j++) {
       let l = 0,
         r = 0
       for (let k = j * hz; k < (j + 1) * hz; k++) {
@@ -95,7 +98,9 @@ try {
   assert(peak < 0.94 && peak > 0.027)
   for (let j = 1; j < 46; j++) if (j !== 39) assert(secs[j].rms > 0.00046, 'silent ' + j)
   assert(secs[5].r > secs[5].l * 1.5 && secs[15].l > secs[15].r * 1.5)
-  assert(secs[48].rms < 0.00001)
+  assert(secs[47].rms < 0.000027)
+  for (const t of [48, 49, 50, 52, 53, 54]) assert(secs[t].rms > 0.000106, 'silence ' + t)
+  assert(secs[57].rms < 0.00001)
 } finally {
   await browser.close()
 }

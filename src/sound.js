@@ -1,3 +1,5 @@
+import { opticalSounds } from './borough/gardens/focalBell.js'
+let objectiveNotes
 import { closeToClub, regattaSound } from './borough/gardens/coachHorn.js'
 let rigSound
 import { induction, trolleyTone } from './borough/gardens/armature.js'
@@ -327,9 +329,14 @@ function derbySound(t, e) {
 export function ambience(time, weather, day, ear = p) {
   if (!audio.on) {
     if (p.sailing) p.sailing.noises.length = 0
+    if (p.pastime?.optical) p.pastime.sounds.length = 0
     if (p.match) p.match.event.length = 0
     if (p.derby) p.derby.events.length = 0
     return
+  }
+  if (p.pastime?.optical && p.pastime.sounds.length) {
+    if (!objectiveNotes) objectiveNotes = opticalSounds(ctx, master, noise, oscillator)
+    objectiveNotes(p.pastime.sounds, ctx.currentTime)
   }
   if (p.match) while (p.match.event.length) derbySound(ctx.currentTime, p.match.event.shift())
   if (p.derby) while (p.derby.events.length) derbySound(ctx.currentTime, p.derby.events.shift())

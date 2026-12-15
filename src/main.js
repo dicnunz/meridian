@@ -198,6 +198,12 @@ async function init() {
       : settings.fov / p.zoom
     camera.updateProjectionMatrix()
     let res = settings.scale === 'auto' ? scale : +settings.scale
+    if (p.pastime?.optical && settings.scale === 'auto')
+      res = Math.min(
+        1.55,
+        devicePixelRatio || 1,
+        Math.sqrt(2360000 / Math.max(1, innerWidth * innerHeight)),
+      )
     res = Math.min(res, Math.sqrt(10485760 / (innerWidth * innerHeight)))
     let w = Math.max(1, Math.round(innerWidth * res)),
       h = Math.max(1, Math.round(innerHeight * res))
@@ -434,7 +440,10 @@ async function init() {
     lastYaw = p.yaw
     lastPitch = p.pitch
     lastZoom = p.zoom
-    const budget = adapt(dt, moving, innerWidth * innerHeight, holding)
+    // A full-screen optical instrument has a very different draw cost.
+    // Keep the street's last performance estimate for the walk back.
+    const instrument = p.pastime?.optical
+    const budget = instrument ? { scale } : adapt(dt, moving, innerWidth * innerHeight, holding)
     scale = touring && tourHold && t - seekStamp > 280 ? 1 : budget.scale
     // On very slow devices repeatedly queuing several seconds of unchanged
     // scenery blocks input. Hold a settled image briefly and start the
@@ -477,11 +486,12 @@ async function init() {
     holding = false
     lastDraw = t
     resize()
-    openStream(
-      p,
-      manual !== undefined || freeze !== undefined || paused(),
-      (settings.scale === 'auto' ? scale : +settings.scale) < 0.6,
-    )
+    if (!instrument)
+      openStream(
+        p,
+        manual !== undefined || freeze !== undefined || paused(),
+        (settings.scale === 'auto' ? scale : +settings.scale) < 0.6,
+      )
     world(manual)
     hud(avg)
     ambience(clock, settings.weather, U.day.value, U.eye.value)
@@ -504,6 +514,7 @@ async function init() {
     U.clock.value = clock
     U.captive.value.w = 0
     U.eye.value.set(p.x, p.y + p.bob, p.z)
+    if (!aim && p.pastime?.optical) return p.pastime.optical(renderer, U)
     if (p.pod || p.dive) {
       // Neither exterior renderer runs the local pedestrian pass. Drop
       // its conversation target so E is available for vertical thrust.

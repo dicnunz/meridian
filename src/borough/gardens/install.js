@@ -1,3 +1,4 @@
+import { opticsAt } from './relay.js'
 import { rotundaDraw } from './rotunda.js'
 import { dome } from './skylight.js'
 import { sights } from './glass.js'
@@ -141,6 +142,7 @@ export function installParks(plan, signs) {
   const craneStep = gantryDrive(plan, uni)
   const sailStep = sailingClub(plan, draw)
   sailHere(plan)
+  opticsAt(plan)
   return (p, clock) => {
     craneStep(p, clock)
     sailStep(p, clock)
