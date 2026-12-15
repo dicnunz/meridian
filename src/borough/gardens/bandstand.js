@@ -150,7 +150,6 @@ function base(b, k, p) {
                 [u - 0.267 * e, 0.151, span + 0.057],
                 [u + 0.267 * e, 0.403, span + 0.057],
                 0.018,
-                0.019,
                 p.ring,
                 M.lime,
               )
@@ -186,7 +185,7 @@ function base(b, k, p) {
       )
       if (i % 4 === 0) jewel(b, x, h, z, 0.078, 0.078, gold, M.brass, k ? 12 : 7, k ? 6 : 3)
     }
-    b.beam([x, top, span - 0.01], [x, top - 4 * rise, span + 4 * nosing], 0.076, 0.055, brass, M.brass)
+    b.beam([x, top, span - 0.01], [x, top - 4 * rise, span + 4 * nosing], 0.076, brass, M.brass)
   }
 }
 function column(b, k, p) {
@@ -254,8 +253,8 @@ function column(b, k, p) {
   pipe(b, pathOf(k === 2 ? 28 : 13, arch), 0.049, p.iron, M.iron, k === 2 ? 8 : 5)
   for (let e of bm) {
     let i = e * 1.199
-    b.beam([i, 4.531, 4.729], [i, 4.749, 4.729], 0.057, 0.053, p.ring, M.iron)
-    b.beam([e * 1.833, 3.74, 4.728], [e * 1.894, 4.294, 4.728], 0.078, 0.079, p.iron, M.iron)
+    b.beam([i, 4.531, 4.729], [i, 4.749, 4.729], 0.057, p.ring, M.iron)
+    b.beam([e * 1.833, 3.74, 4.728], [e * 1.894, 4.294, 4.728], 0.078, p.iron, M.iron)
     if (k === 2) {
       for (let j = 0; j < 2; j++) {
         const curl = pathOf(27, (t) => {
@@ -283,7 +282,6 @@ function column(b, k, p) {
         [0.111 * sin(a), 4.053, 4.729 + 0.111 * cos(a)],
         [0.14 * sin(a), 4.361, 4.729 + 0.14 * cos(a)],
         0.012,
-        0.014,
         p.iron,
         M.iron,
       )
@@ -312,8 +310,8 @@ function jardin(b, k, p) {
           b.box(u, 1.624, z, 0.071, 0.067, 0.071, p.ring, M.iron)
           if (k === 2) {
             for (let f of bm) {
-              b.beam([u, 1.113, z], [u + 0.127 * f, 1.42, z], 0.022, 0.027, p.rail, M.iron)
-              b.beam([u + 0.127 * f, 1.42, z], [u, 1.698, z], 0.022, 0.027, p.rail, M.iron)
+              b.beam([u, 1.113, z], [u + 0.127 * f, 1.42, z], 0.022, p.rail, M.iron)
+              b.beam([u + 0.127 * f, 1.42, z], [u, 1.698, z], 0.022, p.rail, M.iron)
             }
             jewel(b, u, 1.42, z, 0.052, 0.051, brass, M.brass, 8, 5)
           }
@@ -335,15 +333,8 @@ function dome(b, k, p) {
           roofStrip(b, x, y - 0.087, X, Y - 0.087, p.ring, M.wood, 6)
           if (k === 2)
             for (let f of [-0.5, 0, 0.5, 1])
-              b.beam(
-                [x * joint * f, y + 0.017, x],
-                [X * joint * f, Y + 0.017, X],
-                0.036,
-                0.031,
-                p.trim,
-                M.brass,
-              )
-          b.beam([x * joint, y - 0.079, x], [X * joint, Y - 0.079, X], 0.156, 0.151, p.iron, M.paint)
+              b.beam([x * joint * f, y + 0.017, x], [X * joint * f, Y + 0.017, X], 0.036, p.trim, M.brass)
+          b.beam([x * joint, y - 0.079, x], [X * joint, Y - 0.079, X], 0.156, p.iron, M.paint)
         }
       }
       b.box(0, 5.017, cap, 2 * cap * joint + 0.058, 0.207, 0.14, p.rail, M.paint)

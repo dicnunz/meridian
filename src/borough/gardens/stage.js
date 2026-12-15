@@ -91,7 +91,7 @@ function rack(b, k) {
     for (let z of [0.266, 0.774]) {
       let x = e * 0.944
       edge(x, 0.514, z, 0.055, 0.812, 0.056, metal, M.steel)
-      b.beam([x, 0.12, z], [x, 0.881, z], 0.048, 0.048, metal, M.steel)
+      b.beam([x, 0.12, z], [x, 0.881, z], 0.048, metal, M.steel)
       b.tube(x, 0.004, z, 0.053, 0.105, ebony, M.rubber, 8)
       if (k) b.tube(x, 0.622, z, 0.036, 0.043, black, M.iron, 7)
     }
@@ -101,7 +101,7 @@ function rack(b, k) {
   }
   edge(0, 0.194, 0.573, 1.916, 0.043, 0.048)
   edge(0, 0.073, 0.369, 0.187, 0.025, 0.282, metal, M.steel)
-  b.beam([0, 0.081, 0.298], [0, 0.902, 0.542], 0.027, 0.027, ebony, M.iron)
+  b.beam([0, 0.081, 0.298], [0, 0.902, 0.542], 0.027, ebony, M.iron)
   edge(0, 0.829, 0.791, 1.956, 0.151, 0.043, marine, M.paint)
   if (k) bill(b, 14, 0, 0.835, 0.815, 0.266, 0.133)
   for (let n = 53; n <= 89; n++) {
@@ -181,10 +181,10 @@ function bass(b, k) {
     maple,
     M.wood,
   )
-  b.beam([X, 0.913, Z + 0.07], [X, 1.842, Z + 0.052], 0.057, 0.047, ebony, M.wood)
-  b.beam([X, 1.237, Z + 0.019], [X, 1.836, Z + 0.028], 0.051, 0.064, butter, M.wood)
+  b.beam([X, 0.913, Z + 0.07], [X, 1.842, Z + 0.052], 0.057, ebony, M.wood)
+  b.beam([X, 1.237, Z + 0.019], [X, 1.836, Z + 0.028], 0.051, butter, M.wood)
   b.box(X, 0.763, Z + 0.097, 0.148, 0.096, 0.027, 0xe1aa63, M.wood)
-  b.beam([X, 0.214, Z + 0.084], [X, 0.466, Z + 0.126], 0.072, 0.036, ebony, M.wood)
+  b.beam([X, 0.214, Z + 0.084], [X, 0.466, Z + 0.126], 0.072, ebony, M.wood)
   b.box(X, 0.438, Z + 0.125, 0.153, 0.076, 0.024, ebony, M.wood)
   b.box(X, 1.879, Z + 0.043, 0.081, 0.21, 0.097, maple, M.wood)
   jewel(b, X, 1.977, Z + 0.063, 0.056, 0.067, maple, M.wood, k === 2 ? 19 : 9, k ? 8 : 5)
@@ -192,7 +192,7 @@ function bass(b, k) {
     for (let e of bm) {
       for (let t = 0; t < 2; t++) {
         let y = 1.83 + 0.087 * t
-        b.beam([X, y, Z + 0.04], [X + e * 0.091, y, Z + 0.04], 0.013, 0.014, gold, M.brass)
+        b.beam([X, y, Z + 0.04], [X + e * 0.091, y, Z + 0.04], 0.013, gold, M.brass)
         jewel(b, X + e * 0.094, y, Z + 0.05, 0.022, 0.023, brass, M.brass, 9, 6)
       }
       pipe(
@@ -249,7 +249,6 @@ function shells(b, k) {
         [x, 0.289, z],
         [x + 0.166 * sin((tau * i) / 3), 0.023, z + 0.166 * cos((tau * i) / 3)],
         0.018,
-        0.016,
         chrome,
         M.steel,
       )
@@ -311,7 +310,6 @@ function shells(b, k) {
         point((tau * i) / 10, -0.19, 0.316),
         point((tau * i) / 10, 0.19, 0.316),
         0.017,
-        0.027,
         chrome,
         M.steel,
       )
@@ -381,7 +379,7 @@ function piano(b, k) {
   for (let e of bm) {
     let x = e * 0.646
     b.box(x, 0.977, 0.063, 0.072, 0.133, 0.427, walnut, M.wood)
-    b.beam([x - 0.033 * e, 0.693, -0.187], [0.143 * e, 0.141, 0.186], 0.018, 0.022, chrome, M.steel)
+    b.beam([x - 0.033 * e, 0.693, -0.187], [0.143 * e, 0.141, 0.186], 0.018, chrome, M.steel)
   }
 }
 export function keyJoinery(b, register = () => {}) {
@@ -473,7 +471,6 @@ function musicRest(b, k) {
       [0, 0.16, 0],
       [0.174 * sin((i * tau) / 3), 0.017, 0.174 * cos((i * tau) / 3)],
       0.018,
-      0.023,
       chrome,
       M.steel,
     )

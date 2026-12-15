@@ -15,6 +15,11 @@ export function measure(build, tiers, maxima = [], label = build.name) {
       assert.equal(a.count, n)
       assert(a.array.every(Number.isFinite), label + ': ' + a.name)
     }
+    if (g.attributes.tint) {
+      const slots = g.attributes.tint.array
+      for (let v = 3; v < slots.length; v += 4)
+        assert(slots[v] >= 0 && slots[v] <= 255, label + ' material index ' + slots[v])
+    }
     assert(g.index.array.every((i) => i >= 0 && i < n))
     if (maxima[k]) assert(faces <= maxima[k], label + ' ' + k + ' has ' + faces + ' triangles')
     g.computeBoundingBox()
