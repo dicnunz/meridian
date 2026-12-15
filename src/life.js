@@ -1,3 +1,4 @@
+import { contactPatch, motoring } from './parkway/surface.js'
 import { townGuests } from './borough/footways/population.js'
 import { streetcarParty } from './borough/lakeside/passengers.js'
 import { serveVisitors } from './borough/stores/people.js'
@@ -36,7 +37,20 @@ function motorPool(mat) {
   const types = new Map()
   const cars = []
   let cursor = 0
-  function place(x, z, angle, y, id, d, travel, brake, steering = 0, lean = 0, parked = false) {
+  function place(
+    x,
+    z,
+    angle,
+    y,
+    id,
+    d,
+    travel,
+    brake,
+    steering = 0,
+    lean = 0,
+    parked = false,
+    onRoad = null,
+  ) {
     const range = d * Math.min(1, Math.max(0.19, camera.fov / 60))
     const tier = parked
       ? U.fast.value
@@ -83,9 +97,11 @@ function motorPool(mat) {
     obj.visible = true
     const dx = Math.sin(angle) * 1.44,
       dz = Math.cos(angle) * 1.44
-    let slope = (floor(x + dx, z + dz) - floor(x - dx, z - dz)) / 2.88
-    let roll = 0
-    if (range < 68) {
+    let slope = onRoad
+      ? (onRoad.x * dx + onRoad.z * dz) / 1.44
+      : (floor(x + dx, z + dz) - floor(x - dx, z - dz)) / 2.88
+    let roll = onRoad ? Math.atan((onRoad.x * dz - onRoad.z * dx) / 1.44) : 0
+    if (!onRoad && range < 68) {
       const u = dz * 0.603,
         v = -dx * 0.603
       let high = floor(x + dx + u, z + dz + v) + floor(x - dx + u, z - dz + v)
@@ -195,7 +211,9 @@ export function life(cast) {
     p.pass = null
     p.street = false
     const chase = p.mode === 'drive' && p.driveCam === 3
+    const motorway = p.mode === 'drive' ? motoring(p) : null
     if (chase) {
+      const surface = motorway?.y ?? floor(p.x, p.z)
       const angle = Math.PI - p.heading
       const focus = U.eye.value
       const d = Math.hypot(p.x - focus.x, p.z - focus.z, p.y - focus.y)
@@ -204,17 +222,20 @@ export function life(cast) {
         p.x,
         p.z,
         angle,
-        floor(p.x, p.z),
+        surface,
         id,
         d,
         p.wheelTravel || 0,
         p.braking,
         p.steer * 0.376,
         -p.roll * 0.64,
+        false,
+        motorway ? contactPatch(motorway) : null,
       )
-      body.userData.indicator = p.cruise?.urban ? p.cruise.direction : blink(p.cruise?.guide, t)
+      body.userData.indicator =
+        p.cruise?.urban || p.cruise?.motorway ? p.cruise.direction : blink(p.cruise?.guide, t)
       lights.vehicle(focus, body, angle, p.model, d, p.braking)
-      spray.vehicle(p.x, floor(p.x, p.z), p.z, angle, p.v, d)
+      spray.vehicle(p.x, surface, p.z, angle, p.v, d)
     }
     sideStreets(p, t)
     if (p.y - ground(p.x, p.z) < 500) {
@@ -222,7 +243,7 @@ export function life(cast) {
       traffic(p, t, ({ x, z, angle, brake, seed, d: travel, speed }, axis, dir, i, j, d) => {
         let lat = axis ? i * X + shift(p.z) - dir * 2.12 - p.x : z - p.z
         let ahead = axis ? z - p.z : x - p.x
-        if ((p.mode === 'drive' && !p.cruise) || p.mode === 'tractor') {
+        if (!motorway && ((p.mode === 'drive' && !p.cruise) || p.mode === 'tractor')) {
           const near = 2.35
           let side = axis ? -dir : dir
           let avoid =
@@ -234,6 +255,7 @@ export function life(cast) {
           else z += avoid
           d = Math.hypot(x - p.x, z - p.z)
         }
+        if (motorway) d = Math.hypot(d, p.y - floor(x, z))
         if (d < 1.48) return
         if (!p.pass || d < p.pass.d) p.pass = { x: x - p.x, z: z - p.z, d, angle }
         const id = Math.floor(hash(seed, 988231, 71) * 512)

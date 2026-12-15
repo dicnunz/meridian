@@ -1,3 +1,7 @@
+import { engageHighway, highwayDrive, settleInto, placeCar } from './parkway/pilot.js'
+import { onLine } from './parkway/alignment.js'
+import { infrastructure } from './parkway/rightOfWay.js'
+import { tarLevel, rack, alight, findLane, roadGrade, driveDeck, motoring } from './parkway/surface.js'
 import { avoidStock } from './borough/lakeside/conductor.js'
 import { stepAboard, syncRide, leaveCar } from './borough/lakeside/passage.js'
 import { suiteFloor, suiteCeiling } from './borough/suites/plan.js'
@@ -104,6 +108,8 @@ export const p = {
 export const start = { x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch }
 export function footing(x, z) {
   if (p.deck?.suite && !p.lift) return suiteFloor(p.deck, x, z, p.y)
+  const motorway = tarLevel(x, z, p.y)
+  if (motorway != null && !p.deck) return motorway
   let y =
     Math.abs(x - 40) < 8 && Math.abs(z - homeZ + 76) < 13
       ? soil(x, z)
@@ -116,6 +122,7 @@ export function footing(x, z) {
   return nearPark(x, z) ? bankFloor(x - park.x, z - park.z, y) : loftFloor(x, z, p.y, y)
 }
 export function blocked(x, y, z, r = 0.29, skipTool = false) {
+  if (rack(x, y, z, r)) return true
   if (gardenBlocked(x, y, z, r) || streetBlocked(x, y, z, r)) return true
   if (balloonFence(x, y, z, r)) return true
   if (carBlocks(x, y, z, r)) return true
@@ -144,6 +151,7 @@ export function blocked(x, y, z, r = 0.29, skipTool = false) {
 // Large jumps can arrive before the buildings and tree trunks for the new
 // neighborhood exist. Resolve the landing once more after streaming.
 function findOpenSpot() {
+  if (alight(p)) return
   for (let i = 0; i < 361; i++) {
     let x = wrap(p.x + Math.cos(i * 2.4) * i * 0.34),
       z = clamp(p.z + Math.sin(i * 2.4) * i * 0.34, -49992, 49992)
@@ -178,6 +186,7 @@ export function settle() {
 export function landAt(x, z, ang = 0, pitch = 0.04, alt = 0) {
   trading()?.shut()
   p.shopUntil = 0
+  p.highwayGoal = p.rub = null
   returnToBay(p)
   endMatch(p)
   leaveScope(p)
@@ -217,6 +226,7 @@ export function resurface() {
   p.splash = p.now
 }
 export function hire() {
+  if (p.borrow && motoring(p)) return 'Take an exit to park'
   if (p.borrow) return unload(p, blocked)
   const car = byCar(p)
   if (car && boardAuto(p, car, 1.51 + chassis[(car.colour >> 4) & 7][5]))
@@ -287,7 +297,7 @@ export function mode(name) {
   if (p.mode === 'rail' && name === 'fly') return trackTrain(p)
   p.rail = null
   if (name === 'drive') {
-    if (!pullUp(p)) {
+    if (!findLane(p) && !pullUp(p)) {
       let a = lane(p.x, p.z),
         b = p.z - Z * Math.round(p.z / Z)
       if (Math.abs(a) < Math.abs(b) || Math.abs(p.z) > 49000) {
@@ -326,6 +336,16 @@ export function mode(name) {
     p.y = Math.max(0, footing(p.x, p.z)) + 1.51 + chassis[p.model][5]
   }
 }
+export function motorwayTrip(plan, auto = true) {
+  const origin = onLine(infrastructure(), plan.legs[0], 0)
+  landAt(origin.x, origin.z, origin.heading)
+  p.y = origin.y + 1.72
+  mode('drive')
+  settleInto(p, plan)
+  placeCar(p, p.cruise)
+  p.zoom = 1
+  if (!auto) p.cruise = null
+}
 export function driveTo(schedule) {
   const { x, z } = schedule.origin
   landAt(x, z)
@@ -346,6 +366,7 @@ export function cruise() {
     p.cruise = null
     return
   }
+  if ((p.mode === 'drive' || p.mode === 'bike') && engageHighway(p)) return
   if (p.mode === 'bike') {
     assist(p)
     return
@@ -466,9 +487,13 @@ export function move(dt) {
     const profile = chassis[p.model]
     let steer = 0
     const city = p.cruise?.urban
-    const guided = city || p.cruise?.guide
+    const guided = city || p.cruise?.guide || p.cruise?.motorway
     if (guided) {
-      const next = city ? roadTrip(p, dt) : driveTrip(p, boost, dt)
+      const next = p.cruise.motorway
+        ? highwayDrive(p, dt, boost)
+        : city
+          ? roadTrip(p, dt)
+          : driveTrip(p, boost, dt)
       const turn = Math.atan2(Math.sin(next.heading - before), Math.cos(next.heading - before))
       p.heading += turn
       p.yaw += turn
@@ -566,15 +591,17 @@ export function move(dt) {
     }
   }
   let r = drive ? 1 : 0.28
-  if (p.deck ? onDeck(p.deck, x, p.z, p.y) : fly || p.cruise || !blocked(x, p.y, p.z, r)) p.x = x
-  else if (drive) p.v *= 0.1
-  if (p.deck ? onDeck(p.deck, p.x, z, p.y) : fly || p.cruise || !blocked(p.x, p.y, z, r)) p.z = z
-  else if (drive) p.v *= 0.1
+  if (!(drive && !p.cruise && driveDeck(p, x, z, dt))) {
+    if (p.deck ? onDeck(p.deck, x, p.z, p.y) : fly || p.cruise || !blocked(x, p.y, p.z, r)) p.x = x
+    else if (drive) p.v *= 0.1
+    if (p.deck ? onDeck(p.deck, p.x, z, p.y) : fly || p.cruise || !blocked(p.x, p.y, z, r)) p.z = z
+    else if (drive) p.v *= 0.1
+  }
   let surface = p.deck?.suite
     ? suiteFloor(p.deck, p.x, p.z, p.y)
     : p.deck
       ? info(p.deck).top
-      : (bridgeLevel(p.x, p.z, p.y) ?? floor(p.x, p.z))
+      : ((!fly ? tarLevel(p.x, p.z, p.y) : null) ?? bridgeLevel(p.x, p.z, p.y) ?? floor(p.x, p.z))
   const water = poolLevel(p.x, p.z, surface)
   p.wet = surface < water - 0.5 && !fly
   if (fly) {
@@ -631,9 +658,12 @@ export function move(dt) {
   }
 }
 export function groundPitch() {
-  return Math.atan(
-    (floor(p.x + Math.sin(p.heading) * 4, p.z - Math.cos(p.heading) * 4) -
-      floor(p.x - Math.sin(p.heading) * 4, p.z + Math.cos(p.heading) * 4)) /
-      8,
+  return (
+    roadGrade(p) ??
+    Math.atan(
+      (floor(p.x + Math.sin(p.heading) * 4, p.z - Math.cos(p.heading) * 4) -
+        floor(p.x - Math.sin(p.heading) * 4, p.z + Math.cos(p.heading) * 4)) /
+        8,
+    )
   )
 }

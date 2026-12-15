@@ -1,3 +1,7 @@
+import { between } from './parkway/itinerary.js'
+import { motoring } from './parkway/surface.js'
+import { pose } from './parkway/tape.js'
+import { skipAhead } from './parkway/pilot.js'
 import { parkways } from './parkway/viaducts.js'
 import { streetcarCamera, syncRide } from './borough/lakeside/passage.js'
 import { trading } from './borough/stores/visit.js'
@@ -62,6 +66,7 @@ import {
   move,
   p,
   groundPitch,
+  motorwayTrip,
   landAt,
   start,
   keys,
@@ -701,6 +706,13 @@ async function init() {
       p,
       mode,
       cruise,
+      motorway,
+      motoring,
+      motorwayTrip,
+      pose,
+      between,
+      skipAhead,
+      groundPitch,
       ground,
       frame,
       settings,

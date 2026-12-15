@@ -1,3 +1,4 @@
+import { roadGrade, tarLevel } from './parkway/surface.js'
 import { floor, mix, clamp, smooth } from './land.js'
 
 // The driving rig orbits an axle-height target in station coordinates.
@@ -21,9 +22,9 @@ export function followPose(p, fov, aspect, blocked) {
   const spread = 0.031 * Math.abs(p.v)
   const radius = clamp((7.236 + spread) * scale, 5.57, 17.98)
   const y = p.y - 0.644
-  const grade = Math.atan(
-    (floor(p.x + forward * 4, p.z - north * 4) - floor(p.x - forward * 4, p.z + north * 4)) / 8,
-  )
+  const grade =
+    roadGrade(p, yaw) ??
+    Math.atan((floor(p.x + forward * 4, p.z - north * 4) - floor(p.x - forward * 4, p.z + north * 4)) / 8)
   let base = clamp(-p.pitch + 0.197 * clamp(f / 0.638, 0.66, 1) - grade, 0.021, 1.357)
   const clear = (arm, length) => {
     const reach = Math.cos(arm),
@@ -34,7 +35,7 @@ export function followPose(p, fov, aspect, blocked) {
       const x = p.x - forward * t * reach,
         z = p.z + north * t * reach,
         h = y + t * rise
-      if (h < floor(x, z) + 0.293 || blocked(x, h + 0.473, z, 0.234)) break
+      if (h < (tarLevel(x, z, p.y) ?? floor(x, z)) + 0.293 || blocked(x, h + 0.473, z, 0.234)) break
       last = t
     }
     return last
