@@ -1,3 +1,4 @@
+import { suiteObstruction } from './borough/suites/plan.js'
 import { tread } from './footfall.js'
 import * as T from 'three'
 import { clamp, smooth, mix, mod, wrap, floor } from './land.js'
@@ -9,7 +10,7 @@ export const canHike = (p) =>
   p.mode === 'walk' &&
   !p.pod &&
   !p.wet &&
-  !p.deck &&
+  (!p.deck || p.deck.suite) &&
   !p.lift &&
   !p.climb &&
   !p.spill &&
@@ -245,7 +246,12 @@ export function trailCamera(p, fov, aspect, blocked, level = floor, cycling = fa
     const x = p.x + dx * t,
       y = base + t * rise,
       z = p.z + dz * t
-    if (y < Math.max(0.154, level(x, z) + 0.148) || blocked(x, y + 0.413, z, 0.186)) break
+    if (
+      p.deck?.suite
+        ? suiteObstruction(p.deck, x, y, z)
+        : y < Math.max(0.154, level(x, z) + 0.148) || blocked(x, y + 0.413, z, 0.186)
+    )
+      break
     delta = t
   }
   const last = p.walkRig

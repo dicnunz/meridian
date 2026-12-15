@@ -20,6 +20,8 @@ export const stonework = {
   bronze: 64,
   veil: 65,
   verdure: 66,
+  gardenPane: 67,
+  gardenDoor: 68,
 }
 const put = (a, i, c, k) => {
   a[i] = c >> 16

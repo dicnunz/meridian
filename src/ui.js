@@ -57,6 +57,7 @@ import { gamepad, clearSticks } from './controller.js'
 import { falls, reserve } from './ravine.js'
 import { standUp, nearCafe, takeSeat, seating } from './roastery.js'
 import { begin as atPlate, end as leavePark, swing } from './derby.js'
+import { suiteBookmark } from './borough/suites/ride.js'
 import { canHike, faceTrail } from './hiking.js'
 import { installMatch, matchHUD } from './match.js'
 import { aim, derbyKeys, derbyHUD } from './atbat.js'
@@ -1239,6 +1240,7 @@ function bookmark() {
     storey: storey(p),
     pod: p.pod ? savePod(p) : null,
     deck: p.deck?.id,
+    ...suiteBookmark(p),
     name: nearby().label,
     ...p.scope?.back,
     ...p.cafeSeat?.from,
@@ -1259,6 +1261,7 @@ function boardingPoint() {
     tram: tramRecall(p),
     plane: p.plane ? saveFlight(p) : null,
     deck: p.deck?.id,
+    ...suiteBookmark(p),
     alt: p.mode === 'fly' ? Math.max(0.2, p.y - Math.max(0, ground(p.x, p.z))) : 0,
     ...p.scope?.back,
     ...p.cafeSeat?.from,
@@ -1279,7 +1282,7 @@ export function visit(v) {
   else if (v.plane && ports[v.plane.port]) boardFloat(p, ports[v.plane.port], v.plane)
   else if (v.tram) boardTram(p, v.tram.from, v.tram)
   else if (v.rail) board(p, v.rail)
-  else if (v.deck) recallDeck(p, v.deck)
+  else if (v.deck) recallDeck(p, v.deck, v.loft)
   else if (v.boat) launch(p, true)
   else if (v.dive && Number.isFinite(v.dive)) submerge(v.dive, true)
   else if (v.storey && p.mode === 'walk') p.y += rise + 0.51
@@ -1394,6 +1397,7 @@ function openMap(local = null) {
     dive: p.dive ? -p.y : null,
     alt: p.mode === 'fly' ? Math.max(1, p.y - Math.max(0, ground(p.x, p.z))) : 0,
     deck: p.deck?.id,
+    ...suiteBookmark(p),
   }
   control = chart({ U, p, places, initial: local ? home || own : target || home || own, selected, local })
   $('roadTrip').onclick = () => {

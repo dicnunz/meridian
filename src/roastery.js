@@ -1,3 +1,4 @@
+import { suiteSeat } from './borough/suites/visit.js'
 import { gardenSeat } from './borough/dawn/grove.js'
 import { publicSeat } from './borough/cornershop.js'
 import { guestSeat } from './bell/market/seating.js'
@@ -44,6 +45,7 @@ export function seating(p) {
   if (p.cafeSeat) return p.cafeSeat
   if (p.deck?.id === 'south') return terminalSeat(p)
   if (p.deck?.observatory) return gardenSeat(p)
+  if (p.deck?.suite) return suiteSeat(p)
   if (p.deck?.railside && p.mode === 'walk') return openBench(p)
   if (p.mode !== 'walk' || p.deck || p.derby || p.climb || p.wet) return null
   const c = nearCafe(p)

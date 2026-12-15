@@ -15,8 +15,16 @@ export const elevationVertex =
   `
 attribute vec4 paint,returns,pitch;
 uniform vec4 openShop;
+uniform float guildWindow;
 void main(){
    plot=position;
+   if(paint.w>66.5/255.){
+      // A pane must never block direct sun falling on the loft floor.
+      if((casting&&paint.w<67.5/255.)||abs(returns.w*255.-guildWindow)<.5){
+         gl_Position=vec4(2.,2.,2.,1.);
+         return;
+      }
+   }
    if(!casting){
       brick=vec4(paint.rgb,floor(paint.w*255.+.5));
       glaze=returns;
@@ -178,6 +186,17 @@ void main(){
      float fleck=noise(plot.xz*1.347+plot.y*.413)-.5;
      base*=.942+.128*fleck;
      spec=.293;
+  }else if(m==67.){
+     vec2 gap=.5-abs(fract(at)-.5);
+     vec2 halfSize=clamp(fwidth(at)*.5,vec2(.001),vec2(.164));
+     vec2 clear=smoothstep(vec2(.024,.011)-halfSize,vec2(.036,.015)+halfSize,gap);
+     inner=clear.x*clear.y;
+     base*=1.-inner;
+     spec=.113;
+  }else if(m==68.){
+     float depth=abs(at.x-.5);
+     base*=.641+.325*step(.373,depth)+step(.974,at.y)*.127;
+     spec=.21;
   }else if(m==66.){
      vec2 p=plot.xz*4.677+plot.y*3.266;
      base*=.834+.276*noise(p)+.135*noise(3.618*p);

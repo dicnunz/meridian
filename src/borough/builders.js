@@ -1,3 +1,5 @@
+import { arrangeHouse } from './suites/census.js'
+import { rearDoor, pictureWindow } from './suites/aperture.js'
 import { prepareStairs, entranceDimensions } from './shops/approach.js'
 import { shutters } from './trades.js'
 import { mirrorSurvey } from './mirrors.js'
@@ -15,7 +17,7 @@ import { obstruction } from './enclosure.js'
 import { titles, deeds } from './titles.js'
 import { subdivide } from './matrix.js'
 const { min, max, floor, round } = Math
-function wall(B, b, q) {
+function wall(B, b, q, suite) {
   const lower = b.low - 0.483,
     base = b.base,
     y = b.base + b.lobby
@@ -38,7 +40,8 @@ function wall(B, b, q) {
     }
   }
   B.shop = shutters(b, q)
-  if (entrance === -1) shop(counter, 0, n)
+  if (suite && q.i === suite.rear) rearDoor(B, b, q, suite)
+  else if (entrance === -1) shop(counter, 0, n)
   else {
     shop(counter, 0, entrance)
     if (q.market) {
@@ -53,7 +56,7 @@ function wall(B, b, q) {
   }
   B.shop = 0
 }
-function floors(B, b, q, ring, l, h) {
+function floors(B, b, q, ring, l, h, suite) {
   const { side, body, trim } = b.paint
   const { i, screen, blind, topBand, exposure: k } = q
   const a = ring[i],
@@ -75,12 +78,9 @@ function floors(B, b, q, ring, l, h) {
       far = k[2],
       up = k[4] - far,
       high = k[5] - near
-    B.span(a, v, jy, ey, 0, n, j + 1, end + 1, [
-      near + f * high,
-      far + f * up,
-      far + g * up,
-      near + g * high,
-    ])
+    const sky = [near + f * high, far + f * up, far + g * up, near + g * high]
+    if (suite && pictureWindow(B, suite, q, a, v, w, jy, ey, n, j, end, sky)) return
+    B.span(a, v, jy, ey, 0, n, j + 1, end + 1, sky)
   }
   const last = b.levels - 1
   if (blind) plan(side, 0, blind)
@@ -97,7 +97,8 @@ export function raise(B, C, b, D = C) {
   D.key = round(hash(b.id, 333) * 255)
   B.o = C.o = 0.714
   C.key = round(hash(b.id, 46) * 255)
-  for (let q of b.shape) wall(B, b, q)
+  const suite = arrangeHouse(b)
+  for (let q of b.shape) wall(B, b, q, suite)
   if (!home && b.levels > 1) {
     if (glass) band(C, b.ring, land - 0.174, 0.239, 0.176, cover, trim, S.metal)
     else ledge(C, b.ring, land - 0.062, trim, cover, shed ? 0.718 : 0.946)
@@ -106,8 +107,8 @@ export function raise(B, C, b, D = C) {
     last = 0
   for (let [stop, next] of setbacks(b)) {
     if (stop <= last) continue
-    for (let q of b.shape) floors(B, b, q, ring, last, stop)
-    surround(B, D, b, ring, last, stop, next)
+    for (let q of b.shape) floors(B, b, q, ring, last, stop, suite)
+    surround(B, D, b, ring, last, stop, next, suite)
     last = stop
     if (next) {
       const y = land + b.interval * last

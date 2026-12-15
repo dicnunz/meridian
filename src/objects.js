@@ -442,6 +442,7 @@ export const bounds = []
 const roofs = []
 export function sheltered(p) {
   p.roof =
+    (p.deck?.suite && p.deck.cover) ||
     insideShop(p)?.roof ||
     (underGlass(p)
       ? hallRoof

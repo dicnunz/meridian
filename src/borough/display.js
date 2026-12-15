@@ -1,3 +1,5 @@
+import { trading } from './stores/visit.js'
+import { directoryOfHouses } from './suites/census.js'
 import { openBusinesses } from './stores/open.js'
 import { fitShops } from './shops/dress.js'
 import { windowSurvey } from './mirrors.js'
@@ -76,6 +78,7 @@ export function placeCity(parts) {
   for (let [g, , t] of parts) if (t.surface === 'street') localMesh(g, asphalt, t)
   const signs = roadside()
   const plate = shadowPlate(renderer, U)
+  uni('guildWindow', 0)
   const brick = shader(elevationVertex, elevationSurface, {
     side: FrontSide,
     mask: 'void main(){gl_FragColor=vec4(.0);}',
@@ -126,6 +129,7 @@ export function placeCity(parts) {
   }
   const market = fitShops(collection, signs)
   const stores = openBusinesses(market)
+  trading().rooms = directoryOfHouses(collection.stock, trading().directory)
   const cover = avenueTrees(signs)
   const kit = installStreetKit(signs, cover)
   cover.trees.push(...roofTrees)

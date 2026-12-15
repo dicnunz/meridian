@@ -1,3 +1,4 @@
+import { suiteFloor, suiteCeiling } from './borough/suites/plan.js'
 import { trading, approachAssist, avoidLintel } from './borough/stores/visit.js'
 import { stepMotion } from './stepMotion.js'
 import { atObservatory } from './borough/dawn/design.js'
@@ -100,6 +101,7 @@ export const p = {
 }
 export const start = { x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch }
 export function footing(x, z) {
+  if (p.deck?.suite && !p.lift) return suiteFloor(p.deck, x, z, p.y)
   let y =
     Math.abs(x - 40) < 8 && Math.abs(z - homeZ + 76) < 13
       ? soil(x, z)
@@ -262,6 +264,7 @@ export function mode(name) {
   if (p.deck === helios && name === 'fly') p.y = Math.max(helios.top + 13, p.y)
   if (p.deck?.railside && name === 'fly') p.y = Math.max(p.y + 18, p.deck.top + 21)
   if ((p.deck === gallery || p.deck === south) && name === 'fly') p.y += p.lift ? 12 : 25
+  if (p.deck?.suite && name === 'fly') p.y = Math.max(p.deck.roof + 9, p.y + 10)
   if (p.deck?.atrium && name === 'fly') p.y = Math.max(p.deck.roof + 8, p.y + 10)
   if (name === 'fly' && p.mode === 'walk') {
     const suite = trading()?.current
@@ -503,6 +506,7 @@ export function move(dt) {
           : down('KeyQ', 'ControlLeft', 'ControlRight')
             ? 1.5
             : 3.45
+    if (p.deck?.suite) speed = boost ? 4.433 : Math.min(speed, 2.377)
     let rate = 1 - Math.exp(-dt * (fly ? 4.6 : orbital && p.y > helios.top + 1.76 ? 0.48 : 13))
     let a = f * (fly ? Math.cos(p.pitch) : 1),
       b = s / Math.max(1, Math.hypot(s, a))
@@ -543,11 +547,15 @@ export function move(dt) {
     }
   }
   let r = drive ? 1 : 0.28
-  if (p.deck ? onDeck(p.deck, x, p.z) : fly || p.cruise || !blocked(x, p.y, p.z, r)) p.x = x
+  if (p.deck ? onDeck(p.deck, x, p.z, p.y) : fly || p.cruise || !blocked(x, p.y, p.z, r)) p.x = x
   else if (drive) p.v *= 0.1
-  if (p.deck ? onDeck(p.deck, p.x, z) : fly || p.cruise || !blocked(p.x, p.y, z, r)) p.z = z
+  if (p.deck ? onDeck(p.deck, p.x, z, p.y) : fly || p.cruise || !blocked(p.x, p.y, z, r)) p.z = z
   else if (drive) p.v *= 0.1
-  let surface = p.deck ? info(p.deck).top : (bridgeLevel(p.x, p.z, p.y) ?? floor(p.x, p.z))
+  let surface = p.deck?.suite
+    ? suiteFloor(p.deck, p.x, p.z, p.y)
+    : p.deck
+      ? info(p.deck).top
+      : (bridgeLevel(p.x, p.z, p.y) ?? floor(p.x, p.z))
   const water = poolLevel(p.x, p.z, surface)
   p.wet = surface < water - 0.5 && !fly
   if (fly) {
@@ -565,13 +573,21 @@ export function move(dt) {
         : Math.max(footing(p.x, p.z) + eye, water + 0.55)
     // Keep a planted foot on a descending grade. Over a real drop the
     // character leaves the road and falls as usual.
-    if (!drive && !p.wet && !p.deck && p.vy === 0 && p.y > low && p.y - low < 0.208) p.y = low
+    if (!drive && !p.wet && (!p.deck || p.deck.suite) && p.vy === 0 && p.y > low && p.y - low < 0.208)
+      p.y = low
     if (!drive && !p.wet && rise > 0 && p.y <= low + 0.03 && p.vy <= 0)
       p.vy = orbital ? 2.24 : high ? 3.32 : 5.1
     p.vy -= dt * (high ? (9.81 * (R - p.y)) / R : 12.7)
     p.y += dt * p.vy
     if (p.y <= low || drive || p.wet) {
       p.y = low
+      p.vy = 0
+    }
+  }
+  if (p.deck?.suite && p.vy > 0) {
+    const ceil = suiteCeiling(p.deck, p.x, p.z, p.y) - 0.244
+    if (p.y > ceil) {
+      p.y = ceil
       p.vy = 0
     }
   }
@@ -588,7 +604,11 @@ export function move(dt) {
         orbital && (p.belt || p.y > helios.top + 1.76)
           ? 0
           : Math.sin(p.dist * 3.54) * 0.035 * clamp(p.v / 3)
-    p.bob += stepMotion(p, grounded && p.vy === 0 && !p.deck && !p.wet ? p.y - fromY : 0, dt)
+    p.bob += stepMotion(
+      p,
+      grounded && p.vy === 0 && (!p.deck || p.deck.suite) && !p.wet ? p.y - fromY : 0,
+      dt,
+    )
   }
 }
 export function groundPitch() {

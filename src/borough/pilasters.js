@@ -1,3 +1,4 @@
+import { housePlan } from './suites/census.js'
 import { hash } from '../land.js'
 import { step } from './axis.js'
 import { rectangle, parallel, profile, local } from './surveyor.js'
@@ -28,7 +29,7 @@ function returnBand(B, ring, h, t, r, paint, metal = S.enamel, cap = 0) {
 }
 // Flutes brighten the sunward edge and continue through several
 // floors. Half a bay of glazed return is left clear beside each one.
-function fins(B, D, b, q, ring, low, high, final) {
+function fins(B, D, b, q, ring, low, high, final, suite) {
   const style = b.role,
     n = ring === b.ring ? b.shape[q.i].bays : max(1, round(q.w / b.paint.pitch))
   if (q.w < 2.2) return
@@ -75,8 +76,11 @@ function fins(B, D, b, q, ring, low, high, final) {
     const width = thickness * scale
     const k = i * mod - q.w * 0.5 + (i === 0 ? 1 : i === n ? -1 : 0) * width * 0.609
     const lip = 0.222 * dominant + 0.102
-    const y = high - (final ? 0.083 : lip)
+    const short =
+      suite && final && q.i === suite.face && abs(k) < housePlan.windowWidth * 0.5 + width * 0.75
+    const y = short ? suite.top + 0.073 : high - (final ? 0.083 : lip)
     const start = low + (final ? 0.183 : 0.121)
+    if (y < start + 0.895) continue
     let p = local(q, k, displacement * 0.523)
     let edge
     if (dominant && fin) {
@@ -192,7 +196,7 @@ function deck(B, C, b, ring, shape, i, y, r, col) {
 }
 // Most of the mass is shared through the whole hierarchy. Details
 // that are thinner than a bay are cut as one stream with its own culling.
-export function surround(B, C, b, ring, first, last, next) {
+export function surround(B, C, b, ring, first, last, next, suite) {
   if (b.type !== 'tower' && b.type !== 'wedge') return
   const { role, levels, lot } = b
   const point = b.type === 'wedge',
@@ -209,7 +213,7 @@ export function surround(B, C, b, ring, first, last, next) {
   b.groves ??= []
   B.o = C.o = 0.924
   if (!planted || hero || lot === 122) {
-    for (let q of shape) fins(B, C, b, q, ring, low, high, !next)
+    for (let q of shape) fins(B, C, b, q, ring, low, high, !next, suite)
   }
   const deco = point || role === 'honey'
   const line = deco
@@ -224,6 +228,7 @@ export function surround(B, C, b, ring, first, last, next) {
             : b.paint.trim
           : b.paint.trim
   for (let j = first + 1; j < last; j++) {
+    if (suite && !next && j === last - 1) continue
     const y = base + j * h
     const garden = planted && !hero && (lot === 122 ? j % 4 === 0 : j % 2 === 1)
     if (garden) {

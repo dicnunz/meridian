@@ -33,7 +33,7 @@ export function elevator() {
   car.userData.always = true
   car.visible = false
   return (p) => {
-    car.visible = !!p.deck && p.deck.id !== 'helios' && !p.deck.observatory
+    car.visible = !!p.deck && p.deck.id !== 'helios' && !p.deck.observatory && !p.deck.suite
     if (!car.visible) return details(car, p)
     let a = info(p.deck)
     car.position.set(a.x, p.lift ? p.y - 1.72 : a.top, a.z)

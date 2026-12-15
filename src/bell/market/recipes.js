@@ -118,7 +118,9 @@ export function takeOrder(p, article) {
 
 export function canTaste(p) {
   return (
-    (inMarket(p) || (p.cafeSeat?.spot?.court && p.mode === 'walk')) &&
+    (inMarket(p) ||
+      (p.deck?.suite && !p.lift && p.mode === 'walk') ||
+      (p.cafeSeat?.spot?.court && p.mode === 'walk')) &&
     !p.wet &&
     !p.spill &&
     !p.scope &&

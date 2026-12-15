@@ -1,3 +1,5 @@
+import { cabinMotion, recallHouse, leaveHouse } from './borough/suites/ride.js'
+import { suiteWalk } from './borough/suites/plan.js'
 import { dawn, atObservatory, expressInfo, gardenWalk } from './borough/dawn/design.js'
 import { arriveByAir, depart, moveCabin, arrive as dawnLanding } from './borough/dawn/express.js'
 import { south, terminalAt, enterTerminal, nearTerminal } from './south.js'
@@ -124,6 +126,7 @@ export function joinHelios(p) {
   })
 }
 export function info(d) {
+  if (d.suite) return d
   if (d === dawn) return expressInfo()
   if (d.atrium) return liftInfo(d)
   if (d === helios) return d
@@ -136,7 +139,8 @@ export function info(d) {
   let y = ground(d.origin, d.z)
   return { x, z, u, v, y, bottom: ground(x, z) + 0.44, top: y + d.height }
 }
-export function onDeck(d, x, z) {
+export function onDeck(d, x, z, y) {
+  if (d.suite) return suiteWalk(d, x, z, y ?? d.top + 1.72)
   if (d === dawn) return gardenWalk(x, z)
   if (d.atrium) return roofWalk(d, x, z)
   if (d === helios) return Math.abs(z) <= 7.69
@@ -185,6 +189,7 @@ export function toTerrace(p, d) {
   })
 }
 export function deckAction(p) {
+  if (p.deck?.suite) return null
   if (atObservatory(p)) return dawn
   if (p.deck === dawn) return null
   if (p.mode === 'fly') {
@@ -273,6 +278,7 @@ export function landTower(p, d) {
   })
 }
 export function takeLift(p) {
+  if (p.deck?.suite) return p.lift ? leaveHouse(p) : null
   if (atObservatory(p)) {
     if (p.mode === 'fly') return arriveByAir(p)
     return p.lift ? dawnLanding(p) : depart(p)
@@ -303,6 +309,7 @@ export function takeLift(p) {
 export function liftStep(p, dt) {
   if (p.deck === dawn) return moveCabin(p, dt)
   const d = p.deck
+  if (d.suite) return cabinMotion(p, dt)
   const a = info(d)
   let lift = p.lift
   lift.age += dt
@@ -312,7 +319,8 @@ export function liftStep(p, dt) {
   p.y = y
   if (lift.age >= d.span) arrive(p)
 }
-export function recallDeck(p, id) {
+export function recallDeck(p, id, loft) {
+  if (recallHouse(p, id, loft)) return
   if (id === south.id) {
     enterTerminal(p, true)
     return
