@@ -219,3 +219,30 @@ export function handwork(out, kind, j, w, h, t, pace = 0, waiting = 0, seated = 
   look(j, 0.407 - 0.13 * up, scan, 0.796 - 0.337 * smooth(0.853, 0.99, rock))
   return carry(out, origin.x, origin.y, origin.z, yaw, tilt, roll)
 }
+
+// Before handing over a bag, a shopper indicates a tray with their free
+// hand. Solve from the breathing shoulder to the actual palm, and blend
+// into the ordinary walking pose at either end of the stop.
+export function browsing(person, kind, t, wait, side) {
+  if (!person || person.userData.inConversation || kind === 'device' || wait < 0.01) return
+  const j = person.userData.joints
+  const rhythm = 0.683 * t + side * 0.283
+  const motion = smooth(0.13, 0.86, cos(rhythm))
+  const turn = sin(t * 0.589)
+  const s = kind === 'provisions' ? -1 : kind === 'drink' ? 1 : side
+  if (motion > 0.001) {
+    const rise = sin(t * 2.614)
+    reach(
+      j,
+      s,
+      s * (0.17 + 0.065 * turn),
+      1.114 + 0.049 * rise,
+      0.392 + 0.033 * turn,
+      -1.018 + 0.219 * rise,
+      -s * 0.18,
+      -s * 0.297,
+      motion * smooth(0.24, 0.993, wait),
+    )
+  }
+  if (kind !== 'drink') look(j, 0.408 - 0.32 * motion + 0.031 * sin(t * 3.37), 0.314 * turn, wait * 0.91)
+}

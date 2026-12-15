@@ -1,3 +1,5 @@
+import { visitorCircuit, suggestion } from '../gardens/visitors.js'
+import { browsing } from '../../bell/handwork.js'
 import { prepareTraders, prepareTables } from '../gardens/barter.js'
 import { hash } from '../../land.js'
 import { bell, inBorough } from '../../bell/survey.js'
@@ -74,6 +76,7 @@ function seat(site) {
 let display
 export function installFootways(data, directory, pins, crossings, works) {
   const sellers = works && prepareTraders(works)
+  const visitors = works && visitorCircuit(works)
   const patrons = works && prepareTables(works)
   const story = directions(directory, pins)
   const district = footDistrict()
@@ -117,19 +120,23 @@ export function installFootways(data, directory, pins, crossings, works) {
         pause: true,
         seed: group.seed,
         borough: true,
-        item: handProps[floor(handProps.length * hash(actor, 7112))],
+        item: group.customer ? group.basket : handProps[floor(handProps.length * hash(actor, 7112))],
         hood: which !== 0,
       })
+      pose.indoors = d.indoors
       pose.base = h
       pose.look = d.look
       pose.quiet = (d.crossing && !d.waiting) || distance > 13 || !nearby(p, x, h, z)
-      if (!pose.quiet) pose.local ??= story(actor, x, z)
+      if (!pose.quiet) pose.local ??= (group.customer ? suggestion(actor, p) : null) || story(actor, x, z)
       pose.grade = distance < (fast ? 13 * 13 : 28 * 28) ? gradient(x, z, d.a, surface) : null
-      if (distance < 225) hear(pose, time, x, z, speed, id, group.actors.length > 1, false)
+      if (distance < 225) hear(pose, time, x, z, speed, id, group.actors.length > 1 || !!d.stall, false)
       const person = people.place(p, bell.x + x, bell.z + z, time, id, d.a, speed, pose)
-      if (!wet || pose.hood || hash(actor, 621, 308) < 0.156)
+      if (!wet || pose.indoors || pose.hood || hash(actor, 621, 308) < 0.156) {
         equip(person, pose.item, time, speed, d.shop, false, false, p, fast)
+        if (d.stall && distance < 380) browsing(person, pose.item, time, d.shop, d.stall.side)
+      }
     }
+    visitors?.visit(px, pz, range, t, U.day.value, walkDelay, walk, true)
     sellers?.(p, t, people, px, pz, range, story)
     patrons?.(p, t, people, px, pz, range, story, wet)
     district.visit(px, pz, range, t, U.day.value, walkDelay, walk, true)

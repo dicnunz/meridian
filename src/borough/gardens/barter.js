@@ -75,9 +75,18 @@ export function prepareTraders(plan) {
       }
       pose.quiet = facing < 0.52 || abs(p.y - s.h - 1.65) > 1.217
       const attention = facing < 0.52 ? 0 : clamp((4.813 - d) * 0.4)
-      pose.counter.quiet = 1 - attention
+      const customer = s.customer
+      const turn = customer ? (1 - attention) * customer.t : 0
+      pose.counter.quiet = 1 - Math.max(attention, turn * 0.928)
       const glance = (dx * cos(s.a) - dz * sin(s.a)) / Math.max(0.62, d)
-      pose.look = 0.136 * sin(0.714 * time) + 0.053 * sin(time * 1.43) + attention * glance * 0.632
+      pose.look =
+        0.136 * sin(0.714 * time) +
+        0.053 * sin(time * 1.43) +
+        attention * glance * 0.632 +
+        (customer
+          ? turn *
+            (0.101 * sin(customer.s * 0.638) + 0.459 * clamp((customer.u - s.side * 0.418) / 2.12, -1, 1))
+          : 0)
       people.place(p, bell.x + x, bell.z + z, time, fit, s.a + 0.022 * cos(0.658 * time), 0, pose)
     }
   }
