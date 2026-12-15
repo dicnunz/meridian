@@ -1,5 +1,5 @@
 import { PlaneGeometry, AdditiveBlending, DoubleSide } from 'three'
-import { shader } from '../render.js'
+import { shader, U } from '../render.js'
 import { placement } from './placements.js'
 import { repeat } from './repeat.js'
 
@@ -9,7 +9,7 @@ uniform sampler2D trafficPhase;
 varying vec2 halo;
 varying vec3 candlePower;
 void main(){
- vec3 light=vec3(1.23,.832,.465);
+ vec3 light=mix(vec3(1.16,.646,.257),vec3(1.11,.961,.732),clamp(detail.z-.411,.0,1.));
  vec3 p=siting.xyz;
  float strength=detail.z;
  bool red=detail.x>.5;
@@ -27,8 +27,13 @@ void main(){
  float d=length(center);
  float night=1.-smoothstep(.07,.719,day);
  float lum=red?mix(.07,.52,night):.641*night;
- candlePower=light*(strength*lum*focus*(1.-smoothstep(172.,495.,d)));
+ // Let the source cover at least a pixel when seen through the
+ // streets from a rooftop. Only the actual lamp emits light here.
+ float haze=red?(1.-smoothstep(172.,495.,d)):
+             (1.-smoothstep(1387.,3521.,d))*(1.-.51*smoothstep(507.,2112.,d));
+ candlePower=light*(strength*lum*focus*haze);
  float r=(red?.843:2.642*strength)*(.813+.414*storm)*(1.+min(.0061*d,2.73));
+ if(!red)r=max(r,.0092*d);
  halo=position.xy;
  vPos=center*(1.-min(.29,(red?.11:.39)/max(d,.07)))+vec3(halo*r,0.)*mat3(viewMatrix);
  gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.);
@@ -57,9 +62,18 @@ export function halos(survey) {
   })
   m.forceSinglePass = m.economy.forceSinglePass = true
   const rows = survey.lamps.map(([x, y, z, w]) => placement(x, y, z, 0, 0, 0, 0, w))
-  for (let row of survey.batches.head) {
-    rows.push(placement(...row.slice(0, 4), row[7], 1, row[5], 1))
-  }
   const plane = new PlaneGeometry(2, 2)
-  repeat(rows, [[plane, 504, 218]], m, 'coronas', { order: 8, pad: 2.63 })
+  const lamps = repeat(rows, [[plane, 3528, 984]], m, 'lanterns', { order: 8, pad: 29.1 })
+  for (const ob of lamps) {
+    const setup = ob.userData.bays
+    ob.userData.bays = (eye, fast, planes) => {
+      if (U.day.value > 0.72) ob.layers.mask = 0
+      else setup(eye, fast, planes)
+    }
+  }
+  const signals = []
+  for (let row of survey.batches.head) {
+    signals.push(placement(...row.slice(0, 4), row[7], 1, row[5], 1))
+  }
+  repeat(signals, [[plane, 504, 218]], m, 'coronas', { order: 8, pad: 2.63 })
 }

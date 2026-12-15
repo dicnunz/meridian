@@ -16,11 +16,14 @@ let seen = 0,
   total = 0
 for (const [kind, key, axis] of [
   ['bird', 'anchor'],
+  ['distant-fleet', 'carPosition'],
+  ['distant-lamps', 'carPosition'],
   ['objects', 'place'],
   ['sapling', 'plant'],
   ['floor-close', 'rooted', 'form'],
   ['floor-far', 'rooted', 'form'],
 ]) {
+  const city = key === 'carPosition'
   const source = new T.InstancedBufferGeometry()
   const shape = new T.BoxGeometry(0.674, 1.81, 0.746).translate(0, 0.927, 0)
   const pos = shape.attributes.position
@@ -43,6 +46,7 @@ for (const [kind, key, axis] of [
       z = (rand() - 0.5) * L,
       y = rand() * 150
     eye.set(x, y, z)
+    if (city) ob.position.set(x - 456.22, 0, z + 340.14)
     camera.fov = 21 + rand() * 72
     camera.aspect = 0.52 + 2 * rand()
     camera.rotation.set((rand() - 0.5) * 2.04, rand() * 2 * Math.PI, rand() * 0.99, 'YXZ')
@@ -54,12 +58,13 @@ for (const [kind, key, axis] of [
         v = y + (rand() - 0.5) * 13,
         w = z + (rand() - 0.5) * 140
       const f = 0.05 + rand() * 7
-      scale[i] = f
+      scale[i] = city ? 1 : f
       serial.setXY(i, i, t)
       if (axis) {
         root.setXYZ(i, u, v, w)
         sizes.setXYZW(i, 0, 0, f, 1)
-      } else root.setXYZW(i, u, v, w, f)
+      } else if (city) root.setXYZW(i, u - ob.position.x, v, w - ob.position.z, Math.sin(f))
+      else root.setXYZW(i, u, v, w, f)
     }
     root.needsUpdate = true
     compact.select(frustum, eye, t % 2 ? 2 : 0)
@@ -80,12 +85,12 @@ for (const [kind, key, axis] of [
       rejected++
       let mask = 63
       for (let j = 0; j < pos.count; j++) {
-        const a = (root.getX(i) + pos.getX(j) * scale[i] - eye.x) / R
+        const a = (root.getX(i) + pos.getX(j) * scale[i] + ob.position.x - eye.x) / R
         const h = root.getY(i) + pos.getY(j) * scale[i]
         test.set(
           (R - h) * Math.sin(a),
           R - eye.y - (R - h) * Math.cos(a),
-          root.getZ(i) + pos.getZ(j) * scale[i] - eye.z,
+          root.getZ(i) + pos.getZ(j) * scale[i] + ob.position.z - eye.z,
         )
         for (let k = 0; k < 6; k++) if (frustum.planes[k].distanceToPoint(test) >= 0) mask &= ~(1 << k)
       }

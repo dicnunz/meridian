@@ -8,6 +8,7 @@ import { curbFleet } from './parking.js'
 import { observe, carDistrict, inTraffic, indicator } from './driving.js'
 import { pose, carProgress } from './dispatch.js'
 import { frameAt } from './routes.js'
+import { distanceCars } from './distantFleet.js'
 import { grade } from './grade.js'
 import { cobble } from './line.js'
 const { sin, cos, max, min, abs, atan2 } = Math
@@ -67,34 +68,45 @@ export function boulevard(cars, lights, spray) {
   const shell = new T.Object3D()
   const parked = curbFleet()
   const flow = carDistrict()
+  let distant
   const candidates = []
   return (p, t) => {
-    if (inTraffic(p, 630)) {
+    const quick = U.fast.value
+    const range = quick ? 923 : 3554
+    if (inTraffic(p, range)) {
       const frac = observe(p, t)
-      const eye = U.eye.value,
-        quick = U.fast.value
+      // The moving roster is populated by the first simulation step.
+      distant ??= distanceCars(flow.drivers.length + parked.length + 4)
+      const eye = U.eye.value
       const u = eye.x - bell.x,
         v = eye.z - bell.z
       const zoom = min(1, max(0.239, camera.fov / 62))
-      const range = quick ? 301 : 566
+      const split = Math.min(quick ? 301 : 566, (quick ? 132 : 231) / zoom)
+      const splitSq = split * split
       candidates.length = 0
       for (let d of flow.drivers) {
         if (d.hero) continue
-        const point = frameAt(d, carProgress(d, frac)).p
+        const { p: point, v: forward } = frameAt(d, carProgress(d, frac))
         let dx = point[0] - u,
           dz = point[1] - v
         if (abs(dx) > range || abs(dz) > range) continue
         let distance = dx * dx + dz * dz
         if (distance > range * range || distance < 0.731) continue
-        candidates.push({ d: distance, car: d })
+        const y = grade(point[0], point[1]) + cobble
+        distance += (eye.y - y) ** 2
+        if (distance > range * range) continue
+        if (distance > splitSq)
+          distant.add(point[0], y, point[1], forward[0], forward[1], d.style, +(d.brake || d.speed < 0.17))
+        else candidates.push({ d: distance, car: d })
       }
       for (let c of parked) {
         let dx = c.x - eye.x,
           dz = c.z - eye.z
         if (abs(dx) > range || abs(dz) > range) continue
-        const dist = dx * dx + dz * dz
+        const dist = dx * dx + dz * dz + (c.y - eye.y) ** 2
         if (dist > range * range || dist < 0.131 || !atKerb(c)) continue
-        candidates.push({ d: dist, bay: c })
+        if (dist > splitSq) distant.add(c.x - bell.x, c.y, c.z - bell.z, c.s, -c.c, c.colour, -1)
+        else candidates.push({ d: dist, bay: c })
       }
       candidates.sort(ascending)
       for (let item of candidates) {
@@ -129,8 +141,7 @@ export function boulevard(cars, lights, spray) {
           ang = Math.PI - where.heading
           style = where.colour
         }
-        const d = Math.sqrt(item.d + (y - eye.y) ** 2)
-        if (d > range) continue
+        const d = Math.sqrt(item.d)
         const rank = d * zoom
         const variant = (style >> 4) & 7
         if (car && d < 92) {
@@ -165,6 +176,7 @@ export function boulevard(cars, lights, spray) {
         )
       }
     }
+    distant?.finish()
     for (let b of batches) b.finish()
   }
 }

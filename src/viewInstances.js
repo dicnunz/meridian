@@ -8,14 +8,16 @@ import { R } from './land.js'
 const sphere = new Sphere()
 const byKind = {
   fleet: ['positioning', null, 1, 0.61],
+  'distant-fleet': ['carPosition', null, 1, 0.45, true],
+  'distant-lamps': ['carPosition', null, 1, 25, true],
   bird: ['anchor', null, 1.64, 0.41],
   objects: ['place', null, 1.19, 0.39],
   sapling: ['plant', null, 1.05, 0.37],
   'floor-far': ['rooted', 'form', 1.2, 0.53],
   'floor-close': ['rooted', 'form', 1.2, 0.58],
 }
-function clipper(src, kind, tiles) {
-  const [key, size, mult, pad] = tiles ? ['fit', null, 1, 0] : byKind[kind]
+function clipper(src, kind, tiles, origin) {
+  const [key, size, mult, pad, local] = tiles ? ['fit', null, 1, 0] : byKind[kind]
   const root = src.attributes[key]
   if (!root) return null
   const scale = size ? src.attributes[size] : root
@@ -53,6 +55,10 @@ function clipper(src, kind, tiles) {
   let version = -1
   return (planes, eye) => {
     const count = src.instanceCount
+    // The long view uses metre offsets around the station. Halfway
+    // across town, keeping them local avoids centimetre-scale jitter.
+    const x0 = local ? origin.x - eye.x : -eye.x
+    const z0 = local ? origin.z - eye.z : -eye.z
     const coords = root.array,
       factors = scale.array
     let num = 0,
@@ -64,10 +70,10 @@ function clipper(src, kind, tiles) {
         indices[num++] = i
         continue
       }
-      const factor = Math.abs(factors[4 * i + at])
+      const factor = local ? 1 : Math.abs(factors[4 * i + at])
       const y = coords[k + 1] + yShift * factor
-      const a = (coords[k] - eye.x) / R
-      sphere.center.set((R - y) * Math.sin(a), R - eye.y - (R - y) * Math.cos(a), coords[k + 2] - eye.z)
+      const a = (coords[k] + x0) / R
+      sphere.center.set((R - y) * Math.sin(a), R - eye.y - (R - y) * Math.cos(a), coords[k + 2] + z0)
       sphere.radius = baseSize * factor + pad
       if (!planes.intersectsSphere(sphere)) continue
       if (indices[num] !== i) changed = true
@@ -108,7 +114,7 @@ export function viewInstances(scene) {
           continue
         const g = ob.geometry
         if (!g.isInstancedBufferGeometry || !g.instanceCount) continue
-        if (!cache.has(g)) cache.set(g, clipper(g, ob.userData.kind, ob.userData.tiles))
+        if (!cache.has(g)) cache.set(g, clipper(g, ob.userData.kind, ob.userData.tiles, ob.position))
         const select = cache.get(g)
         if (!select) continue
         const next = select(planes, eye)
