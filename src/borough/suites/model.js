@@ -9,6 +9,11 @@ import { study } from './study.js'
 import { parlour } from './parlour.js'
 import { shades } from './shades.js'
 import { L } from './craft.js'
+import { displayCabinet } from './museum.js'
+import { kiln, seal } from './collect.js'
+import { dressing } from './dressing.js'
+import { settingsForTwo } from './placeSettings.js'
+import { trees } from './botany.js'
 export const sheet = { x: 0, y: 0, w: 3072, h: 1792 }
 const groups = [
   ['fabric', shell],
@@ -67,5 +72,32 @@ export function meshFrom(b) {
 export function guildMeshes() {
   const rows = guildModel(true)
   guildCharts(rows)
-  return rows.map(({ b, kind }) => [meshFrom(b), null, { kind }])
+  const meshes = rows.map(({ b, kind }) => [meshFrom(b), null, { kind }])
+  for (let [kind, build] of [
+    ['display', dressing],
+    ['brunch', settingsForTwo],
+    ['citrus', trees],
+  ]) {
+    meshes.push(...cabinetry(kind, build))
+  }
+  return meshes
+}
+export function cabinetry(kind, build) {
+  const b = kiln()
+  build(b)
+  seal(b)
+  const list = [[meshFrom(b), null, { kind }]]
+  if (b.contact) {
+    b.contact.seal()
+    list.push([meshFrom(b.contact), null, { kind: 'contact', owner: kind }])
+  }
+  return list
+}
+
+// Both the static shell and the shelves cross the same worker boundary.
+// Never include the live inventory (or methods from it) in a message.
+export function furnishing(order) {
+  if (order.id === 'suite') return guildMeshes()
+  const { r, shelf, samples } = order
+  return cabinetry('keepsakes', (b) => displayCabinet(b, r, { shelf }, samples))
 }

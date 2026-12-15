@@ -1,10 +1,12 @@
 import * as T from 'three'
+import { loanInventory, cabinetAction } from './museum.js'
+import { interactWith } from './visit.js'
 import { porches } from './passage.js'
 import { firstVisit } from '../stores/warm.js'
-import { mesh, trimBatch, U, uni, shader, renderer } from '../../render.js'
+import { mesh, trimBatch, U, uni, shader, renderer, scene } from '../../render.js'
 import { loadCargo, unloadCargo } from '../../cargo.js'
-import { guildMeshes } from './model.js'
-import { frameVertex, frameFragment } from './finish.js'
+import { furnishing } from './model.js'
+import { frameVertex, frameFragment, contactVertex, contactFragment } from './finish.js'
 import { inBorough } from '../../bell/survey.js'
 import { stateFor } from './ride.js'
 import { storesWorkshop } from '../stores/workshop.js'
@@ -57,6 +59,7 @@ export function guildRooms(registry) {
   const tint = (name, c) => U[name].value.set(c >>> 16, (c >> 8) & 255, c & 255).multiplyScalar(1 / 255)
   const mask = 'void main(){gl_FragColor=vec4(.0);}'
   const recipe = shader(frameVertex, frameFragment, { mask })
+  const ambient = shader(contactVertex, contactFragment, { transparent: true, depthWrite: false })
   const portal = porches(list)
   const warm = firstVisit(renderer, { gate: portal.material, suite: recipe }, U, {
     install: portal.prepare,
@@ -66,8 +69,75 @@ export function guildRooms(registry) {
     ready = false,
     active = null
   const stats = {}
+  const drawer = registry.cabinet
+  const worker = storesWorkshop('guild', (manifest) => ({ packet: loadCargo(furnishing(manifest)) }))
+  let shelves = [],
+    edition = -1,
+    lender = null,
+    requested = null,
+    timer,
+    serial = 0
+  function retire() {
+    clearTimeout(timer)
+    timer = setTimeout(() => {
+      if (!requested) worker.dispose()
+    }, 25000)
+  }
+  function setCabinet(r) {
+    if (lender === r && edition === drawer.revision) {
+      if (requested) {
+        requested = null
+        retire()
+      }
+      return
+    }
+    if (requested?.r === r && requested.edition === drawer.revision) return
+    clearTimeout(timer)
+    const start = performance.now()
+    const samples = loanInventory(r, drawer)
+    const pending = (requested = { r, edition: drawer.revision })
+    const order = { id: 'display' + ++serial, r, samples, shelf: drawer.shelf.slice() }
+    registry.guest.display = worker
+      .order(order)
+      .then((data) => {
+        if (!data || pending !== requested) return
+        const startUnpack = performance.now()
+        const parts = unloadCargo(data.shipment)
+        const objects = parts.map(([g, , tag]) =>
+          pose(
+            tag.kind === 'contact'
+              ? roomMesh(g, ambient, 'contact', false, 0.083, 0)
+              : roomMesh(g, recipe, 'keepsakes'),
+            r,
+          ),
+        )
+        for (let old of shelves) {
+          scene.remove(old)
+          old.geometry.dispose()
+        }
+        shelves = objects
+        lender = r
+        edition = pending.edition
+        registry.guest.loans = samples
+        registry.guest.address = r
+        stats.contents = shelves[0].geometry.index.count / 3
+        stats.unpackedMs = performance.now() - startUnpack
+        stats.loanMs = performance.now() - start
+      })
+      .catch((e) => console.error('Guild cabinet', e))
+      .finally(() => {
+        if (pending === requested) {
+          requested = null
+          retire()
+        }
+      })
+  }
+  interactWith((p, settings, r, where) =>
+    registry.guest.address === r && drawer.revision === edition
+      ? cabinetAction(r, where, registry.guest, drawer)
+      : null,
+  )
   async function prepare() {
-    const worker = storesWorkshop('guild', () => ({ packet: loadCargo(guildMeshes()) }))
     const t = performance.now()
     try {
       const [data] = await Promise.all([worker.order({ id: 'suite' }), transport()])
@@ -76,7 +146,10 @@ export function guildRooms(registry) {
       stats.triangles = 0
       stats.threaded = worker.threaded
       for (let [g, , tag] of cargo) {
-        const o = roomMesh(g, recipe, tag.kind)
+        const o =
+          tag.kind === 'contact'
+            ? roomMesh(g, ambient, tag.kind, false, 0.082, 0)
+            : roomMesh(g, recipe, tag.kind)
         if (active) pose(o, active)
         all.push(o)
         stats.triangles += g.index.count / 3
@@ -84,7 +157,7 @@ export function guildRooms(registry) {
       stats.ms = performance.now() - t
       ready = true
     } finally {
-      worker.dispose()
+      retire()
     }
   }
   function summon() {
@@ -117,6 +190,7 @@ export function guildRooms(registry) {
     if (!r) {
       if (active) {
         for (let o of all) o.visible = false
+        for (let o of shelves) o.visible = false
         portal(null)
         U.guildWindow.value = 0
         active = null
@@ -135,6 +209,9 @@ export function guildRooms(registry) {
     const t = stateFor(r, p.lift)
     portal(r, t)
     U.roomTime.value.set(0, clock, r.trade, r.floor)
-    for (let o of all) o.visible = t.t >= r.dock - 0.471
+    const arrived = t.t >= r.dock - 0.471
+    if (ready) setCabinet(r)
+    for (let o of shelves) o.visible = arrived && lender === r
+    for (let o of all) o.visible = arrived
   }
 }

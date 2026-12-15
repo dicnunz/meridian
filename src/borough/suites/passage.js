@@ -9,8 +9,9 @@ import { loomShader } from './textile.js'
 const envelope = `
 uniform float guildWindow;
 uniform vec4 gates,jamb;
-centroid varying vec3 roomP,wall;
-centroid varying vec2 grain;
+varying vec3 roomP;
+varying vec3 wall;
+varying vec2 grain;
 flat varying vec4 finishId,strip;
 flat varying vec2 field;
 `

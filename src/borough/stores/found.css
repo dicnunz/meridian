@@ -1156,3 +1156,47 @@
     height: clamp(260px, 40dvh, 393px);
   }
 }
+
+#shelfPicker {
+  position: relative;
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  min-height: 32px;
+  letter-spacing: 1.6px;
+  color: #ffe4ac;
+  cursor: pointer;
+  margin: -9px 0;
+  padding: 0 4px;
+  border-bottom: 1px solid #f7d7a760;
+}
+#shelfPicker svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+#shelfPicker:focus-within {
+  outline: 2px solid #ffe0a8;
+}
+#casePosition {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  color-scheme: dark;
+  font: normal 14px/1.4 system-ui;
+}
+#casePosition option {
+  color: #fcf3df;
+  background: #142121;
+}
+@media (max-width: 480px) {
+  #shelfPicker {
+    letter-spacing: 1px;
+    font-size: 9.5px;
+  }
+}

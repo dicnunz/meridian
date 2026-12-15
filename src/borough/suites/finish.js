@@ -5,10 +5,14 @@ import { inkAndGlaze, dyeColours, fabricAndGrain } from '../stores/pigment.js'
 import { sheet } from './model.js'
 
 const coating = `
-centroid varying vec2 st,site;
-centroid varying vec3 point,hint;
+varying vec2 st;
+varying vec2 site;
+// Derivatives of a centroid varying are undefined at partially covered
+// samples. Interpolate position at the pixel centre for geometric normals.
+varying vec3 point;
+varying vec3 hint;
 flat varying vec4 facetInfo,mark;
-flat varying float sequence;
+flat varying float sequence,uniqueMark;
 uniform vec2 roomAxis;
 uniform vec4 switches,roomTime;
 uniform vec3 guildPaint,guildLinen,guildTrim;
@@ -31,7 +35,9 @@ void main(){
   st=uv;
   facetInfo=facet*vec4(.0009765625,.0009765625,.000244140625,1.);
   site=vec2(radiosity.x/${2 * sheet.w}.,1.-radiosity.y/${4 * sheet.h}.);
-  sequence=roomTime.z;
+  float edition=radiosity.y-16384.;
+  uniqueMark=max(.0,floor(edition/2048.));
+  sequence=edition>=.0?mod(edition,2048.):roomTime.z;
   point=p;
   streetscape((modelMatrix[3].xyz-eye)+mat3(modelMatrix)*p);
 }`
@@ -260,6 +266,30 @@ void main(){
      float k=m==169.?1.181:m==219.?.812:2.067;
      emission=colour*vec3(1.,.913,.763)*k*(m==222.?switches.z:light);
      if(m==169.)emission*=.938+.057*grain;
+  }else if(m==218.){
+     colour*=vec3(.212);
+     emission=vec3(2.12,.63,.107)*switches.w;
+     gloss=.685;
+  }else if(m==37.){
+     colour*=.941+grain*.129;
+     gloss=.417+.047*grain;
+     soft=.11;
+  }else if(m==226.||m==167.){
+     float d=abs(2.*q.x-1.),y=q.y;
+     float shade=sin((y-.172*d)*37.699+sin(y*6.414));
+     float vein=1.-smoothstep(.0,.044,d);
+     if(m==226.){
+        float cut=.544+.473*(y-.562)*(y-.562);
+        if(shade>.846&&d>cut&&y>.114&&y<.881)discard;
+        if(d>.29&&d<.469&&y>.184&&y<.825&&shade>.939)discard;
+     }
+     float brightness=.843+.096*grain+.083*shade+.151*vein+.236*sqrt(max(.0,y));
+     colour*=brightness;
+     emission=colour*(.098*day+.015*light);
+     gloss=.338;
+  }else if(m==176.||m==192.){
+     colour*=.87+.243*grain+.175*noise(plane*10.);
+     gloss=.104;
   }else if(m==177.||m==165.){
       gloss=.802+.061*grain;
   }else if(m==182.){
@@ -278,7 +308,7 @@ void main(){
   }else if(m==213.){
      float slot=floor(mark.r*255.+.1);
      colour=slot==1.?tramPrint(q):slot==2.?radialArt(q,roomTime.z):letterPress(q,3.);
-     if(slot==3.)colour=tramPrint(q);
+     if(slot==3.)colour=sheetInk(vec2(q.x,1.-q.y),32.+mod(roomTime.z+2.,8.),vec4(7.,7.,242.,201.));
      gloss=.197;
   }else if(m==184.){
      colour=albumArt(q,floor(mark.r*255.+.1));
@@ -298,6 +328,18 @@ void main(){
      emission=vec3(1.,.635,.259)*(.2+.61*line+needle)*switches.z;
   }
   ${inkAndGlaze}
+  if(uniqueMark>=2.&&(m==127.||m==135.)){
+     float bands=sin(q.y*638.+sin(q.x*173.)*.373);
+     colour=mark.rgb*(.952+.117*grain+.071*bands);
+     gloss=.56;
+  }
+  if(m==46.||m==16.||m==69.){
+     gloss=.671;
+     colour*=.912+.061*grain+.139*noise(plane*7.71);
+  }
+  if(m==85.||m==7.||m==42.)emission=colour*1.083;
+  if(m==85.||m==7.||m==133.||m==42.)emission*=mod(uniqueMark,2.)<.5?1.:.0;
+  if(m==80.)colour=counterGrain(colour,q);
   if(skin>=0){
      vec3 small;
      vec3 dye=grainMap(skin,uv,small);
@@ -337,12 +379,40 @@ void main(){
   vec3 ray=reflect(incident,n);
   vec3 env=reflection(point,ray,rough,light);
   float lobe=pow(max(.0,dot(ray,L)),min(416.,3.61/(rough*rough)));
-  float intensity=.037+.263*gloss;
+  
   vec3 highlight=env+sunlight*sunbeam*lobe*gloss*2.429;
   vec3 spec=min(vec3(1.),metal+vec3(.034*gloss+.391*gloss*fresnel));
+  if(m==176.||m==192.)spec*=.084;
   vec3 base=colour*sqrt(max(vec3(.0),diffuse))*(1.-.262*metal);
   base+=.131*soft*pow(1.-nv,2.81)*(.376+day+.556*light);
   vec3 colourOut=base+.724*spec*highlight+emission;
   finish(atmos(colourOut,vPos),1.);
+}
+`
+
+// Soft occlusion stamps under small movable objects. Keep the canvas
+// in metre space, so stains never swim as the camera tilts or slides.
+const contactVaryings = `
+varying vec2 uvContact;
+flat varying float darkness;
+`
+export const contactVertex =
+  streetProjection +
+  contactVaryings +
+  `
+attribute vec4 tint;
+void main(){
+  uvContact=2.*uv-1.;
+  darkness=tint.r/255.;
+  streetscape(modelMatrix[3].xyz-eye+mat3(modelMatrix)*position);
+}
+`
+export const contactFragment =
+  contactVaryings +
+  `
+void main(){
+  float l=dot(uvContact,uvContact);
+  float fall=1.-smoothstep(.047,.916,l);
+  finish(vec3(.046,.033,.021),darkness*fall*fall);
 }
 `

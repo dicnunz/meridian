@@ -185,21 +185,48 @@ export function findings({ p, U, settings, service, go, pin, say }) {
     tabCase.title = n ? 'View your keepsakes' : 'Keep a piece from a Bellwether shop to start your cabinet'
     showText('foundCount', String(n))
     back.hidden = !(stock && mode !== 'store')
+    back.textContent = stock?.loan ? 'Back to display' : 'Back to shop'
     stageBody.hidden = mode === 'guide'
     guideBody.hidden = mode !== 'guide'
     if (!article || mode === 'guide') return
     const held = drawer.find(article)
+    const loan = mode === 'store' && stock?.loan && held < 0
+    const picker = $('shelfPicker')
+    const select = $('casePosition')
+    picker.hidden = mode !== 'case'
+    $('foundShelf').hidden = !picker.hidden
+    if (!picker.hidden) {
+      select.replaceChildren()
+      drawer.shelf.forEach((item, i) => {
+        const suffix = i === held ? 'Here' : item ? 'Swap with ' + titleOf(item) : 'Empty'
+        const element = document.createElement('option')
+        element.value = String(i)
+        element.textContent = pageNo(i + 1) + '   ·   ' + suffix
+        select.append(element)
+      })
+      select.value = String(held)
+      showText('shelfName', 'Shelf ' + pageNo(held + 1) + ' · Move')
+      select.onchange = () => {
+        const target = Number(select.value)
+        if (!drawer.swap(held, target)) return
+        route('case', drawer.indices().indexOf(target))
+        status('Displayed on shelf ' + pageNo(target + 1) + ' in all twelve Guild Rooms')
+      }
+    }
     keep.setAttribute('aria-pressed', String(held >= 0))
     keep.textContent = held >= 0 ? 'Remove from cabinet' : 'Keep in cabinet'
     if (held < 0 && n >= capacity) keep.textContent = 'Cabinet full'
+    if (loan) keep.textContent = 'Visit shop'
     showText('foundPage', pageNo(index + 1) + ' / ' + pageNo(items.length))
     showText(
       'foundShelf',
       mode === 'case'
         ? 'My cabinet  ·  ' + pageNo(held + 1)
-        : index < stock.bay
-          ? 'Here on display'
-          : 'Around the shop',
+        : stock?.loan
+          ? 'On loan · ' + stock.room
+          : index < stock.bay
+            ? 'Here on display'
+            : 'Around the shop',
     )
     $('foundPrev').hidden = $('foundNext').hidden = items.length <= 1
   }
@@ -222,6 +249,10 @@ export function findings({ p, U, settings, service, go, pin, say }) {
       drawer.keep(article)
       status(m)
       return true
+    }
+    if (mode === 'store' && stock?.loan) {
+      status('On loan from ' + article.name + '. Visit the shop to collect a piece.')
+      return false
     }
     if (drawer.count === capacity) {
       status('Remove a piece to make room in the cabinet.')
@@ -317,6 +348,7 @@ export function findings({ p, U, settings, service, go, pin, say }) {
   }
   keep.onclick = () => {
     if (!article) return
+    if (mode === 'store' && stock?.loan && drawer.find(article) < 0) return go(waypoint(article))
     if (drawer.find(article) >= 0) {
       drawer.release(article)
       if (mode === 'case') {
@@ -379,6 +411,6 @@ export function findings({ p, U, settings, service, go, pin, say }) {
   })
   return (origin) => {
     stock = origin?.collection ? origin : null
-    route(stock ? 'store' : origin === 'guide' ? 'guide' : 'case')
+    route(stock ? 'store' : origin === 'guide' ? 'guide' : 'case', origin?.focus ?? 0)
   }
 }

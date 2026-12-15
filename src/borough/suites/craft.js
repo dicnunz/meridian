@@ -93,6 +93,7 @@ export const L = Object.freeze({
   oakStripe: 223,
   shopLamp: 224,
   alcove: 225,
+  split: 226,
 })
 export const chalk = 0xe3dac9,
   iron = 0x303432,

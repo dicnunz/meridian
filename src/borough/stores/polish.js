@@ -3,8 +3,11 @@ import { bookplateShader } from './press.js'
 import { streetProjection } from '../bitumen.js'
 import { engrave } from '../shops/coating.js'
 const io = `
-centroid varying vec2 st;
-centroid varying vec3 point,hint;
+varying vec2 st;
+// Derivatives of a centroid varying are undefined at partially covered
+// samples. Interpolate position at the pixel centre for geometric normals.
+varying vec3 point;
+varying vec3 hint;
 flat varying vec4 mark,facetInfo;
 flat varying float sequence;
 #ifdef PRODUCTS

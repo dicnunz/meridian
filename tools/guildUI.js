@@ -26,7 +26,7 @@ await excursion('guildUI', async ({ page, key, get, click, report, shot, options
   async function view(name, u, v, yaw, pitch, settings = {}, height = 1.72, room = r, show = false) {
     const pt = suitePoint(room, u, v, yaw, pitch, height)
     const current = await page.evaluate(
-      ({ pt, index, settings: opts, show }) => {
+      async ({ pt, index, settings: opts, show }) => {
         const { p, settings, trading, frame, scene, renderer, U } = check
         document.getElementById('hud').hidden = !show
         Object.assign(p, pt, {
@@ -46,6 +46,10 @@ await excursion('guildUI', async ({ page, key, get, click, report, shot, options
         })
         Object.assign(settings, { hour: 9.06, fov: 68, scale: '1', weather: 0, ...opts })
         frame(performance.now(), undefined, p.now + 0.32)
+        if (trading().guest.address !== p.deck) {
+          await trading().guest.display
+          frame(performance.now(), undefined, p.now + 0.034)
+        }
         const visible = scene.children.filter((o) => o.userData.kind?.startsWith('guild-') && o.visible)
         return {
           hour: settings.hour,
@@ -66,6 +70,23 @@ await excursion('guildUI', async ({ page, key, get, click, report, shot, options
   }
   const y = housePlan.mezzanine + 1.72
   const scenes = [
+    ['door', 0, -8.733, 0, 0.118],
+    ['orange', -2.484, -2.119, -1.773, -0.044],
+    ['citrus', -0.027, -3.541, -2.107, -0.027],
+    ['kettle', -3.387, -9.672, 0.438, -0.586],
+    ['taps', -3.859, -9.911, -0.079, -0.673],
+    ['bread', -3.905, -7.338, 3.041, -0.585],
+    ['cut', -2.381, -7.994, -1.156, -0.773],
+    ['lemon', -3.96, -9.289, 4.049, -0.627],
+    ['table', -0.499, -4.334, 3.228, -0.385, {}, 1.257],
+    ['readingRoom', -2.943, -1.512, 1.075, -0.174],
+    ['fern', 2.305, -4.374, 0.741, -0.597],
+    ['write', 3.137, -10.046, -0.022, -0.52],
+    ['player', 4.693, -9.448, 1.543, -0.532],
+    ['worktop', -2.858, -6.414, -0.282, -0.271],
+    ['island', -0.539, -5.686, -0.693, -0.106, { hour: 21.73 }],
+    ['ceramic', 2.196, -9.23, -0.194, -0.39, {}, y],
+    ['topShelf', -3.904, -3.148, -1.867, 0.38],
     ['first', 0, -9.899, PI, -0.021],
     ['mezz', 3.379, -7.323, 3.737, -0.443, {}, y],
     ['sitting', 2.345, -5.092, 3.974, -0.29],

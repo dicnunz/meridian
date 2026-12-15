@@ -3,8 +3,11 @@ import { dyeColours, fabricAndGrain, inkAndGlaze } from './pigment.js'
 import { bookplateShader } from './press.js'
 
 export const varyings = `
-centroid varying vec2 st;
-centroid varying vec3 point,hint;
+varying vec2 st;
+// Derivatives of a centroid varying are undefined at partially covered
+// samples. Interpolate position at the pixel centre for geometric normals.
+varying vec3 point;
+varying vec3 hint;
 flat varying vec4 mark,facetInfo;
 varying vec3 centre;
 varying vec3 lampPoint;
