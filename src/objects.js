@@ -1,3 +1,4 @@
+import { insideShop } from './borough/stores/visit.js'
 import { hallRoof, underGlass } from './bell/survey.js'
 import { printWork } from './printWork.js'
 import { energyVertex, indoorEnergy } from './irradiance.js'
@@ -440,9 +441,11 @@ function roadside(x, z, s, rnd) {
 export const bounds = []
 const roofs = []
 export function sheltered(p) {
-  p.roof = underGlass(p)
-    ? hallRoof
-    : roofs.find((box) => p.y >= box[1] && p.y < box[1] + box[4] && contact(box, p.x, p.z))
+  p.roof =
+    insideShop(p)?.roof ||
+    (underGlass(p)
+      ? hallRoof
+      : roofs.find((box) => p.y >= box[1] && p.y < box[1] + box[4] && contact(box, p.x, p.z)))
   if (!p.roof && p.y < 2.32 && p.y >= 0 && ground(p.x, p.z) < 0.11) {
     const road = p.x - shift(p.z)
     const across = Z * Math.round(p.z / Z)

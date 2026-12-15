@@ -1,3 +1,4 @@
+import { trading } from './borough/stores/visit.js'
 import { discharges } from './lightning.js'
 import { rainy } from './tempest.js'
 import { pavementRain } from './rainfall.js'
@@ -110,9 +111,11 @@ export function precipitation() {
     const mag = v.length()
     if (mag > 84) v.multiplyScalar(84 / mag)
     U.clearance.value = p.plane && !p.plane.outside ? 1.134 : driving ? 1.77 : boat ? 0.97 : 0.24
-    U.roofAngle.value.set(p.roof?.[6] ?? 1, p.roof?.[7] ?? 0)
-    if (p.roof) {
-      const [x, y, z, w, h, d] = p.roof
+    // A room remains dry while the observer is still on the step.
+    const roof = p.roof || trading()?.current?.r?.roof
+    U.roofAngle.value.set(roof?.[6] ?? 1, roof?.[7] ?? 0)
+    if (roof) {
+      const [x, y, z, w, h, d] = roof
       cover.set(x - U.eye.value.x, z - U.eye.value.z, w + 0.22, d + 0.22)
     } else if (p.rail) cover.set(-p.rail.forward * p.rail.dir, -p.rail.side * p.rail.dir, 20.1, 7.12)
     else if (p.tram) cover.set(-p.tram.x, -p.tram.z, 3.53, 6.53)

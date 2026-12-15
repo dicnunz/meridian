@@ -38,6 +38,17 @@ export function shopService(market, city, stage = {}) {
     const v = boxes.get(e.id)
     if (!v) return
     const r = drawPlan(v, e)
+    const half = r.d * 0.5
+    r.roof = [
+      bell.x + r.centrePoint[0] - e.s * half,
+      e.y,
+      bell.z + r.centrePoint[1] - e.c * half,
+      r.w * 0.5,
+      r.h,
+      half,
+      e.c,
+      e.s,
+    ]
     stage.prepare?.(r)
     prepared = r
     return r
@@ -168,6 +179,10 @@ export function shopService(market, city, stage = {}) {
         f.value = clamp(f.value + dt * (close ? -1.32 : 1 / f.length))
         const t = f.value
         f.angle = t * t * (3 - 2 * t)
+        if (!f.rang && f.angle > 0.214) {
+          f.rang = true
+          p.shopBell = { time: clock, id: r.e.id, x: bell.x + r.e.x, z: bell.z + r.e.z }
+        }
         if (t === 0 && close) shut()
         else stage.gate?.(r, f.angle, clock)
       }

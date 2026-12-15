@@ -1,3 +1,5 @@
+import { firstVisit } from './warm.js'
+import { items, shelfVisibility } from './goods.js'
 import * as T from 'three'
 import { shopService, setTrade } from './visit.js'
 import { storesWorkshop } from './workshop.js'
@@ -32,11 +34,13 @@ export function openBusinesses(market) {
   uni('shopColour', new T.Vector3())
   uni('shopLight', null)
   const wood = shader(shopVertex, shopFragment)
+  const product = shader('#define PRODUCTS 1\n' + shopVertex, '#define PRODUCTS 1\n' + shopFragment)
   const glass = shader(shopVertex, shopWindow, {
     transparent: true,
     depthWrite: false,
     forceSinglePass: true,
   })
+  const warm = firstVisit(renderer, { wood, product, glass }, U, worker)
   let sceneRoom = null
   function mount(r, kit) {
     if (sceneRoom === kit) return
@@ -76,13 +80,14 @@ export function openBusinesses(market) {
       const parts = unloadCargo(data.shipment)
       const field = illumination(data.field)
       const meshes = parts.map(([g, , tag]) => {
-        const m = tag.glass ? glass : wood
-        const o = mesh(g, m, tag.glass ? 1.019 : 0.026)
+        const m = tag.props ? product : tag.glass ? glass : wood
+        const o = mesh(tag.props ? items(g, tag) : g, m, tag.glass ? 1.019 : tag.props ? 0.028 : 0.026)
         o.position.set(bell.x + r.centrePoint[0], r.e.y, bell.z + r.centrePoint[1])
         o.userData.kind = 'shop-' + tag.kind
         // The draw vertices are in room coordinates. The service owns
         // visibility, including after using the two-address cache.
-        o.userData.always = true
+        if (tag.props) shelfVisibility(o, r, tag)
+        else o.userData.always = true
         o.layers.set(0)
         o.visible = false
         return o
@@ -146,8 +151,12 @@ export function openBusinesses(market) {
   state.details = () => ({
     current: state.current?.r.e.id,
     kit: sceneRoom?.stats,
+    warm: warm.status(),
     threaded: worker.threaded,
     prepared: stock.size,
   })
-  return state.tick
+  return function shops(p, clock, fast) {
+    warm.step(p, fast)
+    state.tick(p, clock)
+  }
 }

@@ -331,7 +331,7 @@ export function stride(m, id, seconds, speed = 1.25, glance = 0, standing = 0) {
 }
 // In a chair the hips and feet stay planted. Tilt from the waist and
 // solve the hand positions from shoulder, elbow and wrist rotations.
-export function hospitality(m, id, t, glance, role, scale, passenger = false) {
+export function hospitality(m, id, t, glance, role, scale, passenger = false, counter = null) {
   const serving = role === 'service' || role === 'maker' || role === 'vendor',
     talk = role === 'chat'
   const wave = Math.sin(0.689 * t + id)
@@ -343,7 +343,12 @@ export function hospitality(m, id, t, glance, role, scale, passenger = false) {
     ? 0.904 + 0.004 * breath
     : (passenger === 'bench' ? 0.498 : passenger === 'tram' ? 0.564 : passenger ? 0.604 : 0.464) / scale +
       0.087
-  const lean = serving ? 0.068 + 0.077 * focus * task : 0.116 + 0.036 * wave + 0.014 * nod
+  const read = counter ? smooth(0.021, 0.769, Math.sin(0.341 * t + id)) * counter.quiet : 0
+  const lean = counter
+    ? 0.094 + 0.092 * read
+    : serving
+      ? 0.068 + 0.077 * focus * task
+      : 0.116 + 0.036 * wave + 0.014 * nod
   const turn = serving ? 0.082 * wave + 0.231 * task * nod : 0.074 * wave
   const set = (i, x, y, z, rx = 0, ry = 0, rz = 0) =>
     m[i].makeRotationFromEuler(rot.set(rx, ry, rz, 'YXZ')).setPosition(x, y, z)
@@ -351,7 +356,7 @@ export function hospitality(m, id, t, glance, role, scale, passenger = false) {
   set(0, 0.013 * wave, hip, 0.012, lean, turn, 0.01 * nod)
   const neck = bodyPoint.set(0, 0.561, 0.021).applyMatrix4(m[0])
   const pitch = serving
-    ? (task ? 0.417 : 0.083) + 0.071 * nod
+    ? (task ? 0.417 : counter ? 0.029 + 0.517 * read : 0.083) + 0.071 * nod
     : role === 'rest'
       ? 0.387 + 0.086 * wave
       : 0.063 + (talk ? 0.046 : 0.119) * nod
@@ -376,6 +381,31 @@ export function hospitality(m, id, t, glance, role, scale, passenger = false) {
       side * 0.139,
     )
     const shoulder = bodyPoint.set(0.191 * side, 0.43, 0.006).applyMatrix4(m[0])
+    if (counter) {
+      // Brace the weight against the counter with one hand and tend the
+      // open book with the other. Targets follow the actual desk height.
+      const active = counter.side * side < 0
+      const motion = active ? read * (0.5 + 0.5 * Math.sin(1.21 * t + id)) : 0
+      const indicate = active ? smooth(0.55, 0.97, Math.sin(t * 0.853 + id)) * (1 - counter.quiet) : 0
+      const cross = active ? 0.123 - 0.052 * motion : 0.208 + 0.017 * wave
+      const x = side * (cross - 0.043 * indicate)
+      const y = counter.top / scale + 0.044 + 0.029 * motion + 0.184 * indicate + 0.003 * breath
+      const z = 0.429 + 0.049 * motion - 0.095 * indicate
+      lapPoint.set(x, y, z)
+      reachDirection.set(0.631 * side, -0.717, -1)
+      const hand = solve(m, arm, 0.307, 0.26, shoulder, lapPoint, reachDirection)
+      const bend = active ? -1.459 - 0.211 * motion - 0.462 * indicate : -1.417
+      set(
+        arm + 2,
+        hand.x,
+        hand.y,
+        hand.z,
+        bend,
+        -side * (active ? 0.507 : 0.241),
+        side * (0.115 + indicate * 0.268),
+      )
+      continue
+    }
     if (passenger) {
       // Between gestures, drop the forearms across the lap. One hand
       // lifts in conversation, the opposite elbow stays beside the body.
@@ -518,7 +548,16 @@ export function residents(forms = new Map()) {
     obj.scale.set(weight, size, weight)
     const glance = (1 - smooth(1.4, 4.09, dist)) * smooth(-1, 0.47, -forward) * clamp(-side, -0.48, 0.48)
     if (pose && !pose.walk)
-      hospitality(obj.userData.joints, id, seconds, glance + (pose.look || 0), pose.role, size, pose.aboard)
+      hospitality(
+        obj.userData.joints,
+        id,
+        seconds,
+        glance + (pose.look || 0),
+        pose.role,
+        size,
+        pose.aboard,
+        pose.counter,
+      )
     else stride(obj.userData.joints, id, seconds, speed / size, glance + (pose?.look || 0))
     if (lod === 2) {
       const joints = obj.userData.joints[2].elements

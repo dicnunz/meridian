@@ -49,6 +49,7 @@ function staff(r) {
   const job = {
     shop: 744000 + r.v.tile,
     indoors: true,
+    counter: { top: r.service.h, side: r.service.side, quiet: 1 },
     base: r.e.y,
     alias,
     role: 'service',
@@ -63,6 +64,7 @@ export function serveVisitors(p, t, people) {
   const r = f.r
   const a = (r.clerk ??= staff(r))
   const time = t + a.time
+  a.job.counter.quiet = Math.min(1, Math.max(0, (Math.hypot(p.x - a.x, p.z - a.z) - 2.4) * 0.571))
   a.job.look = 0.123 * sin(time * 0.843) + 0.067 * sin(1.91 * time)
   people.place(p, a.x, a.z, time, a.fit, r.e.yaw + 0.019 * sin(0.961 * time), 0, a.job)
 }

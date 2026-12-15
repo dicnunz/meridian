@@ -134,7 +134,7 @@ export function placeCity(parts) {
   windowSurvey(uni, mirrors, cover.trees)
   plantStands(cover.trees)
   return function cityStep(p, clock, fast, settings) {
-    stores(p,clock)
+    stores(p, clock, fast)
     daybreak(p, clock, settings)
     signs.step(p, clock)
     plate.update()

@@ -51,7 +51,43 @@ let faces = 0,
   visits = 0,
   bytes = 0,
   objects = 0
-const codes = new Set()
+const codes = new Set(),
+  kinds = new Set()
+let previous,
+  intervals = [],
+  samplesChecked = 0,
+  intersections = 0,
+  overshoot = 0,
+  maxSpill = 0
+function measure(job, g) {
+  const { X: x, Y: y, Z: z, W, H: h, D, angleDelta: a } = g
+  const c = abs(Math.cos(a)),
+    s = abs(Math.sin(a))
+  const w = 0.5 * (W * c + D * s),
+    d = 0.5 * (W * s + D * c)
+  if (job !== previous) {
+    previous = job
+    intervals = []
+  }
+  const spill = Math.max(abs(x) + w - job.w * 0.5, abs(z) + d - job.d * 0.5, y + h - job.h, -y)
+  if (spill > 0.0013) {
+    if (overshoot < 2) console.error('Spill at', item, g.kind, job.item.name, job.w, job.d, job.h, spill)
+    overshoot++
+    maxSpill = Math.max(maxSpill, spill)
+  }
+  kinds.add(g.kind)
+  samplesChecked++
+  for (let p of intervals) {
+    const dx = p.w + w - abs(p.x - x),
+      dz = p.d + d - abs(p.z - z),
+      dy = Math.min(y + h, p.y + p.h) - Math.max(y, p.y)
+    if (dx > 0.00051 && dz > 0.00051 && dy > 0.00051) {
+      if (intersections < 3) console.error('Overlap at', item, g.kind, job.item.name, dx, dy, dz)
+      intersections++
+    }
+  }
+  intervals.push({ x, y, z, w, h, d })
+}
 const begin = performance.now()
 for (let v of g.list) {
   item = v.block.id
@@ -66,7 +102,7 @@ for (let v of g.list) {
   try {
     let kit
     if (probe) {
-      const { packet, transfer } = fabricate(req)
+      const { packet, transfer } = fabricate(req, measure)
       const msg = structuredClone(packet, { transfer })
       assert.ok(transfer.every((x) => x.byteLength === 0))
       const { field, shipment, perf } = msg
@@ -78,7 +114,7 @@ for (let v of g.list) {
       kit = { ...perf, parts }
       bytes += perf.bytes
       samples++
-    } else kit = workroom(req)
+    } else kit = workroom(req, true, measure)
     let rendered = 0
     for (const [mesh, , tag] of kit.parts) {
       const pos = mesh.getAttribute('position')
@@ -88,6 +124,8 @@ for (let v of g.list) {
       const n = tag.props ? tag.props.length / 8 : 1
       if (tag.props) {
         assert.ok(n >= 1 && Number.isInteger(n) && tag.props.every(Number.isFinite))
+        assert.equal(tag.fixtures.length, n)
+        assert.ok(tag.fixtures.every((k) => k < r.things.length))
         for (let i = 0; i < tag.props.length; i += 8) {
           const [x, y, z, , w, h, d] = tag.props.subarray(i, i + 8)
           assert.ok(
@@ -100,6 +138,8 @@ for (let v of g.list) {
       rendered += (mesh.index.count / 3) * n
     }
     assert.ok(kit.bays >= 3)
+    assert.equal(rendered, kit.faces + kit.placed)
+    assert.ok(kit.pieces >= 7)
     faces += rendered
     bays += kit.bays
     if (rendered > peak) peak = rendered
@@ -121,6 +161,11 @@ console.log({
   ms: Math.round(performance.now() - begin),
   errors,
 })
+console.log({ kinds: kinds.size, intersections, samplesChecked, overshoot, maxSpill })
 assert.equal(errors, 0)
+assert.equal(samplesChecked, objects)
+assert.equal(intersections, 0)
+assert.equal(overshoot, 0)
+assert.ok(kinds.size >= 54)
 assert.equal(codes.size, 12)
 assert.equal(visits, 939)

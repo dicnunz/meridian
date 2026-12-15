@@ -1,3 +1,4 @@
+import { print, page } from './press.js'
 import {
   P,
   M,
@@ -56,7 +57,7 @@ function register(B, x, y, z, c) {
       jewel(B, q, 0.618, 0.118, 0.017, 0.034, gilt, M.brass, 8, 4)
     }
     lining(B, 0, 0.507, 0.183, 0.362, 0.14, 0.014, 0.012, 0.024, brass, M.brass)
-    mask(B, 0, 0.505, 0.189, 0.322, 0.109, P.sale)
+    print(B, 0, 0.505, 0.189, 0.322, 0.109, 28, 1, 6)
     mask(B, 0, 0.243, 0.201, 0.256, 0.068, P.service)
     for (let i = 0; i < 6; i++)
       for (let j = 0; j < 4; j++) {
@@ -119,19 +120,14 @@ function writing(B, x, y, z, c) {
     B.box(0, 0.038, 0, 0.458, 0.027, 0.303, ivory, M.paper)
     for (let s of both) {
       B.box(0.114 * s, 0.053, 0, 0.213, 0.009, 0.298, milk, M.paper)
-      for (let i = 0; i < 12; i++) {
-        let n = hash(371, i, s)
-        B.box(0.114 * s, 0.058, -0.096 + 0.018 * i, 0.169, 0.001, 0.001, steel, M.flat)
-        if (n > 0.341)
-          B.box(0.114 * s - 0.021, 0.059, -0.102 + 0.018 * i, 0.079 + 0.043 * n, 0.001, 0.004, ink, M.flat)
-      }
+      page(B, 0.114 * s, 0.0584, 0, 0.207, 0.286, s === 1 ? 31 : 60)
     }
     B.box(0, 0.041, 0, 0.013, 0.04, 0.317, c.trim, M.wood)
     B.beam([0.157, 0.066, -0.074], [0.08, 0.071, 0.067], 0.012, c.frame, M.iron)
     B.beam([0.161, 0.066, -0.085], [0.143, 0.069, -0.047], 0.015, gilt, M.brass)
   })
 }
-export function serviceDesk(B, r, c) {
+export function serviceDesk(B, r, c, load) {
   const a = r.service,
     sign = a.side
   const { w, d, h } = a,
@@ -170,6 +166,33 @@ export function serviceDesk(B, r, c) {
     B.beam([-W + 0.231, 0.195, D + 0.171], [W - 0.231, 0.195, D + 0.171], 0.034, c.bronze, M.brass)
     register(B, -sign * (W - 0.609), h + 0.006, 0.021, c)
     writing(B, 0.03, h + 0.008, -0.116, c)
+    // The rear of the free wing belongs to the craftsperson. Leave
+    // a forearm's width on both sides of the open order book.
+    const rear = { name: 'counter', id: 0, side: sign }
+    const upright = r.code === 9
+    load({
+      item: rear,
+      x: sign * (W - 0.574),
+      y: h + 0.005,
+      z: -D + 0.244,
+      w: min(0.821, 2 * (W - 0.946)),
+      h: upright ? 0.627 : 0.548,
+      d: 2 * D - 0.457,
+      level: 0,
+      seed: r.id * 641,
+    })
+    if (W > 1.568)
+      load({
+        item: rear,
+        x: -sign * ((W - 0.729) * 0.5),
+        y: h + 0.005,
+        z: D - 0.183,
+        w: min(0.46, W - 1.346),
+        h: 0.259,
+        d: 0.282,
+        level: 1,
+        seed: r.id * 749,
+      })
     callBell(B, sign * (W - 0.369), h + 0.008, D - 0.153, c)
     pivot(B, sign * (W - 0.774), h + 0.008, D - 0.089, -0.118 * sign, () => {
       B.box(0, 0.016, 0, 0.437, 0.028, 0.142, c.bronze, M.brass)

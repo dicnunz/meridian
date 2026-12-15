@@ -18,7 +18,37 @@ export function lightBox(r, parts) {
   const group = parts.filter(([, , t]) => !t.glass)
   let surfaces = 0
   const warm = new Uint8Array(n)
-  for (let [g] of group) {
+  for (let [g, , tag] of group) {
+    if (tag.props) {
+      const copies = tag.props
+      for (let i = 0; i < copies.length; i += 8) {
+        const a = copies[i + 3],
+          c = abs(Math.cos(a)),
+          s = abs(Math.sin(a))
+        const W = copies[i + 4],
+          H = copies[i + 5],
+          D = copies[i + 6]
+        const dx = (W * c + D * s) * fx * 0.391,
+          dz = -(D * c + W * s) * fz * 0.391
+        const cx = copies[i] * fx + w * 0.5,
+          cy = copies[i + 1] * fy,
+          cz = copies[i + 2] * fz
+        const x0 = max(0, floor(cx - dx)),
+          x1 = min(w - 1, floor(cx + dx))
+        const y0 = max(0, floor(cy)),
+          y1 = min(h - 1, floor(cy + H * fy * 0.87))
+        const z0 = max(0, floor(cz - dz)),
+          z1 = min(d - 1, floor(cz + dz))
+        const strength = min(183, round(67 + 94 * max(dx, dz)))
+        for (let z = z0; z <= z1; z++)
+          for (let y = y0; y <= y1; y++) {
+            const j = z * plane + y * w
+            for (let x = x0; x <= x1; x++) dark[j + x] = max(dark[j + x], strength)
+          }
+        surfaces++
+      }
+      continue
+    }
     const p = g.getAttribute('position').array,
       c = g.getAttribute('tint').array
     // The pieces in an assembly are all triangulated quads. A sloping

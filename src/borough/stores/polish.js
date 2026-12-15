@@ -1,9 +1,15 @@
+import { bookplateShader } from './press.js'
 import { streetProjection } from '../bitumen.js'
 import { engrave } from '../shops/coating.js'
 const io = `
 centroid varying vec2 st;
 centroid varying vec3 point,hint;
 flat varying vec4 mark,facetInfo;
+flat varying float sequence;
+#ifdef PRODUCTS
+flat varying vec3 goodsFacing;
+varying float aboveShelf;
+#endif
 uniform vec4 shopSpace,shopAz,shopLamps;
 uniform vec3 shopColour;
 `
@@ -13,15 +19,34 @@ export const shopVertex =
   `
 attribute vec4 tint,facet;
 attribute vec3 roundNormal;
+#ifdef PRODUCTS
+attribute vec4 sitProduct,scaleProduct;
+#endif
+
 void main(){
    point=position;
+   hint=roundNormal;
+   sequence=.0;
+   #ifdef PRODUCTS
+     float a=sitProduct.w;
+     mat2 orient=mat2(cos(a),-sin(a),sin(a),cos(a));
+     point*=scaleProduct.xyz;
+     point.xz=orient*point.xz;
+     point+=sitProduct.xyz;
+     hint/=scaleProduct.xyz;
+     hint.xz=orient*hint.xz;
+     sequence=scaleProduct.w;
+     goodsFacing=vec3(sin(a),.0,cos(a));
+     aboveShelf=position.y*scaleProduct.y;
+   #else
+     sequence=floor(13.*shopAz.z+7.*shopAz.w);
+   #endif
    float c=shopAz.x,s=shopAz.y;
    vec3 local=point;
    local.xz=mat2(c,-s,s,c)*local.xz;
    mark=vec4(tint.rgb*(1./255.),tint.w);
    facetInfo=facet*vec4(.0009765625,.0009765625,.000244140625,1.);
    st=uv;
-   hint=roundNormal;
    vec3 delta=(modelMatrix[3].xyz-eye)+local;
    streetscape(delta);
 }`
@@ -29,6 +54,22 @@ const finishings = `
 uniform sampler2D oak_wood_planks;
 // Rotate only the grain inside each board. The joints remain straight
 // and continue into the deep returns of the doorway.
+
+vec3 sampleDye(float sequence){
+  float i=mod(floor(sequence),12.);
+  if(i<1.)return vec3(.784,.341,.211);
+  if(i<2.)return vec3(.189,.483,.482);
+  if(i<3.)return vec3(.846,.619,.267);
+  if(i<4.)return vec3(.271,.366,.487);
+  if(i<5.)return vec3(.943,.852,.678);
+  if(i<6.)return vec3(.462,.549,.394);
+  if(i<7.)return vec3(.621,.263,.252);
+  if(i<8.)return vec3(.266,.212,.193);
+  if(i<9.)return vec3(.713,.448,.278);
+  if(i<10.)return vec3(.239,.317,.303);
+  if(i<11.)return vec3(.619,.374,.448);
+  return vec3(.164,.162,.152);
+}
 vec3 parquet(vec3 c,vec2 p,inout float gleam,inout vec3 normal){
     vec2 q=p*vec2(4.669, .5439);
     q.y+=.493*mod(floor(q.x),3.);
@@ -204,7 +245,7 @@ vec3 shopColourAt(vec3 dye,vec3 n,float gloss,vec3 metal,vec3 emission,float ao)
    if(gloss>.044){
      glint=sparkle(n,view,toBulb,13.+147.*gloss)*reach*lampPower*top*1.361;
      vec3 R=reflect(-view,n);
-     float edge=pow(1.-max(.0,dot(view,n)),4.);
+     float edge=pow(clamp(1.-dot(view,n),.0,1.),4.);
      if(R.y>.02){
         vec2 hit=point.xz+R.xz*((shopLamps.z-point.y)/R.y);
         vec2 q=(hit-vec2(.0,-.489*shopSpace.z))*m/extent+.5*m;
@@ -226,6 +267,24 @@ vec3 shopColourAt(vec3 dye,vec3 n,float gloss,vec3 metal,vec3 emission,float ao)
    vec3 light=fill+amber+warm*top*diffuse*.393;
    light+=cool*(.053+.791*sky*(.343+.52*facing+.138*n.y));
    light*=ao*(1.-.837*contact);
+   #ifdef PRODUCTS
+      // The bright return from the continuous front strip is very
+      // local. Give dark enamel its edge in the aperture of the case.
+      float atEdge=max(.0,dot(n,goodsFacing));
+      float high=smoothstep(.0,.016,aboveShelf);
+      float shelfLux=.171+.187*atEdge+.081*max(.0,n.y);
+      float cabinet=1.-smoothstep(.34,1.271,min(.5*shopSpace.x-abs(point.x),point.z+shopSpace.z));
+      vec3 rail=normalize(goodsFacing*.592+vec3(.0,.714,.0));
+      float fromRail=max(.0,dot(n,rail));
+      vec3 returnRay=normalize(rail+view);
+      float band=pow(max(.0,dot(n,returnRay)),42.);
+      light+=vec3(1.063,.976,.857)*mix(.094+.042*atEdge,shelfLux*(.31+.81*fromRail),cabinet);
+      glint+=mix(.232,.458,cabinet)*band;
+      ceiling+=vec3(.831,.915,.97)*(.066+cabinet*.072)*(.274+.728*atEdge);
+      float rim=pow(clamp(1.-dot(n,view),.0,1.),3.);
+      emission+=vec3(.78,.873,.937)*(.018+.082*rim)*gloss;
+      light*=.726+.274*high;
+   #endif
    light+=warm*(.112+.144*facingLamp)*max(.0,energy.g-field.g);
    vec3 sunBeam=lit(vec3(1.063,.991,.846))*directSun*(1.-.914*storm);
    light+=sunBeam*s*1.127;
@@ -242,6 +301,7 @@ vec3 shopColourAt(vec3 dye,vec3 n,float gloss,vec3 metal,vec3 emission,float ao)
 export const shopFragment =
   io +
   engrave +
+  bookplateShader +
   finishings +
   roomLighting +
   `
@@ -272,7 +332,61 @@ void main(){
      n=normalize(n+.305*close*line*fillet);
   }
   vec2 plane=point.xz+point.y*vec2(.161,1.317);
-  if(m==77.)colour=parquet(colour,point.xz,gloss,n);
+  if(m==122.) {
+     colour=printFace(mark.rgb,q,sequence,gloss,emission);
+  }else if(m>=123.&&m<=137.){
+     vec3 pigment=sampleDye(sequence);
+     float speckle=noise(plane*113.312);
+     float dirt=noise(plane*51.526);
+     if(m==123.||m==124.||m==126.||m==127.||m==131.||m==134.)colour*=pigment;
+     if(m==123.){gloss=.565;colour*=.961+.084*speckle;}
+     if(m==124.){gloss=.138;colour*=.884+.187*speckle+.11*grain;}
+     if(m==125.){gloss=.753;metal=vec3(.862,.883,.937);}
+     if(m==126.){gloss=.376;colour*=.871+.221*dirt;metal=pigment*1.243;}
+     if(m==127.||m==135.){
+        gloss=.536+.049*grain;
+        float base=.987+.073*sin(153.*q.y)+.147*grain+.118*(dirt-.5);
+        float bands=smoothstep(.524,.583,sin(q.y*53.848+1.4));
+        colour*=base;
+        colour=mix(colour,colour*vec3(.663,.77,.812),bands*.435);
+     }
+     if(m==128.||m==129.) {
+        float bake=noise(plane*9.286+sin(sequence));
+        colour*=.759+.233*bake+.166*dirt+.227*grain;
+        float cut=noise(plane*133.813+bake);
+        colour*=1.-.32*(1.-smoothstep(.091,.23,cut));
+        if(m==128.)colour+=vec3(.18,.151,.118)*smoothstep(.643,.873,speckle);
+        gloss=m==129.?.174:.056;
+     }
+     if(m==130.) {
+        float code=mod(floor(sequence),5.);
+        vec3 dye=code<1.?vec3(1.,.413,.236):code<2.?vec3(.882,.205,.153):code<3.?vec3(.974,.712,.214):code<4.?vec3(.978,.876,.718):vec3(.953,.527,.614);
+        colour*=dye;
+        emission=.173*colour;
+        gloss=.093;
+     }
+     if(m==131.)colour=woven(colour,q,.0);
+     if(m==132.) {colour*=.71+.541*dirt;gloss=.143;emission=.121*colour;}
+     if(m==133.){
+        float n=mod(sequence,9.);
+        vec3 silk=mix(vec3(1.),pigment*1.117,.269);
+        colour*=silk;
+        gloss=.274;
+        emission=colour*(n<1.?.035:.31+.067*sin(sequence));
+     }
+     if(m==134.){colour*=.816+.256*speckle+.192*grain;}
+     if(m==136.){gloss=.317;metal=vec3(.815,.896,.957);}
+     if(m==137.){
+        vec2 uv=q-.5;
+        float r=length(uv);
+        colour=mix(vec3(.116,.284,.287),vec3(.258,.124,.256),smoothstep(.1,.5,r));
+        colour*=.273+.51*smoothstep(.117,.329,r);
+        float spot=pow(max(.0,1.-length((uv+vec2(.13,.17))*vec2(3.,9.))),2.);
+        float ring=exp(-61.*abs(r-.326));
+        emission=vec3(.613,.874,.981)*(.096*ring+.63*spot);
+        gloss=.766;
+     }
+  }else if(m==77.)colour=parquet(colour,point.xz,gloss,n);
   else if(m==84.)colour=tessera(colour,point.xz,gloss);
   else if(m==83.||m==10.||m==16.){
      colour=marble(colour,plane);

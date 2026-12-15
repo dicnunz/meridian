@@ -339,6 +339,10 @@ export function ambience(time, weather, day) {
   stereo(p, t)
   signals(p, t)
   doorSound(p, t)
+  if (p.shopBell) {
+    if (p.now - p.shopBell.time < 0.411) doorChime(p, t, p.shopBell)
+    p.shopBell = null
+  }
   porchSound(p, t)
   if (!halls && (p.lift || p.deck?.observatory || (p.sheltered && p.mode === 'walk')))
     halls = spaces(ctx, master, noise, oscillator)
@@ -668,6 +672,38 @@ function porchSound(p, t) {
     g.gain.exponentialRampToValueAtTime(0.00001, time + duration)
     o.stop(time + duration + 0.044)
     o.onended = () => g.disconnect()
+  }
+}
+// A sprung bell right above each entrance. Two light impacts excite
+// several modes. The second is quieter and slightly delayed.
+function doorChime(p, t, hit) {
+  const dx = hit.x - p.x,
+    dz = hit.z - p.z
+  const pan = ctx.createStereoPanner()
+  pan.pan.value = clamp(0.19 * (dx * Math.cos(p.yaw) + dz * Math.sin(p.yaw)), -0.91, 0.91)
+  pan.connect(master)
+  const level = 1 / (1 + 0.064 * (dx * dx + dz * dz))
+  const root = (hit.counter ? 1309 : 851) * (1 + (hit.id % 17) * 0.0099)
+  for (let [ratio, power, tail, wait] of [
+    [0.188, 0.021, 0.073, 0.0],
+    [1, 0.051, 0.881, 0.002],
+    [1.0061, 0.016, 0.743, 0.002],
+    [2.343, 0.016, 0.604, 0.0038],
+    [3.631, 0.018, 0.213, 0.002],
+    [4.49, 0.009, 0.161, 0.008],
+    [1, 0.021, 0.728, 0.111],
+    [2.348, 0.01, 0.528, 0.109],
+  ]) {
+    let at = t + wait
+    const { o, g } = oscillator(root * ratio, 0, 'sine', pan)
+    g.gain.setValueAtTime(0.00001, at)
+    g.gain.exponentialRampToValueAtTime(power * level, at + 0.00267)
+    g.gain.exponentialRampToValueAtTime(0.00001, at + tail)
+    o.stop(at + tail + 0.021)
+    o.onended = () => {
+      g.disconnect()
+      if (tail === 0.881) pan.disconnect()
+    }
   }
 }
 let door

@@ -1,3 +1,4 @@
+import { print } from './press.js'
 import {
   P,
   M,
@@ -139,7 +140,17 @@ function cabinet(B, r, c, item, load) {
       if (i % 2 === 0 || j > 0) {
         const anchor = u + q * 0.296
         B.box(anchor, y - 0.009, d * 0.5 + 0.016, 0.168, 0.049, 0.011, bronze, M.brass)
-        mask(B, anchor, y - 0.009, d * 0.5 + 0.024, 0.143, 0.034, P.sale)
+        print(
+          B,
+          anchor,
+          y - 0.009,
+          d * 0.5 + 0.024,
+          0.151,
+          0.038,
+          29,
+          1,
+          16 + ((item.id * 5 + j * 2 + i + r.id) % 6),
+        )
       }
       load({
         item,
@@ -164,7 +175,7 @@ function exhibition(B, r, c, item, load) {
   B.box(0, y, z, width + 0.223, height + 0.214, 0.094, c.frame, P.grain)
   B.box(0, y, z + 0.054, width + 0.173, height + 0.17, 0.029, bone, M.paper)
   lining(B, 0, y, z + 0.079, width + 0.221, height + 0.219, 0.03, 0.029, 0.042, brass, M.brass)
-  mask(B, 0, y, z + 0.087, width, height, P.portrait)
+  print(B, 0, y, z + 0.087, width, height, 32 + floor(8 * hash(r.id, item.id * 5, 7111)), 1, 3)
   B.box(0, h, -d * 0.5 + 0.201, width * 0.741, 0.034, 0.298, brass, M.brass)
   B.box(0, h - 0.036, -d * 0.5 + 0.346, width * 0.896, 0.091, 0.091, c.metal, M.iron)
   B.box(0, h - 0.082, -d * 0.5 + 0.318, width * 0.879, 0.017, 0.081, cream, P.lamp)

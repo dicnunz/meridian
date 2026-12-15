@@ -1,3 +1,4 @@
+import { print } from './press.js'
 import {
   P,
   M,
@@ -198,7 +199,7 @@ function frontage(B, G, r, c) {
   pivot(B, near, height + 0.271, -0.156, pi, () => {
     B.box(0, 0, 0, 0.581, 0.183, 0.079, c.frame, M.paint)
     lining(B, 0, 0, 0.038, 0.578, 0.179, 0.013, 0.012, 0.015, gilt, M.brass)
-    mask(B, 0, 0, 0.043, 0.496, 0.131, P.hours)
+    print(B, 0, 0, 0.043, 0.496, 0.131, 28, 1, 7)
     B.box(0.366, -0.153, 0.063, 0.027, 0.313, 0.029, c.bronze, M.brass)
     B.box(0.364, -0.004, 0.151, 0.032, 0.028, 0.211, c.bronze, M.brass)
     turned(
