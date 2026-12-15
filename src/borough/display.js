@@ -1,3 +1,5 @@
+import { makePlaces } from './gardens/place.js'
+import { installParks } from './gardens/install.js'
 import { plantBeds } from './gardens/beds.js'
 import { makeGarden } from './gardens/grove.js'
 import { grade } from './grade.js'
@@ -161,6 +163,8 @@ export function placeCity(parts) {
   const cover = avenueTrees(signs)
   const kit = installStreetKit(signs, cover, plots)
   cover.trees.push(...roofTrees)
+  const works = makePlaces(plots, kit, signs.field)
+  installParks(works, signs)
   publicPlaces(kit)
   installFootways(signs.field.data, trading().directory, stopPins, carDistrict().walkers)
   const daybreak = fitDawn(collection, signs, cover)

@@ -1,3 +1,4 @@
+import { gardenSigns } from './gardens/signage.js'
 import { printDial } from './dawn/sunPrint.js'
 import { CanvasTexture } from 'three'
 import { remap } from '../bell/iron.js'
@@ -91,6 +92,7 @@ export function cityGraphics() {
   graph.rect(0, 0, 2048, 2048, '#1b272b')
   directory(graph)
   printDial(graph)
+  gardenSigns(graph)
   const texture = new CanvasTexture(a)
   texture.anisotropy = 8
   texture.name = 'City engravings'

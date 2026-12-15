@@ -1,3 +1,4 @@
+import { gardenWater, mistAudio } from './borough/gardens/springs.js'
 import { streetVoices, voicesNear } from './borough/footways/ears.js'
 import { inEarshot, lakesideAudio } from './borough/lakeside/soundscape.js'
 import { footCall } from './borough/walkCall.js'
@@ -19,7 +20,7 @@ import { breathing } from './respiration.js'
 import { blink } from './directions.js'
 import { allowScore, listening } from './score.js'
 import { roomTone } from './borough/suites/roomTone.js'
-let apartment
+let apartment, spouts
 import { labAudio } from './radioSound.js'
 import { windmill } from './pump.js'
 import { revs } from './powertrain.js'
@@ -330,6 +331,9 @@ export function ambience(time, weather, day, ear = p) {
     s = Math.abs(p.v)
   if (!winchNoise && p.aerostat) winchNoise = balloonAudio(ctx, master, noise, oscillator)
   if (winchNoise) winchNoise(p, t)
+  const spring = gardenWater(ear, p.yaw)
+  if (!spouts && spring) spouts = mistAudio(ctx, master, noise)
+  if (spouts) spouts(p, t, spring)
   if (!passers && voicesNear(ear)) passers = streetVoices(ctx, master)
   if (passers) passers(p, t, weather, ear)
   if (!hollis && inEarshot(ear)) hollis = lakesideAudio(ctx, master, noise, oscillator)

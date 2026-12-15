@@ -1,3 +1,4 @@
+import { makePlaces } from '../../src/borough/gardens/place.js'
 import { pave } from '../../src/borough/gardens/plate.js'
 import { makeGarden } from '../../src/borough/gardens/grove.js'
 import { surveyImage } from '../encode.js'
@@ -63,5 +64,6 @@ export function pavementCity(file = process.argv[2], cache = null) {
   const trees = treeWalk(get, solid, plan)
   const kit = streetKit(get, solid, null, trees)
   parks.equip(kit, trees, null)
-  return { solid, get, doors, front, kit, stock, trees, work, plan, parks }
+  const places = makePlaces(parks, kit, null)
+  return { solid, get, doors, front, kit, stock, trees, work, plan, parks, places }
 }

@@ -1,0 +1,25 @@
+import { sitePlan } from './sites.js'
+import { tau } from '../axis.js'
+
+function flight(s) {
+  const size = s.w / 12.3
+  const time = s.p.id * 0.493
+  s.place('flight', 0, 0, 0, 0, 0, time, 0, 0, 0, size, size, size)
+  s.post(0, 0, 5.97 * size, 0.8 * size)
+  s.post(0, 0, 2.216 * size, 2.168 * size)
+  s.post(0, 0, 1.212 * size, 6.962 * size)
+  for (let i = 0; i < 36; i++) {
+    const a = (i * tau) / 36,
+      x = Math.sin(a) * size,
+      z = Math.cos(a) * size
+    s.shade(x * 5.806, z * 5.806, 0.724, 0.452)
+    if (i % 9 === 0) s.light(x * 4.612, 1.31, z * 4.612, 0.674)
+  }
+}
+export function makePlaces(layout, kit, field) {
+  const plan = sitePlan(layout, field)
+  for (let s of plan.sites) {
+    if (s.type === 'fountain' || s.type === 'basin') flight(s)
+  }
+  return plan
+}
