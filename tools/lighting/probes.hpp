@@ -17,11 +17,20 @@ struct Probe {
     Moments sky,lamp;
     float available=0;
 };
+#ifdef MERIDIAN_SUITE
+// Room-centred grid, X across the window, Z into the tower.
+constexpr int across=64,along=64,high=36,volume=across*along*high;
+V pointAt(int i){
+    float h=(i/(across*along))*.19f+.086f;
+    return {(i%across-31.5f)*.184f,h,((i/across)%along-63.5f)*.18f};
+}
+#else
 constexpr int across=80,along=136,high=20,volume=across*along*high;
 V pointAt(int i){
     float h=(i/(across*along))*.625f+.213f;
     return {(i%across-39.5f)*.72f,h,((i/across)%along-67.5f)*.75f};
 }
+#endif
 void incident(Moments &m,V p,int count,uint32_t seed){
     for(const Emitter &l:lights){
         V diff=l.o-p;

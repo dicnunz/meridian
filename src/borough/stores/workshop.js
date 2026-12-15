@@ -2,7 +2,7 @@ import { fabricate } from './fabricate.js'
 // Two hot addresses and at most one queued address. Turning around at
 // the door should not make the same joinery twice. If blob workers are
 // unavailable, use the same geometry directly in the main VM.
-export function storesWorkshop() {
+export function storesWorkshop(service = 'store', run = fabricate) {
   let worker,
     disabled =
       typeof Worker !== 'function' ||
@@ -56,7 +56,7 @@ export function storesWorkshop() {
     setTimeout(() => {
       if (job !== busy) return
       try {
-        finish(fabricate(job.room).packet)
+        finish(run(job.room).packet)
       } catch (error) {
         finish(null, error)
       }
@@ -67,7 +67,7 @@ export function storesWorkshop() {
     install()
     if (worker) {
       try {
-        worker.postMessage({ landmark: 'store', manifest: job.room, id: job.id })
+        worker.postMessage({ landmark: service, manifest: job.room, id: job.id })
       } catch {
         fallback()
       }
@@ -97,6 +97,10 @@ export function storesWorkshop() {
   return {
     order,
     install,
+    dispose() {
+      worker?.terminate()
+      worker = null
+    },
     get threaded() {
       return !disabled
     },

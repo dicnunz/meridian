@@ -1,3 +1,4 @@
+import { guildMeshes } from './borough/suites/model.js'
 import { fabricate } from './borough/stores/fabricate.js'
 import { roadworks } from './borough/works.js'
 import { wardrobeList } from './cast.js'
@@ -26,6 +27,11 @@ self.onmessage = ({ data }) => {
   }
   const { id, i, j, level } = data
   try {
+    if (data.landmark === 'guild') {
+      const { shipment, transfer, bytes } = loadCargo(guildMeshes())
+      self.postMessage({ id, packet: { shipment, bytes } }, transfer)
+      return
+    }
     if (data.landmark === 'store') {
       const { packet, transfer } = fabricate(data.manifest)
       self.postMessage({ id, packet }, transfer)

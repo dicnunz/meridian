@@ -135,6 +135,7 @@ export async function textures() {
         uni('height', tx)
         return
       }
+      if (n === 'suite.webp' || n === 'suiteField.webp') return
       let im = new Image()
       im.src = url
       await im.decode()
