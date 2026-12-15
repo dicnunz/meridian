@@ -1,5 +1,7 @@
+import { boxwood } from './borough/gardens/boxwood.js'
 import { matchDay, pitchCalls } from './borough/gardens/matchday.js'
 import { opticalSounds } from './borough/gardens/focalBell.js'
+let chessSound
 let spotSounds
 let objectiveNotes
 import { closeToClub, regattaSound } from './borough/gardens/coachHorn.js'
@@ -331,7 +333,7 @@ function derbySound(t, e) {
 export function ambience(time, weather, day, ear = p) {
   if (!audio.on) {
     if (p.sailing) p.sailing.noises.length = 0
-    if (p.pastime?.football) p.pastime.sounds.length = 0
+    if (p.pastime?.football || p.pastime?.chess) p.pastime.sounds.length = 0
     pitchCalls.length = 0
     if (p.pastime?.optical) p.pastime.sounds.length = 0
     if (p.match) p.match.event.length = 0
@@ -342,6 +344,10 @@ export function ambience(time, weather, day, ear = p) {
     if (!spotSounds) spotSounds = matchDay(ctx, master, noise, oscillator)
     if (p.pastime?.football) spotSounds(p.pastime.sounds, ctx.currentTime)
     if (pitchCalls.length) spotSounds(pitchCalls, ctx.currentTime)
+  }
+  if (p.pastime?.chess && p.pastime.sounds.length) {
+    if (!chessSound) chessSound = boxwood(ctx, master, noise, oscillator)
+    chessSound(p.pastime.sounds, ctx.currentTime)
   }
   if (p.pastime?.optical && p.pastime.sounds.length) {
     if (!objectiveNotes) objectiveNotes = opticalSounds(ctx, master, noise, oscillator)

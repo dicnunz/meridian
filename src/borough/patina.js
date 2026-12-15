@@ -72,6 +72,8 @@ export const S = Object.freeze({
   beacon: 149,
   playbill: 150,
   gamescore: 151,
+  tessera: 152,
+  staunton: 153,
 })
 
 export const civicVaryings = `
@@ -437,6 +439,51 @@ void main(){
       emission=base*(.076+.181*dark)+baseHue*(edge*.064*cavity+.041*rubbed*dark);
    }
    ${rigPaint}
+   // A moving contact shadow under each chessman. The last three
+   // instance channels describe its offset from the tile and strength.
+   if(m==152.||m==153.){
+     bool slab=m==152.;
+     vec2 p=tex-.5;
+     vec2 t=slab?plot.xz:vec2(tex.x+choice.w,tex.y+.012);
+     float silky=noise(t*13.671);
+     float network=t.x*8.+t.y*11.4+3.7*noise(t*2.913)+1.291*noise(t*7.153)+silky*.339;
+     float minerals=noise(t*81.3);
+     float vein=pow(.5+.5*sin(network),31.);
+     base=slab?(brush.r>.51?vec3(.819,.783,.638):vec3(.109,.247,.207)):(choice.x>0.?vec3(.986,.913,.734):vec3(.118,.098,.089));
+     base*=.839+.13*silky+.098*minerals+fleck*.139+vein*(slab?-.146:.129);
+     spec=slab?.162:.371;
+     baseHue=slab?vec3(.74,.81,.763):vec3(.982,.892,.753);
+     if(slab){
+       vec2 grid=abs(p);
+       float edge=max(grid.x,grid.y);
+       base*=1.-.491*exp(-(.5-edge)*157.);
+       vec2 q=p-choice.yz;
+       base*=1.-choice.w*exp(-17.673*dot(q,q));
+       float kind=mod(choice.x,16.);
+       float cursor=step(15.9,choice.x);
+       vec3 halo=mix(vec3(1.,.574,.122),vec3(.14,.74,1.),step(1.5,kind));
+       if(kind==3.||kind==6.)halo=vec3(1.,.207,.067);
+       float rim=1.-smoothstep(.011,.024,abs(edge-.457));
+       if(kind>0.){
+         float ring=1.-smoothstep(.017,.03,abs(length(p)-.318));
+         float radius=length(p);
+         float pip=1.-smoothstep(.083,.094,radius);
+         float darkRing=1.-smoothstep(.116,.132,radius);
+         if(kind==2.)base*=1.-.947*darkRing;
+         float high=kind==2.?pip:kind==3.?ring:rim;
+         emission+=halo*(high*1.076+(kind==4.?.126:.207));
+         base*=kind==4.?.78:.611;
+       }
+       emission+=cursor*vec3(.92,1.,.91)*(1.-smoothstep(.012,.025,abs(edge-.401)));
+     }else{
+       float rim=pow(1.-abs(dot(N,I)),2.);
+       float edgeLight=.41*pow(max(0.,dot(N,vec3(-.786,.559,.266))),4.);
+       float glint=pow(max(0.,dot(N,vec3(.532,.758,-.371))),13.);
+       emission+=vec3(.181,.239,.278)*rim+base*(.014+.179*dark);
+       if(choice.x<0.)emission+=vec3(.336,.417,.441)*(edgeLight+.329*glint)+vec3(.011,.017,.022);
+     }
+     emission+=base*dark*.226;
+   }
    if(m==150.||m==151.){
      vec2 tile=tex;
      if(m==151.){

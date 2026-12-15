@@ -1,3 +1,4 @@
+import { chessSite } from './chessmen.js'
 import { footballGround } from './grounds.js'
 import { lawnClub } from './fairfield.js'
 import { rotundaSite } from './rotunda.js'
@@ -47,6 +48,7 @@ export function makePlaces(layout, kit, field) {
     }
     if (s.type === 'planet') dialStation(s)
     if (s.type === 'court') lawnClub(plan, s)
+    if (s.type === 'game') chessSite(plan, s)
     if (s.type === 'athletics') footballGround(plan, s)
     if (s.type === 'sailing') basinSite(plan, s)
     if (s.type === 'boathouse') clubSite(s)

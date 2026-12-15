@@ -119,6 +119,7 @@ export function townBills(uni) {
   graph.rect(0, 0, 2048, 2048, black)
   lawnTennis(graph)
   northCommon(graph)
+  warwick(graph)
   const tx = new CanvasTexture(sheet)
   tx.anisotropy = 4
   tx.name = 'Fairfield playbills'
@@ -157,4 +158,23 @@ function northCommon({ sheet, type, rect, circle, outline, poly }) {
     type('Penalty kicks', 256, 137, 61, white, 'Georgia,serif', 400, 422)
     type('JOIN AT EITHER END', 256, 201, 24, white, 'Arial', 600, 422, 4)
   })
+}
+
+function warwick({ sheet, type, rect, circle, outline, poly }) {
+  sheet(9, '#15352e', () => {
+    outline(7, 7, 498, 242, 8, '#b89859', 3)
+    type('WARWICK   SQUARE', 256, 51, 24, yellow, 'Arial', 600, 421, 5)
+    type('Giant Chess', 256, 142, 67, white, 'Georgia,serif', 500, 422)
+    type('PLAY AT THE BOARD', 256, 203, 22, white, 'Arial', 600, 405, 5)
+    for (let x of [54, 458]) circle(x, 193, 5, yellow)
+  })
+  for (let j = 0; j < 2; j++)
+    sheet(10 + j, '#2d3130', () => {
+      for (let i = 0; i < 8; i++) {
+        const x = (i % 4) * 128 + 64,
+          y = (i >> 2) * 128 + 64
+        outline(x - 54, y - 54, 108, 108, 11, '#b9a26e', 2)
+        type((j ? '12345678' : 'ABCDEFGH')[i], x, y + 29, 82, '#e7c78e', 'Georgia,serif', 600, 96)
+      }
+    })
 }

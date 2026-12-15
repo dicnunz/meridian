@@ -1,3 +1,5 @@
+import { inviteToPlay } from './warwick.js'
+import { chessHall } from './chessHall.js'
 import { fixtures } from './shootout.js'
 import { lastEleven, onField } from './lastEleven.js'
 import { pitchWorks } from './chalk.js'
@@ -53,9 +55,11 @@ export function installParks(plan, signs) {
   }
   civicDraw(draw, plan, signs, repeat)
   townBills(uni)
+  const boardStep = chessHall(plan, draw, signs.paint)
   courtsInPlay(plan, draw, shader, uni)
   const field = onField(plan.pitch)
   fixtures(field)
+  inviteToPlay(plan)
   const soccer = lastEleven(plan.pitch, pitchWorks(plan, draw, shader, uni), field)
   draw('victory', gate, [
     [2, 34, 14, 0, 0],
@@ -157,5 +161,6 @@ export function installParks(plan, signs) {
     craneStep(p, clock)
     sailStep(p, clock)
     soccer(p, clock)
+    boardStep(p)
   }
 }
