@@ -3339,6 +3339,7 @@
           font-size: 10px;
         }
       }
+      /*PASS*/
       /*HANDBOOK*/
     </style>
   </head>
@@ -3459,6 +3460,12 @@
         </div>
       </div>
       <button id="bearing" aria-label="Clear bearing" hidden></button>
+      <div id="lineOptions" hidden>
+        <button type="button" id="lineQ" title="Lakeside Line stops and pass (Q)" aria-label="Line guide">
+          <span id="linePip">1</span><span id="lineQword">Line guide</span><span id="carETA" hidden></span><kbd>Q</kbd>
+        </button>
+        <button id="tramSeat" type="button" hidden><kbd>Space</kbd><span id="seatWord">Sit</span></button>
+      </div>
       <div id="errand" hidden>
         <svg aria-hidden="true" class="wicker lensIcon" viewBox="0 0 24 24">
           <path
@@ -3496,6 +3503,7 @@
       <div id="toast" role="status"></div>
     </div>
     <dialog id="menu">
+      <!--PASS-->
       <!--READING-->
       <!--LUCENT-->
       <!--FOUND-->
@@ -3575,6 +3583,7 @@
         <button class="action" id="composePhoto">Photo mode</button>
         <button class="action" id="photo">Save photograph</button>
         <button class="action" id="foundBtn">Bellwether shops &amp; cabinet</button>
+        <button class="action" id="lakesideBtn">Lakeside Line &amp; travel pass</button>
         <button class="action" id="albumBtn">Lightwell Gallery</button>
         <button class="action" id="garageBtn">Garage</button>
       </section>

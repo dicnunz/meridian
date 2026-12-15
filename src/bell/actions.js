@@ -1,3 +1,4 @@
+import { lineAction } from '../borough/lakeside/passage.js'
 import { suiteAction } from '../borough/suites/visit.js'
 import { storeAction, insideShop } from '../borough/stores/visit.js'
 import { springAction } from '../borough/dawn/reeds.js'
@@ -17,6 +18,7 @@ import { byWheel, actuation, turnWheel } from './pressure.js'
 import { bell, inBorough, inGarden } from './survey.js'
 
 export function localName(p) {
+  if (p.streetcar) return 'Lakeside Line'
   if (p.deck?.suite) return p.deck.name
   if (p.deck?.observatory) return p.lift ? 'Dawn express' : 'Dawn Garden'
   if (!inBorough(p.x, p.z) || p.y > bell.top + 179) return null
@@ -33,6 +35,8 @@ export function action(p, settings) {
   if (!inBorough(p.x, p.z)) return null
   if (p.deck?.suite) return suiteAction(p, settings) || null
   if (p.deck?.observatory) return sunReader(p, settings) || springAction(p)
+  const line = lineAction(p)
+  if (line) return line
   const sending = dispatch(p)
   if (sending) return sending
   if (byWheel(p)) {

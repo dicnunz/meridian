@@ -1,3 +1,12 @@
+import { lineMenu, lineHUD } from './borough/lakeside/waybill.js'
+import {
+  saveRide,
+  restoreRide,
+  takeSeat as carSeat,
+  coachView,
+  jumpLine,
+} from './borough/lakeside/passage.js'
+import { platforms } from './borough/line.js'
 import { lensNote } from './filmstock.js'
 import { findings } from './borough/stores/found.js'
 import { trading } from './borough/stores/visit.js'
@@ -158,7 +167,7 @@ export function resetInputs() {
   touch.x = touch.y = 0
   $('nub').style.transform = ''
 }
-let showHelp, showGarage, showPhotos, showLetters, showFound
+let showHelp, showGarage, showPhotos, showLetters, showFound, showLine
 function show(id, local = null) {
   tabletop?.exit()
   musical?.leave()
@@ -178,6 +187,7 @@ function show(id, local = null) {
   if (id === 'club') photoClub.show()
   if (id === 'found') showFound(local)
   if (id === 'letters') showLetters()
+  if (id === 'lineGuide') showLine(local)
   menu.scrollTop = 0
   if (id === 'atlas') $('destinations').querySelector('.chosen')?.scrollIntoView({ block: 'nearest' })
 }
@@ -258,6 +268,9 @@ const bindings = [
   ['Stroll on foot', 'Q'],
   ['Run or boost', 'Shift'],
   ['Jump or brake', 'Space'],
+  ['Streetcar stops & travel pass', '2'],
+  ['Lakeside Line · Wait, board, pull the cord or step off', 'X'],
+  ['Streetcar · Sit or stand, change view, skip to stop', 'Space, C, R'],
   ['Ascend or descend', 'E Q'],
   ['Walk · Drive · Rail · Fly', 'G V N F'],
   ['Cruise or change rail view', 'R'],
@@ -331,6 +344,27 @@ export function input() {
       )
     },
   })
+  showLine = lineMenu({
+    p,
+    U,
+    settings,
+    say,
+    go: (site) => {
+      target = null
+      visit(site)
+      say('Lakeside Line · ' + site.name)
+    },
+    pin: (site) => {
+      target = site
+      pin()
+      say('Pinned · ' + site.name)
+    },
+  })
+  $('lineQ').onclick = () => show('lineGuide')
+  $('lakesideBtn').onclick = () => {
+    menu.close()
+    show('lineGuide')
+  }
   $('foundBtn').onclick = () => {
     menu.close()
     show('found', 'guide')
@@ -408,6 +442,12 @@ export function input() {
       )
     }
     if (p.plane) return say(airView(p) ? 'Outside view · Drag to orbit' : 'Cockpit · Drag to look around')
+    if (p.streetcar) {
+      const v = coachView(p)
+      if (v !== undefined)
+        say(['Passenger view', 'Cab view · Drag to look around', 'Outside view · Drag to orbit'][v])
+      return
+    }
     if (p.tram) return say(tramCamera(p) ? 'Outside view · Drag to orbit' : 'Inside the cabin')
     if (p.cafeSeat?.spot.sofa) {
       const h = remote(p)
@@ -464,11 +504,16 @@ export function input() {
     p.zoom = 1
     say(['Driver’s seat', 'Hood view', 'Open road', 'Chase camera · Drag to orbit'][p.driveCam])
   }
+  $('tramSeat').onclick = () => {
+    const note = carSeat(p)
+    if (note) say(note)
+  }
   $('cruise').onclick = () => {
     if (p.pod?.gate) {
       skipPassage(p)
       return say(p.pod ? 'Manual flight · X to dock' : 'Docked at South Terminal')
     }
+    if (p.streetcar) return say('Arrived at ' + jumpLine(p))
     if (p.tram) return say('Arrived at ' + leaveTram(p))
     if (p.mode === 'rail') {
       say(seat(p))
@@ -950,6 +995,14 @@ export function input() {
     if (tabletop.type(e)) return
     if (musical.type(e)) return
     if (!menu.open && e.code === 'Space' && e.target.tagName === 'BUTTON') e.target.blur()
+    if (
+      e.code === 'Digit2' ||
+      (e.code === 'KeyQ' && (!$('lineOptions').hidden || (menu.open && !$('lineGuide').hidden)))
+    ) {
+      e.preventDefault()
+      if (!e.repeat && !p.streetcar?.transfer) show('lineGuide')
+      return
+    }
     if (['KeyM', 'Slash', 'KeyT', 'KeyY', 'KeyI'].includes(e.code) && !e.repeat) {
       e.preventDefault()
       show({ KeyM: 'atlas', Slash: 'help', KeyT: 'settings', KeyY: 'garage', KeyI: 'album' }[e.code])
@@ -965,6 +1018,11 @@ export function input() {
     if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault()
     keys.add(e.code)
     if (e.repeat) return
+    if (p.streetcar && e.code === 'Space') {
+      const note = carSeat(p)
+      if (note) say(note)
+      return
+    }
     if (p.match && e.code === 'Space') {
       strike(p.match)
       return
@@ -1245,6 +1303,7 @@ function bookmark() {
     rail: p.mode === 'rail' ? { ...p.rail } : null,
     aerostat: saveBalloon(p),
     tram: tramRecall(p),
+    streetcar: saveRide(p),
     plane: p.plane ? saveFlight(p) : null,
     boat: p.mode === 'boat',
     dive: p.dive ? -p.y : null,
@@ -1270,6 +1329,7 @@ function boardingPoint() {
     rail: p.mode === 'rail' ? { ...p.rail } : null,
     aerostat: saveBalloon(p),
     tram: tramRecall(p),
+    streetcar: saveRide(p),
     plane: p.plane ? saveFlight(p) : null,
     deck: p.deck?.id,
     ...suiteBookmark(p),
@@ -1291,6 +1351,7 @@ export function visit(v) {
   }
   if (v.aerostat) startBalloon(p, v.aerostat)
   else if (v.plane && ports[v.plane.port]) boardFloat(p, ports[v.plane.port], v.plane)
+  else if (v.streetcar) restoreRide(p, v.streetcar)
   else if (v.tram) boardTram(p, v.tram.from, v.tram)
   else if (v.rail) board(p, v.rail)
   else if (v.deck) recallDeck(p, v.deck, v.loft)
@@ -1353,7 +1414,8 @@ function openMap(local = null) {
     if (v.hike) level = 'Woodland · 2.12 km circuit'
     if (v.plot) level = v.roof ? 'Entrance + roof garden' : 'Street entrance'
     let alt = v.alt ? ' · Fly +' + v.alt + ' m' : ''
-    schedule = v.zenith != null || p.tram || (p.plane && v.air != null) ? null : itinerary(p, v)
+    schedule =
+      v.zenith != null || p.tram || p.streetcar || (p.plane && v.air != null) ? null : itinerary(p, v)
     $('roadTrip').disabled = !schedule
     $('roadTrip').title = schedule
       ? 'Automatic drive · ' +
@@ -1400,6 +1462,7 @@ function openMap(local = null) {
     name: 'Here',
     aerostat: saveBalloon(p),
     tram: tramRecall(p),
+    streetcar: saveRide(p),
     plane: p.plane ? saveFlight(p) : null,
     x: p.x,
     z: p.z,
@@ -1851,7 +1914,8 @@ export function hud(dt) {
   document.body.classList.toggle('approaching', p.mode === 'fly' && !p.pod && !$('elevator').hidden)
   document.body.classList.toggle('hired', p.mode === 'drive' && !!p.borrow)
   document.body.classList.toggle('onrail', p.mode === 'rail')
-  document.body.classList.toggle('ontram', !!p.tram)
+  document.body.classList.toggle('ontram', !!p.tram || !!p.streetcar)
+  document.body.classList.toggle('electric', !!p.streetcar)
   document.body.classList.toggle('inflight', !!plane || !!balloon)
   document.body.classList.toggle('pilot', !!(plane && !plane.outside))
   document.body.classList.toggle('inlift', !!p.lift)
@@ -1929,6 +1993,28 @@ export function hud(dt) {
       delete q.arrival
     }
   }
+  lineHUD(p, text)
+  $('tramSeat').hidden = !p.streetcar
+  if (p.streetcar) {
+    const q = p.streetcar,
+      e = q.event
+    text('seatWord', q.seat >= 0 ? 'Stand' : 'Sit')
+    $('tramSeat').disabled = !!(q.transfer || q.sit)
+    const s = Math.ceil(e.dwell ? e.departure : e.eta)
+    const tim = Math.floor(s / 60) + ':' + pad(s % 60)
+    text('sector', 'LINE 1  /  CAR ' + (151 + q.id))
+    text('place', e.dwell ? e.here.name : e.next.name)
+    text('alt', (e.dwell ? 'Leaving in ' : 'Arriving in ') + tim)
+    text('coords', q.seat >= 0 ? 'Seat ' + (1 + q.seat) : ['Saloon', 'Cab view', 'Outside'][q.view])
+    text(
+      'climate',
+      q.ticket != null
+        ? 'Stop · ' + platforms[q.ticket].name
+        : e.dwell
+          ? 'To ' + e.next.name
+          : 'From ' + e.here.name,
+    )
+  }
   if (p.tram) {
     const q = p.tram,
       t = Math.max(0, Math.ceil(totalTime - q.age))
@@ -1990,6 +2076,7 @@ export function hud(dt) {
     !balloon &&
     !plane &&
     !p.tram &&
+    !p.streetcar &&
     !watching &&
     !deep &&
     !canDive &&
@@ -2009,35 +2096,37 @@ export function hud(dt) {
         ? plane.outside
           ? 'Cabin'
           : 'View'
-        : p.tram
-          ? p.tram.outside
-            ? 'Cabin'
-            : 'View'
-          : watching
-            ? tv.on
-              ? 'TV off'
-              : 'TV on'
-            : deep
-              ? 'Lamp'
-              : boat
-                ? p.boat?.view
-                  ? 'Helm'
-                  : 'View'
-                : canDive
-                  ? 'Dive'
-                  : p.pod
-                    ? p.pod.cabin
-                      ? 'Clear'
-                      : 'Cabin'
-                    : p.scope?.rail
-                      ? 'Next track'
-                      : p.scope
-                        ? 'Next view'
-                        : towing
-                          ? Math.cos(p.yaw - p.heading) < -0.2
-                            ? 'Forward'
-                            : 'Look back'
-                          : 'View',
+        : p.streetcar
+          ? ['Cab', 'View', 'Cabin'][p.streetcar.view]
+          : p.tram
+            ? p.tram.outside
+              ? 'Cabin'
+              : 'View'
+            : watching
+              ? tv.on
+                ? 'TV off'
+                : 'TV on'
+              : deep
+                ? 'Lamp'
+                : boat
+                  ? p.boat?.view
+                    ? 'Helm'
+                    : 'View'
+                  : canDive
+                    ? 'Dive'
+                    : p.pod
+                      ? p.pod.cabin
+                        ? 'Clear'
+                        : 'Cabin'
+                      : p.scope?.rail
+                        ? 'Next track'
+                        : p.scope
+                          ? 'Next view'
+                          : towing
+                            ? Math.cos(p.yaw - p.heading) < -0.2
+                              ? 'Forward'
+                              : 'Look back'
+                            : 'View',
   )
   $('cockpit').style.color = deep && beamOn(p, U.day.value) ? 'var(--amber)' : ''
   const cameraName = balloon
@@ -2048,33 +2137,35 @@ export function hud(dt) {
       ? plane.outside
         ? 'Return to cockpit'
         : 'Show aircraft exterior'
-      : p.tram
-        ? p.tram.outside
-          ? 'Return to tram cabin'
-          : 'Show tram exterior'
-        : watching
-          ? 'Switch television'
-          : deep
-            ? 'Toggle dive lamp'
-            : boat
-              ? p.boat?.view
-                ? 'Return to helm'
-                : 'Show skiff exterior'
-              : canDive
-                ? 'Dive here'
-                : cycling
-                  ? 'Change bicycle view'
-                  : canHike(p)
-                    ? p.footView
-                      ? 'First-person view'
-                      : 'Third-person view'
-                    : p.scope
-                      ? 'Change telescope target'
-                      : p.pod
-                        ? 'Toggle survey cabin'
-                        : towing
-                          ? 'Look behind the tractor'
-                          : 'Change driving camera'
+      : p.streetcar
+        ? ['Look over the controls', 'Show car exterior', 'Return to your place'][p.streetcar.view]
+        : p.tram
+          ? p.tram.outside
+            ? 'Return to tram cabin'
+            : 'Show tram exterior'
+          : watching
+            ? 'Switch television'
+            : deep
+              ? 'Toggle dive lamp'
+              : boat
+                ? p.boat?.view
+                  ? 'Return to helm'
+                  : 'Show skiff exterior'
+                : canDive
+                  ? 'Dive here'
+                  : cycling
+                    ? 'Change bicycle view'
+                    : canHike(p)
+                      ? p.footView
+                        ? 'First-person view'
+                        : 'Third-person view'
+                      : p.scope
+                        ? 'Change telescope target'
+                        : p.pod
+                          ? 'Toggle survey cabin'
+                          : towing
+                            ? 'Look behind the tractor'
+                            : 'Change driving camera'
   if ($('cockpit').ariaLabel !== cameraName) $('cockpit').ariaLabel = cameraName
   $('ocular').hidden = !p.scope
   if (p.scope)
@@ -2099,6 +2190,7 @@ export function hud(dt) {
     )
   }
   $('speed').hidden =
+    !p.streetcar &&
     !p.tram &&
     (cycling ||
       !!p.pod?.cabin ||
@@ -2134,41 +2226,45 @@ export function hud(dt) {
             : moored
               ? 'Circuit'
               : 'Cruise'
-          : p.tram
-            ? 'Skip ride'
-            : deep
-              ? p.cruise
-                ? 'Release'
-                : 'Glide'
-              : p.pod
+          : p.streetcar
+            ? p.streetcar.ticket != null
+              ? 'Skip ride'
+              : 'Next stop'
+            : p.tram
+              ? 'Skip ride'
+              : deep
                 ? p.cruise
-                  ? 'Manual'
-                  : 'Orbit'
-                : cycling
-                  ? p.cruise?.path && p.cruise.wait
-                    ? 'Waiting'
-                    : p.cruise
-                      ? 'Release'
-                      : 'Assist'
-                  : towing
-                    ? p.cruise
-                      ? 'Release'
-                      : 'Hold speed'
-                    : p.mode === 'rail'
-                      ? 'Change view'
-                      : p.cruise?.train
+                  ? 'Release'
+                  : 'Glide'
+                : p.pod
+                  ? p.cruise
+                    ? 'Manual'
+                    : 'Orbit'
+                  : cycling
+                    ? p.cruise?.path && p.cruise.wait
+                      ? 'Waiting'
+                      : p.cruise
                         ? 'Release'
-                        : p.cruise?.guide?.parked
-                          ? 'Parked'
-                          : p.cruise?.wait
-                            ? 'Waiting'
-                            : p.cruise?.guide
-                              ? 'Manual'
-                              : p.cruise
-                                ? 'Cruising'
-                                : 'Cruise',
+                        : 'Assist'
+                    : towing
+                      ? p.cruise
+                        ? 'Release'
+                        : 'Hold speed'
+                      : p.mode === 'rail'
+                        ? 'Change view'
+                        : p.cruise?.train
+                          ? 'Release'
+                          : p.cruise?.guide?.parked
+                            ? 'Parked'
+                            : p.cruise?.wait
+                              ? 'Waiting'
+                              : p.cruise?.guide
+                                ? 'Manual'
+                                : p.cruise
+                                  ? 'Cruising'
+                                  : 'Cruise',
   )
-  $('up').hidden = p.mode === 'rail'
+  $('up').hidden = !!p.streetcar || p.mode === 'rail'
   $('down').hidden = !balloon && !plane && !deep && p.mode !== 'fly'
   $('fps').hidden = !$('stats').checked
   if ($('stats').checked) text('fps', Math.round(1 / dt) + ' fps · ' + game.width + ' × ' + game.height)

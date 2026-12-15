@@ -166,7 +166,7 @@ vec3 enamel(float m, vec2 q, inout vec3 light,float dark){
        c=signPaint(q,8+station);
        opacity=.638+.338*dark;
     }
-    if(m==193.||m==194.)c=signPaint(q,22+int(mod(source.z+(m==194.?2.:.0),4.)));
+    if(m==193.||m==194.)c=localPrint(q,(station+(m==194.?3:0))%8);
     if(m==195.||m==196.){
        c=flap(q,carriage.x,m==195.?1.:0.);
        opacity=.778+.12*dark;

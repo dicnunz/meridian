@@ -209,6 +209,7 @@ export function deckAction(p) {
 export function clearDeck(p) {
   p.belt = 0
   p.tram = null
+  p.streetcar = p.lastJourney = null
   p.lift = null
   p.deck = null
 }

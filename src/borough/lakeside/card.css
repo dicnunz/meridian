@@ -1,0 +1,572 @@
+#lineOptions {
+  position: absolute;
+  left: max(var(--pad), env(safe-area-inset-left));
+  top: max(calc(var(--pad) * 0.79 + 54px), calc(env(safe-area-inset-top) + 44px));
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+#hud:has(#errand:not([hidden])) #lineOptions {
+  margin-top: 74px;
+}
+#lineOptions button {
+  background: #0a1c1bba;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  border-radius: 24px;
+  gap: 9px;
+  padding: 8px 14px;
+  border: 1px solid #f3f5ea48;
+  min-height: 36px;
+  font-size: 13px;
+  line-height: 1.12;
+  font-weight: 500;
+  backdrop-filter: blur(12px);
+}
+#lineOptions #linePip {
+  border-radius: 50%;
+  background: #f6d895;
+  color: #123229;
+  padding: 2px;
+  min-width: 18px;
+  text-align: center;
+  font:
+    600 14px/1 Georgia,
+    serif;
+}
+#lineOptions button:hover {
+  background: #172722;
+}
+#lineOptions [disabled] {
+  opacity: 0.41;
+}
+#lineOptions #lineQ {
+  gap: 7px;
+}
+#carETA {
+  color: #f9dea1;
+  border-left: 1px solid #ffffff40;
+  padding: 0 0 0 9px;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 670px), (max-height: 500px) {
+  #lineOptions {
+    top: max(61px, calc(46px + env(safe-area-inset-top)));
+    gap: 5px;
+  }
+  #lineOptions button {
+    min-height: 32px;
+    padding: 6px 10px;
+    gap: 6px;
+    font-size: 12px;
+  }
+  #lineOptions #linePip {
+    font-size: 12px;
+    min-width: 16px;
+  }
+  #hud:has(#errand:not([hidden])) #lineOptions {
+    margin-top: 58px;
+  }
+}
+@media (max-height: 426px) {
+  #hud:has(#errand:not([hidden])) #lineOptions {
+    left: auto;
+    right: 18px;
+    margin-top: 0;
+  }
+}
+#lineGuide {
+  --bottle: #0f3732;
+  --oak: #ad4726;
+  --edge: #baa176;
+  --paper: #f8efd8;
+  width: min(887px, 93vw);
+  background:
+    repeating-linear-gradient(4deg, #edbf8200, #e8bf8905 2px, #a56d1c03 3px),
+    linear-gradient(108deg, #fbf6e7, #f0e3c3 96%);
+  color: var(--bottle);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  overflow: hidden;
+  font-size: 15px;
+}
+.cardMast {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 16px 25px;
+  background: linear-gradient(112deg, #0c2b2b, #204736);
+  color: #fff5d9;
+  border-bottom: 3px double #9c7e4b;
+}
+.cardMast .punchIcon {
+  width: 51px;
+  height: 38px;
+  color: #facc81;
+  stroke-width: 1.4;
+}
+.cardMast small,
+#printedNumber,
+.timesTitle {
+  text-transform: uppercase;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.159em;
+  line-height: 1.38;
+  color: #8d391f;
+}
+.cardMast small {
+  color: #edcd8b;
+}
+.cardMast h2 {
+  font:
+    normal 29px/1.18 Georgia,
+    serif;
+  letter-spacing: -0.018em;
+}
+.cardMast button {
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  border: 1px solid #ffe8bc66;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.cardMast button:hover {
+  background: #28483d;
+}
+#lineGuide button:focus-visible {
+  outline: 3px solid #d99a43;
+  outline-offset: -3px;
+}
+.lineBody {
+  display: grid;
+  grid-template-columns: 0.91fr 1.09fr;
+  gap: 0;
+}
+.timetable {
+  padding: 20px 24px 16px;
+  border-right: 1px solid #a88c594c;
+}
+.timesTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 26px;
+}
+#stopList {
+  border-top: 2px solid #8b7956a6;
+  margin-top: 6px;
+}
+#stopList button {
+  transition: none;
+  position: relative;
+  text-align: left;
+  color: var(--bottle);
+  display: grid;
+  grid-template-columns: 33px 1fr auto;
+  gap: 9px;
+  padding: 9px 7px;
+  width: 100%;
+  align-items: center;
+  border-bottom: 1px solid #8c7c583d;
+}
+#stopList button:hover {
+  background: #e6d7b7;
+}
+#stopList button[aria-pressed='true'] {
+  color: var(--paper);
+  background: var(--bottle);
+  border-radius: 5px;
+}
+#stopList button::before {
+  content: '';
+  position: absolute;
+  width: 3px;
+  top: 0;
+  bottom: 0;
+  left: 20.5px;
+  background: #a13e24;
+}
+#stopList button:first-child:before {
+  top: 50%;
+}
+#stopList button:last-child:before {
+  bottom: 50%;
+}
+#stopList button .stopDot {
+  position: relative;
+  z-index: 1;
+  height: 30px;
+  width: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--bottle);
+  background: var(--paper);
+  border: 2px solid var(--bottle);
+  font:
+    600 11px/1 Arial,
+    sans-serif;
+}
+#stopList button.onPass .stopDot {
+  background: #ac4427;
+  color: white;
+  border-color: #fff0c5;
+}
+#stopList .name {
+  font:
+    normal 18.5px/1.09 Georgia,
+    serif;
+}
+#stopList small {
+  display: block;
+  color: inherit;
+  font:
+    12px/1.34 Arial,
+    sans-serif;
+  opacity: 0.81;
+  margin: 3px 0 0;
+}
+#stopList em {
+  font:
+    normal 12.5px/1 'SFMono-Regular',
+    Consolas,
+    monospace;
+  font-variant-numeric: tabular-nums;
+}
+#stopList .arrived em {
+  color: var(--oak);
+  font-weight: bold;
+}
+#stopList button[aria-pressed='true'] em {
+  color: #ffe19c;
+}
+.tripCard {
+  padding: 26px 24px 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.cardFold {
+  display: grid;
+  grid-template-columns: minmax(130px, 41%) 1fr;
+  align-items: center;
+  gap: 22px;
+}
+#lithograph {
+  width: 100%;
+  height: auto;
+  transform: rotate(-1.4deg);
+  box-shadow: 0 3px 10px #603d183b;
+}
+#printedNumber {
+  margin: 0 0 9px;
+}
+#stopName {
+  font:
+    normal 29px/1.04 Georgia,
+    serif;
+  letter-spacing: -0.023em;
+  overflow-wrap: anywhere;
+}
+#stopNotes {
+  font-size: 14px;
+  line-height: 1.49;
+  margin: 13px 0 16px;
+  color: #34483e;
+}
+#stopTime {
+  font-weight: 600;
+  color: #8e3f22;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.cardButtons {
+  display: flex;
+  gap: 9px;
+  margin-top: 25px;
+  align-items: stretch;
+}
+.cardButtons button {
+  font-size: 14px;
+  font-weight: 600;
+  border: 1px solid #86765f6b;
+  color: var(--bottle);
+  padding: 10px 8px;
+  text-align: center;
+  border-radius: 6px;
+  min-height: 43px;
+  flex: 1;
+}
+#rideLine {
+  background: var(--bottle);
+  border-color: var(--bottle);
+  color: #fff7e5;
+}
+#rideLine:disabled,
+#skipLine:disabled {
+  opacity: 0.59;
+}
+#pinStop {
+  flex: 0 0 44px;
+  display: grid;
+  place-items: center;
+}
+#pinStop svg {
+  width: 22px;
+  height: 22px;
+}
+#rideLine:hover {
+  background: #235244;
+}
+#pinStop:hover,
+#skipLine:hover {
+  background: #e3cda8;
+}
+.perforation {
+  height: 2px;
+  border-top: 2px dashed #b49e6b77;
+  margin: 24px -24px 14px;
+  position: relative;
+}
+.riderPass {
+  font-variant-numeric: tabular-nums;
+}
+#punchCount {
+  font-size: 11px;
+  letter-spacing: 0.11em;
+}
+#saveTicket {
+  color: var(--bottle);
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  gap: 5px;
+  letter-spacing: 0;
+  font-weight: 600;
+  text-transform: none;
+  min-height: 32px;
+}
+#saveTicket:hover span {
+  text-decoration: underline;
+}
+#saveTicket svg {
+  height: 16px;
+  width: 16px;
+}
+#receipts {
+  display: flex;
+  gap: 4px;
+  justify-content: space-between;
+  margin: 12px -5px;
+  padding-inline: 5px;
+}
+#receipts i {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(35px, 4vw);
+  aspect-ratio: 1;
+  color: #907e58;
+  font:
+    normal 13px/1 Georgia,
+    serif;
+  border-radius: 50%;
+  border: 1px dashed #947c4c;
+}
+#receipts i.redeemed {
+  color: var(--oak);
+  transform: rotate(var(--skew));
+  font-weight: bold;
+  border: 2px solid currentColor;
+  background: #b73e160c;
+  box-shadow:
+    inset 0 0 0 2px var(--paper),
+    inset 0 0 0 3px #b049284f;
+}
+#journeyHint {
+  font-size: 13px;
+  line-height: 1.45;
+  color: #394934;
+}
+@media (max-width: 804px) {
+  .perforation {
+    margin-inline: -16px;
+  }
+  .timetable {
+    padding: 15px;
+  }
+  .tripCard {
+    padding: 16px;
+  }
+  #stopList .name {
+    font-size: 17px;
+  }
+  #stopList button {
+    grid-template-columns: 32px 1fr auto;
+    gap: 4px;
+    padding-right: 3px;
+  }
+  #stopName {
+    font-size: 24px;
+  }
+  .cardFold {
+    gap: 14px;
+    grid-template-columns: 36% 1fr;
+  }
+  #stopNotes {
+    font-size: 13px;
+    margin: 8px 0;
+  }
+  #stopTime {
+    font-size: 12px;
+  }
+  .cardButtons button {
+    font-size: 13px;
+  }
+  #pinStop {
+    flex-basis: 38px;
+  }
+}
+@media (max-width: 674px) {
+  #lineGuide {
+    width: min(480px, 94vw);
+  }
+  .cardMast {
+    padding: 12px 15px;
+    gap: 11px;
+  }
+  .cardMast small {
+    font-size: 9px;
+    letter-spacing: 0.09em;
+  }
+  .cardMast h2 {
+    font-size: 22px;
+  }
+  .cardMast .punchIcon {
+    width: 32px;
+  }
+  .lineBody {
+    display: flex;
+    flex-direction: column;
+  }
+  .tripCard {
+    display: contents;
+  }
+  .cardFold {
+    order: 0;
+    padding: 14px 15px 0;
+    grid-template-columns: 29% 1fr;
+    align-items: center;
+  }
+  #lithograph {
+    max-height: 162px;
+    object-fit: contain;
+  }
+  #printedNumber {
+    font-size: 9px;
+    margin: 0 0 6px;
+  }
+  #stopName {
+    font-size: 22px;
+  }
+  #stopNotes {
+    font-size: 12px;
+    margin: 7px 0 5px;
+    line-height: 1.37;
+  }
+  .cardButtons {
+    order: 1;
+    margin: 13px 15px 2px;
+    gap: 6px;
+  }
+  .cardButtons button {
+    font-size: 13px;
+    min-height: 39px;
+  }
+  .timetable {
+    order: 2;
+    padding: 9px 15px 3px;
+    border-right: none;
+  }
+  #stopList {
+    margin-top: 2px;
+  }
+  #stopList button {
+    grid-template-columns: 26px 1fr auto;
+    gap: 6px;
+    padding: 6px 8px;
+  }
+  #stopList button .stopDot {
+    width: 24px;
+    height: 24px;
+    font-size: 10px;
+  }
+  #stopList button:before {
+    left: 18.5px;
+  }
+  #stopList .name {
+    font-size: 16px;
+  }
+  #stopList small {
+    display: none;
+  }
+  #stopList em {
+    font-size: 12px;
+  }
+  .perforation {
+    order: 3;
+    margin: 13px 0 5px;
+  }
+  .riderPass {
+    order: 4;
+    padding: 0 15px 15px;
+  }
+  #punchCount {
+    font-size: 10px;
+  }
+  #receipts {
+    margin: 5px -5px 9px;
+  }
+  #receipts i {
+    width: min(32px, 8vw);
+    font-size: 11.5px;
+  }
+  #journeyHint {
+    font-size: 12px;
+  }
+}
+@media (max-width: 356px) {
+  .cardFold {
+    grid-template-columns: 25% 1fr;
+  }
+  .cardMast .punchIcon {
+    display: none;
+  }
+  #stopName {
+    font-size: 19px;
+  }
+  #stopNotes,
+  #journeyHint {
+    font-size: 11.5px;
+  }
+  #stopTime {
+    font-size: 11px;
+  }
+  #receipts i {
+    width: 25px;
+  }
+  .cardButtons {
+    gap: 4px;
+  }
+  .cardButtons button {
+    font-size: 12px;
+  }
+  #punchCount {
+    font-size: 9px;
+  }
+}

@@ -1,3 +1,5 @@
+import { avoidStock } from './borough/lakeside/conductor.js'
+import { stepAboard, syncRide, leaveCar } from './borough/lakeside/passage.js'
 import { suiteFloor, suiteCeiling } from './borough/suites/plan.js'
 import { trading, approachAssist, avoidLintel } from './borough/stores/visit.js'
 import { stepMotion } from './stepMotion.js'
@@ -230,6 +232,12 @@ export function mode(name) {
     }
     p.aerostat = null
   }
+  if (p.streetcar) {
+    if (name === 'walk') return leaveCar(p, true)
+    if (name === 'fly') p.y += 5.57
+    p.streetcar = null
+    p.lastJourney = null
+  }
   if (p.tram) {
     if (name === 'walk') return leaveTram(p, false)
     if (name === 'fly') {
@@ -418,6 +426,7 @@ export function move(dt) {
   )
   if (p.aerostat) return liftFlight(p, dt, f, s, rise)
   if (p.plane) return flyFloat(p, dt, f, s, rise, boost)
+  if (p.streetcar) return syncRide(p, dt, f, s, boost)
   if (p.tram) return tramStep(p, dt, f, s, rise, boost)
   if (p.pod?.gate) return stepPassage(p, dt)
   if (p.pod) return steerExplorer(p, dt, f, s, rise, boost)
@@ -544,6 +553,14 @@ export function move(dt) {
     if (guide) {
       x = p.x + guide[0]
       z = p.z + guide[1]
+    }
+  }
+  if (!drive && !fly && !p.deck) {
+    const coach = avoidStock(p, x, z, dt)
+    if (coach) {
+      if (stepAboard(p, coach)) return
+      x = coach.x
+      z = coach.z
     }
   }
   let r = drive ? 1 : 0.28

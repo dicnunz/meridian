@@ -17,6 +17,7 @@ export const faceplates = [
   ...grid(4, 896, 1816, 288, 112, 4),
   ...grid(4, 896, 1928, 288, 120, 4),
 ]
+export const localPrint = [23, 58, 24, 59, 22, 60, 61, 25]
 export const loopDots = [
   [663, 192],
   [592, 114],
@@ -32,12 +33,21 @@ function vector(p) {
 }
 export const plateShader = `
 uniform sampler2D linePlates;
+uniform sampler2D lithos;
 const vec4 panels[${faceplates.length}]=vec4[](${faceplates.map(vector).join(',')});
 const vec2 stops[8]=vec2[](${loopDots.map(vector).join(',')});
 vec3 signPaint(vec2 uv,int id){
    vec4 rect=panels[id];
    vec2 p=rect.xy+vec2(2.41)+clamp(vec2(uv.x,1.-uv.y),0.,1.)*(rect.zw-vec2(4.82));
    return texture2D(linePlates,vec2(p.x,2048.-p.y)/2048.).rgb;
+}
+const int editions[8]=int[](${localPrint.join(',')});
+vec3 localPrint(vec2 uv,int i){
+    int k=editions[i];
+    if(k<${faceplates.length})return signPaint(uv,k);
+    vec2 p=(vec2(float(k-${faceplates.length})*384.,0.)+2.41+
+       clamp(uv,0.,1.)*vec2(379.18,571.18))/vec2(1536.,576.);
+    return texture2D(lithos,p).rgb;
 }
 vec3 moquette(vec2 uv){
    vec2 start=vec2(.0,.0),span=vec2(448./2048.);

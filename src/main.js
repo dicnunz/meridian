@@ -1,3 +1,4 @@
+import { streetcarCamera, syncRide } from './borough/lakeside/passage.js'
 import { trading } from './borough/stores/visit.js'
 import { advanceSun } from './borough/dawn/hours.js'
 import { panorama } from './borough/dawn/panorama.js'
@@ -386,6 +387,7 @@ async function init() {
         settings.hour = mod(settings.hour + (settings.cycle * elapsed) / 3600, 24)
     }
     p.now = clock
+    if (p.streetcar && !elapsed) syncRide(p)
     liveLine(p)
     panorama(p)
     if (p.mode === 'rail') trainDisplay(p, settings.hour)
@@ -403,6 +405,7 @@ async function init() {
       p.aerostat?.auto ||
       p.plane ||
       p.tram ||
+      p.streetcar ||
       p.dive ||
       p.pod ||
       p.scope?.rail ||
@@ -507,7 +510,7 @@ async function init() {
       p.thunder = null
       U.stormPulse.value.w = 0
     }
-    U.aboard.value = p.mode === 'rail' || p.tram ? 1 : 0
+    U.aboard.value = p.mode === 'rail' || p.tram || (p.streetcar && p.streetcar.view !== 2) ? 1 : 0
     updateChannel(p)
     const chase = p.mode === 'drive' && p.driveCam === 3
     U.car.value.set(
@@ -549,6 +552,7 @@ async function init() {
         U.eye.value.set(rig.x, rig.y, rig.z)
         camera.rotation.set(rig.pitch, -rig.yaw, rig.roll, 'YXZ')
       }
+      if (p.streetcar) streetcarCamera(p, U.eye.value, camera, head, localRotation, blocked)
       if (p.tram?.outside) {
         const view = followTram(p, camera.aspect)
         U.eye.value.set(view.x, view.y, view.z)

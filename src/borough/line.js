@@ -162,11 +162,11 @@ export function tramAt(clock, id = 0) {
     eta: finish - t,
   }
 }
-export function nextService(clock, station) {
+export function nextService(clock, station, margin = 1.32) {
   const { start, wait } = schedule.legs[station.index]
   const n = Math.floor((clock - start) / headway)
   const current = start + n * headway - clock
-  const jump = current + wait < 1.32 ? 1 : 0
+  const jump = current + wait < margin ? 1 : 0
   const id = modulo(n + jump, fleet)
   const seconds = current + (jump ? headway : 0)
   return { id, seconds, departure: seconds + wait }

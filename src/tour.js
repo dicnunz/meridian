@@ -402,6 +402,8 @@ export function compose(time, settings, p) {
     deck: null,
     scope: null,
     tram: null,
+    streetcar: null,
+    lastJourney: null,
     aerostat: null,
     belt: 0,
     lift: null,

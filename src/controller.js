@@ -91,6 +91,20 @@ export function gamepad({ p, open, toast, swing, musical, tabletop }) {
     }
     if (hit(8)) return openPanel('atlas')
     if (hit(9)) return openPanel('settings')
+    if ($('lineGuide') && !$('lineGuide').hidden) {
+      const entries = [...$('stopList').children]
+      const j = entries.indexOf($('stopList').querySelector('[aria-pressed=true]'))
+      const s = (dir && (vert || hor)) || (hit(5) ? 1 : hit(4) ? -1 : 0)
+      if (s) {
+        const entry = entries[(j + s + entries.length) % entries.length]
+        entry.click()
+        select(entry)
+      }
+      if (hit(0)) click('rideLine')
+      if (hit(2) && !$('skipLine').hidden) click('skipLine')
+      if (hit(3)) click('pinStop')
+      return
+    }
     if ($('found') && !$('found').hidden) {
       const guide = !$('townList').hidden
       if (hit(4)) click(guide ? 'listPrev' : 'foundPrev')
@@ -268,6 +282,11 @@ export function gamepad({ p, open, toast, swing, musical, tabletop }) {
       return
     }
     heldDirection = 0
+    if (hit(4) && $('lineOptions') && !$('lineOptions').hidden && !p.streetcar?.transfer) {
+      restore()
+      click('lineQ')
+      return
+    }
     if (hit(8) || hit(9)) {
       restore()
       openPanel(hit(8) ? 'atlas' : 'settings')
@@ -284,6 +303,7 @@ export function gamepad({ p, open, toast, swing, musical, tabletop }) {
       click(target)
       toast(tips[p.mode] || tips[target])
     }
+    if (p.streetcar && hit(0)) click('tramSeat')
     if (hit(2)) {
       restore()
       click('elevator')

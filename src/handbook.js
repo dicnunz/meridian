@@ -74,6 +74,12 @@ function activity(p) {
       [basic, alt, [p.pod.gate ? 'Skip launch' : 'Orbit', 'R'], view, ['Return to dock', 'X']],
       'Use the cabin camera for the instrument panel. O returns you to the habitat.',
     ]
+  if (p.streetcar)
+    return [
+      'Lakeside Line',
+      [basic,['Sit or stand','Space'],view,['Line guide','Q'],['Request stop or step off','X'],['Skip to stop','R']],
+      'Pull the cord to get off at the next stop. Pull again while moving to cancel. The copper buttons in the line guide let you choose a different stop.',
+    ]
   if (p.tram)
     return [
       'Zenith tram',

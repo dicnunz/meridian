@@ -69,6 +69,8 @@ export function launch(p, resume = false) {
     p.yaw = home.yaw + 0.28
   }
   p.aerostat =
+    p.streetcar =
+    p.lastJourney =
     p.tram =
     p.plane =
     p.dive =

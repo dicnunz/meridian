@@ -857,7 +857,663 @@ function signwriter({ rects, stops, dots, roads, track, lengths }) {
       paper(w, h, ink, 9, 0.051)
     })
   }
-  return c.toDataURL('image/webp', 0.934).split(',')[1]
+  // The four short-run sheets hung in the shelter vitrines.
+  const original = c.toDataURL('image/webp', 0.934).split(',')[1]
+  c.width = 1536
+  c.height = 576
+  const extra = rects.length
+  for (let i = 0; i < 4; i++) rects.push([384 * i, 0, 384, 576])
+  function path(d, c, stroke, w = 1) {
+    const p = new Path2D(d)
+    if (c) {
+      g.fillStyle = c
+      g.fill(p)
+    }
+    if (stroke) {
+      g.lineWidth = w
+      g.strokeStyle = stroke
+      g.stroke(p)
+    }
+  }
+  const dusk = '#132438',
+    bluegray = '#326271',
+    jade = '#195758',
+    scarlet = '#cc3c20',
+    maroon = '#851f1a'
+  poster(
+    extra,
+    ink,
+    '#ffe5a5',
+    'BELLWETHER BY TRAM',
+    'ELECTRIC TO THE',
+    'North Gate',
+    'CIVIC GARDENS   ·   STOP 02',
+    () => {
+      const pale = '#ffe98b'
+      rect(0, 0, 338, 373, cloud(0, 0, 119, 302, '#138394', '#e9cb59'))
+      disk(244, 89, 66, pale)
+      for (let y of [19, 29, 55, 76, 110, 115])
+        rect(193 * rng(), y, 135 + rng() * 144, 1 + rng() * 2.6, '#e6cd75')
+      for (let i = 0; i < 27; i++) {
+        const x = i * 16 - 44
+        const y = 129 + 28 * cos(i * 0.677) + 46 * rng() - x * 0.096
+        rect(x, y, 19, 255, bluegray)
+        if (i % 5 === 3) {
+          rect(x + 2, y - 7, 15, 12, bluegray)
+          rect(x + 7, y - 22, 3, 18, bluegray)
+        }
+        for (let x0 of [5, 11])
+          for (let k = 0; k < 8; k++) if (rng() < 0.77) rect(x + x0, y + 6 + 8 * k, 2, 4, jade)
+      }
+      for (let i = 0; i < 5; i++)
+        gull(
+          64 + 24 * i,
+          82 + 9 * sin(6.481 * i + 1.1) + rng() * 11 - i * 6,
+          0.25 + sqrtRand(0.28),
+          ink,
+          -0.28,
+        )
+      function sqrtRand(n) {
+        return Math.sqrt(rng()) * n
+      }
+      // Pass under a fanlight, its pattern echoed on the doors.
+      place(0, 0, 1, -0.1745, () => {
+        for (let r of [217, 233, 255, 261]) ring(83, 238, r, ink, r === 233 ? 8 : 3)
+        for (let j = -4; j < 7; j++) {
+          const a = 0.1745 * (j + 0.278)
+          line(ink, 2.8, [83 + 217 * sin(a), 238 - 217 * cos(a)], [83 + 263 * sin(a), 238 - 263 * cos(a)])
+        }
+      })
+      poly(
+        [
+          [0, 246],
+          [337, 177],
+          [340, 373],
+          [0, 374],
+        ],
+        jade,
+      )
+      poly(
+        [
+          [0, 263],
+          [338, 271],
+          [338, 373],
+          [0, 373],
+        ],
+        dusk,
+      )
+      for (let i = 0; i < 2; i++) {
+        const y = 355 - 35 * i
+        path('M 8 263 Q 166 291 385 ' + (y + 26) + ' L385 ' + (y + 6) + ' Q 171 286 8 263', i ? teal : pale)
+        line(ink, 2, [8, 263], [166, 291, 385, y + 26])
+      }
+      path('M 159 157 L 222 71 163 16 75 99Z M 75 100 L 186 80 M140 20L197 12', null, dusk, 5)
+      line(dusk, 2, [32, 117], [215, -12])
+      line(dusk, 3, [-18, 106], [339, -39])
+      path('M43 191 L160 121 Q 242 94 307 119 L315 287 L249 304 L153 295 L43 268Z', dusk)
+      path('M36 195 L138 122 Q184 91 236 98 L270 101 Q302 107 317 120 Q 225 113 156 143Z', ink)
+      path('M138 126 Q194 98 256 104 L286 111 Q230 105 138 134Z', cream)
+      path('M38 196 L155 138 L155 277 L38 254Z', maroon)
+      path('M39 197 L155 144 L155 205 L39 224Z', '#ce8d49')
+      for (let k = 0; k < 11; k++) {
+        const u = k / 11,
+          v = (k + 1) / 11
+        const x = 39 + 116 * u * u,
+          b = 39 + 116 * v * v - 2
+        if (b > x)
+          poly(
+            [
+              [x, 199 - (x - 39) * 0.44],
+              [b, 199 - (b - 39) * 0.44],
+              [b, 221 - (b - 39) * 0.171],
+              [x, 221 - (x - 39) * 0.171],
+            ],
+            k % 4 === 0 ? ink : petrol,
+          )
+      }
+      line(gold, 3, [38, 226], [157, 209])
+      line(gold, 2, [38, 251], [157, 274])
+      line(dusk, 3, [152, 140], [154, 280])
+      copy('152', 119, 241, 16, 29, cream)
+      path('M155 139 Q224 109 309 121L317 268Q247 296 155 277Z', scarlet, dusk, 2)
+      path('M155 141 Q219 109 310 122L314 192Q241 213 155 209Z', pale)
+      path('M160 141 Q231 114 305 126 L307 145 L160 157Z', dusk)
+      place(224, 139.5, 1, -0.095, () => copy('NORTH  GATE', 0, 0, 14.5, 99, cream, 700, 1.35))
+      disk(291, 136, 9, cream)
+      copy('1', 291, 136, 15, 10, dusk)
+      path('M162 162 L308 149L311 190Q241 205 162 203Z', petrol)
+      path('M162 162 L219 157 L182 203 L162 203Z', bluegray)
+      path('M250 155 L274 153 L236 199 L210 200Z', teal)
+      path('M301 149 L306 149 L278 194L271 195Z', teal)
+      line(pale, 4, [199, 154], [202, 205])
+      line(pale, 4, [279, 145], [283, 197])
+      disk(241, 181, 8, dusk)
+      path(
+        'M230 201 Q229 190 237 188L248 187Q255 189 258 202Z M228 171L250 169 L249 175L227 178 L231 174Z',
+        dusk,
+      )
+      path('M155 209Q228 209 313 193M155 274 Q235 285 317 265', null, pale, 2)
+      path('M155 213 Q224 213 313 197 L314 200 Q219 221 155 215Z', maroon)
+      for (let i = 0; i < 3; i++) {
+        line(lemon, 3, [184 + 9 * i, 222 + 6 * i], [229, 237 + 4 * i], [300 - 6 * i, 212 + 6 * i])
+      }
+      disk(243, 236, 28, maroon)
+      disk(244, 236, 22, dusk)
+      disk(247, 235, 21, lemon)
+      disk(248, 235, 15, cream)
+      wheel(248, 235, 8, 31, 5, 0, ivory)
+      path('M144 280Q226 294 326 268L326 275Q238 308 144 288Z', ink)
+      path('M226 298L261 296L260 310L225 311Z', ink)
+      line(teal, 3, [225, 310], [260, 310])
+      for (let k = 0; k < 8; k++)
+        leaf(
+          -19,
+          278 + 16 * k,
+          -1 + sqrtRand(1.8),
+          0.68 + rng() * 0.9,
+          k % 3 === 2 ? petrol : ink,
+          k % 2 ? teal : gold,
+        )
+    },
+  )
+  poster(
+    extra + 1,
+    '#eebf62',
+    dusk,
+    'THE ROADS OF THE WEST',
+    'OLD TOWN BY THE',
+    'Basin Bridge',
+    'THE LAKE ROAD   ·   STOP 04',
+    () => {
+      const light = '#f7d990',
+        indigo = '#1b3850',
+        sun = '#fee7ac',
+        warm = '#ec9445'
+      rect(0, 0, 338, 373, cloud(0, 0, 0, 228, warm, light))
+      disk(207, 126, 96, sun)
+      for (let i = 0; i < 6; i++) {
+        const x = rng() * 338,
+          y = 85 * rng()
+        rect(x - 132, y, 153 + rng() * 76, 2, light)
+        rect(x - 74, y - 5, 93 + rng() * 79, 1, light)
+      }
+      function poplars(x, y, n, size, tint, lineColor) {
+        for (let k = 0; k < n; k++) {
+          const h = (0.56 + 0.57 * rng()) * size,
+            w = h * (0.06 + rng() * 0.051)
+          const t = x + k * 0.193 * size + (rng() - 0.5) * w
+          const s = rng() * 0.134 - 0.067
+          place(t, y, 1, s, () => {
+            for (let j = 0; j < 53; j++) {
+              const v = 0.169 + rng() * 0.742
+              ellipse(
+                w * (rng() - 0.5) * 1.12,
+                -h * v,
+                w * (0.258 + sin(v * PI) * 0.375),
+                h * (0.019 + rng() * 0.125),
+                tint,
+              )
+            }
+            line(lineColor, h * 0.021, [0, 2], [0.048 * w, -h * 0.849])
+            for (let j = 0; j < 7; j++)
+              line(
+                lineColor,
+                h * 0.009,
+                [0, -h * (0.162 + j * 0.063)],
+                [(j % 2 ? -0.62 : 0.61) * w, -h * (0.337 + j * 0.065)],
+              )
+          })
+        }
+      }
+      for (let j = 0; j < 3; j++) {
+        const top = ['#d18c47', '#7d7856', bluegray][j]
+        for (let i = 0; i < 17; i++) {
+          const x = i * 24 - 17
+          const y = 126 + j * 26 + rng() * 14 + 21 * sin(x * 0.012 + j * 0.954)
+          rect(x, y, 24, 96, top)
+          poly(
+            [
+              [x - 1, y + 2],
+              [x + 12, y - 10],
+              [x + 24, y + 2],
+            ],
+            top,
+          )
+          for (let k = 0; k < 4; k++)
+            if (rng() > 0.28) rect(x + 6 * k, y + 3, 2, 4, j === 2 ? indigo : warm)
+          if (i === 9 && j === 0) {
+            rect(x + 8, y - 44, 10, 50, top)
+            poly(
+              [
+                [x + 6, y - 40],
+                [x + 13, y - 78],
+                [x + 21, y - 40],
+              ],
+              top,
+            )
+          }
+        }
+      }
+      poplars(189, 207, 6, 74, indigo, bluegray)
+      rect(0, 213, 338, 160, cloud(0, 213, 0, 160, '#8fb092', bluegray))
+      rect(0, 208, 338, 6, indigo)
+      for (let j = 0; j < 425; j++) {
+        const x = 338 * rng(),
+          v = rng(),
+          y = 215 + 158 * v
+        rect(
+          x,
+          y,
+          5 + 21 * rng(),
+          0.66 + 2 * v * rng(),
+          Math.abs(x - 200) < 14 + 32 * v && j % 3 ? light : j % 2 ? bluegray : indigo,
+        )
+      }
+      // An ellipse in the water beneath the high, oblique arch.
+      path('M-7 211L52 222C80 308 208 320 293 218L352 202L352 326L-7 323Z', indigo)
+      for (let i = 0; i < 77; i++)
+        rect(341 * rng() - 9, 213 + 110 * rng(), 6 + 35 * rng(), 1 + rng() * 1.5, bluegray)
+      path('M-7 99L347 38L351 221L290 226C268 55 93 96 46 226L-7 233Z', dusk)
+      path('M158 123 C238 85 279 141 290 225 L312 219 C304 107 221 70 158 123Z', indigo)
+      path('M-11 97L355 35 L349 214L313 218C284 27 101 91 47 219L-2 224Z', rust)
+      path('M42 225 C98 79 293 25 317 220', null, light, 8)
+      path('M42 218 C98 74 298 20 319 216', null, warm, 3)
+      for (let x = -2; x < 366; x += 9) {
+        const y = 100 - 0.175 * x
+        line(dusk, 2, [x, y], [x, y - 17])
+      }
+      line(dusk, 4, [-2, 82], [364, 18])
+      line(dusk, 6, [-2, 102], [364, 38])
+      line(light, 4, [-2, 107], [364, 43])
+      line(dusk, 2, [-2, 115], [364, 51])
+      for (let x of [82, 256]) {
+        const y = 96 - x * 0.175
+        line(dusk, 3, [x, y], [x, y - 42])
+        disk(x, y - 45, 6, dusk)
+        disk(x + 0.8, y - 45, 4, light)
+      }
+      for (let k = 0; k < 8; k++)
+        gull(134 + rng() * 99, 28 + 17 * rng(), 0.168 + rng() * 0.194, indigo, -0.31)
+      poplars(-3, 263, 3, 143, ink, teal)
+      // White egret and the spiked heads of the flags along the bank.
+      for (let i = 0; i < 55; i++) {
+        const x = rng() * 345
+        const h = (24 + rng() * 102) * (0.222 + Math.abs(x - 199) / 146)
+        const k = rng() - 0.5
+        const y = 394
+        path(
+          'M' +
+            x +
+            ' ' +
+            y +
+            'q ' +
+            11 * k +
+            ' ' +
+            -h * 0.65 +
+            ' ' +
+            k * 113 +
+            ' ' +
+            -h +
+            ' q ' +
+            -k * 66 +
+            ' ' +
+            h * 0.65 +
+            ' ' +
+            (8 - k * 113) +
+            ' ' +
+            h,
+          i % 3 === 1 ? green : dusk,
+        )
+        if (i % 6 === 1) line(bluegray, 2, [x, y], [x + 7 * k, 345, x + 80 * k, y - h * 0.945])
+      }
+      const shell = '#efba69'
+      line(dusk, 3, [179, 301], [178, 339], [163, 367])
+      line(dusk, 3, [188, 303], [196, 353], [194, 378])
+      path(
+        'M121 310Q157 274 196 288Q212 294 209 261Q207 231 224 220L240 219Q212 229 224 258Q238 321 170 310Z',
+        sun,
+      )
+      path('M138 304Q184 281 205 300Q175 321 151 311Z', shell)
+      path('M132 304Q171 265 205 294Z', ivory)
+      ellipse(233, 219, 15, 8.5, ivory, -0.166)
+      poly(
+        [
+          [241, 215],
+          [282, 218],
+          [244, 222],
+        ],
+        warm,
+      )
+      disk(236, 217, 1.96, dusk)
+      for (let j = 0; j < 3; j++) line(sun, 1.64, [229, 214], [211, 204 - j * 5, 199, 223 + j * 3])
+      for (let j = 0; j < 6; j++) leaf(333 + j * 4, 380, 4.32 - rng(), 0.54 + rng() * 1.2, ink, bluegray)
+    },
+  )
+  poster(
+    extra + 2,
+    maroon,
+    cream,
+    'BUILT IN BELLWETHER',
+    'THE WORKS ON',
+    'Foundry Lane',
+    'THE ROPE WALK   ·   STOP 06',
+    () => {
+      const steel = '#1c2a38',
+        soot = '#151929',
+        cast = '#9f2b1b',
+        ember = '#eb6125',
+        furnace = '#ffba37',
+        hot = '#fff1a9'
+      rect(0, 0, 338, 373, cloud(0, 0, 30, 335, cast, furnace))
+      disk(118, 178, 145, furnace)
+      disk(118, 178, 113, hot)
+      for (let i = 0; i < 34; i++) {
+        const u = rng() * 297,
+          y = rng() * 180
+        rect(u - 72, y, 125 * rng(), 1 + 2 * rng(), i % 2 ? '#fda837' : '#fed17c')
+      }
+      function chim(x, y, k, c) {
+        path('M' + x + ' ' + y + ' l ' + -6 * k + ' 246 h ' + 21 * k + ' l ' + -4 * k + ' -246Z', c)
+        rect(x - 3 * k, y - 7 * k, 17 * k, 8 * k, c)
+        rect(x - 2 * k, y + 8 * k, 14 * k, 1.8 * k, c)
+        rect(x + k, y + 11 * k, k * 1.4, 129, ember)
+      }
+      chim(241, 88, 1.41, rust)
+      chim(267, 104, 1.2, rust)
+      chim(295, 121, 0.91, rust)
+      for (let i = 0; i < 12; i++) {
+        const x = i * 39 - 45,
+          y = 176 + rng() * 56
+        poly(
+          [
+            [x - 2, y + 18],
+            [x + 38, y - 4],
+            [x + 38, 353],
+            [x - 2, 353],
+          ],
+          cast,
+        )
+        for (let k = 0; k < 6; k++) rect(x + 2 + k * 6, y + 26, 4, 9, ember)
+      }
+      // The traveling crane and the drum.
+      path('M-2 39L387 -23 M-2 9L236 -29 M-5 43 L391 -19', null, soot, 4)
+      for (let k = 0; k < 12; k++) {
+        const x = k * 25 - 17,
+          y = 8 - x * 0.16
+        line(soot, 3, [x, y + 30], [x + 12, y - 2], [x + 25, y + 26])
+      }
+      line(soot, 8, [74, 0], [90, 36], [128, 27], [142, -3])
+      line(soot, 3, [88, 31], [113, 89], [134, 24])
+      disk(114, 89, 12, soot)
+      disk(114, 89, 6, ember)
+      path('M115 91 Q111 102 120 106 C144 129 91 136 104 111', null, soot, 6)
+      line(soot, 4, [24, 193], [113, 116], [211, 183])
+      const teeth = 22
+      place(106, 222, 1, 0.12, () => {
+        for (let i = 0; i < teeth; i++) {
+          place(0, 0, 1, (tau * i) / teeth, () => {
+            poly(
+              [
+                [-10, -101],
+                [-7, -119],
+                [7, -119],
+                [10, -101],
+              ],
+              cast,
+            )
+            poly(
+              [
+                [6, -116],
+                [7, -119],
+                [10, -101],
+                [6, -100],
+              ],
+              soot,
+            )
+            line(ember, 2, [-7, -118], [6, -118])
+          })
+        }
+        ring(0, 0, 93, cast, 24)
+        ring(0, 0, 83, soot, 6)
+        ring(0, 0, 101, ember, 2)
+        for (let j = 0; j < 7; j++) {
+          place(0, 0, 1, (j * tau) / 7, () => {
+            poly(
+              [
+                [-13, -95],
+                [6, -96],
+                [13, -16],
+                [-19, -16],
+              ],
+              cast,
+            )
+            line(ember, 3, [-10, -86], [-15, -23])
+            disk(0, -95, 3.68, soot)
+          })
+        }
+        ring(0, 0, 28, soot, 11)
+        ring(1, -2, 25, cast, 13)
+        ring(1, -2, 32, ember, 3)
+        disk(-1, -3, 17, hot)
+        ring(-1, -3, 16, cast, 2.4)
+      })
+      poly(
+        [
+          [0, 264],
+          [161, 305],
+          [338, 323],
+          [338, 394],
+          [0, 390],
+        ],
+        steel,
+      )
+      for (let j = 0; j < 9; j++) {
+        const x = 144 + rng() * 73
+        line(soot, 7, [0, 343 + j * 6], [x, 311 + j * 4])
+      }
+      // A fitter on the dock below.
+      path(
+        'M244 189L256 148L320 136L305 164L318 195L350 218L348 375L207 379L203 266L184 290L152 254L199 215Z',
+        soot,
+      )
+      path(
+        'M246 201L260 197L252 186Q238 184 239 171L230 172L244 148L287 142L286 173L273 198L265 209Z',
+        steel,
+      )
+      path('M239 150Q227 109 268 101Q319 90 322 150L340 160L222 153Z', soot)
+      path('M221 152Q242 138 267 142L331 151L340 159L222 155Z', steel)
+      path('M248 159 L263 158L257 165L251 164Z', cast)
+      path('M239 137 Q250 101 283 104 Q257 112 253 135Z', ember)
+      line(ember, 2, [249, 140], [258, 106], [266, 103])
+      line(furnace, 3, [221, 155], [273, 157])
+      path(
+        'M242 158 L231 170L239 171 L237 177L244 181L244 189L254 190L256 196L265 185L252 185L240 169L244 168L249 158Z',
+        ember,
+      )
+      line(ember, 4, [255, 194], [286, 215], [258, 217], [249, 204])
+      line(ember, 3, [198, 220], [227, 202], [243, 201])
+      path('M174 231 L145 166 L136 158 L142 151 L148 152 L154 173 L181 210Z', soot)
+      path('M169 272L129 199L136 188L168 193L196 252Z', soot)
+      line(soot, 8, [136, 208], [132, 181], [150, 172], [157, 190])
+      for (let j = 0; j < 4; j++) {
+        line(soot, 9, [156 + j * 4, 176 + j * 5], [137 + j, 181 + j * 6])
+        line(ember, 1.5, [138, 181 + j * 6], [146, 179 + j * 6])
+      }
+      path('M217 218 Q222 238 206 259 L174 288 Q150 275 144 247 L145 239 L191 216 L200 228Z', steel)
+      line(ember, 2, [145, 241], [190, 215], [196, 223])
+      path('M236 214 L261 251 L285 235 L250 280Z M190 256L274 227L230 255Z', steel)
+      // Steel sparks follow a parabolic fall across the lower half.
+      for (let k = 0; k < 206; k++) {
+        const t = rng(),
+          x = 47 + t * (261 * rng() + 85),
+          y = 301 - t * 94 * rng() + t * t * 208
+        const a = 2 * t - 1.17
+        const l = 3 + 6 * rng()
+        line([hot, ember, furnace][k % 3], 0.66 + rng() * 1.76, [x, y], [x + l * cos(a), y + l * sin(a)])
+      }
+      wheel(68, 299, 10, 31, 4, 0.36, hot)
+    },
+  )
+  poster(
+    extra + 3,
+    '#153f40',
+    '#ebd8ae',
+    'THE TERRACE GARDENS',
+    'WILD COLOUR AT',
+    'Mill Park',
+    'BY THE PONDS   ·   STOP 07',
+    () => {
+      const lake = '#389795',
+        lagoon = '#247a80',
+        pear = '#c7c066',
+        lime = '#9eae59',
+        mist = '#b8d6bd',
+        deep = '#103645',
+        turq = '#1897a2',
+        flame = '#e47025'
+      rect(0, 0, 338, 373, cloud(0, 0, 0, 366, mist, lagoon))
+      disk(180, 162, 142, '#f6dfa0')
+      for (let k = 0; k < 28; k++) {
+        const x = 338 * rng(),
+          y = 175 + rng() * 130
+        rect(x - 56, y, 159, 2.14, mist)
+      }
+      for (let i = 0; i < 345; i++) {
+        let x = 338 * rng(),
+          y = 251 + 122 * rng()
+        rect(x - 12, y, 9 + 26 * rng(), 1.32 + rng() * 1.3, [teal, lagoon, lake, mist, deep][i % 5])
+      }
+      // The pond.
+      function pad(x, y, k) {
+        place(x, y, k, 0, () => {
+          ellipse(0, 7, 52, 14, deep)
+          ellipse(-1, -1, 51, 13, jade)
+          ellipse(0, -4, 52, 12, lime)
+          line(pear, 1.7, [-48, -5], [-19, -24, 35, -13, 49, -4])
+          poly(
+            [
+              [0, -3],
+              [44, 5],
+              [19, 10],
+            ],
+            jade,
+          )
+          for (let j = 1; j < 7; j++)
+            line(pear, 1.03, [0, -4], [42 * cos(j * 0.98), -4 + 8 * sin(j * 0.98)])
+        })
+      }
+      for (let [x, y, m] of [
+        [304, 266, 0.78],
+        [187, 286, 0.53],
+        [10, 232, 0.7],
+        [88, 261, 0.91],
+        [36, 284, 1.06],
+        [139, 312, 1.25],
+        [96, 359, 1.62],
+        [302, 330, 0.93],
+        [214, 364, 0.88],
+      ])
+        pad(x, y, m)
+      function lily(x, y, k) {
+        place(x, y, k, 0, () => {
+          for (let j = -2; j <= 2; j++) {
+            const a = j * 0.56 - PI * 0.5
+            place(0, 0, 1, a, () => {
+              path('M0 0Q13 -17 33 0Q12 18 0 0', ivory)
+              path('M1 0Q12 1 30 -1Q14 11 1 0', '#edb795')
+            })
+          }
+          ellipse(0, 2, 11, 4, gold)
+          disk(0, -2, 3, lemon)
+        })
+      }
+      lily(133, 305, 1.17)
+      lily(38, 272, 0.76)
+      lily(315, 253, 0.68)
+      // Willow on the bank.
+      for (let i = 0; i < 10; i++) {
+        const x = 337 - 39 * i
+        const h = 60 + 128 * (0.5 + 0.43 * cos(i * 0.682))
+        const shade = i % 2 === 1 ? jade : green
+        const s = 21 * sin(i * 2.47)
+        const from = i % 2 ? x + 64 : x + 33
+        line(shade, 4, [from, -8], [x + 3, 12, x - 40, h - 38, x + s, h])
+        for (let j = 1; j <= 7; j++) {
+          const v = j * 0.118
+          const u = (1 - v) ** 2 * (from - x) - 2 * 19 * v * (1 - v) + v * v * s
+          const y = h * v
+          const lean = 1.6 + sin(PI * v) * 0.055 + 0.55 * cos(j * PI)
+          elBlade(x + u, y - 36, 0.884 * lean, 0.41 + rng() * 0.64, shade, i % 2 ? lime : teal)
+        }
+      }
+      function elBlade(x, y, a, k, c, rib) {
+        place(x, y, k, a, () => {
+          path('M0 0Q29 -20 68 0Q45 -6 32 3Q9 12 0 0Z', c)
+          path('M5 0 Q30 -8 60 -2', null, rib, 1.2)
+        })
+      }
+      path('M365 337L260 276L175 261L107 236L175 245L250 260L324 281L347 278Z', ink)
+      line(lime, 3, [128, 240], [197, 261, 253, 264], [277, 271])
+      line(flame, 5, [169, 225], [176, 243], [168, 249])
+      line(flame, 5, [190, 223], [199, 246], [184, 251])
+      // Common kingfisher. The upper line of the beak continues past the eye.
+      path('M131 144 C99 73 211 58 218 128 C247 158 241 188 250 209 L289 251 L240 247L198 220Z', deep)
+      path('M137 160 Q103 86 172 97 L203 124 Q172 151 203 173 Q212 217 193 239 Q135 225 137 160', flame)
+      path('M138 133 L179 122 L180 167 L148 180Z', flame)
+      path('M141 168 Q131 146 137 138 L181 130 L196 145 Q178 171 141 168Z', cream)
+      path('M142 168 Q176 159 178 147 L190 147 C190 158 159 178 142 168Z', gold)
+      path('M171 145Q230 106 235 180 L270 237Q163 227 171 145', blue)
+      path('M173 153Q198 119 228 163 Q208 149 185 170Z', turq)
+      path('M219 144Q253 178 266 225 L245 198Z', teal)
+      path('M194 167Q204 156 219 164 L250 225Q222 216 194 167Z', deep)
+      for (let i = 0; i < 4; i++) line(turq, 2.1, [187 + 7 * i, 165], [194 + 8 * i, 194, 224 + 7 * i, 218])
+      for (let j = 0; j < 6; j++)
+        for (let l = 0; l < 3; l++)
+          ellipse(
+            178 + j * 7 + l * 3,
+            160 + 6 * l + 4 * cos(j * 0.849),
+            1.68,
+            2.98,
+            j % 2 ? mist : lake,
+            -0.382,
+          )
+      path('M103 131L147 114L159 120L145 134L130 136Z', dusk)
+      poly(
+        [
+          [31, 148],
+          [143, 113],
+          [151, 128],
+        ],
+        deep,
+      )
+      poly(
+        [
+          [31, 148],
+          [125, 130],
+          [137, 132],
+        ],
+        scarlet,
+      )
+      path('M147 112 Q170 121 190 111 Q177 126 156 130Z', flame)
+      path('M122 114 Q128 74 169 80 Q208 82 213 113 Q196 86 166 95Q139 101 122 114Z', turq)
+      for (let j = 0; j < 8; j++)
+        line(mist, 1.63, [130 + j * 9, 98 - 11 * sin(j * 0.425)], [130 + j * 10, 102 - 10 * sin(j * 0.425)])
+      path('M182 127Q203 128 202 108L213 126Q200 137 182 127Z', ivory)
+      disk(140, 114, 9.6, dusk)
+      disk(140, 114, 6.8, black)
+      disk(138, 112, 2.18, ivory)
+      for (let i = 0; i < 6; i++)
+        leaf(
+          i % 2 ? 348 : -7,
+          299 + 15 * i,
+          i % 2 ? PI + 0.91 : -0.85,
+          1.13 + rng() * 0.505,
+          green,
+          i % 3 ? teal : gold,
+        )
+    },
+  )
+  return [original, c.toDataURL('image/webp', 0.93).split(',')[1]]
 }
 
 const roads = cityNetwork().edges.map((e) => ({
@@ -877,7 +1533,10 @@ try {
     track,
     lengths: { period: schedule.period },
   })
-  const asset = Buffer.from(result, 'base64')
+  const asset = Buffer.from(result[0], 'base64')
+  const lithos = Buffer.from(result[1], 'base64')
+  writeFileSync(process.argv[3] || 'assets/lithos.webp', lithos)
+  console.log(4, 'lithographs', lithos.length, 'bytes')
   writeFileSync(process.argv[2] || 'assets/linePlates.webp', asset)
   console.log(faceplates.length, 'drawings', asset.length, 'bytes')
 } finally {

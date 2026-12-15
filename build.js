@@ -64,6 +64,8 @@ for (const token of [
   '<!--GAME-->',
   '<!--HANDBOOK-->',
   '<!--LETTERS-->',
+  '<!--PASS-->',
+  '/*PASS*/',
   '<!--STUDIO-->',
   '/*HANDBOOK*/',
   '/*POSTCARD*/',
@@ -73,6 +75,8 @@ for (const token of [
   if (template.split(token).length !== 2) throw Error('Expected one template marker ' + token)
 }
 const shell = template
+  .replace('<!--PASS-->', () => fs.readFileSync('src/borough/lakeside/card.html', 'utf8'))
+  .replace('/*PASS*/', () => fs.readFileSync('src/borough/lakeside/card.css', 'utf8'))
   .replace('<!--HANDBOOK-->', () => fs.readFileSync('src/handbook.html', 'utf8'))
   .replace('/*HANDBOOK*/', () => fs.readFileSync('src/handbook.css', 'utf8'))
   .replace('<!--YARD-->', () => fs.readFileSync('src/bell/yard/panel.html', 'utf8'))
