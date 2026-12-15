@@ -1,3 +1,4 @@
+import { kitchen, takeOrder, palate, recipes } from '../../bell/market/recipes.js'
 import { wearable } from '../../closet.js'
 import { fitting } from './fitting.js'
 import { sampleText } from './excerpts.js'
@@ -49,12 +50,33 @@ function glaze({ article, button, options, more, status }) {
     wrap.append(b)
   }
   options.append(wrap)
+  wrap.setAttribute('role', 'group')
+  wrap.setAttribute('aria-label', 'Glaze colours')
   sync()
+  if (kitchen.has(article.kind)) return
   function toggle() {
     options.hidden = !options.hidden
     button(name(), toggle)
   }
   button(name(), toggle)
+}
+
+function sample(s, r) {
+  const { options, article, p, status, perform, button } = s
+  options.hidden = false
+  const notes = palate()
+  if (pottery.has(article.kind)) glaze(s)
+  const link = document.createElement('button')
+  link.className = 'seeTastes'
+  link.textContent =
+    (notes.at[r.index] !== null ? '✓  ' : '') + 'Tasting book  ·  ' + notes.count + ' / ' + recipes.length
+  link.onclick = s.tastes
+  options.append(link)
+  button((r.drink ? 'Pour ' : 'Try ') + r.name.toLowerCase(), () => {
+    if (!takeOrder(p, article))
+      return status(p.tasting ? 'Finish your sample first.' : 'Try this on foot or seated in Palm Court.')
+    perform(r.name + ' · ' + (r.drink ? 'Two sips · Look down at the cup' : 'Look down at the plate'))
+  })
 }
 function clock({ options, button, status, stage, settings, hands, p }) {
   const time = document.createElement('input')
@@ -124,7 +146,8 @@ export function demonstration(s) {
       })
     }
     state()
-  } else if (pottery.has(kind)) glaze(s)
+  } else if (kitchen.has(kind)) sample(s, kitchen.get(kind))
+  else if (pottery.has(kind)) glaze(s)
   else if (kind === 'mantel' || kind === 'alarm') clock(s)
   else if (wearable(kind)) fitting(s)
   else if (equipment(kind)) {

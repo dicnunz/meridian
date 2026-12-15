@@ -4,20 +4,16 @@
 import { BufferGeometry, Float32BufferAttribute, Int8BufferAttribute, Vector3 } from 'three'
 
 const tau = 2 * Math.PI
-function tint(c, r, g, b) {
-  const change = (a, b) => Math.min(255, Math.round(a * b))
-  return (change((c >> 16) & 255, r) << 16) | (change((c >> 8) & 255, g) << 8) | change(c & 255, b)
-}
 function finger(B, skin, points, r, s, thumb = false) {
-  const nail = tint(skin, 1.39, 1.7, 1.79)
-  const tip = tint(skin, 1.69, 2.02, 2.07)
-  const count = 16,
+  const count = 20,
     first = B.nodes.length
   const marks = [
-    0, 0.281, 0.433, 0.487, 0.532, 0.622, 0.717, 0.746, 0.774, 0.81, 0.862, 0.931, 0.958, 0.981, 1,
+    0, 0.176, 0.261, 0.33, 0.404, 0.442, 0.465, 0.487, 0.508, 0.535, 0.59, 0.643, 0.7, 0.727, 0.744, 0.758,
+    0.776, 0.81, 0.855, 0.89, 0.931, 0.95, 0.969, 0.982, 0.994, 1,
   ]
   const radii = [
-    1.212, 1.069, 1.014, 1.083, 1.017, 0.954, 0.938, 0.886, 0.933, 0.924, 0.902, 0.858, 0.736, 0.519, 0.035,
+    1.19, 1.115, 1.066, 1.029, 1.013, 1.04, 1.071, 1.09, 1.061, 1.044, 1.003, 0.968, 0.923, 0.93, 0.947,
+    0.968, 0.949, 0.918, 0.906, 0.882, 0.831, 0.758, 0.64, 0.478, 0.279, 0.024,
   ]
   const d = new Vector3(),
     u = new Vector3(),
@@ -29,15 +25,28 @@ function finger(B, skin, points, r, s, thumb = false) {
   // s=-1 for the anatomical right hand. The nail sits on its negative X side.
   let line = points.map(([x, y, z]) => new Vector3(-s * x, -y, z))
   function along(q, t) {
-    const i = t < 0.483 ? 0 : t < 0.751 ? 1 : 2
+    // Smooth each joint locally. At the mid-shaft the phalanx stays
+    // straight, including in the much tighter grip round a cup.
     const knots = [0, 0.483, 0.751, 1]
+    const i = t < knots[1] ? 0 : t < knots[2] ? 1 : 2
     let z = (t - knots[i]) / (knots[i + 1] - knots[i])
-    return q.copy(line[i]).lerp(line[i + 1], z)
+    q.copy(line[i]).lerp(line[i + 1], z)
+    for (let j = 1; j < 3; j++) {
+      let e = Math.abs(t - knots[j])
+      if (e >= 0.092) continue
+      const w = 0.25 * 0.092 * (1 - e / 0.092) ** 2
+      const a = w / (knots[j] - knots[j - 1]),
+        b = w / (knots[j + 1] - knots[j])
+      q.addScaledVector(line[j - 1], a)
+        .addScaledVector(line[j], -a - b)
+        .addScaledVector(line[j + 1], b)
+    }
+    return q
   }
   const hint = thumb ? new Vector3(s * 0.76, 0, 0.65) : new Vector3(s, 0, 0.103)
   for (let j = 0; j < marks.length; j++) {
     let t = marks[j]
-    d.subVectors(along(a, t + 0.096), along(b, t - 0.096)).normalize()
+    d.subVectors(along(a, t + 0.041), along(b, t - 0.041)).normalize()
     along(center, t)
     if (j === 0 || !u.lengthSq()) u.copy(hint)
     v.crossVectors(d, u).normalize()
@@ -47,16 +56,13 @@ function finger(B, skin, points, r, s, thumb = false) {
       const phi = (k * tau) / count
       let top = Math.cos(phi),
         side = Math.sin(phi)
-      let varnish = top > 0.526 && j >= 9 && j <= 12
-      let polish = varnish ? (j === 12 ? tip : nail) : skin
-      const tone =
-        0.942 +
-        0.041 * Math.cos(phi - 0.551) +
-        (j === 3 || j === 8 ? 0.066 : j === 2 || j === 7 ? -0.073 : 0.0)
+      const nail = top > 0.51 && t > 0.802 && t < 0.966
+      let tone = 0.953 + 0.039 * Math.cos(phi - 0.55) + 0.032 * Math.cos((t - 0.495) * tau * 3)
       x.copy(center)
-        .addScaledVector(u, R * top * (0.939 + (varnish ? 0.03 : 0)))
+        .addScaledVector(u, R * top * (0.947 + (nail ? 0.027 : 0)))
         .addScaledVector(v, R * side)
-      const i = B.vertex(x.x * 0.001, x.y * 0.001, x.z * 0.001, polish, 1.22, tone)
+      const i = B.vertex(x.x * 0.001, x.y * 0.001, x.z * 0.001, skin, thumb ? 1.298 : 1.262, tone)
+      if (B.fingerUV) B.fingerUV.push(i, t, 0.5 + 0.5 * top)
       const next = first + count * j + ((k + 1) % count)
       if (j) B.index.push(i - count, next - count, i, i, next - count, next)
     }
@@ -81,24 +87,56 @@ function digits(B, skin, s, curl) {
       knots[2] = [37 + w * 2, y + L * 0.621, z * 1.18]
       knots[3] = [52 + (i === 2 ? 12 : 5), y + L * 0.733, z * 1.16 - 5]
     }
+    if (curl === 2) {
+      const grip = [
+        [
+          [10, 101, -31],
+          [26, 117, -30],
+          [42, 111, -32],
+        ],
+        [
+          [16, 119, -14],
+          [35, 124, -24],
+          [53, 114, -30],
+        ],
+        [
+          [13, 124, 0],
+          [35, 125, -7],
+          [52, 101, -12],
+        ],
+        [
+          [13, 116, 17],
+          [37, 122, 12],
+          [54, 103, 9],
+        ],
+      ]
+      knots.splice(1, 3, ...grip[i])
+    }
     finger(B, skin, knots, [8.37, 9.31, 10.19, 10.318][i], s)
   }
   finger(
     B,
     skin,
-    curl
+    curl === 2
       ? [
           [7, 29, 29],
-          [36, 47, 57],
-          [51, 67, 65],
-          [62, 93, 58],
+          [28, 53, 48],
+          [40, 77, 44],
+          [48, 101, 32.1],
         ]
-      : [
-          [7, 29, 29],
-          [19, 48, 47],
-          [24, 70, 61],
-          [28, 96, 68],
-        ],
+      : curl
+        ? [
+            [7, 29, 29],
+            [36, 47, 57],
+            [51, 67, 65],
+            [62, 93, 58],
+          ]
+        : [
+            [7, 29, 29],
+            [19, 48, 47],
+            [24, 70, 61],
+            [28, 96, 68],
+          ],
     12.7,
     s,
     true,
@@ -129,33 +167,45 @@ export function manus(B, s, skin) {
   )
   B.ellipse(-s * 0.014, -0.042, 0.021, 0.015, 0.031, 0.02, skin, 1.22, 16, 8)
   const start = B.nodes.length
+  B.fingerUV ??= []
   digits(B, skin, s, false)
   if (s < 0) {
     const curved = new B.constructor(2)
     curved.joint = B.joint
     digits(curved, skin, s, true)
-    B.pinch = { start, curved }
+    const held = new B.constructor(2)
+    held.joint = B.joint
+    digits(held, skin, s, 2)
+    B.pinch = { start, curved, held, coords: B.fingerUV }
   }
 }
 export function bindGrip(geo, pinch) {
   if (!pinch) return
-  const { start, curved } = pinch
+  const { start, curved, held, coords } = pinch
   const count = geo.attributes.position.count
-  for (let key of ['lidDelta', 'smileDelta']) {
-    if (!geo.attributes[key])
-      geo.setAttribute(key, new Int8BufferAttribute(new Int8Array(count * 3), 3, true))
-  }
-  const target = new BufferGeometry()
-  target.setAttribute('position', new Float32BufferAttribute(curved.pos, 3))
-  target.setIndex(curved.index)
-  target.computeVertexNormals()
-  // Store unit normals and offsets in facial motion channels. Every such
-  // vertex belongs to the hand, so no extra streams are needed for a grip.
+  if (!geo.attributes.uv) geo.setAttribute('uv', new Float32BufferAttribute(new Float32Array(count * 2), 2))
+  for (let j = 0; j < coords.length; j += 3)
+    geo.attributes.uv.setXY(coords[j], coords[j + 1], coords[j + 2])
+  // Keep the two sets of grip poses in the existing facial motion
+  // channels. Every such vertex belongs to a hand and never a face.
   const vertex = geo.attributes.position.array
-  for (let j = 0; j < curved.pos.length; j++) {
-    let i = start * 3 + j
-    geo.attributes.lidDelta.array[i] = Math.round(((curved.pos[j] - vertex[i]) * 127) / 0.113)
-    geo.attributes.smileDelta.array[i] = Math.round(target.attributes.normal.array[j] * 127)
+  for (const [pose, offset, shape] of [
+    [curved, 'lidDelta', 'smileDelta'],
+    [held, 'partDelta', 'browDelta'],
+  ]) {
+    for (const key of [offset, shape]) {
+      if (!geo.attributes[key])
+        geo.setAttribute(key, new Int8BufferAttribute(new Int8Array(count * 3), 3, true))
+    }
+    const target = new BufferGeometry()
+    target.setAttribute('position', new Float32BufferAttribute(pose.pos, 3))
+    target.setIndex(pose.index)
+    target.computeVertexNormals()
+    for (let j = 0; j < pose.pos.length; j++) {
+      let i = start * 3 + j
+      geo.attributes[offset].array[i] = Math.round(((pose.pos[j] - vertex[i]) * 127) / 0.113)
+      geo.attributes[shape].array[i] = Math.round(target.attributes.normal.array[j] * 127)
+    }
+    target.dispose()
   }
-  target.dispose()
 }

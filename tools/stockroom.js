@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs'
+import { kitchen, recipes } from '../src/bell/market/recipes.js'
+import { readFileSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { titles } from '../src/borough/titles.js'
 import { skin } from '../src/borough/bond.js'
@@ -95,6 +96,7 @@ let aimed = 0,
   tableCount = 0,
   itemsChecked = 0
 const selectedTypes = new Set()
+const kitchenList = {}
 function inspection(r, parts) {
   const nodes = bindings(
     r,
@@ -112,6 +114,8 @@ function inspection(r, parts) {
     assert.ok(a.shop === r.e.id && a.address && a.name && a.size.every((n) => n > 0))
     assert.ok(a.place.every(Number.isFinite) && titleOf(a) && byline(a) && annotation(a))
     selectedTypes.add(a.kind)
+    const flavor = kitchen.get(a.kind)
+    if (flavor) kitchenList[a.shop] = (kitchenList[a.shop] || 0) | (1 << flavor.index)
   }
   tableCount++
   for (let v of nodes) {
@@ -239,3 +243,10 @@ assert.equal(overshoot, 0)
 assert.ok(kinds.size >= 54)
 assert.equal(codes.size, 12)
 assert.equal(visits, 939)
+
+const table = 'src/borough/stores/tasting.json'
+const choices = recipes.map((r) => Object.values(kitchenList).filter((k) => k & (1 << r.index)).length)
+console.log('Culinary guide', Object.keys(kitchenList).length, 'shops', choices)
+assert.ok(choices.every((n) => n > 1))
+if (process.argv.includes('--menu')) writeFileSync(table, JSON.stringify(kitchenList) + '\n')
+else assert.deepEqual(kitchenList, JSON.parse(readFileSync(table)))

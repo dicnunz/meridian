@@ -52,7 +52,7 @@ export function articulated() {
       float id=floor(materialTint.w+.5);
       float fade=1.-smoothstep(5.,18.,d);
       float fiber=0.;
-      float gloss=.051;
+      float gloss=.051,nails=.0;
       if(id==15.||id==16.||id>=18.){
         c=fabric(id,c,portraitUV,n,d,materialTint.w-15.);
         directLight=max(0.,dot(sun,n));
@@ -85,7 +85,40 @@ export function articulated() {
           vec2 skin=restPoint.xy+restPoint.z*vec2(.794,.746);
           float rough=noise(skin*711.)-.5;
           float warmth=noise(skin*136.)-.5;
-          c+=fade*(vec3(.027,.019,.012)*rough+vec3(.047,.021,.016)*warmth);
+          c+=fade*(vec3(.033,.023,.019)*rough+vec3(.046,.024,.017)*warmth);
+          if(materialTint.w>1.24){
+             // T lies along the three phalanges. A continuous coordinate
+             // round the section puts the cuticle on the back of each
+             // fingertip and the whorl on the pad.
+             float t=portraitUV.x;
+             float h=portraitUV.y;
+             float a=2.*h-1.;
+             float side=sqrt(max(.0,1.-a*a));
+             float tip=step(1.28,materialTint.w);
+             float root=.821+.047*side*side-.017*tip;
+             float end=.966-.041*side*side;
+             float edge=.681+.076*tip;
+             float sd=max(max(root-t,t-end),.189*(side-edge));
+             float aa=min(.029,.002+.691*fwidth(sd));
+             float nail=step(.54,h)*(1.-smoothstep(-aa,aa,sd));
+             float moon=1.-smoothstep(.006,.021+aa,t-root+.013*side);
+             float rim=1.-smoothstep(.005,.017+aa,end-t);
+             float cuticle=step(.54,h)*(1.-smoothstep(.001,.009+aa,abs(sd-.004)));
+             float grooves=.0;
+             for(int i=0;i<3;i++){
+               float fold=abs(t-(i==0?.448:i==1?.513:.738)-.019*side-.011*warmth);
+               grooves+=1.-smoothstep(.002,.012+aa,fold);
+             }
+             float pad=length(vec2((t-.874)*5.97,side+.03*sin(skin.x*673.)));
+             float ridge=.5+.5*sin(112.*pad);
+             float printFade=(1.-smoothstep(.011,.051,fwidth(pad)))*(1.-smoothstep(.331,.92,pad))*(1.-h);
+             c*=1.-.161*cuticle-.095*grooves+.069*(ridge-.5)*printFade;
+             vec3 plate=c*vec3(1.26,1.63,1.709)+vec3(.063,.034,.028);
+             plate=mix(plate,vec3(.934,.836,.683),.341*moon+.653*rim);
+             c=mix(c,plate,nail);
+             nails=nail;
+             n=normalize(n+(1.-nail*.76)*vec3(.054,.034,.071)*rough);
+          }
         }
         if(id==1.&&restPoint.y>.34)c*=.815+.059*smoothstep(.446,.509,restPoint.y);
         if(id==9.){
@@ -94,7 +127,7 @@ export function articulated() {
         }
         c+=vec3(.046,.012,.007)*(1.-directLight);
         directLight=.67*scattered+.33*directLight;
-        gloss=.093;
+        gloss=.093+.192*nails;
       }else if(id==2.||id==10.){
         c*=.74+.24*max(.0,n.y);
         if(fade>.0)c+=fade*.037*noise(vec2(restPoint.x*690.+restPoint.z*216.,restPoint.y*120.));
@@ -205,8 +238,13 @@ export function articulated() {
         outward=mat3(pose)*heldNormal;
       }
       if(joint==11.&&tint.w>1.1&&tint.w<1.4&&grasp>.0&&dot(smileDelta,smileDelta)>.5){
-        local+=lidDelta*.113*grasp;
-        outward=mat3(pose)*mix(normal,smileDelta,grasp);
+        if(grasp>1.5){
+          local+=partDelta*.113;
+          outward=mat3(pose)*browDelta;
+        }else{
+          local+=lidDelta*.113*grasp;
+          outward=mat3(pose)*mix(normal,smileDelta,grasp);
+        }
       }
       vec3 q=(joints[int(joint+.01)]*vec4(local,1.)).xyz;
       if(tint.w>=15.){

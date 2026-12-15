@@ -957,3 +957,202 @@
     display: none;
   }
 }
+
+/* Pages from the local tasting book */
+.townTastes {
+  display: flex;
+  color: #764828;
+  gap: 18px;
+  align-items: center;
+  font-size: 13px;
+}
+.townTastes button,
+.seeTastes {
+  border: 1px solid var(--thread);
+  border-radius: 7px;
+  font-size: 13px;
+  min-height: 37px;
+  color: var(--sea);
+  padding: 7px 12px;
+}
+.seeTastes {
+  min-height: 33px;
+  border: 0;
+  color: var(--copper);
+  border-bottom: 1px solid #a8533670;
+  border-radius: 0;
+  padding: 5px 0;
+}
+.testTiles + .seeTastes {
+  margin-top: 10px;
+}
+.townTastes button:hover,
+.seeTastes:hover {
+  background: #2e46391a;
+}
+#tastingGuide {
+  margin: 10px 0 20px;
+  line-height: 1.4;
+  font-size: 13px;
+  color: #58574a;
+}
+#tastingLeaves {
+  border-block: 3px double var(--thread);
+  overflow-y: auto;
+  touch-action: pan-y;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: clamp(24px, 4.1vw, 78px);
+  grid-auto-flow: column;
+  grid-template-rows: repeat(8, auto);
+  scrollbar-width: thin;
+  max-height: clamp(191px, 63dvh, 659px);
+  margin-bottom: 12px;
+  align-items: start;
+}
+.tasteItem {
+  border-bottom: 1px solid var(--thread);
+}
+.tasteOffer {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: start;
+  color: #173832;
+  gap: clamp(8px, 1.36vw, 20px);
+  padding: 10px 6px;
+  min-height: clamp(57px, 7.56dvh, 80px);
+  text-align: left;
+}
+.tasteOffer:hover,
+.tasteOffer[aria-expanded='true'] {
+  background: #81764912;
+}
+.tasteOffer svg {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: #476556;
+}
+.tasteOffer span:nth-child(2) {
+  flex: auto;
+}
+.tasteOffer strong {
+  display: block;
+  font: normal clamp(18px, 1.74vw, 24px)/1.13 var(--title);
+  letter-spacing: -0.3px;
+}
+.tasteOffer small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.37;
+  margin-top: 3px;
+  color: #4e5f52;
+}
+.tasteOffer span:last-child {
+  color: #495843;
+  font-size: 19px;
+}
+.tasted .tasteOffer svg {
+  transform: rotate(-12deg);
+  color: var(--copper);
+}
+.tasted strong {
+  color: #8f3920;
+}
+.tasteDetails {
+  display: flex;
+  gap: 8px;
+  padding: 11px 8px;
+  align-items: center;
+  background: #fdf2d7ad;
+}
+.tasteDetails div {
+  line-height: 1.38;
+  flex: auto;
+  font-size: 13px;
+}
+.tasteDetails small {
+  color: var(--copper);
+  display: block;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+  font-size: 10px;
+}
+.tasteDetails button {
+  background: none;
+  color: var(--sea);
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid var(--thread);
+  border-radius: 6px;
+  font-size: 12px;
+}
+.tasteDetails button:last-child {
+  background: var(--sea);
+  color: var(--bone);
+}
+.tasteDetails button:hover {
+  background: #336157;
+  color: var(--bone);
+}
+@media (max-width: 800px) {
+  .townTastes {
+    gap: 9px;
+  }
+  .tasteOffer small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 710px) {
+  .townTastes {
+    flex-direction: column;
+    align-items: end;
+    gap: 3px;
+    font-size: 11px;
+  }
+  .townTastes button {
+    min-height: 29px;
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  #tastingLeaves {
+    display: block;
+  }
+  #tastingGuide {
+    font-size: 12px;
+    margin-bottom: 12px;
+  }
+  .tasteOffer {
+    padding: 12px 5px;
+    gap: 14px;
+  }
+  .tasteOffer strong {
+    font-size: 20px;
+  }
+  .tasteOffer small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 550px) {
+  .case-stock:has(.seeTastes) .case-at {
+    padding-block: 9px;
+  }
+  .case-stock:has(.seeTastes) #caseOptions {
+    margin-top: 8px;
+  }
+  .case-stock:has(.seeTastes) .case-rule {
+    margin-block: 10px;
+  }
+  .case-stock:has(.seeTastes) #foundTitle {
+    margin: 8px 0 4px;
+  }
+  .case-spread:has(.seeTastes) .case-stage {
+    height: clamp(260px, 40dvh, 393px);
+  }
+}

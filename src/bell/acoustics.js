@@ -129,8 +129,10 @@ export function exchangeAcoustics(ctx, master, feet, noise, oscillator) {
   function taste(at, now) {
     const snack = at.tasting
     if (!snack) return
+    const tray = snack.trade ? master : field
     if (held !== snack) {
       held = snack
+      lifted = null
       if (at.now - snack.since < 0.47) {
         // The foot of the porcelain dish clears the marble counter.
         for (let [f, span, amp] of [
@@ -139,17 +141,47 @@ export function exchangeAcoustics(ctx, master, feet, noise, oscillator) {
           [5127, 0.186, 0.004],
           [440, 0.071, 0.038],
         ]) {
-          mode(field, now + 0.013, f, amp, span, 0.991)
+          mode(tray, now + 0.013, f, amp, span, 0.991)
         }
       }
     }
-    if (snack.biteAt == null || lifted === snack || at.now < snack.biteAt + 0.751) return
-    lifted = snack
+    if (snack.biteAt == null || lifted === snack.biteAt || at.now < snack.biteAt + 0.751) return
+    lifted = snack.biteAt
     if (at.now - snack.biteAt > 1.38) return
     const t = now + Math.max(0.002, 1.024 - at.now + snack.biteAt)
-    const fresh = snack.kind >= 4,
+    if (snack.trade?.drink) {
+      // Air drawn across a narrow opening, two soft bubbles, then
+      // the cup foot making contact with the saucer.
+      const { n, b, g } = noise(1406, 1.614, 'bandpass', tray)
+      b.frequency.setValueAtTime(1512, t)
+      b.frequency.exponentialRampToValueAtTime(683, t + 0.198)
+      g.gain.setValueAtTime(0.000001, t)
+      g.gain.exponentialRampToValueAtTime(0.092, t + 0.046)
+      g.gain.exponentialRampToValueAtTime(0.023, t + 0.117)
+      g.gain.exponentialRampToValueAtTime(0.068, t + 0.167)
+      g.gain.exponentialRampToValueAtTime(0.000001, t + 0.293)
+      mode(tray, t + 0.021, 531, 0.013, 0.161, 1.619, 0.009)
+      mode(tray, t + 0.157, 438, 0.021, 0.113, 1.364)
+      mode(tray, t + 0.306, 273, 0.019, 0.184, 0.507, 0.034)
+      n.stop(t + 0.312)
+      n.onended = () => {
+        n.disconnect()
+        b.disconnect()
+        g.disconnect()
+      }
+      for (let [f, amp, decay] of [
+        [2741, 0.009, 0.311],
+        [1856, 0.022, 0.259],
+        [391, 0.032, 0.071],
+      ]) {
+        mode(tray, t + 1.047, f, amp, decay, 0.992)
+        mode(tray, t + 1.061, f * 1.009, amp * 0.364, decay, 0.999)
+      }
+      return
+    }
+    const fresh = snack.kind >= 4 && snack.kind <= 9,
       snap = snack.kind === 6 || snack.kind === 2
-    const { n, b, g } = noise(fresh ? 956 : 2071, snap ? 0.782 : 1.4, 'bandpass', field)
+    const { n, b, g } = noise(fresh ? 956 : 2071, snap ? 0.782 : 1.4, 'bandpass', tray)
     b.frequency.setTargetAtTime(466, t + 0.015, 0.091)
     // A few irregular crackles, followed by the empty dish lifting
     // free of the fingers.
@@ -159,7 +191,7 @@ export function exchangeAcoustics(ctx, master, feet, noise, oscillator) {
       g.gain.setValueAtTime(0.000001, x)
       g.gain.exponentialRampToValueAtTime(amp, x + 0.002)
       g.gain.exponentialRampToValueAtTime(0.000001, x + 0.024)
-      mode(field, x, 271 + random() * 768, amp * 0.108, 0.052, 0.721, 0.002)
+      mode(tray, x, 271 + random() * 768, amp * 0.108, 0.052, 0.721, 0.002)
     }
     n.stop(t + 0.321)
     n.onended = () => {
@@ -167,8 +199,8 @@ export function exchangeAcoustics(ctx, master, feet, noise, oscillator) {
       b.disconnect()
       g.disconnect()
     }
-    mode(field, t + 0.593, 1687, 0.011, 0.281, 0.996)
-    mode(field, t + 0.594, 297, 0.022, 0.041, 0.933)
+    mode(tray, t + 0.593, 1687, 0.011, 0.281, 0.996)
+    mode(tray, t + 0.594, 297, 0.022, 0.041, 0.933)
   }
   const voices = concourseVoices(ctx, part, field, noise, mode, random)
   const toy = musicBox(part(0.913), mode, noise, random)
@@ -202,6 +234,7 @@ export function exchangeAcoustics(ctx, master, feet, noise, oscillator) {
     room.gain.setTargetAtTime(0, t, 0.24)
   }
   return (p, t, weather, day) => {
+    taste(p, t)
     if (!inGarden(p.x, p.z, 59) || p.y > bell.top + 47 || p.dive || p.pod) return lull(t)
     const interior = underGlass(p)
     const k = Math.max(Math.abs(p.x - bell.x) - 27, Math.abs(p.z - bell.z) - 48, p.y - bell.top - 23)
@@ -210,7 +243,6 @@ export function exchangeAcoustics(ctx, master, feet, noise, oscillator) {
     dry = false
     toy(p, t)
     ratchet(p, t)
-    taste(p, t)
     chamber(p, t, interior)
     voices(p, t, day)
     const amount = strength * (interior ? 1 : 0.498)

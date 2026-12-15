@@ -1,3 +1,4 @@
+import { listing } from './tastes.js'
 import { viewer } from './handle.js'
 import { guilds } from '../trades.js'
 import { annotation, byline, titleOf } from './ticket.js'
@@ -131,6 +132,14 @@ export function findings({ p, U, settings, service, go, pin, say }) {
   const guide = gazetteer({ p, U, drawer, directory, pin, go })
   const stageBody = $('turnRoom'),
     guideBody = $('townList')
+  function book(open) {
+    $('tradeList').hidden = open
+    $('tastingBook').hidden = !open
+    if (open) listing({ directory, p, pin, go, make })
+    scrollReset()
+  }
+  $('tastingBack').onclick = () => book(false)
+  $('tastingLink').onclick = () => book(true)
   const scrollReset = () => {
     menu.scrollTop = 0
   }
@@ -270,6 +279,10 @@ export function findings({ p, U, settings, service, go, pin, say }) {
       more,
       button,
       perform,
+      tastes() {
+        route('guide')
+        book(true)
+      },
       stage,
       confirm,
       options,
@@ -288,7 +301,7 @@ export function findings({ p, U, settings, service, go, pin, say }) {
     if (mode === 'guide') {
       stage.close()
       guide()
-      scrollReset()
+      book(false)
       return
     }
     items = mode === 'case' ? drawer.owned() : stock.collection
@@ -350,8 +363,13 @@ export function findings({ p, U, settings, service, go, pin, say }) {
     if (step) {
       e.preventDefault()
       e.stopPropagation()
-      if (mode === 'guide') $(step === 1 ? 'listNext' : 'listPrev').click()
-      else change(step)
+      if (mode === 'guide') {
+        if (!$('tastingBook').hidden) {
+          const list = [...$('tastingBook').querySelectorAll('.tasteOffer')]
+          const i = list.indexOf(document.activeElement)
+          list[(i + step + list.length) % list.length]?.focus()
+        } else $(step === 1 ? 'listNext' : 'listPrev').click()
+      } else change(step)
     }
   })
   panel.addEventListener('magnify', (e) => {

@@ -1,3 +1,4 @@
+import { extra, beaker } from './delights.js'
 import { C, M, PI, tau } from '../iron.js'
 import { patch, turned, pathOf, pipe } from '../../craft.js'
 import { breads } from './oven.js'
@@ -125,6 +126,8 @@ export function saucer(stock) {
     return stock('sample-' + id, { cast: false, live: true, portable: id })
   }
   painted(part('dish'))
+  beaker(part('cup'))
+  for (let k = 8; k <= 12; k++) extra(part(k), k)
   for (let i = 0; i < 8; i++) {
     let b = part(i)
     if (i < 4) {

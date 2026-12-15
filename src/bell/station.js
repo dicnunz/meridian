@@ -1,3 +1,4 @@
+import { placeSetting, tableware } from './market/porcelain.js'
 import { transition } from './veil.js'
 import { cabinet, insideVertex, insideSurface } from './section/material.js'
 import { setupPieces, updatePieces } from './yard/display.js'
@@ -82,6 +83,11 @@ export function exchangeHall(parts) {
   uni('gardenOrigin', new T.Vector3(bell.x, bell.top, bell.z))
   uni('hallLight', 1)
   uni('gardenHands', new T.Vector3())
+  uni('steep', new T.Vector4())
+  uni('cupTurn', new T.Vector2())
+  uni('cupDye', new T.Vector3())
+  uni('trivet', new T.Vector2())
+  const porcelain = shader(placeSetting, tableware)
   const spray = fountain(),
     tray = []
   let keys
@@ -130,7 +136,15 @@ export function exchangeHall(parts) {
     }
     const o = mesh(
       repeat ? multiply(g, repeat) : g,
-      t.cartography ? drum : t.glass ? clear : t.leaf ? green : iron,
+      t.kind?.startsWith('sample-')
+        ? porcelain
+        : t.cartography
+          ? drum
+          : t.glass
+            ? clear
+            : t.leaf
+              ? green
+              : iron,
       t.glass ? 1.191 : t.leaf ? 0.177 : t.kind === 'paving' ? 0.06 : -0.143,
     )
     if (t.marks) keys = mechanisms(g, t.marks)
@@ -152,14 +166,37 @@ export function exchangeHall(parts) {
     updatePieces(p, clock, fast)
     if (keys) keys(p, clock)
     const plate = p.serving
+    if (plate) {
+      const { dish, kind, cup, food, heat, height, slope, tint } = plate
+      if (cup) U.cupTurn.value.set(-Math.sin(cup.azimuth), Math.cos(cup.azimuth))
+      U.steep.value.set(slope || 0, height || 0, kind, heat || 0)
+      const colour =
+        kind === 14 || kind === 19
+          ? [0.182, 0.207, 0.233]
+          : kind === 17
+            ? [0.271, 0.412, 0.347]
+            : [0.889, 0.836, 0.713]
+      U.cupDye.value.fromArray(tint || colour)
+      const top = cup || food
+      const h = top ? Math.max(0, top.y - dish.y - 0.013) : 1
+      U.trivet.value.set(Math.exp(-h * 28), p.sheltered ? 1 : 0)
+    }
     for (let [o, key] of tray) {
       const hit =
         p.parcels?.[key] ||
-        (plate && (key === 'dish' ? plate.dish : key === plate.kind ? plate.food : null))
+        (plate &&
+          (key === 'dish'
+            ? plate.dish
+            : key === 'cup'
+              ? plate.cup
+              : key === plate.kind
+                ? plate.food
+                : null))
       o.visible = !!hit
       if (hit) {
         o.position.set(hit.x, hit.y, hit.z)
-        o.rotation.y = hit.angle
+        o.rotation.set(hit.pitch ?? 0, hit.angle, 0, 'YXZ')
+        if (hit.azimuth) o.rotateY(hit.azimuth)
         o.scale.setScalar(hit.scale ?? 1)
       }
     }

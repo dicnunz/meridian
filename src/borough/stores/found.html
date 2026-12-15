@@ -89,39 +89,58 @@
     </article>
   </div>
   <article id="townList" hidden>
-    <div class="directory-title">
-      <div>
-        <span class="found-subtitle">Twelve trades</span>
-        <h3>Shop guide</h3>
+    <div id="tradeList">
+      <div class="directory-title">
+        <div>
+          <span class="found-subtitle">Twelve trades</span>
+          <h3>Shop guide</h3>
+        </div>
+        <div class="townTastes">
+          <span id="caseStamps"></span>
+          <button id="tastingLink">Tasting book</button>
+        </div>
       </div>
-      <span id="caseStamps"></span>
-    </div>
-    <div id="tradeMarks" role="group" aria-label="Filter by trade"></div>
-    <div class="guide-controls">
-      <label for="searchTrade"
-        ><i data-i="focus"></i
-        ><input
-          id="searchTrade"
-          type="search"
-          placeholder="Find a shop, street or trade"
-          maxlength="70"
-          spellcheck="false"
-          autocomplete="off"
-      /></label>
-      <button id="allTrades">All trades</button>
-    </div>
-    <div class="guide-lines">
-      <span id="guideResults" aria-live="polite"></span>
-      <span>Nearest first</span>
-    </div>
-    <div id="nearShops" tabindex="0"></div>
-    <div class="guide-foot">
-      <span>Walk in and inspect a piece to keep it. Each trade has its own stamp.</span>
-      <div>
-        <button id="listPrev" aria-label="Previous shops"><i data-i="up"></i></button
-        ><span id="guidePage"></span
-        ><button id="listNext" aria-label="More shops"><i data-i="up"></i></button>
+      <div id="tradeMarks" role="group" aria-label="Filter by trade"></div>
+      <div class="guide-controls">
+        <label for="searchTrade"
+          ><i data-i="focus"></i
+          ><input
+            id="searchTrade"
+            type="search"
+            placeholder="Find a shop, street or trade"
+            maxlength="70"
+            spellcheck="false"
+            autocomplete="off"
+        /></label>
+        <button id="allTrades">All trades</button>
       </div>
+      <div class="guide-lines">
+        <span id="guideResults" aria-live="polite"></span>
+        <span>Nearest first</span>
+      </div>
+      <div id="nearShops" tabindex="0"></div>
+      <div class="guide-foot">
+        <span>Walk in and inspect a piece to keep it. Each trade has its own stamp.</span>
+        <div>
+          <button id="listPrev" aria-label="Previous shops"><i data-i="up"></i></button
+          ><span id="guidePage"></span
+          ><button id="listNext" aria-label="More shops"><i data-i="up"></i></button>
+        </div>
+      </div>
+    </div>
+    <div id="tastingBook" hidden>
+      <div class="directory-title">
+        <div>
+          <span class="found-subtitle">Bellwether kitchens</span>
+          <h3>Tasting book</h3>
+        </div>
+        <div class="townTastes">
+          <span id="tasteCount"></span>
+          <button id="tastingBack">Shop guide</button>
+        </div>
+      </div>
+      <p id="tastingGuide"></p>
+      <div id="tastingLeaves"></div>
     </div>
   </article>
 </section>

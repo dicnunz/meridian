@@ -1,3 +1,4 @@
+import { palate, recipes, canTaste } from './recipes.js'
 import { counters, atCounter } from './address.js'
 import { inMarket } from './visit.js'
 import { guestSeat } from './seating.js'
@@ -43,6 +44,25 @@ export function sample(p) {
   const t = p.tasting
   if (t) {
     if (t.biteAt != null || (!p.cafeSeat && guestSeat(p))) return
+    if (t.trade) {
+      const r = t.trade
+      const verb = r.drink ? (t.sips ? 'Finish ' : 'Sip ') : 'Taste '
+      return {
+        label: verb + r.name.toLowerCase(),
+        use() {
+          if (t.biteAt != null) return
+          t.biteAt = Math.max(t.since + 0.457, p.now)
+          if (t.sips) return 'Last sip · ' + r.name
+          const notes = palate()
+          const count = notes.count + (notes.at[r.index] === null)
+          return (
+            r.note +
+            ' · ' +
+            (count === recipes.length ? 'Tasting book complete' : count + ' / ' + recipes.length)
+          )
+        },
+      }
+    }
     return {
       label: 'Taste ' + menu[t.kind][0].toLowerCase(),
       use() {
@@ -71,19 +91,27 @@ export function sample(p) {
 export function tasting(p, now) {
   const t = p.tasting
   if (!t) return false
-  if (t.biteAt != null && now >= t.biteAt + 1.03) p.savours = (p.savours || 0) | (1 << t.kind)
-  if (
-    (t.biteAt != null && now >= t.biteAt + 1.847) ||
-    !inGarden(p.x, p.z, 13) ||
-    (!inMarket(p) && !p.cafeSeat?.spot.court) ||
-    p.wet ||
-    p.spill ||
-    p.scope ||
-    p.pod ||
-    now < t.since - 0.03
-  ) {
+
+  if (!canTaste(p) || (!t.trade && !inGarden(p.x, p.z, 13)) || now < t.since - 0.03) {
     p.tasting = null
     return false
+  }
+  if (t.biteAt == null) return true
+  const age = now - t.biteAt
+  const drink = t.trade?.drink
+  if (age >= (drink ? 1.108 : 1.03) && !t.stamped) {
+    t.stamped = true
+    if (t.trade) palate().mark(t.trade, t.shop)
+    else p.savours = (p.savours || 0) | (1 << t.kind)
+  }
+  if (age >= (drink ? 2.328 : 1.847)) {
+    if (drink && !t.sips) {
+      t.sips = 1
+      t.biteAt = null
+    } else {
+      p.tasting = null
+      return false
+    }
   }
   return true
 }
