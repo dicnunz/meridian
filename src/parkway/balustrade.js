@@ -1,3 +1,4 @@
+import { gantry } from './guideway.js'
 import { cadency, bandId } from './crossSection.js'
 import { form, putBar, zinc, dark, plate, iron, snow, inks } from './members.js'
 import { regionOf } from './swath.js'
@@ -112,6 +113,7 @@ function pole(level, p, sink) {
 export function emitPoles(level) {
   return (zone, sink) => {
     if (zone.lamps) for (let p of zone.lamps) pole(level, p, sink)
+    if (zone.signs) for (let sign of zone.signs) gantry(level, sign, sink)
     if (level === 0) elbows(zone, sink)
   }
 }

@@ -1,3 +1,4 @@
+import { signs } from './panelsGlass.js'
 import { roadUsers } from './sharing.js'
 import { longShadows } from './shade.js'
 import { brace, emitFrames } from './trestles.js'
@@ -33,6 +34,7 @@ export function parkways() {
   sitPiers(net.columns)
   net.trusses = brace(net)
   sitLamps(net)
+  signs(group, net)
   const concrete = shader(formVertex, formSurface, { mask: silhouette })
   const trestle = shader(formVertex, lightSection)
   group.add('supports', members, concrete, [

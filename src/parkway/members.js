@@ -218,6 +218,7 @@ void main(){
     float d=length(core-eye);
     // Keep small tie rods and light emitters legible at a distance.
     vec2 actual=max(size,min(size*2.81,vec2(d*(pigment.w>3.5?.000467:.000238))));
+    if(pigment.w<-.5)actual=size;
     vec3 origin=core+side*position.x*actual.x+forward*position.z*actual.y;
     vec3 up=upright?vec3(0.,1.,0.):line;
     vec2 edge=vec2(headOfSpan.w-heel.w,section.y-section.x);
@@ -227,11 +228,11 @@ void main(){
     project(origin);
     float u=abs(normal.z)>.5?position.x*size.x:position.z*size.y;
     dimensions=vec4(u,f*span,span,abs(normal.y));
-    metal=pigment;
+    metal=vec4(pigment.xyz,abs(pigment.w));
 }
 `
 
-// Materials. 0 formed concrete, 1 painted steel, 2 exposed metal,
+// Materials. -1 sign back (physical depth), 0 formed concrete, 1 painted steel, 2 exposed metal,
 // 3 wire, 4 ivory light, 5 orange beacon, 6 inert rubber, 7 taper,
 // 8 red/white frequency beacon, 9 navigation light.
 export const formSurface =
