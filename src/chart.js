@@ -1,3 +1,7 @@
+import { bell, exchange, inBorough } from './bell/survey.js'
+import { hitShop } from './borough/guides/paper.js'
+import { engraving, projected } from './borough/guides/engraving.js'
+import { layerFor, districtLabels, placenames, drawCars } from './borough/guides/placeNames.js'
 import { alder, paths, overlook, onPier, woodSites, circuitHint } from './alder.js'
 import { alignCar } from './zenith.js'
 import { pickupSpot, curbside } from './carshare.js'
@@ -148,6 +152,22 @@ export function chart({ U, p, places, initial, selected, local }) {
   let centerX = local?.x ?? 0,
     centerZ = local?.z ?? 0,
     zoom = local?.zoom ?? 1
+  let layer = layerFor(initial) || 'outings',
+    city
+  const bar = $('cityLayers')
+  const limit = () => (inBorough(centerX, centerZ, 146) ? 1024 : 128)
+  const cityOverview = () => center({ x: bell.x - 185, z: bell.z }, 37.35)
+  const lineOverview = () => center({ x: bell.x - 484, z: bell.z }, 57.3)
+  const rescale = () => (map.clientWidth ? clamp(586 / map.clientWidth, 1, 2.09) : 1)
+  let pending = 0
+  function redraw() {
+    if (!pending)
+      pending = requestAnimationFrame(() => {
+        pending = 0
+        if (map.getClientRects().length) draw()
+      })
+  }
+  const locateHere = () => center(p, inBorough(p.x, p.z) ? Math.max(zoom, 108) : clamp(zoom, 16, 128))
   let choice = initial,
     targets = [],
     trip
@@ -157,6 +177,7 @@ export function chart({ U, p, places, initial, selected, local }) {
   const wz = (y) => clamp(centerZ + ((y - cy) * L) / (h * zoom), -49980, 49980)
   function bounded() {
     centerX = wrap(centerX)
+    if (zoom > 128 && !inBorough(centerX, centerZ, 350)) zoom = 128
     centerZ = clamp(centerZ, -L * 0.5 * (1 - 1 / zoom), L * 0.5 * (1 - 1 / zoom))
   }
   function line(x, y, a, b) {
@@ -620,9 +641,22 @@ export function chart({ U, p, places, initial, selected, local }) {
     path('#fff7e6', 3)
   }
   function draw() {
+    if (pending) {
+      cancelAnimationFrame(pending)
+      pending = 0
+    }
     bounded()
-    const hint =
-      choice.deck === 'south'
+    city = projected(px, py, zoom, w, h)
+    const showLayers = !!city?.active
+    bar.hidden = !showLayers
+    if (showLayers)
+      for (let b of bar.children) {
+        const value = String(layer === b.dataset.layer)
+        if (b.getAttribute('aria-pressed') !== value) b.setAttribute('aria-pressed', value)
+      }
+    const hint = showLayers
+      ? districtLabels[layer]
+      : choice.deck === 'south'
         ? 'Use X at the rail to launch the survey craft. R skips the guided flight. X in orbit guides you back to the terminal.'
         : choice.hike
           ? circuitHint
@@ -656,20 +690,41 @@ export function chart({ U, p, places, initial, selected, local }) {
       }
       path('#d0e2cc48', 1.45)
     }
+    engraving(ctx, city, layer, choice)
     transit()
+    if (city?.active && layer === 'transit') drawCars(ctx, city, p, px, py)
     cableRoute()
     flightPath()
     natureTrail()
     trailPaths()
     route()
-    const size = matchMedia('(max-width:680px)').matches ? 34 : 26
+    const fontScale = city?.active ? rescale() : 1
+    const size = city?.active
+      ? 26 * Math.sqrt(fontScale)
+      : matchMedia('(max-width:680px)').matches
+        ? 34
+        : 26
     targets = []
     const tx = px(choice.x),
       ty =
         Math.abs(choice.z) > 49900 && py(choice.z) > -1
           ? Math.min(h - size - 3, Math.max(size + 3, py(choice.z)))
           : py(choice.z)
-    let labels = [{ x: tx, y: ty + (ty > 123 ? -size - 47 : size + 47), w: 234, h: 48 }]
+    const nameScale = 1.1 * fontScale
+    const lineTag = city?.active && layer === 'transit' && choice.stop != null
+    const cover = city?.active && layer === 'transit' && choice === exchange
+    const tagWidth = 34 + (choice.name?.length || 12) * 13.671 * nameScale
+    const labelX = lineTag ? tx + (tx > cx ? -1 : 1) * (size + tagWidth * 0.5 + 19) : tx
+    const labelY = lineTag ? ty : ty + (ty > 123 * fontScale ? -1 : 1) * (size + 47 * fontScale)
+    let labels = cover ? [] : [{ x: labelX, y: labelY, w: tagWidth, h: 45 * nameScale }]
+    if (city?.active) {
+      const ratio = w / (map.clientWidth || w)
+      for (let el of [bar, $('zoomIn').parentElement]) {
+        const a = el.offsetWidth * ratio,
+          b = el.offsetHeight * ratio
+        labels.push({ x: el.offsetLeft * ratio + a * 0.5, y: el.offsetTop * ratio + b * 0.5, w: a, h: b })
+      }
+    }
     const avoid = (x, y, w, h) =>
       labels.some(
         (b) => Math.abs(b.x - x) < (w + b.w) * 0.5 + 12 && Math.abs(b.y - y) < (h + b.h) * 0.5 + 6,
@@ -684,6 +739,7 @@ export function chart({ U, p, places, initial, selected, local }) {
             ? Math.min(h - size - 3, Math.max(size + 3, py(q.z)))
             : py(q.z)
       const v = q === choice
+      if (q === exchange && (cover || (city?.active && !v && (zoom > 82 || layer !== 'outings')))) continue
       if (x < -size || y < -size || x > w + size || y > h + size) continue
       if (!v && targets.some((t) => Math.hypot(x - t.x, y - t.y) < 2 * size + 7)) continue
       disk(x, y, size, v ? '#ffcf84' : '#0e2731ef', v ? '#293c41' : '#ededdaaa', 2.32)
@@ -738,14 +794,39 @@ export function chart({ U, p, places, initial, selected, local }) {
         }
       }
     }
-    if (zoom >= 91) {
+    if (city?.active)
+      placenames({
+        ctx,
+        view: city,
+        layer,
+        p,
+        selection: choice,
+        labels,
+        targets,
+        avoid,
+        size,
+        w,
+        h,
+        px,
+        py,
+        fontScale,
+      })
+    if (zoom >= 91 || (city?.active && layer === 'cars' && zoom >= 36)) {
       const vehicles = curbside(centerX, centerZ, C / (zoom * 2), L / (zoom * 2))
       vehicles.sort((a, b) => Number(b.moved || false) - Number(a.moved || false))
       for (let car of vehicles) {
         const x = px(car.x),
           y = py(car.z)
         const picked = choice.vehicle === car.id
-        const radius = car.moved || picked ? 17 : 11.3
+        if (city?.active && layer !== 'cars' && !picked && !car.moved && inBorough(car.x, car.z)) continue
+        const radius =
+          city?.active && layer === 'cars'
+            ? picked || car.moved
+              ? 25.436
+              : 18.14
+            : car.moved || picked
+              ? 17
+              : 11.3
         if (!picked && targets.some((t) => Math.hypot(t.x - x, t.y - y) < t.size + radius - 3)) continue
         const name = models[(car.colour >> 4) & 7]
         const q = {
@@ -761,7 +842,7 @@ export function chart({ U, p, places, initial, selected, local }) {
         targets.push({ x, y, q, size: radius + 5.3 })
       }
     }
-    if (tx >= 0 && ty >= 0 && tx <= w && ty <= h) {
+    if (!cover && tx >= 0 && ty >= 0 && tx <= w && ty <= h) {
       if (!choice.name) disk(tx, ty, 9, '#ffcf84', '#0e2634')
       disk(tx, ty, size + 10, null, '#ffcf84', 4.35)
     }
@@ -788,12 +869,12 @@ export function chart({ U, p, places, initial, selected, local }) {
     ctx.fill()
     path('#0d2228', 4)
     ctx.restore()
-    if (tx >= 0 && ty >= 0 && tx <= w && ty <= h) {
-      tag(choice.name || 'Custom drop', tx, ty + (ty > 123 ? -size - 47 : size + 47), '#ffd49b', 1.1)
+    if (!cover && tx >= 0 && ty >= 0 && tx <= w && ty <= h) {
+      tag(choice.name || 'Custom drop', labelX, labelY, '#ffd49b', nameScale)
     }
     instrument()
     $('zoomOut').disabled = zoom <= 1
-    $('zoomIn').disabled = zoom >= 128
+    $('zoomIn').disabled = zoom >= limit()
   }
   function center(q, s) {
     centerX = q.x
@@ -803,20 +884,25 @@ export function chart({ U, p, places, initial, selected, local }) {
   }
   function choose(v, focus = false) {
     choice = v
+    layer = layerFor(v) || layer
     trip = selected(v)
-    if (v.hike && v.local !== true && (focus || (v === initial && !local))) frameWood()
+    if (v === exchange && focus) {
+      layer = 'outings'
+      cityOverview()
+    } else if (v.hike && v.local !== true && (focus || (v === initial && !local))) frameWood()
     else if (v.air != null && (focus || (v === initial && !local && p.plane))) frameAirway(v.air)
     else if (focus && zoom > 1) center(v, zoom)
     else draw()
   }
-  function magnify(factor, x = cx, y = cy) {
+  function magnify(factor, x = cx, y = cy, eager = true) {
     let a = wx(x),
       b = wz(y)
-    zoom = clamp(zoom * factor, 1, 128)
+    zoom = clamp(zoom * factor, 1, limit())
     centerX = a - ((x - cx) * C) / (w * zoom)
     centerZ = b - ((y - cy) * L) / (h * zoom)
     if (zoom === 1) centerX = centerZ = 0
-    draw()
+    if (eager) draw()
+    else redraw()
   }
   function hit(x, y) {
     let best = null,
@@ -832,6 +918,10 @@ export function chart({ U, p, places, initial, selected, local }) {
         min = d
       }
     }
+    if (!best && city?.active && zoom >= 63) {
+      const shop = hitShop(wx(x) - bell.x, wz(y) - bell.z, city.sheet)
+      if (shop) return shop
+    }
     if (!best && zoom >= 51) {
       const a = wx(x),
         b = wz(y),
@@ -844,7 +934,8 @@ export function chart({ U, p, places, initial, selected, local }) {
     return best
   }
   function select(x, y) {
-    choose(hit(x, y) || { x: wx(x), z: wz(y), yaw: 0, pitch: -0.35, alt: 140 })
+    const entry = hit(x, y)
+    choose(entry || { x: wx(x), z: wz(y), yaw: 0, pitch: -0.35, alt: 140 }, entry === exchange && zoom < 26)
   }
   function locate(e) {
     const b = map.getBoundingClientRect()
@@ -852,7 +943,7 @@ export function chart({ U, p, places, initial, selected, local }) {
   }
   map.onwheel = (e) => {
     e.preventDefault()
-    magnify(Math.exp(-clamp(e.deltaY, -420, 420) * 0.00283), ...locate(e))
+    magnify(Math.exp(-clamp(e.deltaY, -420, 420) * 0.00283), ...locate(e), false)
   }
   let contacts = new Map(),
     moved = false
@@ -863,6 +954,7 @@ export function chart({ U, p, places, initial, selected, local }) {
   }
   map.onpointerdown = (e) => {
     if (e.button !== 0 || contacts.size > 1) return
+    if (pending) draw()
     const [x, y] = locate(e)
     map.setPointerCapture(e.pointerId)
     contacts.set(e.pointerId, { x, y, x0: x, y0: y })
@@ -884,8 +976,8 @@ export function chart({ U, p, places, initial, selected, local }) {
     const [a, b, end] = gesture()
     centerX += ((u - a) * C) / (w * zoom)
     centerZ += ((v - b) * L) / (h * zoom)
-    if (start > 12 && end > 12) magnify(end / start, a, b)
-    else draw()
+    if (start > 12 && end > 12) magnify(end / start, a, b, false)
+    else redraw()
   }
   map.onpointerup = (e) => {
     if (!contacts.has(e.pointerId)) return
@@ -898,7 +990,7 @@ export function chart({ U, p, places, initial, selected, local }) {
     let action = {
       Equal: () => magnify(2),
       Minus: () => magnify(0.5),
-      Home: () => center(p, 16),
+      Home: locateHere,
       Digit0: () => center({ x: 0, z: 0 }, 1),
       Enter: () => select(cx, cy),
       ArrowLeft: () => {
@@ -926,13 +1018,34 @@ export function chart({ U, p, places, initial, selected, local }) {
   $('zoomIn').onclick = () => magnify(2)
   $('zoomOut').onclick = () => magnify(0.5)
   $('zoomAll').onclick = () => center({ x: 0, z: 0 }, 1)
-  $('locate').onclick = () => center(p, Math.max(zoom, 16))
+  $('locate').onclick = locateHere
+  $('citySpot').onclick = () => {
+    choose(exchange, true)
+    $('destinations').querySelector('.chosen')?.scrollIntoView({ block: 'nearest' })
+  }
+  for (const b of bar.children)
+    b.onclick = () => {
+      layer = b.dataset.layer
+      if ((layer === 'shops' || layer === 'cars') && zoom < 135) {
+        const near = inBorough(choice.x, choice.z) ? choice : inBorough(p.x, p.z) ? p : exchange
+        center(near, layer === 'shops' ? 228 : 156)
+      } else if (layer === 'transit') lineOverview()
+      else draw()
+    }
   $('findChoice').onclick = () =>
     choice.hike && !choice.local
       ? frameWood()
       : choice.air != null
         ? frameAirway(choice.air)
-        : center(choice, Math.max(zoom, choice.plot || choice.vehicle != null ? 128 : 16))
+        : inBorough(choice.x, choice.z)
+          ? center(
+              choice,
+              Math.max(
+                zoom,
+                choice.shopId != null || choice.guildId != null || choice.outing != null ? 318 : 157,
+              ),
+            )
+          : center(choice, clamp(zoom, choice.plot || choice.vehicle != null ? 128 : 16, 128))
   choose(initial)
   return { choose }
 }

@@ -1,3 +1,5 @@
+import { stopTime } from './borough/guides/placeNames.js'
+import { walks as outingsList } from './borough/guides/town.js'
 import { fieldGuide, inGallery } from './borough/guides/days.js'
 import { galleryGames } from './borough/gardens/pastimes.js'
 import { invitations } from './borough/gardens/invitations.js'
@@ -16,7 +18,7 @@ import { lensNote } from './filmstock.js'
 import { findings } from './borough/stores/found.js'
 import { trading } from './borough/stores/visit.js'
 import { startRental } from './borough/wheels.js'
-import { inBorough, bell as station } from './bell/survey.js'
+import { inBorough, bell as station, exchange } from './bell/survey.js'
 import { onRun, deliveryGuide, post as postRound } from './bell/dispatch.js'
 import { switches } from './bell/yard/play.js'
 import { duet } from './bell/song/duet.js'
@@ -320,7 +322,16 @@ const bindings = [
 export let pollPad
 export function input() {
   if (!places.some((q) => q.plot))
-    places.push(...landmarks(), ...tramPins, marketPin, ...airPins, trailhead, terminalDoor, balloonPin)
+    places.push(
+      ...landmarks(),
+      ...tramPins,
+      marketPin,
+      ...airPins,
+      trailhead,
+      terminalDoor,
+      balloonPin,
+      exchange,
+    )
   photoClub = society({
     p,
     camera,
@@ -397,7 +408,8 @@ export function input() {
       pin()
       if (target) say('Pinned · ' + v.name)
     },
-    map: (v) => show('atlas', { ...v, zoom: 108 }),
+    map: (v) =>
+      show('atlas', { ...v, zoom: Math.hypot(v.x - station.x, v.z - station.z) < 62 ? 301 : 129 }),
   })
   $('cityBtn').onclick = () => show('days')
   $('cityMap').onclick = () => {
@@ -1522,6 +1534,11 @@ function openMap(local = null) {
         ' km circuit' +
         (p.plane?.port === v.air ? ' · Home dock' : ' · X to board')
     if (v.zenith != null) level = 'To ' + terminal(1 - v.zenith) + ' · 34.5 km · X to board'
+    if (v === exchange) level = 'Glass Quarter · 24 outings'
+    if (v.trade != null && v.civic) level = v.kind + ' · ' + v.address
+    if (v.guildId != null) level = 'Guild Rooms · X for the lift'
+    if (v.stop != null) level = stopTime(p, v.stop)
+    if (v.outing != null) level = outingsList()[v.outing]?.area || v.kind
     if (v.hike) level = 'Woodland · 2.12 km circuit'
     if (v.plot) level = v.roof ? 'Entrance + roof garden' : 'Street entrance'
     let alt = v.alt ? ' · Fly +' + v.alt + ' m' : ''
@@ -1585,13 +1602,21 @@ function openMap(local = null) {
     upper: inGallery(p) || undefined,
     ...suiteBookmark(p),
   }
+  const borough = inBorough(p.x, p.z)
+  if (borough && p.y < 591 && !p.pod && !p.rail && !p.tram && !p.plane) home = own
+  const initial = local?.outing != null ? local : local ? home || own : target || home || own
+  const view =
+    local ||
+    (!p.pod && inBorough(initial.x, initial.z) && !initial.deck
+      ? { x: initial.x, z: initial.z, zoom: initial.shopId != null || initial.guildId != null ? 249 : 108 }
+      : null)
   control = chart({
     U,
     p,
     places,
-    initial: local?.outing != null ? local : local ? home || own : target || home || own,
+    initial,
     selected,
-    local,
+    local: view,
   })
   $('roadTrip').onclick = () => {
     if (!schedule) return

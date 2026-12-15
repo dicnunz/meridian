@@ -1,3 +1,4 @@
+import { registerSurvey } from './guides/paper.js'
 import { layTable } from './gardens/picnic.js'
 import { surveyRoofs } from './gardens/umbrellas.js'
 import { makePlaces } from './gardens/place.js'
@@ -169,6 +170,7 @@ export function placeCity(parts) {
   const dry = surveyRoofs(works, uni, U)
   const parkStep = installParks(works, signs)
   publicPlaces(kit)
+  registerSurvey(collection.stock, plots, trading(), works.fairfield, stopPins)
   installFootways(signs.field.data, trading().directory, stopPins, carDistrict().walkers, works)
   const daybreak = fitDawn(collection, signs, cover)
   windowSurvey(uni, mirrors, cover.trees)

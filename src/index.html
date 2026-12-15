@@ -3344,6 +3344,7 @@
       }
       /*PASS*/
       /*HANDBOOK*/
+      /*CIVICMAP*/
     </style>
   </head>
   <body>
@@ -3671,7 +3672,8 @@
       <section class="panel" id="atlas" hidden>
         <div class="top">
           <h2>Habitat map</h2>
-          <button id="cityMap"><i data-i="book"></i>City guide</button>
+          <button id="citySpot" title="Show the district map"><i data-i="map"></i>Bellwether</button>
+          <button id="cityMap" aria-label="City guide"><i data-i="book"></i>City guide</button>
           <button data-close aria-label="Close"><i data-i="close"></i></button>
         </div>
         <div class="grid">
@@ -3684,6 +3686,12 @@
               width="1228"
               height="1303"
             ></canvas>
+            <nav id="cityLayers" aria-label="Bellwether map layers" hidden>
+              <button data-layer="outings" aria-pressed="true">Outings</button>
+              <button data-layer="transit" aria-pressed="false">Transit</button>
+              <button data-layer="shops" aria-pressed="false">Shops</button>
+              <button data-layer="cars" aria-pressed="false">Cars</button>
+            </nav>
             <div class="mapTools">
               <button id="zoomIn" aria-label="Zoom in" title="Zoom in">+</button>
               <button id="zoomOut" aria-label="Zoom out" title="Zoom out">−</button>

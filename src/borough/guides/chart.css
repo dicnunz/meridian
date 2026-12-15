@@ -1,0 +1,100 @@
+#citySpot,
+#atlas #cityMap {
+  gap: 6px;
+  margin-left: 0;
+  border-radius: 20px;
+  padding: 0 13px;
+  width: auto;
+  font-size: 14px;
+}
+#atlas #citySpot {
+  margin-left: auto;
+}
+#cityLayers {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  padding: 4px;
+  border-radius: 13px;
+  background: #0b222beb;
+  border: 1px solid #fff4;
+  box-shadow: 0 3px 9px #0b222b26;
+}
+#cityLayers button {
+  font-size: 12px;
+  border-radius: 9px;
+  padding: 0 10px;
+  min-height: 30px;
+}
+#cityLayers button[aria-pressed='true'] {
+  background: #fff3d8;
+  color: #182e31;
+}
+#cityLayers button:focus-visible {
+  outline-offset: -2px;
+}
+#chartBoard {
+  container-type: inline-size;
+}
+@container (max-width:373px) {
+  #cityLayers {
+    right: 5px;
+    top: 6px;
+    padding: 2px;
+  }
+  #cityLayers button {
+    font-size: 11px;
+    padding: 0 6px;
+  }
+}
+@container (max-width:287px) {
+  #cityLayers button {
+    font-size: 10.5px;
+    padding: 0 5px;
+    min-height: 27px;
+  }
+  #chartBoard:has(#cityLayers:not([hidden])) .north {
+    display: none;
+  }
+}
+@container (max-width:228px) {
+  #cityLayers button {
+    padding: 0 3px;
+    min-height: 24px;
+  }
+}
+@media (max-width: 600px) {
+  #citySpot,
+  #atlas #cityMap {
+    font-size: 12px;
+    padding: 0 10px;
+  }
+  #citySpot svg {
+    display: none;
+  }
+}
+@media (max-width: 510px) {
+  #atlas .top {
+    gap: 5px;
+  }
+  #atlas #cityMap {
+    font-size: 0;
+    gap: 0;
+    padding: 0;
+    width: 34px;
+  }
+  #atlas #citySpot {
+    padding: 0 11px;
+  }
+}
+@media (max-width: 344px) {
+  #atlas h2 {
+    font-size: 16px;
+  }
+  #atlas #citySpot {
+    padding: 0 7px;
+  }
+}

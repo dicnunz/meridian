@@ -37,7 +37,7 @@ const embedded = Object.fromEntries(
 )
 embedded['height.png'] = survey(undefined, true)
 const stops = Array.from(
-  { length: 34 },
+  { length: 35 },
   (_, i) =>
     'data:image/webp;base64,' + fs.readFileSync('assets/landmarks/' + i + '.webp').toString('base64'),
 )
@@ -64,6 +64,7 @@ for (const token of [
   '<!--GAME-->',
   '<!--DAYS-->',
   '/*DAYS*/',
+  '/*CIVICMAP*/',
   '<!--HANDBOOK-->',
   '<!--LETTERS-->',
   '<!--PASS-->',
@@ -91,6 +92,7 @@ const shell = template
   .replace('<!--DUET-->', () => fs.readFileSync('src/bell/song/duet.html', 'utf8'))
   .replace('/*DUET*/', () => fs.readFileSync('src/bell/song/duet.css', 'utf8'))
   .replace('<!--DAYS-->', () => fs.readFileSync('src/borough/guides/days.html', 'utf8'))
+  .replace('/*CIVICMAP*/', () => fs.readFileSync('src/borough/guides/chart.css', 'utf8'))
   .replace('/*DAYS*/', () => fs.readFileSync('src/borough/guides/days.css', 'utf8'))
   .replace('<!--SUPPER-->', () => fs.readFileSync('src/borough/gardens/table.html', 'utf8'))
   .replace('/*SUPPER*/', () => fs.readFileSync('src/borough/gardens/table.css', 'utf8'))
