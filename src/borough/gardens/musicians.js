@@ -71,7 +71,7 @@ function ivory(draw) {
       }
       for (let i = high; i < last; i++) {
         const j = i * 4
-        if (active) tint.setXYZW(i, 255, 172, 61, M.bulb)
+        if (active) tint.setXYZW(i, 1, 0.674, 0.239, M.bulb)
         else tint.setXYZW(i, colour[j], colour[j + 1], colour[j + 2], colour[j + 3])
       }
       dirty = true
