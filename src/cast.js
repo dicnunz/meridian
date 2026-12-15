@@ -1,3 +1,4 @@
+import { receiveVehicles } from './parkway/depot.js'
 import { keepVoices } from './borough/lakeside/resonance.js'
 // Build the street wardrobe once beside the loading screen. The player
 // can turn into a market without decompressing a head and sewing sleeves
@@ -58,12 +59,17 @@ export function fittingRoom() {
       timer,
       url,
       done = false
+    let delivered = false
     function finish(data) {
       if (done) return
       done = true
       clearTimeout(timer)
       worker?.terminate()
       if (url) URL.revokeObjectURL(url)
+      if (!delivered) deliver(data)
+    }
+    function deliver(data) {
+      delivered = true
       const models = new Map()
       if (data) {
         try {
@@ -76,15 +82,24 @@ export function fittingRoom() {
       url = URL.createObjectURL(new Blob([WORKSHOP_SOURCE], { type: 'text/javascript' }))
       worker = new Worker(url, { name: 'Meridian wardrobe' })
       worker.onmessage = ({ data }) => {
+        if (data.ready || data.error) return finish()
+        if (data.vehicles) {
+          try {
+            receiveVehicles(unloadCargo(data.vehicles))
+          } catch {
+            finish()
+          }
+          return
+        }
         keepVoices(data.notation)
-        finish(data.shipment)
+        deliver(data.shipment)
       }
       worker.onerror = (e) => {
         e.preventDefault()
         finish()
       }
       timer = setTimeout(() => finish(), 47100)
-      worker.postMessage({ landmark: 'residents', headData, wardrobeData })
+      worker.postMessage({ landmark: 'residents', headData, wardrobeData, fleet: true })
     } catch {
       finish()
     }

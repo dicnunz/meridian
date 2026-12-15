@@ -103,6 +103,14 @@ uni(
 uni('beamCount', 0)
 uni('autoCount', 0)
 uni(
+  'roadScale',
+  Array.from({ length: 12 }, () => new T.Vector4(1, 1, 999, 0)),
+)
+uni(
+  'beamHeight',
+  Array.from({ length: 6 }, () => new T.Vector3()),
+)
+uni(
   'autoPose',
   Array.from({ length: 12 }, () => new T.Vector4()),
 )
@@ -252,14 +260,19 @@ uniform bool detailCast,hasDetail;
 uniform vec4 implementPose;
 uniform vec4 autoPose[12];
 uniform int autoCount;
-float roadContact(vec2 point){
+uniform vec4 roadScale[12];
+float roadContact(vec3 point){
+ point.x/=max(.5,1.-eye.y/15000.);
  float shade=1.;
  for(int i=0;i<12;i++){
   if(i>=autoCount)break;
-  vec2 q=point-autoPose[i].xy;
-  if(dot(q,q)>13.)continue;
+  vec2 q=point.xz-autoPose[i].xy;
+  if(dot(q,q)>58.)continue;
   vec2 dir=autoPose[i].zw;
-  vec2 u=abs(vec2(dot(q,vec2(dir.y,-dir.x)),dot(q,dir)));
+  vec4 span=roadScale[i];
+  vec2 aligned=vec2(dot(q,vec2(dir.y,-dir.x)),dot(q,dir));
+  if(span.z<981.&&abs(point.y-span.z-span.w*aligned.y)>1.411)continue;
+  vec2 u=abs(aligned)/span.xy;
   float hull=length(max(vec2(0.),u-vec2(.63,1.698)));
   float rubber=length(max(vec2(0.),abs(u-vec2(.864,1.44))-vec2(.089,.133)));
   float chassis=.438+.562*smoothstep(.003,.854,hull);
@@ -760,16 +773,21 @@ vec3 lit(vec3 c){
  return c*diffuse;
 }
 uniform vec4 beams[6];
+uniform vec3 beamHeight[6];
 uniform int beamCount;
 uniform vec2 streetLights;
 vec3 passingLights(vec3 point){
  vec3 flash=vec3(0.);
+ point.x/=max(.5,1.-eye.y/15000.);
  if(beamCount==0||dot(point,point)>15625.)return flash;
  for(int i=0;i<6;i++){
    if(i>=beamCount)break;
    vec2 u=point.xz-beams[i].xy;
    vec2 dir=beams[i].zw;
    float f=dot(u,dir);
+   vec3 levels=beamHeight[i];
+   if(abs(point.y-levels.x-levels.y*f)>4.87+.014*abs(f))continue;
+   f-=sign(f)*levels.z;
    float s=abs(dot(u,vec2(-dir.y,dir.x)));
    float head=smoothstep(.7,3.8,f)*(1.-smoothstep(8.,41.,f))*(1.-smoothstep(1.24+.08*f,2.18+.25*f,s));
    float tail=exp(-.69*abs(f+2.55)-.96*abs(s-.55));
@@ -1226,7 +1244,7 @@ function makeGrid(n, min, levels, compact = false) {
  float wet=smoothstep(.25,.69,noise(p*.41)+grain*.63);
  c=mix(c,c*.53+vec3(.27,.35,.41)*pow(1.-abs(ray.y),6.),wet*.82);
  }
- if((nearCity>.0||dist<9.3)&&d<73.&&autoCount>0)c*=roadContact(vPos.xz);
+ if((nearCity>.0||dist<9.3)&&d<73.&&autoCount>0)c*=roadContact(vPos);
  c*=tractorAO(p);
  if(d<15.25&&shoeCount>0)c=pressSoles(c,uvw,d,grain);
  vec3 unlit=c;

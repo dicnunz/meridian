@@ -275,6 +275,7 @@ void main(){
     float shadow=d<365.?direct(vPos+N*(.008+.082*(1.-skim))):1.;
     shadow=mix(.871,shadow,skim);
     float visibility=.559+.158*sky+.548*sunlit;
+    if(tar&&d<76.&&autoCount>0)visibility*=roadContact(vPos);
     if(tar&&d<184.){
         float glint=glossRoad(I,N,rain,grit);
         emission+=glint*shadow*day*vec3(1.,.993,.946);

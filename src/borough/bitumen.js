@@ -206,7 +206,7 @@ void main(){
     c=mix(c,farBase,smoothstep(316.,435.,d));
   }
   c=max(c,vec3(.007));
-  if(autoCount>0&&d<71.)c*=roadContact(vPos.xz);
+  if(autoCount>0&&d<71.)c*=roadContact(vPos);
   vec3 pool=lampColour(field,c,type==19.?.716:1.);
   c=(lit(c*(.58+.628*sunN))*shade*skyLight+pool)*(1.-.668*field.g);
   if(type!=15.&&type!=19.) c+=speculars(I,N,rough,d,wet);

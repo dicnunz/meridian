@@ -1,3 +1,4 @@
+import { contractSheet } from './parkway/transfers.js'
 import * as T from 'three'
 import { U, shader, uni } from './render.js'
 import { woods, ground, smooth } from './land.js'
@@ -76,14 +77,16 @@ const moving = `
       vc=tint;st=uv;
       vec3 q=position;
       vec3 n=normal;
-      if(tint.w==55.){
-        vec2 axle=vec2(.37,sign(position.z)*1.44);
+      if(tint.w==55.||tint.w==61.){
+        bool truck=tint.w==61.;
+        vec2 axle=truck?uv:vec2(.37,sign(position.z)*1.44);
+        vc.a=55.;
         mat2 spin=mat2(drive.x,drive.y,-drive.y,drive.x);
         q.yz=axle+spin*(position.yz-axle);
         n.yz=spin*n.yz;
         if(position.z>0.&&abs(steering)>.001){
           mat2 turn=mat2(cos(steering),sin(steering),-sin(steering),cos(steering));
-          vec2 hub=vec2(sign(position.x)*.852,1.44);
+          vec2 hub=vec2(sign(position.x)*(truck?axle.x*2.1:.852),axle.y);
           q.xz=hub+turn*(q.xz-hub);
           n.xz=turn*n.xz;
         }
@@ -119,12 +122,14 @@ const coating =
       uniform vec4 enamel;
       uniform float indicator;
     #endif
-    uniform sampler2D registry;
+    uniform sampler2D registry,transfers;
     uniform highp samplerCube streetCube;
     uniform vec4 around;
     uniform vec4 streetEmitters[8];
     void main(){
       float id=floor(vc.a+.5);
+      bool aboard=id==71.;
+      if(aboard)id=51.;
       vec3 c=vc.rgb;
       float d=length(vPos);
       vec3 dir=normalize(vPos);
@@ -137,9 +142,10 @@ const coating =
       float illumination=.711+.213*n.y+.352*max(-.32,dot(n,sun));
       vec3 emission=vec3(0.);
       float alpha=1.;
+      bool coated=id==59.||id==60.;
       bool chrome=id==53.||(id==55.&&c.r>.33);
       if(id==50.||id==49.)c*=enamel.rgb;
-      if(id==50.||id==51.||chrome){
+      if(id==50.||id==51.||chrome||coated){
         bool glass=id==51.;
         float wet=storm>.71?1.:.0;
         float rough=glass?.73:chrome?2.17:2.56;
@@ -166,7 +172,7 @@ const coating =
         }
         #endif
         float glint=pow(max(.0,dot(reflection,sun)),glass?467.:chrome?91.:184.);
-        float sheen=glass?.398+.497*angle:chrome?.572+.32*angle:.105+.52*angle;
+        float sheen=glass?.398+.497*angle:chrome?.572+.32*angle:id==59.?.274+.45*angle:.105+.52*angle;
         if(!glass&&!chrome){
           float coat=smoothstep(.045,.87,grazing);
           sheen+=.086*coat+.069*wet;
@@ -177,8 +183,8 @@ const coating =
         if(glass){
           c*=vec3(.31,.41,.49);
           #ifdef WINDSCREEN
-          alpha=.599+.358*angle;
-          emission*=1.19;
+          alpha=aboard?.084+.284*angle:.599+.358*angle;
+          emission*=aboard?.661:1.19;
           #endif
         }
         if(wet>.0&&d<9.5){
@@ -202,6 +208,15 @@ const coating =
           emission+=vec3(1.,.739,.457)*corona*(1.-day);
         }
       }
+      if(id>=64.&&id<71.){
+        vec2 mark=vec2(mod(enamel.w,4.),71.-id)+mix(vec2(.008,.014),vec2(.992,.986),st);
+        c=texture2D(transfers,mark*vec2(.25,.125)).rgb;
+        float line=1.-day;
+        if(id==65.){emission=c*(.67+.93*line);c*=.18;}
+        else emission=c*(.073+.14*line);
+      }
+      if(id==62.)emission=c*(.17+.957*(1.-day));
+      if(id==63.)emission=c*(.081+.49*(1.-day));
       if(id==52.){
         c*=.51;
         emission=vec3(1.37,.067,.017)*(.141+.34*(1.-day)+drive.z);
@@ -237,6 +252,7 @@ export function coachwork() {
   uni('horizon', new T.Vector4(1, 0, 0, 0))
   uni('enamel', new T.Vector4(1, 1, 1, 0))
   uni('registry', registrations())
+  uni('transfers', contractSheet())
   return {
     body: shader(moving, coating, { mask: 'void main(){gl_FragColor=vec4(1.);}' }),
     windows: shader(moving, '#define WINDSCREEN\n' + coating, { transparent: true, depthWrite: false }),

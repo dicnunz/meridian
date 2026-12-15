@@ -24,7 +24,7 @@ import { customers } from './roastery.js'
 import { pavement } from './traffic.js'
 import { wheelSpray } from './wheelSpray.js'
 import { neighbourhood } from './passing.js'
-import { makeAuto } from './vehicles.js'
+import { roadModel } from './parkway/depot.js'
 import { coachwork, motion, environment } from './motor.js'
 import { residents } from './residents.js'
 import { X, Z, wrap, ground, shift, hash, floor, homeZ, smooth } from './land.js'
@@ -34,7 +34,6 @@ import { cityLights } from './lighting.js'
 // A shared geometry at each level of detail. Moving traffic reuses a pair
 // of meshes per vehicle slot, with a separate pass for the tinted windows.
 function motorPool(mat) {
-  const types = new Map()
   const cars = []
   let cursor = 0
   function place(
@@ -50,6 +49,7 @@ function motorPool(mat) {
     lean = 0,
     parked = false,
     onRoad = null,
+    build = null,
   ) {
     const range = d * Math.min(1, Math.max(0.19, camera.fov / 60))
     const tier = parked
@@ -76,12 +76,7 @@ function motorPool(mat) {
             ? 1
             : 0
     const type = (id >> 4) & 7
-    const key = type * 3 + tier + (parked && tier === 2 ? 24 : 0)
-    let shape = types.get(key)
-    if (!shape) {
-      shape = makeAuto(type, tier, parked)
-      types.set(key, shape)
-    }
+    const shape = build || roadModel(type, tier, parked)
     let obj = cars[cursor]
     if (!obj) {
       obj = mesh(shape.body, mat.body, 1)
@@ -90,7 +85,9 @@ function motorPool(mat) {
     }
     cursor++
     obj.geometry = shape.body
-    obj.userData.wheels.set(Math.cos(travel / 0.37), Math.sin(travel / 0.37), parked ? -1 : brake ? 1 : 0)
+    const spin = travel / (shape.tyre || 0.37)
+    obj.userData.rigidRadius = shape.radius || 3.3
+    obj.userData.wheels.set(Math.cos(spin), Math.sin(spin), parked ? -1 : brake ? 1 : 0)
     obj.userData.colour(id)
     obj.userData.steering = steering
     obj.userData.indicator = 0
@@ -119,6 +116,7 @@ function motorPool(mat) {
         obj.userData.glass = panes
       }
       panes.visible = true
+      panes.userData.rigidRadius = obj.userData.rigidRadius
       panes.geometry = shape.windows
       panes.position.copy(obj.position)
       panes.quaternion.copy(obj.quaternion)
@@ -235,7 +233,7 @@ export function life(cast) {
       body.userData.indicator =
         p.cruise?.urban || p.cruise?.motorway ? p.cruise.direction : blink(p.cruise?.guide, t)
       lights.vehicle(focus, body, angle, p.model, d, p.braking)
-      spray.vehicle(p.x, surface, p.z, angle, p.v, d)
+      spray.vehicle(p.x, surface, p.z, angle, p.v, d, motorway ? -body.rotation.x : null)
     }
     sideStreets(p, t)
     if (p.y - ground(p.x, p.z) < 500) {

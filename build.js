@@ -10,7 +10,9 @@ const workshop = await build({
   target: 'es2020',
 })
 const res = await build({
-  define: { WORKSHOP_SOURCE: JSON.stringify(workshop.outputFiles[0].text) },
+  // Five independent clients share the identical worker. Keep a single
+  // copy in the offline page even when several workers run concurrently.
+  banner: { js: 'const WORKSHOP_SOURCE=' + JSON.stringify(workshop.outputFiles[0].text) + ';' },
   plugins: process.env.MERIDIAN_PROFILE ? [(await import('./tools/instrument.js')).instrument()] : [],
   entryPoints: ['src/main.js'],
   bundle: true,

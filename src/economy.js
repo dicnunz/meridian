@@ -173,7 +173,7 @@ void main(){
      if(storm>.7)street*=.82+.13*grain;
      c=mix(c,street,(1.-smoothstep(4.55,4.55+aa,dist))*(1.-smoothstep(1.,6.,aa)));
    }
-   if((city>.0||dist<9.3)&&d<73.&&autoCount>0)c*=roadContact(vPos.xz);
+   if((city>.0||dist<9.3)&&d<73.&&autoCount>0)c*=roadContact(vPos);
    c*=tractorAO(p);
    if(d<15.25&&shoeCount>0)c=pressSoles(c,uvw,d,grain);
    c*=clamp(.58+.72*dot(normal,sun),.56,1.12)*(.79+.25*noise(p*.00043));

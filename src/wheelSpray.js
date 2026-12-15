@@ -118,7 +118,7 @@ export function wheelSpray() {
       n = 0
       max = U.fast.value ? 3 : limit
     },
-    vehicle(x, h, z, angle, speed, distance) {
+    vehicle(x, h, z, angle, speed, distance, grade = null) {
       if (distance > 81 || Math.abs(speed) < 1.7 || (n === max && distance > band[max - 1].d)) return
       const rain = U.rainLevel.value
       const snow = U.snowfall.value
@@ -126,7 +126,7 @@ export function wheelSpray() {
         volume = rain
       if (rain < 0.03 || snow > 0.67) {
         const track = Math.min(Math.abs(lane(x, z)), Math.abs(z - Z * Math.round(z / Z)))
-        if (track < 5.245 && snow < 0.67) return
+        if ((grade != null || track < 5.245) && snow < 0.67) return
         kind = snow > 0.67 ? 1 : 2
         volume = snow > 0.67 ? 1 : 0.792 * smooth(5.1, 7.8, track)
       }
@@ -148,6 +148,7 @@ export function wheelSpray() {
         d: distance,
         volume,
         kind,
+        grade,
       })
     },
     end() {
@@ -158,7 +159,7 @@ export function wheelSpray() {
         U.axles.value[i].set(x - eye.x, h - eye.y, z - eye.z, angle)
         const dx = 2.187 * Math.sin(angle),
           dz = 2.187 * Math.cos(angle)
-        const grade = (floor(x + dx, z + dz) - floor(x - dx, z - dz)) / 4.374
+        const grade = band[i].grade ?? (floor(x + dx, z + dz) - floor(x - dx, z - dz)) / 4.374
         U.skids.value[i].set(Math.min(51, speed), clamp(grade, -0.37, 0.37), volume, kind)
       }
       shape.setDrawRange(0, n * count * 6)

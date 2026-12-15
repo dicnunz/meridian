@@ -1,3 +1,6 @@
+import { infrastructure } from './parkway/rightOfWay.js'
+import { movingSound } from './parkway/pavementSound.js'
+let freeway
 import { rollerSounds } from './borough/signshop/rollerSound.js'
 import { nearStage, gardenJazz } from './borough/gardens/swing.js'
 import { boxwood } from './borough/gardens/boxwood.js'
@@ -362,6 +365,9 @@ export function ambience(time, weather, day, ear = p) {
   if (p.derby) while (p.derby.events.length) derbySound(ctx.currentTime, p.derby.events.shift())
   let t = ctx.currentTime,
     s = Math.abs(p.v)
+  const above = infrastructure()?.audible
+  if (above?.length && !freeway) freeway = movingSound(ctx, master, noise, oscillator)
+  freeway?.(p, t, above)
   if (!winchNoise && p.aerostat) winchNoise = balloonAudio(ctx, master, noise, oscillator)
   if (winchNoise) winchNoise(p, t)
   const concert = nearStage(p, ear)
@@ -585,7 +591,7 @@ export function ambience(time, weather, day, ear = p) {
       doppler = ((-k * dx) / dist) * 24
       volume = amp * (indoors ? 0.61 : 1)
     }
-  } else if (p.pass && p.pass.d < 82 && !inFlight) {
+  } else if (p.pass && !p.pass.express && p.pass.d < 82 && !inFlight) {
     const { x, z, d, angle } = p.pass
     pos = (x * Math.cos(p.yaw) + z * Math.sin(p.yaw)) / d
     doppler = (-9.7 * (x * Math.sin(angle) + z * Math.cos(angle))) / d

@@ -68,36 +68,44 @@ export function cityLights() {
     size = 0
     U.beamCount.value = 0
     U.autoCount.value = 0
+    for (let s of U.roadScale.value) s.set(1, 1, 999, 0)
     U.streetLights.value.set(0, 0)
     for (const e of U.streetEmitters.value) e.w = 0
   }
   const lamp = new T.Vector3()
-  function vehicle(p, chassis, angle, variant, d, brake) {
+  function vehicle(p, chassis, angle, variant, d, brake, size = null) {
     const { x, z } = chassis.position
     if (d > 188) return
     let dx = Math.sin(angle),
       dz = Math.cos(angle)
-    if (d < 67 && U.autoCount.value < 6) {
+    const level = chassis.position.y - p.y
+    const run = size ? size.length * 0.5 : 2.27
+    const slope = size?.pitch ?? -chassis.rotation.x
+    if (d < 67 && U.autoCount.value < 9) {
+      U.roadScale.value[U.autoCount.value].set(size ? size.width * 0.512 : 1, run / 2.27, level, slope)
       U.autoPose.value[U.autoCount.value++].set(x - p.x, z - p.z, dx, dz)
     }
     if (U.day.value > 0.89) return
     if (d < 117 && U.beamCount.value < 6) {
+      U.beamHeight.value[U.beamCount.value].set(level, slope, run - 2.27)
       U.beams.value[U.beamCount.value++].set(x - p.x, z - p.z, dx, dz)
     }
     let toward = (p.x - x) * dx + (p.z - z) * dz
     const head = smooth(0.15, 0.89, toward / Math.max(0.01, d))
     const tail = smooth(0.15, 0.82, -toward / Math.max(0.01, d))
-    for (let side of [-0.615, 0.615]) {
+    const spacing = variant < 8 ? 0.615 : (size?.width || 2.25) * 0.392
+    const h = variant < 8 ? lampHeight(variant) + 0.016 : variant === 11 ? 0.779 : 0.832
+    for (let side of [-spacing, spacing]) {
       if (head > 0.02) {
         lamp
-          .set(side, lampHeight(variant) + 0.016, 2.276)
+          .set(side, h, run + 0.006)
           .applyQuaternion(chassis.quaternion)
           .add(chassis.position)
         put(lamp.x, lamp.y, lamp.z, head, head * 0.97, head * 0.81, 1.1)
       }
       if (tail > 0.02) {
         lamp
-          .set(side, lampHeight(variant) + 0.021, -2.276)
+          .set(side, h + 0.005, -run - 0.006)
           .applyQuaternion(chassis.quaternion)
           .add(chassis.position)
         put(

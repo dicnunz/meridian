@@ -1,3 +1,4 @@
+import { fleetStock } from './parkway/depot.js'
 import { between } from './parkway/itinerary.js'
 import { motoring } from './parkway/surface.js'
 import { pose } from './parkway/tape.js'
@@ -707,6 +708,7 @@ async function init() {
       mode,
       cruise,
       motorway,
+      fleetStock,
       motoring,
       motorwayTrip,
       pose,

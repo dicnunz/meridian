@@ -1,3 +1,4 @@
+import { vehicleParts } from './parkway/depot.js'
 import { recordCar } from './borough/lakeside/resonance.js'
 import { fleetMeshes } from './borough/lakeside/model.js'
 import { furnishing } from './borough/suites/model.js'
@@ -56,6 +57,13 @@ self.onmessage = ({ data }) => {
     const notation = tailoring ? recordCar() : null
     if (notation) for (let a of notation.values()) transfer.push(a.buffer)
     self.postMessage({ id, shipment, bytes, notation, elapsed: performance.now() - t }, transfer)
+    if (tailoring && data.fleet) {
+      for (let fleet of vehicleParts()) {
+        const cargo = loadCargo(fleet)
+        self.postMessage({ vehicles: cargo.shipment }, cargo.transfer)
+      }
+      self.postMessage({ ready: true })
+    }
   } catch (error) {
     self.postMessage({ id, error: String(error) })
   }
