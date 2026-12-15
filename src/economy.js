@@ -1,3 +1,4 @@
+import { hedgeFinish } from './counties/yards.js'
 import { printWork } from './printWork.js'
 import { indoorEnergy } from './irradiance.js'
 import { causeway } from './causeway.js'
@@ -81,11 +82,13 @@ void main(){
      c=mix(c,vec3(.85,.91,.98),frost(h));
      c=mix(c,vec3(.66,.58,.41),1.-smoothstep(.2,5.,h));
      vec2 cell=floor((p-r)/vec2(X,Z)+.5)/64.+.5078125;
-     float city=(1.-smoothstep(175.,412.,length(r)))*step(.5,texture2D(towns,cell).r);
+     float flag=step(.5,texture2D(towns,cell).r);
+     float city=(1.-smoothstep(175.,412.,length(r)))*flag;
      float block=hash(floor(p/36.));
      c=mix(c,vec3(.26,.265,.249)+.37*block,city);
      c*=mix(clamp(.59+.68*dot(normal,sun),.58,1.1),.75,smoothstep(4300.,15600.,d));
      extra=vec3(.483,.354,.212)*(1.-day)*city*block*(1.-smoothstep(410.,1990.,d));
+     if(flag>.5)c=boulevardFar(c,boulevards(floor((p-r)/vec2(X,Z)+.5),r,d),p,r,d,extra);
    }
    float road=1.-smoothstep(2.4,9.2,dist);
    c=mix(c,vec3(.357,.36,.348),.77*road);
@@ -128,7 +131,9 @@ void main(){
    c=mix(c,vec3(.85,.905,.976),frost(h))*(1.+grain*.83);
    vec2 coord=abs(r);
    vec2 cell=floor((p-vec2(laneShift(p.y),0.))/vec2(X,Z)+.5);
-   float city=(1.-smoothstep(338.,390.,max(coord.x,coord.y)))*step(.5,texture2D(towns,(cell+.5)/64.+.5).r);
+   float cityFlag=step(.5,texture2D(towns,(cell+.5)/64.+.5).r);
+   vec4 way=cityFlag>.5?boulevards(cell,r,d):vec4(500.,500.,0.,-1.);
+   float city=way.w>0.?1.-smoothstep(7.23,8.73,max(coord.x-352.,coord.y-308.)):(1.-smoothstep(338.,390.,max(coord.x,coord.y)))*cityFlag;
    float tar=.32;
    if(d<160.&&dist<11.)tar=groundTex(asphalt_02,p,6.).r*.81+.064;
    c=mix(c,vec3(.43,.47,.175)*(1.+grain),1.-smoothstep(8.,15.,dist));
@@ -173,15 +178,21 @@ void main(){
      if(storm>.7)street*=.82+.13*grain;
      c=mix(c,street,(1.-smoothstep(4.55,4.55+aa,dist))*(1.-smoothstep(1.,6.,aa)));
    }
+   if(way.w>0.&&h>1.){
+     float nearest=dist;
+     float binder=d<160.?groundTex(asphalt_02,p,6.).r*.81+.064:.332;
+     c=boulevardGround(c,way,p,r,d,aa,vec3(binder),grain,nearest,grass_ground);
+   }
    c=bellMouth(c,vec3(tar)*(1.-.12*storm),p,r,d,aa,grain);
-   if((city>.0||dist<9.3)&&d<73.&&autoCount>0)c*=roadContact(vPos);
-   c*=tractorAO(p);
+   if((city>.0||dist<9.3||way.w>0.)&&d<73.&&autoCount>0)c*=roadContact(vPos);
+   c*=tractorAO(p)*wardContact(p);
    if(d<15.25&&shoeCount>0)c=pressSoles(c,uvw,d,grain);
    c*=clamp(.58+.72*dot(normal,sun),.56,1.12)*(.79+.25*noise(p*.00043));
    c*=min(groundShadow(vPos),min(direct(vPos),linenShade(vPos)));
    if(day<.72){
      extra+=frontYard(p,r,c,d);
-     if(dist<19.)extra+=passingLights(vPos)*.77;
+     if(dist<19.||way.w>0.)extra+=passingLights(vPos)*.77;
+     if(way.w>0.&&h>1.)extra+=pavementSpill(way,p,d,grain,c);
      vec2 spot=vec2(abs(r.x)-7.5,mod(p.y+16.,32.)-16.);
      vec2 crossroad=abs(r)-vec2(7.36,8.03);
      vec2 row=vec2(mod(r.x+21.9,43.8)-21.9,abs(r.y)-3.65);
@@ -200,9 +211,9 @@ void main(){
 export const quickSolid = `
  ${stairGlass}
  ${indoorLight}
+ ${finishes}
  ${porchLamps}
  ${lantern}
- ${finishes}
  ${printWork}
  ${indoorEnergy}
  varying vec4 profileData;
@@ -226,10 +237,16 @@ ${carriageLamp}
  else if(m==5.||m==12.||m==80.){
    c+=.15*(dir.y+.42);
    glow=vec3(.73,.44,.144)*(1.-day);
- }else if(m==6.||m==17.||m==39.){
-   vec2 q=st/vec2(m==6.?2.85:m==17.?2.23:3.78,3.55);
+ }else if(m==570.){
+   c=mix(c,vec3(.19,.26,.31),.66);
+   glow+=vec3(.335,.214,.13)*(1.-day);
+ }else if(m==6.||m==17.||m==39.||(m>=390.&&m<=395.)){
+   bool fitted=m>=390.&&m<=395.;
+   if(fitted)c=streetBrick(c,st,m);
+   vec2 q=fitted?st:st/vec2(m==6.?2.85:m==17.?2.23:3.78,3.55);
    vec2 cell=abs(fract(q)-.5);
-   float glass=step(cell.x,m==39.?.41:.46)*step(cell.y,m==17.?.435:.36);
+   vec2 limits=fitted?vec2(.5)-dressedSash(m):vec2(m==39.?.41:.46,m==17.?.435:.36);
+   float glass=step(cell.x,limits.x)*step(cell.y,limits.y);
    float r=hash(floor(q)+vec2(m*7.,vc.g*27.));
    vec3 pane=mix(vec3(.137,.182,.19),vec3(.54,.632,.663),smoothstep(-.33,.68,dir.y))+.082*(r-.41);
    c=mix(c,pane,glass);
@@ -293,6 +310,7 @@ ${carriageLamp}
      c*=.86+.27*hash(floor(q));
    }
  }
+ ${hedgeFinish}
  vec3 fixtures=glow;
  if(d<24.){
    vec3 place=eye+vPos;
@@ -302,13 +320,14 @@ ${carriageLamp}
    bool farm=(abs(place.x-32.)<5.41&&abs(place.z-home+37.)<6.81&&abs(place.y-137.58)<1.78)||(abs(place.x-40.)<7.41&&abs(place.z-home+76.)<10.48&&abs(place.y-130.)<4.);
    if(shop||farm||aboard>.5||(abs(place.x+35322.59)<14.&&abs(place.z-9319.)<14.&&abs(place.y-606.8)<4.))glow+=vec3(1.,.83,.54)*c*(.096+.56*(1.-day));
  }
- if(m<5.||m==9.||m==14.||m==18.)glow+=streetBounce(c)*.66;
+ if(m<5.||m==9.||m==14.||m==18.||(m>=390.&&m<=395.))glow+=streetBounce(c)*.66;
  if(day<.86&&abs(vPos.z+eye.z+19242.)<112.&&abs(vPos.x+eye.x+4287.)<108.)
    glow+=(1.-smoothstep(.0,.86,day))*vec3(.48,.524,.557)*c;
  float shading=direct(vPos);
  interiorLight(eye+vPos,c,m,shading,glow);
  porchLight(eye+vPos,st,m,c,glow);
  vec3 radiance=lit(c)*shading+glow;
+ if(abs(profileData.w-243.)<.47)radiance+=c*vec3(.51,.408,.297);
  float room=localSolution();
  if(room>0.){
    vec3 n=cross(dFdx(vPos),dFdy(vPos));

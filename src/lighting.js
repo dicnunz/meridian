@@ -1,3 +1,4 @@
+import { streetSources } from './counties/light.js'
 import { lampHeight } from './vehicles.js'
 import { park, nearPark } from './ballpark.js'
 import { towers } from './stadium.js'
@@ -9,7 +10,7 @@ import { U, mesh, geo, shader } from './render.js'
 // Small, depth-tested light coronas, with a warmer scatter through rain.
 // Reuse the buffers as traffic moves, including the lights at intersections.
 export function cityLights() {
-  const capacity = 138
+  const capacity = 232
   const pos = new Float32Array(capacity * 12),
     colour = new Float32Array(capacity * 16)
   const uv = [],
@@ -206,6 +207,7 @@ export function cityLights() {
         }
       }
     }
+    if (!U.townCount?.value) streetSources(p, U, put)
     if (U.townCount?.value) {
       // Local illuminated streets have their own bounce field. Only
       // the vehicle enamel shares individual lamps with this pass.

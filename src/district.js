@@ -1,3 +1,4 @@
+import { suburbs, filePlan } from './counties/form.js'
 import { greens } from './commons.js'
 import { blocksOf, urban } from './land.js'
 import { parcels } from './parcels.js'
@@ -14,7 +15,10 @@ export function surveyBlocks() {
       const house = (i + 32) * 8 + (j + 32) * 8 * 512
       const town = urban(i, j)
       const store = (slot) => 4 * (at + (slot & 15) + (slot >> 4) * 1024)
-      if (town) for (let slot = 0; slot < 256; slot++) table[store(slot)] = 255
+      if (town) {
+        for (let slot = 0; slot < 256; slot++) table[store(slot)] = 255
+        filePlan(suburbs(i, j), table, store)
+      }
       for (let slot = 0; slot < 64; slot++) {
         const k = 4 * (house + (slot & 7) + (slot >> 3) * 512)
         if (!homes[k + 3]) continue

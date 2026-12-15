@@ -139,7 +139,7 @@ const coating =
     uniform sampler2D registry,transfers;
     uniform highp samplerCube streetCube;
     uniform vec4 around;
-    uniform vec4 streetEmitters[8];
+
     void main(){
       float id=floor(vc.a+.5);
       bool aboard=false;

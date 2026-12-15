@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process'
 import { surveyImage } from './encode.js'
 
 const geometry =
-  'check loop water traffic tiller gait range derby quality birds cityBirds coach falls orbit hull parcels streets commons powertrain follow hiking cycling route passing tennis swing ruts linen garden grip pedals kestrel viaduct diveSurvey homes towers arcades visitors clearance carshare zenith neighbours stalls deliveries seaplane corridor footprints tempest helm alder woodland attitude deer glades excursion terminalWalk concourse rollingShade serviceBays cluster sward archive veranda doorplates districtLights forestWarp sundial winch spans lattice workshop cascade screens preparation facets energy glassQuarter loungeSeats repetition rounds lightmeter yard reliefExhibit boroughNet lakeside trolleyWire pickup rollingStock lakesideRide boarders motorman doorway binding gong qualify intervals stopWalk civicWay turns footTraffic boroughParking courtyard civicGardens arboretum flowerBeds squareWorks marketDay vitreous onTerrace saturday bronzeWorks promenade gantry grind boating telescope fairfield northCommon houses albumPages outing civicMap cityGuide aisles promWalk pathsOnFoot squareGuests streetWorks illuminance forestry upperWalk ghostSigns skyways roadworks longDrive overpass motorcade handling steering districtTurns motorClub signals roadPhotos mileBook pedestrian boulevard curbside arterial westDrive landRegistry keystone rooftop gables dawnRide dawnOptics groveWalk koi mirrors glaziers shophands stoops joinery shopwalk shoproutes stockroom keepsakes guildwalk residenceCollection'.split(
+  'check loop water traffic tiller gait range derby quality birds cityBirds coach falls orbit hull parcels streets commons powertrain follow hiking cycling route passing tennis swing ruts linen garden grip pedals kestrel viaduct diveSurvey homes towers arcades visitors clearance carshare zenith neighbours stalls deliveries seaplane corridor footprints tempest helm alder woodland attitude deer glades excursion terminalWalk concourse rollingShade serviceBays cluster sward archive veranda doorplates districtLights forestWarp sundial winch spans lattice workshop cascade screens preparation facets energy glassQuarter loungeSeats repetition rounds lightmeter yard reliefExhibit boroughNet lakeside trolleyWire pickup rollingStock lakesideRide boarders motorman doorway binding gong qualify intervals stopWalk civicWay turns footTraffic boroughParking courtyard civicGardens arboretum flowerBeds squareWorks marketDay vitreous onTerrace saturday bronzeWorks promenade gantry grind boating telescope fairfield northCommon houses albumPages outing civicMap cityGuide aisles promWalk pathsOnFoot squareGuests streetWorks illuminance forestry upperWalk ghostSigns skyways roadworks longDrive overpass motorcade handling steering districtTurns estates catchments wayfarers motorClub signals roadPhotos mileBook pedestrian boulevard curbside arterial westDrive landRegistry keystone rooftop gables dawnRide dawnOptics groveWalk koi mirrors glaziers shophands stoops joinery shopwalk shoproutes stockroom keepsakes guildwalk residenceCollection'.split(
     ' ',
   )
 const additional =
@@ -51,12 +51,13 @@ for (const name of tests) {
         name === 'pathsOnFoot' ||
         name === 'motorcade' ||
         name === 'steering' ||
+        name === 'wayfarers' ||
         name === 'districtTurns')
     )
       args.push('--long')
     if (name === 'footTraffic' && full) args.push('', 128)
     if (name === 'coach') args.push(path.join(output, 'coach.json'))
-    if (full && (name === 'arcades' || name === 'carshare')) args.push('--all')
+    if (full && (name === 'arcades' || name === 'carshare' || name === 'catchments')) args.push('--all')
   } else if (name === 'driver' || name === 'journey') {
     args.push(survey)
     if (full) args.push(name === 'driver' ? '--matrix' : '--full')

@@ -1,3 +1,4 @@
+import { dressTile } from './counties/dress.js'
 import { vehicleParts } from './parkway/depot.js'
 import { recordCar } from './borough/lakeside/resonance.js'
 import { fleetMeshes } from './borough/lakeside/model.js'
@@ -52,7 +53,9 @@ self.onmessage = ({ data }) => {
         ? stationMeshes()
         : data.landmark === 'streets'
           ? roadworks(data.profile).concat(fleetMeshes())
-          : settlement(i, j, level)
+          : data.landmark === 'shopfront'
+            ? dressTile(i, j, data.a, data.b, level)
+            : settlement(i, j, level)
     const { shipment, transfer, bytes } = loadCargo(parts)
     const notation = tailoring ? recordCar() : null
     if (notation) for (let a of notation.values()) transfer.push(a.buffer)

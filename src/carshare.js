@@ -1,3 +1,4 @@
+import { besideAvenue } from './counties/parking.js'
 import { inBorough } from './bell/survey.js'
 import { curbFleet } from './borough/parking.js'
 import { X, Z, shift, lane, wrap, hash, ground, floor, blocksOf, urban } from './land.js'
@@ -88,6 +89,9 @@ export function closeCars(x, z, range = 7) {
     if (Math.abs(car.z - z) < r && Math.abs(wrap(car.x - x)) < r) list.push(car)
   }
   for (const car of fleet) if (!relocated.has(car.id)) add(car)
+  besideAvenue(x, z, r, r, (car) => {
+    if (!relocated.has(car.id)) add(car)
+  })
   for (const car of relocated.values()) if (car !== clear) add(car)
   grid = { x, z, list, range: r - 10, version }
   return list
@@ -281,6 +285,9 @@ export function curbside(x, z, rx, rz) {
       if (Math.abs(j * Z - z) > rz + 430 || Math.abs(i * X - x) > rx + 515) continue
       for (const d of streetFleet(i, j)) if (!relocated.has(d.id)) add(d)
     }
+  besideAvenue(x, z, rx, rz, (d) => {
+    if (!relocated.has(d.id)) add(d)
+  })
   if (inBorough(x, z, Math.max(rx, rz))) for (const d of curbFleet()) if (!relocated.has(d.id)) add(d)
   for (const d of relocated.values()) if (d !== clear) add(d)
   return result

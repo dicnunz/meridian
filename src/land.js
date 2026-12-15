@@ -1,3 +1,5 @@
+import { frontAt } from './counties/lots.js'
+import { resetPlans, nurseryClearance } from './counties/form.js'
 import { setback } from './parkway/rightOfWay.js'
 import { districts } from './borough/feet.js'
 import { fillRidge, gardenPaving, inBorough } from './bell/survey.js'
@@ -103,6 +105,7 @@ export function setHeightMap(p) {
   fillRidge(p)
   pixels = p
   resetGlades()
+  resetPlans()
   carve(raw)
   layOut()
   levelStands(ground)
@@ -281,7 +284,7 @@ export function driveDistance(x, z) {
   }
   return Math.sqrt(dist)
 }
-export function developed(x, z, pad = 0) {
+export function developed(x, z, pad = 0, roads = true) {
   if (setback(x, z, pad)) return true
   if (inBorough(x, z, pad)) return true
   if (Math.abs(z - aerodrome.z) < 28 + pad && onLawn(wrap(x), z, pad)) return true
@@ -314,11 +317,15 @@ export function developed(x, z, pad = 0) {
   let dx = x - shift(z) - X * i,
     dz = z - Z * j
   if (Math.abs(dx) < 385 && Math.abs(dz) < 392 && urban(i, j)) return true
+  if (roads && (nurseryClearance(i, j, dx, dz, pad) || frontAt(x, z, pad + 0.93))) return true
   return Math.abs(dx) < 65 + pad && garden(x, z, pad)
 }
 export function crop(x, z) {
   if (setback(x, z, 0.49, 2.19)) return false
   if (inBorough(x, z)) return false
+  const i = Math.round((x - shift(z)) / X),
+    j = Math.round(z / Z)
+  if (nurseryClearance(i, j, x - i * X - shift(z), z - j * Z, 18.79)) return false
   if (Math.abs(z - falls.z) < 192 && reserve(wrap(x), z)) return false
   let rx = Math.abs(lane(x, z)),
     rz = Math.abs(z - Z * Math.round(z / Z))

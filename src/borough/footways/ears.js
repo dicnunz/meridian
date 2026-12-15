@@ -1,7 +1,7 @@
 // Sounds travelling with people on the pavement. Collect only those
 // on the current animation frame. Pair speech is distant unintelligible
 // overlapping voices. A nearby heel is timed from the actual shoe.
-import { bell, inBorough } from '../../bell/survey.js'
+import { bell } from '../../bell/survey.js'
 import { loudspeaker } from '../../bell/walla.js'
 import { soleSample, foleyRate } from '../../shoeSound.js'
 import { hash, rng, clamp, smooth } from '../../land.js'
@@ -10,6 +10,9 @@ const count = 32
 const queue = Array.from({ length: count }, () => ({}))
 let n = 0
 export function hear(person, time, x, z, speed, id, pair, reading) {
+  hearOutside(person, time, bell.x + x, bell.z + z, speed, id, pair, reading)
+}
+export function hearOutside(person, time, x, z, speed, id, pair, reading) {
   if (n >= count) return
   const q = queue[n++]
   const k = reading
@@ -19,8 +22,8 @@ export function hear(person, time, x, z, speed, id, pair, reading) {
   q.cue = k === person.soundTick + 1 && (reading || speed > 0.287)
   person.soundTick = k
   q.speed = speed
-  q.x = bell.x + x
-  q.z = bell.z + z
+  q.x = x
+  q.z = z
   q.h = person.base
   q.mates = pair
   q.id = person.actor
@@ -30,7 +33,11 @@ export function clearHearing() {
   n = 0
 }
 export function voicesNear(ear) {
-  return inBorough(ear.x, ear.z, 8) && ear.y < 133 && n > 0
+  for (let i = 0; i < n; i++) {
+    const q = queue[i]
+    if ((ear.x - q.x) ** 2 + (ear.z - q.z) ** 2 + (ear.y - 1.514 - q.h) ** 2 < 225) return true
+  }
+  return false
 }
 function rustle() {
   const data = new Float32Array(floor(foleyRate * 0.344))

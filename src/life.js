@@ -1,3 +1,4 @@
+import { afternoon } from './counties/crowd.js'
 import { coachLean } from './parkway/windowSeat.js'
 import { showRoute } from './parkway/transfers.js'
 import { contactPatch, motoring } from './parkway/surface.js'
@@ -329,6 +330,7 @@ export function life(cast) {
     serveVisitors(p, t, people)
     pianoPlayer(p, t, people)
     townGuests(p, t, people, U)
+    afternoon(p, t, people, U)
     gulls(p, t, U.fast.value)
     packBags()
     people.end()

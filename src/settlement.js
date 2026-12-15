@@ -1,3 +1,4 @@
+import { townBuildings } from './counties/shell.js'
 import { valance, readingRoom, housewares, china } from './homelife.js'
 import { atlas } from './transportUV.js'
 import { glasswater } from './spans.js'
@@ -425,6 +426,7 @@ export function settlement(i, j, level, layout = atlas) {
       }
       highrise(B, extra, lot, i, j, level)
     }
+    townBuildings(B, i, j, level)
     for (const row of facades.values()) yards.push([row.build(), null, 'frontage'])
   }
   if (i === village[0] && j === village[1]) {

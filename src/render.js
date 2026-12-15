@@ -1,3 +1,4 @@
+import { illuminated } from './counties/light.js'
 import { landscapeShadow } from './parkway/shade.js'
 import { lightVolume } from './bell/radiance.js'
 import { bell, inGarden } from './bell/survey.js'
@@ -120,6 +121,7 @@ uni(
   Array.from({ length: 8 }, () => new T.Vector4()),
 )
 uni('streetLights', new T.Vector2())
+uni('wardMap', new T.Vector3())
 uni('day', 1)
 uni('gold', 0.28)
 uni('storm', 0)
@@ -777,6 +779,7 @@ uniform vec4 beams[6];
 uniform vec3 beamHeight[6];
 uniform int beamCount;
 uniform vec2 streetLights;
+ ${illuminated}
 vec3 passingLights(vec3 point){
  vec3 flash=vec3(0.);
  point.x/=max(.5,1.-eye.y/15000.);
@@ -803,7 +806,13 @@ vec3 streetBounce(vec3 rgb){
  float h=vPos.y+eye.y-streetLights.y;
  float range=(1.-smoothstep(12.,28.,h))*(1.-smoothstep(9.,47.,near));
  float glare=(.57+.56*smoothstep(0.,4.,h))*range*(1.-smoothstep(.0,.89,day));
- return (vec3(.025,.026,.034)+rgb*vec3(.62,.458,.347))*glare;
+ vec3 district=(vec3(.025,.026,.034)+rgb*vec3(.62,.458,.347))*glare;
+ if(streetLights.x>1.5){
+    float reach=(1.-smoothstep(9.,28.,h))*(1.-smoothstep(45.,163.,length(vPos)));
+    vec3 wash=vec3(.048,.034,.022)*reach*(1.-day);
+    district+=(wash+kerbSpill(length(vPos),0.))*(.33+.83*rgb);
+ }
+ return district;
 }
 void finish(vec3 rgb,float a){
  if(mirroring&&vPos.y+eye.y<max(.013,pondMirror))discard;
@@ -891,7 +900,7 @@ export function terrain() {
   path.magFilter = path.minFilter = T.LinearFilter
   path.needsUpdate = true
   uni('track', path)
-  const reserve = new T.DataTexture(ravineTile(), 385, 385, T.RGBAFormat)
+  const reserve = new T.DataTexture(ravineTile().slice(), 385, 385, T.RGBAFormat)
   reserve.magFilter = reserve.minFilter = T.LinearFilter
   reserve.needsUpdate = true
   uni('reserveTile', reserve)
@@ -1195,7 +1204,9 @@ function makeGrid(n, min, levels, compact = false) {
  vec2 city=abs(r);
  float street=max(city.x,city.y);
  vec2 district=floor((p-vec2(laneShift(p.y),0.))/vec2(X,Z)+.5);
- float nearCity=(1.-smoothstep(338.,390.,street))*step(.5,texture2D(towns,(district+.5)/64.+.5).r);
+ float districtFlag=step(.5,texture2D(towns,(district+.5)/64.+.5).r);
+ vec4 way=districtFlag>.5?boulevards(district,r,d):vec4(500.,500.,0.,-1.);
+ float nearCity=way.w>0.?1.-smoothstep(7.23,8.73,max(city.x-352.,city.y-308.)):(1.-smoothstep(338.,390.,street))*districtFlag;
  vec2 blocks=abs(mod(r+vec2(64.,56.),vec2(64.,56.))-vec2(32.,28.));
  float nearestStreet=min(dist,mix(88.,min(blocks.x,blocks.y),smoothstep(.04,.94,nearCity)));
  if(h>1.&&dist>5.){
@@ -1230,6 +1241,7 @@ function makeGrid(n, min, levels, compact = false) {
     float joinPath=dist<5.?1.:smoothstep(4.77,6.211,min(junction.x,junction.y));
     c=streetwear(c,r,p,d,dist,nearCity*joinPath,grain);
  }
+ if(h>1.&&way.w>0.)c=boulevardGround(c,way,p,r,d,aa,junctionTar,grain,nearestStreet,grass_ground);
  vec2 aurora=p-vec2(-21653.647,29596.5);
  vec2 towers=p-vec2(38216.851,5113.5);
  if(h>1.&&dist>5.5&&(length(aurora)<71.||(abs(towers.x)<132.&&abs(towers.y)<38.))){
@@ -1247,13 +1259,13 @@ function makeGrid(n, min, levels, compact = false) {
  float wet=smoothstep(.25,.69,noise(p*.41)+grain*.63);
  c=mix(c,c*.53+vec3(.27,.35,.41)*pow(1.-abs(ray.y),6.),wet*.82);
  }
- if((nearCity>.0||dist<9.3)&&d<73.&&autoCount>0)c*=roadContact(vPos);
+ if((nearCity>.0||dist<9.3||way.w>0.)&&d<73.&&autoCount>0)c*=roadContact(vPos);
  c*=tractorAO(p);
  if(d<15.25&&shoeCount>0)c=pressSoles(c,uvw,d,grain);
  vec3 unlit=c;
  c=lit(c)*min(groundShadow(vPos),min(direct(vPos),linenShade(vPos)));
  if(h>1.&&day<.812)c+=frontYard(p,r,unlit,d);
- if(h>1.&&dist<19.&&day<.9)c+=passingLights(vPos)*(.56+.53*unlit.r);
+ if(h>1.&&(dist<19.||way.w>0.)&&day<.9)c+=passingLights(vPos)*(.56+.53*unlit.r);
  if(day<.9&&abs(p.y-home+33.)<52.&&abs(p.x-23.)<43.){
    vec2 gate1=p-vec2(laneShift(home-4.)+9.6,home-4.);
    vec2 gate2=p-vec2(laneShift(home-12.)+9.6,home-12.);
@@ -1296,7 +1308,9 @@ function makeGrid(n, min, levels, compact = false) {
      c+=vec3(.75,.48,.24)*film*twilight*nearCity*exp(-1.82*width-.145*abs(lengthwise))*smoothstep(-2.,.2,lengthwise);
    }
  }
+ if(way.w>0.&&h>1.)c+=pavementSpill(way,p,d,grain,unlit);
  if(wetMirror>.001&&h>2.)c=wetPaving(c,p,ray,normal,nearestStreet,nearCity,d,grain,h);
+ if(d<89.)c*=wardContact(p);
  if(d>775.)c=mix(c,distantLand(p,detail,r,survey,clumps,normal,ray,d),smoothstep(775.,1840.,d));
  if(car.z>.5&&day<.7){vec2 u=vPos.xz;float v=dot(u,car.xy);float spread=abs(dot(u,vec2(-car.y,car.x)));float beam=smoothstep(0.,4.,v)*(1.-smoothstep(23.,95.,v))*(1.-smoothstep(1.8+.12*v,3.4+.28*v,spread));c+=(.56+c.g)*vec3(.51,.51,.44)*beam*(.7-day);}
  finish(atmos(indirect*c+nightRoutes(p,r,detail.x,d),vPos),1.);

@@ -1,3 +1,5 @@
+import { hedgeFinish } from './counties/yards.js'
+import { streetKey, streetDetail } from './counties/stream.js'
 import { setback } from './parkway/rightOfWay.js'
 import { marketCover } from './borough/gardens/umbrellas.js'
 import { roofOfCar } from './borough/lakeside/passage.js'
@@ -135,10 +137,12 @@ export function solid() {
  c*=.957+.072*hash(floor(board*vec2(.24,1.)));
  }
  if(m==5.){c+=.18*(normalize(vPos).y+.3);emission=vec3(.86,.51,.17)*(1.-day);}
- if(m==6.||m==17.||m==39.){
- vec2 q=st/vec2(m==6.?2.85:m==17.?2.23:3.78,3.55);
+ bool fitted=m>=390.&&m<=395.;
+ if(m==6.||m==17.||m==39.||fitted){
+ if(fitted)c=streetBrick(c,st,m);
+ vec2 q=fitted?st:st/vec2(m==6.?2.85:m==17.?2.23:3.78,3.55);
  vec2 cell=fract(q);
- vec2 padding=m==39.?vec2(.09,.165):m==17.?vec2(.022,.065):vec2(.047,.132);
+ vec2 padding=fitted?dressedSash(m):m==39.?vec2(.09,.165):m==17.?vec2(.022,.065):vec2(.047,.132);
  vec2 border=.5-abs(cell-.5);
  vec2 aa=min(.13*fwidth(q),vec2(.096));
  float glass=smoothstep(padding.x,padding.x+.008+aa.x,border.x)*smoothstep(padding.y,padding.y+.01+aa.y,border.y);
@@ -172,7 +176,7 @@ export function solid() {
    vec3 at=inner+hit*dv;
    float ceiling=step(.993,at.y);
    float lamp=ceiling*step(.37,at.x)*step(at.x,.62)*step(.28,at.z)*step(at.z,.87);
-   float blinds=step(.72,hash(seed+21.))*step(1.-hash(seed+27.)*.87,cell.y);
+   float blinds=step(.72,hash(seed+21.))*(m==392.?0.:1.)*step(1.-hash(seed+27.)*.87,cell.y);
    vec3 wall=vec3(.46,.37,.27)*(.86-.46*at.z-.28*step(at.y,.025));
    wall+=lamp*vec3(.49,.45,.33)+.13*ceiling;
    if(far<335.)wall=fitOffice(wall,seed,cell,dv,far,lights);
@@ -181,13 +185,30 @@ export function solid() {
    lights*=.37+.53*at.y+.761*lamp-.166*blinds;
  }
  float fresnel=pow(1.-clamp(abs(dot(n,dir)),0.,1.),3.);
- vec3 pane=mix(room,skyGlass,.49+fresnel*.39);
+ vec3 pane=mix(room,skyGlass,(fitted?(m==392.?.35:.424):.49)+fresnel*.39);
  pane*=.79+.21*smoothstep(-.015,.054,min(border.x-padding.x,border.y-padding.y));
+ if(fitted&&far<98.){
+   float wick=min(border.x-padding.x,border.y-padding.y);
+   float base=(1.-smoothstep(.011,.057,abs(wick+.028)))*(1.-glass);
+   vec3 lintel=m==392.||m==393.?vec3(.197,.216,.209):vec3(.826,.778,.699);
+   c=mix(c,lintel,.87*base);
+   float ix=abs(cell.x-.5);
+   float pair=step(.39,hash(seed+34.7));
+   float blind=1.-smoothstep(.069,.079,abs(ix-.401));
+   float bars=fract(q.y*42.);
+   if(m==390.||m==394.)c=mix(c,vec3(.137,.211,.206)*(.83+bars*.38),blind*pair*step(.167,border.y));
+ }
  c*=.86+.14*smoothstep(.03,.45,cell.y)+.057*hash(floor(st*.4));
  c=mix(c,pane,glass);
  emission=glass*mix(vec3(.58,.76,1.),vec3(1.,.67,.32),step(.29,hash(seed+.3)))*lights*(1.-day);
- if(far<169.&&abs(n.y)<.88)c=sash(c,q,padding,seed,far,m,emission);
+ if(fitted){
+    float bounce=m==392.?.39:.143;
+    emission+=glass*(day*skyGlass*bounce+.18*room);
+    if(m==392.)emission=mix(emission,glass*vec3(.469,.309,.176)*(.36+.31*lights),.74*(1.-day));
  }
+ if(far<169.&&abs(n.y)<.88)c=sash(c,q,padding,seed,far,fitted?(m==392.?17.:m==391.||m==395.?39.:6.):m,emission);
+ }
+ ${hedgeFinish}
  if(m==7.)emission=vc.rgb*1.25;
  if(m>=100.&&m<154.)emission=signalLight(m,st,c);
  if(m==208.)deckSurface(c,emission);
@@ -227,6 +248,21 @@ export function solid() {
  emission+=vec3(.84,.55,.24)*(.58+.4*hash(floor(st.x*.7)*vec2(2.,7.)))*(1.-day);
  }
  ${trainFinish}
+ if(m==570.){
+   vec3 dir=normalize(vPos);
+   vec3 n=normalize(cross(dFdx(vPos),dFdy(vPos)));
+   vec3 reflection=reflect(dir,n);
+   vec3 street=lightProbe(reflection,1.86);
+   vec2 uv=st+vec2(dot(dir,vec3(-n.z,0.,n.x)),dir.y)*vec2(.57,.21)/max(.14,abs(dot(dir,n)));
+   float bevel=smoothstep(.217,.446,max(abs(st.x-.5),abs(st.y-.5)));
+   float angle=pow(1.-abs(dot(n,dir)),4.);
+   float inside=.51+.42*smoothstep(-.11,.91,uv.y);
+   float shade=smoothstep(.195,.216,abs(fract(uv.y*2.)-.5));
+   vec3 tone=c*vec3(.78,.862,.73)+vec3(.099,.157,.134)*shade;
+   c=mix(tone,street,.374+.481*angle)*(.979+.049*noise(st*241.)-.172*bevel);
+   float lamp=rectangleUV(uv,vec2(.467,.737),vec2(.294,.035),.032);
+   emission+=street*day*(.186+.17*angle)+vec3(1.,.693,.389)*inside*(.267*.386+.351*(1.-day)+.49*lamp);
+ }
  if(m==13.){
  float thread=sin(st.x*375.)*cos(st.y*417.);
  c*=.94+.047*thread+.082*noise(st*86.);
@@ -370,9 +406,12 @@ export function solid() {
  interiorLight(place,c,m,shadow,emission);
  porchLight(place,st,m,c,emission);
  emission+=stallLight(place,c);
- if(m<5.||m==9.||m==14.||m==18.)emission+=streetBounce(c)*.66;
+ if(m<5.||m==9.||m==14.||m==18.||(m>=390.&&m<=395.))emission+=streetBounce(c)*.66;
  float weight=profileData.w<.5||!responds(m)?.0:localSolution();
  vec3 surfaceValue=architecturalLight(c,st,m,sunlight,shadow,weight);
+ if(abs(profileData.w-243.)<.47){
+    surfaceValue+=c*vec3(.49,.394,.286)*(.916+.254*(1.-day));
+ }
  finish(atmos(surfaceValue+mix(emission,sources,weight),vPos),1.);
  }`,
     {
@@ -504,6 +543,7 @@ export function architecture() {
   })
   const homes = interiors(mat),
     shops = commercial(mat)
+  const detail = streetDetail(mat)
   let edges = stream(128, 3, roadside, mat, 0)
   let water = stream(512, 4, bridges, mat, 0, false)
   return (p) => {
@@ -522,7 +562,8 @@ export function architecture() {
       // A low flight can turn into a landing without crossing a cell boundary.
       grounded = p.mode !== 'fly' && p.mode !== 'rail',
       urgent = detailed && grounded && Math.abs(p.x - a * X) < 492,
-      key = [a, b, high, detailed, extraZ, urgent].join()
+      blockKey = streetKey(p, p.y - ground(p.x, p.z)),
+      key = [a, b, high, detailed, extraZ, urgent, blockKey].join()
     const exact = fullView()
     if (key === prev && !dirty && !(exact && deferred)) return
     prev = key
@@ -615,6 +656,7 @@ export function architecture() {
           ;(o.userData.near || o.geometry).dispose()
           o.userData.far?.dispose()
         }
+    detail(blockKey, workshop, jobs, exact, bounds, roofs)
     deferred = jobs.length > 0
     workshop.replace(jobs)
     cells = next

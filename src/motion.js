@@ -1,3 +1,4 @@
+import { frontWall } from './counties/lots.js'
 import { tickClock } from './parkway/club/timing.js'
 import { wheelAssist } from './parkway/steering.js'
 import { coachBoard, nextChange, leaveCoach, walkAisle } from './parkway/windowSeat.js'
@@ -125,7 +126,7 @@ export function footing(x, z) {
   return nearPark(x, z) ? bankFloor(x - park.x, z - park.z, y) : loftFloor(x, z, p.y, y)
 }
 export function blocked(x, y, z, r = 0.29, skipTool = false) {
-  if (rack(x, y, z, r)) return true
+  if (rack(x, y, z, r) || frontWall(x, y, z, r)) return true
   if (gardenBlocked(x, y, z, r) || streetBlocked(x, y, z, r)) return true
   if (balloonFence(x, y, z, r)) return true
   if (carBlocks(x, y, z, r)) return true

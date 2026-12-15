@@ -1,0 +1,189 @@
+import { pavingLight } from './light.js'
+// Use the district atlas the farm paths and tower foundations already
+// sample. The expansion costs no additional material, mesh or sampler.
+export const avenueSurface = `
+ ${pavingLight}
+vec3 crescentData(vec2 town,float slot){
+   vec2 texel=(town+32.)*16.+vec2(mod(slot,16.),floor(slot/16.));
+   return texture2D(towns,(texel+.5)/1024.).gba*255.;
+}
+// Returns ring offset, secondary road distance, station and the
+// width of the secondary road. Negative width means country.
+vec4 boulevards(vec2 cell,vec2 r,float d){
+   vec2 a=abs(r);
+   if((a.x<339.&&a.y<294.)||a.x>709.||a.y>728.||abs(cell.y)>31.)return vec4(500.,500.,0.,-1.);
+   float k=step(0.,r.x)+2.*step(0.,r.y);
+   vec3 lot=crescentData(cell,233.+k);
+   if(lot.b<1.)return vec4(500.,500.,0.,-1.);
+   float bend=80.+lot.b;
+   vec2 extent=vec2(420.)+lot.rg;
+   vec2 end=extent-bend;
+   vec2 q=a-end;
+   float ring=length(max(q,0.))+min(max(q.x,q.y),0.)-bend;
+   float along=a.y;
+   if(d<260.){
+      if(q.x<=0.)along=end.y+bend*1.570796+end.x-a.x;
+      else if(q.y>0.)along=end.y+bend*atan(q.y,q.x);
+   }
+   if(ring<0.){
+      vec2 delta=(a-vec2(96.,84.))/vec2(128.,112.);
+      vec2 lead=abs(delta-clamp(floor(delta+.5),vec2(0.),vec2(2.)))*vec2(128.,112.);
+      vec2 tail=min(vec2(0.),a-vec2(352.,308.));
+      float side=sqrt(min(dot(vec2(lead.x,tail.y),vec2(lead.x,tail.y)),dot(vec2(lead.y,tail.x),vec2(lead.y,tail.x))));
+      return vec4(ring,side,along,3.515);
+   }
+   float off=800.;
+   if(min(q.x,q.y)<3.){
+      vec3 outer=crescentData(cell,(q.x>q.y?237.:241.)+k);
+      if(outer.g>1.){
+          vec2 rim=q.x>q.y?vec2(a.x-extent.x,a.y):vec2(a.y-extent.y,a.x);
+          rim.y-=outer.r+outer.b*256.;
+          off=abs(length(rim)-outer.g);
+      }
+   }
+   return vec4(ring,off,along,3.266);
+}
+float vergeLine(float v,float w,float aa){
+   return 1.-smoothstep(w-.26*aa,w+aa,abs(v));
+}
+float verandah(vec4 avenue,vec2 r){
+   return avenue.w>0.?smoothstep(-1.4,6.3,max(abs(r.x)-352.,abs(r.y)-308.)):0.;
+}
+// The through avenue continues past the downtown grid. The 7.6 m
+// metered bays parallel the live lanes on the main axes only.
+vec3 approachStreet(vec3 c,vec2 p,vec2 a,float major,float ring,float grain,float width,vec3 tar,float d){
+   if(major<3.68||major>11.36||ring<6.63)return c;
+   float station=max(a.x,a.y);
+   float cap=smoothstep(369.,399.,station)*(1.-smoothstep(666.,680.,station));
+   if(cap<.001)return c;
+   float bleed=1.-smoothstep(10.62,10.963+width,major);
+   float mark=cap*bleed*smoothstep(4.466,4.59+width,major)*smoothstep(6.68,8.05,ring);
+   vec3 road=tar*(.912+.112*grain);
+   vec3 concrete=vec3(.574,.547,.486)*(.944+.63*grain);
+   float open=smoothstep(10.922,14.75,ring)*smoothstep(393.,410.,station)*(1.-smoothstep(653.,661.,station));
+   float band=major-4.58-2.873*open;
+   if(d<179.){
+      float fade=1.-smoothstep(81.,178.,d);
+      float tick=abs(mod(station-410.+3.8,7.6)-3.8);
+      float rail=vergeLine(major-4.837,.043,width);
+      float bar=vergeLine(tick,.052,width);
+      float bound=step(4.817,major)*step(major,7.241);
+      float finish=max(rail,bar*bound);
+      vec2 tile=abs(fract(vec2(station,major)*.64)-.5);
+      float score=1.-smoothstep(.005,.031+width*.38,min(tile.x,tile.y));
+      float wet=exp(-11.73*abs(major-7.211));
+      concrete*=1.-score*.22;
+      road*=1.-.261*wet-.143*storm;
+      road=mix(road,vec3(.86,.817,.69),finish*fade*open*(.767+grain));
+   }
+   float lip=vergeLine(band,.113,width);
+   vec3 mixup=mix(road,concrete,smoothstep(-.01,.04+width,band));
+   mixup*=1.-vergeLine(band+.239,.083,width)*.435;
+   mixup=mix(mixup,concrete*1.173,lip);
+   return mix(c,mixup,mark);
+}
+// Actual kilometres of carriageway on the same surface as the rural
+// lanes. Outside the gateway every second street runs up to the ring.
+vec3 boulevardGround(vec3 c,vec4 way,vec2 p,vec2 r,float d,float aa,vec3 tar,float grain,inout float nearest,sampler2D meadow){
+   if(way.w<0.)return c;
+   vec2 a=abs(r);
+   float toTown=max(a.x-352.,a.y-308.);
+   float major=min(a.x,a.y);
+   float ring=abs(way.x);
+   if(toTown< -2.1)return c;
+   float apron=verandah(way,r);
+   float width=clamp(aa,.014,.21);
+   float crossroad=min(way.y,major);
+   float fillet=min(major-4.55,way.y-way.w);
+   float radial=ring-4.35;
+   float section=4.04-length(min(vec2(radial,fillet)-4.04,vec2(0.)));
+   float activeRoad=min(radial,way.y-way.w);
+   c=approachStreet(c,p,a,major,ring,grain,width,tar,d);
+   if(activeRoad>43.)return c;
+   float influence=apron*(1.-smoothstep(6.,11.,activeRoad))*(1.-smoothstep(10.1,13.,min(ring,way.y)));
+   float garden=apron*(1.-smoothstep(24.,43.,activeRoad))*smoothstep(43.,68.,major);
+   float stipple=noise(p*.313)*.78+.22*hash(floor(p*.17));
+   vec3 verge=vec3(.285,.361,.182)*(.81+.21*stipple+grain*.681);
+   #ifndef ECONOMY
+   if(d<112.&&garden>.014&&section>2.)
+   {
+      float scatter=noise(p*.429);
+      float stripes=smoothstep(.05,.95,abs(sin(activeRoad*1.921+scatter*.421)));
+      vec3 grass=groundTex(meadow,p,2.372).rgb;
+      vec3 mixGrass=grass*vec3(.866,1.061,.932)+vec3(.034,.043,.023);
+      verge=mix(verge,mixGrass,.681*(1.-smoothstep(35.,109.,d)));
+      verge*=.731+.349*scatter+.129*stripes;
+   }
+   #endif
+   c=mix(c,verge,.74*garden);
+   if(influence<.003)return c;
+   nearest=min(nearest,section+4.28);
+   float turn=step(ring,way.y);
+   float route=turn>0.?way.z:abs(way.x);
+   float offset=turn>0.?ring:way.y;
+   float size=turn>0.?4.35:way.w;
+   float run=fract(route*.154);
+   float rim=1.-smoothstep(.09,.17+width,abs(section));
+   float head=abs(offset-size*.479);
+   float tyre=exp(-9.34*abs(head-.826));
+   vec3 road=tar*(.997-.15*tyre-.186*storm+.064*grain+.039*stipple);
+   road*=1.-.133*exp(-5.27*abs(section+.224));
+   vec3 pale=vec3(.936,.911,.803)*clamp(.954+.74*grain,.61,1.);
+   if(d<178.){
+      float blink=1.-smoothstep(82.,178.,d);
+      float longLine=vergeLine(offset,.061,width)*step(.444,run);
+      float inside=smoothstep(4.64,5.313,crossroad);
+      float curve=vergeLine(radial+.518,.072,width)*inside;
+      float stopping=vergeLine(ring-6.471,.123,width)*step(way.y,way.w-.39);
+      float crossing=1.-smoothstep(.653,.814+width,abs(ring-8.682));
+      float zebra=crossing*vergeLine(fract(crossroad+.5)-.5,.171,width)*step(way.y,way.w-.38);
+      float clear=smoothstep(10.34,11.34,turn>0.?crossroad:ring);
+      float lines=max(curve,max(zebra,stopping));
+      lines=max(lines,longLine*clear*(1.-turn)*.629);
+      road=mix(road,pale,blink*lines);
+      road=mix(road,vec3(.996,.709,.296),turn*longLine*clear*blink);
+      float onMain=(1.-smoothstep(4.21,4.39,major))*step(major,way.y);
+      float seam=step(.371,fract((major+.043)*.87));
+      float yellow=vergeLine(major-.15,.065,width)*smoothstep(4.04,4.88,ring);
+      vec3 trunk=mix(tar,vec3(.99,.72,.246),yellow*blink);
+      trunk=mix(trunk,pale,(seam*crossing+vergeLine(ring-10.547,.121,width))*blink);
+      road=mix(road,trunk,onMain);
+   }
+   vec3 slab=vec3(.566,.556,.508)*(.979+.55*grain+.061*stipple);
+   if(d<141.){
+       vec2 score=abs(fract(p*.64)-.5);
+       float joint=1.-smoothstep(.006,.033+width*.34,min(score.x,score.y));
+       slab*=1.-.194*joint;
+       float pad=1.-smoothstep(.86,1.06,abs(ring-8.684));
+       float relief=step(.46,fract(p.x*13.619))*step(.37,fract(p.y*11.337));
+       pad*=vergeLine(section-.568,.295,width);
+       slab=mix(slab,vec3(.779,.581,.251)*(.83+.22*relief+.12*grain),pad);
+   }
+   road=mix(road,slab,smoothstep(-.06,width,section));
+   road=mix(road,slab*1.3,rim);
+   road*=1.-.272*vergeLine(section+.195,.071,width);
+   road*=1.-.186*vergeLine(section-.226,.026,width);
+   float edge=1.-smoothstep(2.94,3.28+width,section);
+   return mix(c,road,influence*edge);
+}
+vec3 boulevardFar(vec3 c,vec4 way,vec2 p,vec2 r,float d,inout vec3 lights){
+   if(way.w<0.)return c;
+   float nearest=min(abs(way.x)-4.35,way.y-way.w);
+   if(nearest>44.)return c;
+   float grain=hash(floor(p*.114));
+   float fade=verandah(way,r);
+   float town=smoothstep(39.,71.,min(abs(r.x),abs(r.y)));
+   float houses=fade*(1.-smoothstep(21.,42.,nearest))*town;
+   vec3 ground=vec3(.25,.316,.183)*(.84+.32*grain);
+   c=mix(c,ground,.74*houses);
+   float quad=smoothstep(3.2,5.81,nearest)*(1.-smoothstep(19.,29.,nearest));
+   float spots=step(.37,grain);
+   float far=quad*houses*smoothstep(5840.,10764.,d);
+   c=mix(c,mix(vec3(.509,.428,.358),vec3(.221,.266,.284),grain),.83*far);
+   float light=spots*far*step(.2,hash(floor(p/22.)));
+   float asphalt=1.-smoothstep(-1.42,3.294,nearest);
+   c=mix(c,vec3(.316,.319,.306)*(.92+.13*grain),asphalt*fade);
+   lights+=vec3(.996,.657,.335)*(.317*light+.045*asphalt*fade)*(1.-day)*(1.-smoothstep(14100.,26600.,d));
+   return c;
+}
+`

@@ -1,3 +1,5 @@
+import { contactSheet } from './counties/underfoot.js'
+import { avenueSurface } from './counties/paving.js'
 import { turningArcs } from './parkway/roadPaint.js'
 import { townShadows } from './sundial.js'
 import { flightLevel } from './altitude.js'
@@ -21,6 +23,7 @@ export const landCover =
   countryside +
   district +
   turningArcs +
+  contactSheet +
   treadShader +
   distantTraffic +
   `
@@ -35,6 +38,7 @@ vec4 groundTex(sampler2D tex,vec2 p,float size){
    return textureGrad(tex,(local+mod(block,size))/size,dFdx(uvw)/size,dFdy(uvw)/size);
 }
 uniform sampler2D biomes,canopy,track,gravel_road;
+${avenueSurface}
 ${trailSurface}
 ${flightLevel}
 ${townShadows}
@@ -383,6 +387,10 @@ vec3 distantLand(vec2 p,vec2 relief,vec2 r,vec3 base,vec3 clumps,vec3 normal,vec
    float traffic=road*(.025+.071*spots)*(.27+.73*city);
    vec3 tint=mix(vec3(1.,.514,.216),vec3(1.,.858,.625),street);
    emission=tint*(traffic+sparkle*.47)*(1.-day)*(1.-smoothstep(6740.,26700.,d));
+   if(habitat>.5&&h>1.){
+      vec2 ward=floor((p-r)/vec2(X,Z)+.5);
+      c=boulevardFar(c,boulevards(ward,r,d),p,r,d,emission);
+   }
    c*=hillLight(p,up,d,h,clumps.r);
  }
  return lit(c*shadow)+emission;

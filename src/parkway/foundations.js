@@ -63,7 +63,7 @@ export function structurePlan(network, lookup = laneGrid(network.lanes)) {
     const foot = footing(r.closed, p.y - max(floor, 0), shaft)
     const radius = foot.separation + max(foot.u, foot.w)
     if (abs(lane(x, z)) < 13.5 + radius || abs(z - round(z / Z) * Z) < 12 + radius) return null
-    if (developed(x, z, radius + 2.6)) return null
+    if (developed(x, z, radius + 2.6, false)) return null
     let minY = floor
     const extent = foot.separation
     const pad = hypot(foot.u, foot.w) + 1.9

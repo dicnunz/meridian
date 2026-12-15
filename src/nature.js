@@ -1,3 +1,4 @@
+import { wardTrees, safeOrchard } from './counties/boulevard.js'
 import { setback } from './parkway/rightOfWay.js'
 import { farBranch, farCrown, farLight, treeRange } from './overstory.js'
 import { roomToBuild, charge, fullView } from './streaming.js'
@@ -246,7 +247,9 @@ export function vegetation() {
         b += homeZ
         if (a >= x && a < x + s && b >= z && b < z + s) add(a, b, w, t, true)
       }
-      gardenTrees(x, z, s, add)
+      gardenTrees(x, z, s, (x, z, w, t) => {
+        if (safeOrchard(x, z, w)) add(x, z, w, t, true)
+      })
       // The boulevards have deliberate planting outside the road clearance.
       let j = Math.round((z + s * 0.5) / Z),
         i = Math.round((x + s * 0.5 - shift(j * Z)) / X)
@@ -281,6 +284,7 @@ export function vegetation() {
           }
         }
       }
+      wardTrees(x, z, s, add)
       if (!pts.length) return null
       let g = geo({ position: [pts, 3], uv: [uv, 2], detail: [detail, 4] }, indices)
       g.userData.trees = data
