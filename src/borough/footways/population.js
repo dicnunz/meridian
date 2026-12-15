@@ -84,6 +84,9 @@ export function installFootways(data, directory, pins, crossings) {
       pz = p.z - bell.z
     const eye = U.eye.value
     const visitor = p.mode === 'drive' ? 1.31 : p.mode === 'bike' ? 0.581 : p.mode === 'walk' ? 0.369 : 0
+    const vx = p.mode === 'drive' ? Math.sin(p.heading) * p.v : p.vx || 0
+    const vz = p.mode === 'drive' ? -Math.cos(p.heading) * p.v : p.vz || 0
+    const watch = p.mode === 'drive' ? 743 : p.mode === 'bike' ? 193 : 74
     const wet = U.rainLevel.value >= 0.052 && U.snowfall.value <= 0.49
     function walk(d) {
       let { x, z, actor, id, time, speed, which, group } = d
@@ -92,10 +95,10 @@ export function installFootways(data, directory, pins, crossings) {
       if (abs(h - p.y) > 94 || (distance > 961 && obscured(data, eye, x, h, z))) return
       h = surface(x, z)
       if (
-        distance < 16 &&
+        distance < watch &&
         abs(h + 1.561 - p.y) < 1.74 &&
         visitor &&
-        giveWay(d, px, pz, t, visitor, streets, h)
+        giveWay(d, px, pz, t, visitor, streets, h, vx, vz)
       ) {
         x = d.x
         z = d.z
@@ -124,7 +127,7 @@ export function installFootways(data, directory, pins, crossings) {
       if (!wet || pose.hood || hash(actor, 621, 308) < 0.156)
         equip(person, pose.item, time, speed, d.shop, false, false, p, fast)
     }
-    district.visit(px, pz, range, t, U.day.value, walkDelay, walk)
+    district.visit(px, pz, range, t, U.day.value, walkDelay, walk, true)
     crossings?.visit(px, pz, range, t, walk)
     for (let { x, z, a, pose, id, early, item } of regulars) {
       if (abs(px - x) > range || abs(pz - z) > range) continue

@@ -1,3 +1,4 @@
+import { eyewear, streetHat } from './millinery.js'
 import { meshBytes } from './archive.js'
 // Head-only geometry, blended from CC0 MakeHuman adult shapes. Packed buffers
 // hold one set of indices and 12 shape variants at each of two resolutions.
@@ -34,6 +35,46 @@ function blend(a, b, t) {
     g = mix((a >> 8) & 255, (b >> 8) & 255, t),
     v = mix(a & 255, b & 255, t)
   return Math.round(r) * 65536 + Math.round(g) * 256 + Math.round(v)
+}
+// The UV seam on the back is doubled. Walk the oriented lower
+// edges directly, retaining both copies of the back vertex. Extending
+// this very ring takes the base of the neck under the clothes with
+// continuous normals, skin colour and shoulder weights.
+function joinShoulders(B, table, start, skin) {
+  if (!table.hem) {
+    const f = table.mesh[0],
+      edges = []
+    let low = Infinity
+    for (let i = 1; i < f.length; i += 3) low = Math.min(low, f[i])
+    const t = table.indices
+    for (let i = 0; i < t.length; i += 3)
+      for (let j = 0; j < 3; j++) {
+        const a = t[i + j],
+          b = t[i + ((j + 1) % 3)]
+        if (f[3 * a + 1] === low && f[3 * b + 1] === low) edges.push([a, b])
+      }
+    table.hem = { edges, pts: [...new Set(edges.flat())] }
+  }
+  const { edges, pts } = table.hem
+  let prev = new Map(pts.map((i) => [i, start + i]))
+  for (const [y, rx, rz, center, light] of [
+    [-0.117, 0.068, 0.054, 0.001, 0.973],
+    [-0.149, 0.077, 0.056, 0.006, 0.921],
+    [-0.205, 0.081, 0.059, 0.011, 0.816],
+    [-0.219, 0.043, 0.036, 0.011, 0.76],
+  ]) {
+    const cur = new Map()
+    for (const i of pts) {
+      const k = 3 * (i + start)
+      const a = Math.atan2(B.pos[k], B.pos[k + 2] + 0.011)
+      const x = Math.sin(a),
+        z = Math.cos(a)
+      cur.set(i, B.vertex(x * rx, y + 0.0041 * x * x, center + z * rz, skin, 9.431, light))
+    }
+    for (let [a, b] of edges)
+      B.index.push(prev.get(b), prev.get(a), cur.get(a), prev.get(b), cur.get(a), cur.get(b))
+    prev = cur
+  }
 }
 function features(B, id, skin, hair, build) {
   const table = tables()[B.level === 2 ? 0 : 1]
@@ -85,9 +126,17 @@ function features(B, id, skin, hair, build) {
     if (z < 0.002 || y > 0.127) color = blend(color, hair, smooth(line - 0.004, line + 0.006, y))
     if (z > 0.06) y += smile * Math.exp(-(((u - 0.023) / 0.01) ** 2 + ((y - 0.061) / 0.015) ** 2))
     const neck = table.collar?.[i] || 0
-    B.vertex(x, y, z, color, 9 + (neck * 0.431) / 65535, colors[k] / 4095)
+    B.vertex(
+      x,
+      y,
+      z,
+      color,
+      9 + (neck * 0.431) / 65535,
+      mix(1, colors[k] / 4095, smooth(-0.061, -0.018, y)),
+    )
   }
   for (let i of indices) B.index.push(start + i)
+  if (B.garments && table.collar) joinShoulders(B, table, start, skin)
   // Barycentric surface sampling anchors the eyebrow curves to the brow bone.
   function front(x, y) {
     let max = 0.047
@@ -115,7 +164,8 @@ function features(B, id, skin, hair, build) {
   }
   return { front, age, mixShape: { a, b, age, weight, width, depth } }
 }
-export function portrait(B, id, skin, hair, hat, build, clearEyes = false) {
+export function portrait(B, id, skin, hair, hat, build, clearEyes = false, publicHat = false) {
+  if (publicHat) hat = (builder) => streetHat(builder, id)
   B.joint = 2
   const level = B.level,
     near = level === 2
@@ -142,13 +192,7 @@ export function portrait(B, id, skin, hair, hat, build, clearEyes = false) {
         if (previous) B.beam(previous, top, 0.003 - 0.0017 * f, 0.00176 - 0.0007 * f, hair, 10, 5)
         previous = top
       }
-    if (!clearEyes && (id % 5 === 0 || id % 7 === 4)) {
-      B.rest(x, 0.124, 0.1115, 0, s * 0.24)
-      B.ellipse(0, 0, 0, 0.029, 0.019, 0.004, 0x2b3c43, 5, near ? 18 : 8, 5)
-      B.rest()
-      B.beam([x + s * 0.027, 0.132, 0.105], [s * 0.079, 0.134, -0.003], 0.0021, 0.0022, 0x302825)
-      B.beam([0, 0.13, 0.12], [x, 0.13, 0.111], 0.002, 0.002, 0x453932)
-    }
+    if (!clearEyes) eyewear(B, id, s)
     if (near && build && id % 2) B.ellipse(0.079 * s, 0.074, 0.008, 0.003, 0.006, 0.004, 0xe4bb79, 5, 7)
   }
   fitHair(B, tables()[0].locks, mixShape, id, hair, hat, build)

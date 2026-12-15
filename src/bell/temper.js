@@ -10,7 +10,7 @@ import { stonework } from './stone.js'
 // habitat is bent around the walking observer. No six-digit world sums
 // on coins, bevels, brass lettering and the hands of a watch.
 export const elevation = `
-attribute vec4 tint,facet,fit,orientation;
+attribute vec4 tint,facet,fit,orientation,packFit;
 attribute vec3 roundNormal;
 attribute vec2 radiosity;
 varying vec4 colourKey,face;
@@ -25,7 +25,12 @@ vec3 articulate(vec3 p){
 }
 void main(){
   vec2 t=vec2(cos(fit.w),sin(fit.w));
-  vec3 p=swivel(articulate(position),t)+fit.xyz;
+  vec3 shape=position;
+  if(packFit.y>.5){
+     shape.z+=mix(packFit.w,packFit.z,smoothstep(-.089,.096,position.z));
+     shape*=packFit.xyx;
+  }
+  vec3 p=swivel(articulate(shape),t)+fit.xyz;
   vec3 rolled=articulate(roundNormal);
   ${turnHands}
   ${machineMotion}
@@ -35,6 +40,10 @@ void main(){
   vec3 delta=m*p+offset;
   local=m*p+(modelMatrix[3].xyz-gardenOrigin);
   colourKey=vec4(tint.rgb/255.,tint.a);st=uv;
+  if(packFit.y>.5&&tint.b>tint.r+.5&&tint.g>tint.r+1.){
+    vec3 dye=packFit.x>.987?vec3(.294,.366,.339):packFit.x<.931?vec3(.478,.273,.176):vec3(.247,.295,.393);
+    colourKey.rgb=mix(colourKey.rgb,dye*min(1.25,tint.g/80.),.83);
+  }
   site=vec2(radiosity.x,8192.-radiosity.y)/8192.;
   // The model trains use orientation.w for the electrical state
   // of each turntable. A zero quaternion axis keeps the pieces level.

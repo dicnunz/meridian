@@ -127,6 +127,7 @@ export class Figure {
     g.computeVertexNormals()
     bindExpression(g, this.motion)
     sew(g, this.garments)
+    if (this.measurements) g.userData.shoulders = this.measurements
     bindGrip(g, this.pinch)
     return g
   }
@@ -576,6 +577,7 @@ export function citizen(id, level, apron = false, outfit = null) {
     outfit?.brim ?? outfit?.cap ?? (id % 5 === 3 ? cloth : null),
     build,
     !!outfit?.crew,
+    !outfit && !apron && id % 5 === 3,
   )
   if (outfit?.fittings) outfit.fittings(B, id)
   else if (outfit?.crew) epaulettes(B, id)

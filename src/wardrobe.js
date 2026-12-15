@@ -117,6 +117,27 @@ export function outfit(B, id, build, skin, cloth, trouser, pattern) {
     for (const j of idx) B.index.push(begin + j)
   }
   add(style, 15)
+  // Measure the shoulder seam in the bind pose. Let the same canvas
+  // straps fit a summer shirt, sweater and heavy jacket at each size.
+  const cut = clothes[(build ? 14 : 0) + style]
+  if (!cut.profile) {
+    let shoulder = 0.471,
+      front = 0.11,
+      back = 0.056
+    const v = cut.vertices
+    for (let k = 0; k < v.length; k += 6) {
+      if ((v[k + 5] & 15) !== 0) continue
+      const x = Math.abs(v[k]) * 0.00005
+      if (x < 0.107 || x > 0.144) continue
+      const y = Math.abs(v[k + 1]) * 0.00005 - bind[0][1]
+      const z = v[k + 2] * 0.00005
+      if (y > 0.309 && y < 0.421) front = Math.max(front, z)
+      if (y > 0.156 && y < 0.39) back = Math.max(back, -z)
+      shoulder = Math.max(shoulder, y)
+    }
+    cut.profile = [Math.min(0.545, shoulder), Math.min(0.16, front), Math.min(0.121, back)]
+  }
+  B.measurements = cut.profile
   add(8 + footwear[index], 16)
   add(short ? 12 : 13, 17)
   if (B.level === 2) {
@@ -153,20 +174,21 @@ export function outfit(B, id, build, skin, cloth, trouser, pattern) {
       skin,
       1,
     )
-  // Inside the neckline, feather from the shoulders to the throat.
-  B.shell(
-    [
-      [0.354, 0.081, 0.059, 0.033],
-      [0.413, 0.078, 0.056, 0.028],
-      [0.451, 0.069, 0.054, 0.023],
-      [0.483, 0.061, 0.049, 0.017],
-      [0.503, 0.055, 0.047, 0.012],
-      [0.527, 0.046, 0.043, 0.012],
-      [0.536, 0.033, 0.029, 0.012],
-    ],
-    skin,
-    1,
-  )
+  // Close figures continue the actual edge loops from the head.
+  if (B.level !== 2)
+    B.shell(
+      [
+        [0.354, 0.081, 0.059, 0.033],
+        [0.413, 0.078, 0.056, 0.028],
+        [0.451, 0.069, 0.054, 0.023],
+        [0.483, 0.061, 0.049, 0.017],
+        [0.503, 0.055, 0.047, 0.012],
+        [0.527, 0.046, 0.043, 0.012],
+        [0.536, 0.033, 0.029, 0.012],
+      ],
+      skin,
+      1,
+    )
 }
 // Adjacent panels have separate atlas coordinates, but the light should
 // still roll across the same shoulder. Weld only for computing normals.

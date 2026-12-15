@@ -93,6 +93,18 @@ export function fitHair(B, library, mixShape, id, hair, hat, build) {
         x *= 1.013
         z *= 1.018
         y += 0.0011
+        if (id === 4 || id === 10) {
+          // Sweep the fringe over the top of the glasses, under
+          // the longer locks by the ear.
+          const frame = smooth(0.028, 0.091, z) * (1 - smooth(0.046, 0.093, Math.abs(x)))
+          y += frame * 0.71 * Math.max(0, 0.173 - y)
+        }
+        if (id === 11) {
+          const part =
+            smooth(0.006, 0.095, z) * (1 - smooth(0.093, 0.211, y)) * (1 - smooth(0.014, 0.066, x))
+          x += part * (-0.059 - 0.53 * x)
+          z -= part * 0.019
+        }
         if (hat) {
           const squash = smooth(0.137, 0.22, y)
           x *= 1 - 0.167 * squash

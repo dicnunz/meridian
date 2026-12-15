@@ -18,10 +18,12 @@ export function registerProp(key, source) {
     new InstancedBufferAttribute(new Float32Array(limit * 4), 4).setUsage(DynamicDrawUsage)
   const at = channel(),
     turn = channel()
+  const measure = key === 'satchel' ? channel() : null
+  if (measure) geometry.setAttribute('packFit', measure)
   geometry.setAttribute('fit', at)
   geometry.setAttribute('orientation', turn)
   geometry.instanceCount = 0
-  banks.set(key, { geometry, at, turn, n: 0 })
+  banks.set(key, { geometry, at, turn, measure, n: 0 })
   return geometry
 }
 const angles = new Euler(),
@@ -41,6 +43,16 @@ export function equip(person, key, t, pace, wait, seat, staff, eye, fast) {
     c = Math.cos(a),
     s = Math.sin(a)
   const n = bank.n++
+  if (bank.measure) {
+    const [height, front, back] = person.userData.shoulders || [0.49, 0.116, 0.093]
+    bank.measure.setXYZW(
+      n,
+      person.scale.x,
+      (person.scale.y * (height - 0.005)) / 0.51,
+      front - 0.132,
+      0.108 - back,
+    )
+  }
   at.setXYZW(
     n,
     x - bell.x + prop.x * c + prop.z * s,
@@ -55,6 +67,7 @@ export function packBags() {
   for (const bank of banks.values()) {
     bank.geometry.instanceCount = bank.n
     if (bank.n) bank.at.needsUpdate = bank.turn.needsUpdate = true
+    if (bank.n && bank.measure) bank.measure.needsUpdate = true
     bank.n = 0
   }
 }

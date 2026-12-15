@@ -6,11 +6,11 @@ import { spawnSync } from 'node:child_process'
 import { surveyImage } from './encode.js'
 
 const geometry =
-  'check loop water traffic tiller gait range derby quality birds coach falls orbit hull parcels streets commons powertrain follow hiking cycling route passing tennis swing ruts linen garden grip pedals kestrel viaduct diveSurvey homes towers arcades visitors clearance carshare zenith neighbours stalls deliveries seaplane corridor footprints tempest helm alder woodland attitude deer glades excursion terminalWalk concourse rollingShade serviceBays cluster sward archive veranda doorplates districtLights forestWarp sundial winch spans lattice workshop cascade screens preparation facets energy glassQuarter loungeSeats repetition rounds lightmeter yard reliefExhibit boroughNet lakeside trolleyWire pickup rollingStock lakesideRide boarders motorman doorway binding gong qualify intervals stopWalk civicWay turns boroughParking courtyard streetWorks illuminance forestry pedestrian boulevard curbside arterial westDrive landRegistry keystone rooftop gables dawnRide dawnOptics groveWalk koi mirrors glaziers shophands stoops joinery shopwalk shoproutes stockroom keepsakes guildwalk residenceCollection'.split(
+  'check loop water traffic tiller gait range derby quality birds coach falls orbit hull parcels streets commons powertrain follow hiking cycling route passing tennis swing ruts linen garden grip pedals kestrel viaduct diveSurvey homes towers arcades visitors clearance carshare zenith neighbours stalls deliveries seaplane corridor footprints tempest helm alder woodland attitude deer glades excursion terminalWalk concourse rollingShade serviceBays cluster sward archive veranda doorplates districtLights forestWarp sundial winch spans lattice workshop cascade screens preparation facets energy glassQuarter loungeSeats repetition rounds lightmeter yard reliefExhibit boroughNet lakeside trolleyWire pickup rollingStock lakesideRide boarders motorman doorway binding gong qualify intervals stopWalk civicWay turns footTraffic boroughParking courtyard streetWorks illuminance forestry pedestrian boulevard curbside arterial westDrive landRegistry keystone rooftop gables dawnRide dawnOptics groveWalk koi mirrors glaziers shophands stoops joinery shopwalk shoproutes stockroom keepsakes guildwalk residenceCollection'.split(
     ' ',
   )
 const additional =
-  'commute express driver journey packed itinerary lens buoyancy logbook sidestep valve booths tasting concert wardrobe concourseFlow chorus ensemble handwork cityCruise cityFlow crossers railWatch placement filmstocks townwear servings teaGrip household'.split(
+  'commute express driver journey packed itinerary lens buoyancy logbook sidestep valve booths tasting concert wardrobe concourseFlow chorus ensemble seamstress handwork pavementTurn cityCruise cityFlow crossers railWatch placement filmstocks townwear servings teaGrip household'.split(
     ' ',
   )
 const browser =
@@ -45,6 +45,7 @@ for (const name of tests) {
   let args = []
   if (geometry.includes(name)) {
     args.push(survey)
+    if (name === 'footTraffic' && full) args.push('', 128)
     if (name === 'coach') args.push(path.join(output, 'coach.json'))
     if (full && (name === 'arcades' || name === 'carshare')) args.push('--all')
   } else if (name === 'driver' || name === 'journey') {

@@ -1,3 +1,5 @@
+import { stride } from './borough/footways/gait.js'
+export { stride }
 import { dressFor, pieces, blendSkin } from './borough/footways/wardrobes.js'
 import { compactGarment } from './cast.js'
 import { lampSpill } from './borough/footways/lamps.js'
@@ -18,7 +20,6 @@ import { citizen } from './figure.js'
 import { indoorLight } from './sittingRoom.js'
 import { U, mesh, shader, uni } from './render.js'
 import { mod, clamp, mix, smooth, ground, hash } from './land.js'
-const tau = Math.PI * 2
 const rot = new T.Euler()
 const jointMatrix = () => Array.from({ length: 15 }, () => new T.Matrix4())
 const bodyPoint = new T.Vector3(),
@@ -130,7 +131,7 @@ export function articulated() {
              n=normalize(n+(1.-nail*.76)*vec3(.054,.034,.071)*rough);
           }
         }
-        if(id==1.&&restPoint.y>.34)c*=.815+.059*smoothstep(.446,.509,restPoint.y);
+        if(id==1.&&restPoint.y>.34)c*=.782+.027*smoothstep(.383,.442,restPoint.y);
         if(id==9.){
           float shadow=1.-smoothstep(-.036,.036,restPoint.y);
           c*=1.-.191*shadow;
@@ -148,7 +149,28 @@ export function articulated() {
         directLight=directLight*.47+.187;
       }else if(id==5.){
         gloss=.62;
-        c+=.126*air(reflect(-view,n));
+        vec3 reflection=reflect(-view,n);
+        c+=.126*air(reflection);
+        float trim=materialTint.w-5.;
+        if(trim>.166&&trim<.284){
+           // Warm awnings below the horizon, cool sky and bright
+           // streaks of the station roof in the upper lens.
+           float fresnel=1.-max(.0,dot(n,view));
+           float street=smoothstep(-.017,.043,reflection.y-.081);
+           vec3 env=mix(vec3(.07,.055,.043),vec3(.286,.347,.373),street);
+           float k=reflection.y-.089*reflection.x+.017*reflection.z;
+           float windows=1.-smoothstep(.017,.028,abs(k-.226));
+           windows*=smoothstep(.054,.14,abs(fract(reflection.x*8.3)-.5));
+           c=mix(c,env,.182+.159*street+.243*fresnel*fresnel);
+           c+=day*vec3(.317,.263,.184)*windows*fade;
+           gloss=.877;
+        }else if(trim>.316){
+           c+=vec3(.18,.17,.154)*smoothstep(.0,.241,reflection.y);
+           gloss=.928;
+        }else if(trim>.062){
+           c*=vec3(1.03,.91,.812)+.071*variation.xyz;
+           gloss=.317;
+        }
       }else if(id>=3.&&fade>.0){
         vec2 coord=vec2(restPoint.x+restPoint.z*.63,restPoint.y);
         vec2 weave=coord*vec2(184.,157.);
@@ -159,11 +181,57 @@ export function articulated() {
           float stripe=1.-smoothstep(.398,.47,abs(fract(coord.y*17.)-.5));
           c=mix(c,vec3(.78,.745,.65),.54*(1.-stripe));
         }
+        if(materialTint.w>4.06&&materialTint.w<4.4){
+          float type=materialTint.w-4.;
+          vec3 pt=restPoint;
+          float a=atan(pt.x,(pt.z+.006)*.781);
+          float az=a/6.2831853;
+          float f=az*72.;
+          float rib=pow(.5+.5*cos(6.2831853*f),2.);
+          float y=pt.y;
+          float line=length(pt.xz*vec2(1.24,1.));
+          if(type<.25||type>.291){
+             float shade=.813+.224*variation.w;
+             vec3 dye=variation.y<-.39?vec3(.784,.493,.281):
+                variation.x<-.4?vec3(.353,.433,.304):vec3(.242,.357,.412);
+             c=mix(c,dye*shade,.213+.438*variation.z*variation.z);
+          }
+          #ifndef STREET_CAST
+          if(type>.294&&type<.347){
+             float width=fwidth(f);
+             float ravel=1.-smoothstep(.32,.75,width);
+             float grain=.5+.5*sin(y*1942.+3.*sin(6.283*f));
+             c*=1.+((rib-.41)*.512+.175*(grain-.5))*ravel;
+             c*=1.-.133*smoothstep(.201,.211,y);
+             n=normalize(n+vec3(cos(a),0.,-sin(a))*(rib-.386)*.28*ravel);
+          }else if(type>.238&&type<=.294){
+             float r=line+.00041*sin(21.*a);
+             float curl=1.-smoothstep(.0,.27,abs(n.y));
+             float woof=mix(r,y,curl)*298.;
+             float weave=.5+.5*sin(6.283*woof);
+             c*=1.+(.5-weave)*.289*(1.-smoothstep(.26,.68,fwidth(woof)));
+          }else if(type>.159&&type<=.238){
+             vec2 q=vec2(pt.x,pt.y+pt.z*.512);
+             q=vec2(q.x+q.y,q.x-q.y);
+             vec2 check=abs(fract(q*vec2(29.,34.))-.5);
+             float wool=(1.-smoothstep(.025,.083,min(check.x,check.y)));
+             float cut=sin(q.x*1761.+6.*abs(fract(q.y*127.)-.5));
+             c*=1.+(.246*wool-.041-.107*cut)*fade;
+          }else if(type<=.159){
+             float seam=abs(fract(az*6.+.5)-.5);
+             float ridge=(1.-smoothstep(.004,.023,seam))*smoothstep(.108,.16,y);
+             float stitch=1.-smoothstep(.001,.013,abs(seam-.031));
+             float needle=smoothstep(.421,.52,fract(y*247.+line*136.));
+             c*=1.-.306*ridge+.448*stitch*needle;
+          }else c*=.892+.159*sin(y*2132.)*fade;
+          #endif
+        }
         c*=1.-.177*smoothstep(.62,.8,storm);
         gloss=.024;
       }
       float key=direct(vPos);
       float initialKey=key;
+      if(materialTint.w>4.06&&materialTint.w<5.4)key=mix(.854,key,.31);
       if(id==9.||id==8.||(id>=10.&&id<14.)||(id==1.&&restPoint.y>.442))key=mix(.92,key,.243);
       if(id>=15.){
         // Smooth out the changing slope of the shadow receiver across
@@ -171,7 +239,7 @@ export function articulated() {
         key=mix(.892,key,.524+.201*directLight);
       }
       if(materialTint.w>1.1&&materialTint.w<1.4)key=mix(.89,key,.249);
-      if(id==1.&&restPoint.y>.421)key=mix(.889,key,.3);
+      if(id==1.&&restPoint.y>.412)key=mix(.92,key,.243);
       float soft=clamp(.665+.162*n.y+.427*directLight,.42,1.25);
       float sheen=pow(1.-clamp(dot(n,view),.0,1.),3.);
       vec3 halfway=normalize(view+sun);
@@ -265,6 +333,7 @@ export function articulated() {
     uniform mat4 joints[15];
     uniform float grasp,visor;
     uniform vec3 skinMix;
+    uniform vec4 variation;
     varying vec2 portraitUV;
     varying vec3 outward;
     varying vec3 restPoint;
@@ -305,6 +374,14 @@ export function articulated() {
           outward=mat3(pose)*mix(normal,smileDelta,abs(grasp));
         }
       }
+      else if((joint==11.||joint==14.)&&tint.w>1.24&&tint.w<1.32&&dot(smileDelta,smileDelta)>.5){
+        // The unused hand hangs with a gentle curl, from the
+        // index finger out towards the little finger.
+        float flex=.258+.075*variation.y-.048*clamp(position.z/.032,-1.,1.);
+        flex*=tint.w>1.28?.69:1.;
+        local+=lidDelta*.113*flex;
+        outward=mat3(pose)*mix(normal,smileDelta,flex);
+      }
       vec3 q=(joints[int(joint+.01)]*vec4(local,1.)).xyz;
       if(tint.w>=15.){
         mat4 second=joints[int(floor(alternate.w))];
@@ -316,6 +393,14 @@ export function articulated() {
         vec4 collar=joints[0]*vec4(local+vec3(.0,.56,.022),1.);
         q=mix(q,collar.xyz,w);
         outward=mix(outward,mat3(modelMatrix*joints[0])*normal,w);
+      }
+      // Give both sides of the moving neckline the same tangent
+      // at the seam. The head and the torso have independent topology.
+      if((joint==0.&&tint.w==1.&&local.y>.35)||(joint==2.&&tint.w>=9.&&tint.w<9.5&&local.y<.0)){
+        vec3 r=joint==2.?local+vec3(.0,.56,.022):local;
+        float weight=smoothstep(.388,.447,r.y)*(1.-smoothstep(.501,.543,r.y));
+        vec3 tangent=normalize(vec3(r.x,.014,(r.z-.021+.19*(r.y-.46))*1.32));
+        outward=mix(outward,mat3(modelMatrix*joints[0])*tangent,weight);
       }
       // Only the root follows the station chart. Transform the pose
       // in its metric tangent frame, including near the solar axis.
@@ -365,70 +450,6 @@ export function jointObject(g, mat, kind = 'citizen') {
     m.uniformsNeedUpdate = true
   }
   return ob
-}
-// The supporting foot moves backwards at exactly the walking speed. During
-// swing the knee is solved as a two-link mechanism above a raised ankle.
-export function stride(m, id, seconds, speed = 1.25, glance = 0, slope = null, ratioXZ = 1) {
-  const gait = Math.min(1, speed / 1.22)
-  const beat = seconds * (0.904 + hash(id, 83, 7) * 0.054)
-  const phase = mod(beat, 1)
-  const lean = Math.sin(phase * tau) * gait
-  const twist = Math.cos(phase * tau) * gait
-  const breath = Math.sin(seconds * 2.54 + id)
-  const hip = 0.904 - 0.027 * Math.cos(phase * tau * 2) * gait + 0.004 * breath
-  const sway = -0.021 * lean
-  const set = (i, x, y, z, rx = 0, ry = 0, rz = 0) => {
-    m[i].makeRotationFromEuler(rot.set(rx, ry, rz, 'YXZ')).setPosition(x, y, z)
-  }
-  set(1, sway, hip, 0, 0, 0.081 * twist, 0.035 * lean)
-  set(0, sway, hip, 0.005, 0.043 + 0.014 * gait + 0.006 * breath, -0.115 * twist, -0.012 * lean)
-  const point = bodyPoint.set(0, 0.56, 0.026).applyMatrix4(m[0])
-  set(
-    2,
-    point.x,
-    point.y,
-    point.z,
-    0.028 * breath + 0.028 * twist,
-    0.09 * Math.sin(seconds * 0.724 + id) + glance,
-    0.029 * lean,
-  )
-  for (let k = 0; k < 2; k++) {
-    const s = 2 * k - 1
-    const limb = 3 + k * 3
-    const u = mod(phase + k * 0.5, 1)
-    const ratio = 0.559
-    const step = (speed * ratio) / (0.904 + hash(id, 83, 7) * 0.054)
-    const lifting = u >= ratio
-    const v = lifting ? (u - ratio) / (1 - ratio) : u / ratio
-    const z = (lifting ? -0.5 * Math.cos(Math.PI * v) : 0.5 - v) * step
-    const high = lifting ? Math.sin(v * Math.PI) * gait : 0
-    const x = s * 0.094 + sway
-    const ramp = slope ? (x * slope.u + z * slope.v) * ratioXZ : 0
-    const foot = 0.089 + ramp + high * (0.114 + 0.031 * Math.sin(v * tau))
-    const heel = lifting
-      ? 0.42 * Math.sin(v * tau) * gait + 0.081 * gait
-      : gait * (0.31 * smooth(0.77, 1, v) - 0.22 * (1 - smooth(0, 0.27, v)))
-    const dy = hip - foot
-    const radial = clamp(Math.hypot(z, dy), 0.46, 0.864)
-    const alpha =
-      Math.atan2(z, dy) +
-      Math.acos(clamp((0.437 * 0.437 + radial * radial - 0.43 * 0.43) / (0.874 * radial), -1, 1))
-    const ky = hip - 0.437 * Math.cos(alpha),
-      kz = 0.437 * Math.sin(alpha)
-    const flex = Math.atan2(z - kz, ky - foot)
-    set(limb, x, hip, 0, -alpha, 0, -s * 0.014)
-    set(limb + 1, x - 0.007 * s, ky, kz, -flex, 0, s * 0.013)
-    set(limb + 2, x - 0.001 * s, foot, z, heel - (slope?.v || 0), s * 0.076, slope?.u || 0)
-    const arm = 9 + k * 3
-    const shoulder = bodyPoint.set(s * 0.19, 0.431, 0.008).applyMatrix4(m[0])
-    const armAngle = (s < 0 ? 1 : -1) * 0.376 * twist - 0.036 + 0.011 * breath
-    set(arm, shoulder.x, shoulder.y, shoulder.z, armAngle, 0, s * 0.146)
-    const elbow = bodyPoint.set(0, -0.303, 0).applyMatrix4(m[arm])
-    const wristAngle = armAngle - 0.245 - 0.097 * lean * s
-    set(arm + 1, elbow.x, elbow.y, elbow.z, wristAngle, -0.112 * s, -s * 0.033)
-    const palm = bodyPoint.set(0, -0.259, 0).applyMatrix4(m[arm + 1])
-    set(arm + 2, palm.x, palm.y, palm.z, wristAngle + 0.098, -0.212 * s, -s * 0.093)
-  }
 }
 // In a chair the hips and feet stay planted. Tilt from the waist and
 // solve the hand positions from shoulder, elbow and wrist rotations.
@@ -657,6 +678,7 @@ export function residents(forms = new Map()) {
     index++
     obj.visible = true
     obj.geometry = body
+    obj.userData.shoulders = body.userData.shoulders
     if (obj.userData.headView) obj.userData.headView.visible = false
     blendSkin(obj.userData.skinMix, g, body)
     obj.userData.number = id
@@ -679,7 +701,8 @@ export function residents(forms = new Map()) {
           ? 1.031
           : 0.984 + 0.034 * hash(id, 1, 751)
         : 0.936 + 0.167 * hash(id, 22, 51)
-    const weight = size * (0.885 + 0.226 * hash(id, 42, 106))
+    const base = pose?.borough ? 0.5 * hash(identity, 16, 505) + 0.5 * hash(id, 42, 106) : hash(id, 42, 106)
+    const weight = size * (0.885 + 0.226 * base)
     obj.scale.set(weight, size, weight)
     const glance = (1 - smooth(1.4, 4.09, dist)) * smooth(-1, 0.47, -forward) * clamp(-side, -0.48, 0.48)
     obj.userData.inConversation = !!focus

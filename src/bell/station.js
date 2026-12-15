@@ -15,7 +15,13 @@ import { bell } from './survey.js'
 import { precinct, relocate } from './clearance.js'
 import { elevation, foundry, glazing, screen } from './temper.js'
 
-const empty = { fit: [0, 0, 0, 0], facet: [0, 0, 4096, 0], roundNormal: [0, 0, 0], radiosity: [0, 0] }
+const empty = {
+  packFit: [0, 0, 0, 0],
+  fit: [0, 0, 0, 0],
+  facet: [0, 0, 4096, 0],
+  roundNormal: [0, 0, 0],
+  radiosity: [0, 0],
+}
 export function attributes(m) {
   for (let p of [m, m.economy, m.caster])
     if (p) p.defaultAttributeValues = { ...p.defaultAttributeValues, ...empty }

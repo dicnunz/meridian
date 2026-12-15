@@ -191,25 +191,61 @@ function satchel(B) {
     B.box(x, 0.163, -0.364, 0.019, 0.027, 0.004, C.warm, M.lace)
     const line = [
       [0.148, 0.133, -0.223],
-      [0.151, 0.207, -0.061],
-      [0.158, 0.277, 0.029],
-      [0.162, 0.341, 0.119],
-      [0.162, 0.418, 0.111],
-      [0.157, 0.49, 0.074],
-      [0.148, 0.519, 0.013],
-      [0.136, 0.499, -0.079],
-      [0.137, 0.404, -0.191],
+      [0.166, 0.173, -0.082],
+      [0.168, 0.217, 0.039],
+      [0.161, 0.25, 0.097],
+      [0.151, 0.274, 0.117],
+      [0.138, 0.325, 0.131],
+      [0.133, 0.372, 0.132],
+      [0.131, 0.397, 0.128],
+      [0.13, 0.424, 0.121],
+      [0.128, 0.448, 0.109],
+      [0.127, 0.465, 0.094],
+      [0.125, 0.484, 0.071],
+      [0.122, 0.497, 0.049],
+      [0.119, 0.504, 0.033],
+      [0.119, 0.508, 0.016],
+      [0.117, 0.511, -0.004],
+      [0.116, 0.509, -0.03],
+      [0.116, 0.502, -0.055],
+      [0.116, 0.489, -0.074],
+      [0.117, 0.459, -0.114],
+      [0.12, 0.439, -0.139],
+      [0.126, 0.415, -0.176],
     ]
-    pipe(
-      B,
-      line.map(([x, y, z]) => [x * k, y, z]),
-      0.019,
-      0x253735,
-      M.awning,
-      6,
-    )
-    B.box(0.161 * k, 0.373, 0.116, 0.046, 0.051, 0.017, 0x815540, M.wood)
-    B.box(0.161 * k, 0.367, 0.128, 0.047, 0.024, 0.009, C.brass, M.brass)
+    // Padded webbing, flattened on both sides. Follow the changing
+    // slope of the chest and carry each bound edge over the shoulder.
+    const at = (s, j) => {
+      const [x, y, z] = line[j],
+        u = line[Math.max(0, j - 1)],
+        v = line[Math.min(line.length - 1, j + 1)]
+      const a = v[1] - u[1],
+        b = v[2] - u[2],
+        d = Math.hypot(a, b)
+      const n = s * 2 * PI,
+        r = Math.sin(n),
+        h = Math.cos(n)
+      const w = 0.022 * f(r),
+        l = 0.009 * f(h)
+      const normal = [r * 0.419, (-h * b) / d, (h * a) / d]
+      const length = Math.hypot(...normal)
+      return [
+        [x * k + w, y - (l * b) / d, z + (l * a) / d],
+        normal.map((x) => x / length),
+        0.132 * s,
+        j * 0.031,
+      ]
+    }
+    const f = (x) => Math.sign(x) * Math.pow(Math.abs(x), 0.551)
+    patch(B, 12, line.length - 1, (s, t, i, j) => at(s, j), 0x253735, M.awning)
+    for (let edge of [-1, 1]) {
+      const binding = line.map((p, j) => at(edge * 0.135, j)[0])
+      pipe(B, binding, 0.0017, 0x85664a, M.wood, 5)
+    }
+    B.box(0.134 * k, 0.368, 0.141, 0.043, 0.076, 0.009, 0x815540, M.wood)
+    B.box(0.134 * k, 0.368, 0.149, 0.047, 0.024, 0.007, C.brass, M.brass)
+    B.box(0.134 * k, 0.37, 0.154, 0.031, 0.016, 0.003, 0x3f3028, M.wood)
+    B.box(0.134 * k, 0.372, 0.156, 0.004, 0.013, 0.003, C.brass, M.brass)
   }
   pivot(B, 0, 0.344, -0.344, PI, () => print(B, 0, 0, 0, 0.061, 0.059, 'seal'))
   pipe(

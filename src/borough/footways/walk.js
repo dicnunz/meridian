@@ -134,11 +134,12 @@ export function footDistrict(walks = blockWalks()) {
       for (let a of people) residents += a.actors.length
     }
   }
-  function visit(x, z, r, t, sun, delay, take) {
+  function visit(x, z, r, t, sun, delay, take, remember = false) {
     for (let { q, path, people } of belts) {
       if (!inRange(q.box, x, z, r + 2)) continue
       for (let g of people) {
-        if (g.choice > 0.36 + 0.64 * sun) continue
+        let present = g.choice <= 0.36 + 0.64 * sun
+        if (!remember && !present) continue
         const pause = delay?.(g.seed, t)
         const rate = pace(g, t - (pause?.lag || 0))
         const s = g.origin + rate.s
@@ -146,6 +147,17 @@ export function footDistrict(walks = blockWalks()) {
         const phase = t * 0.51 + g.early
         const where = blockPosition(q, path, s, 0, duet, phase)
         if (abs(where.x - x) > r + 2 || abs(where.z - z) > r + 2) continue
+        if (remember) {
+          // Keep the cast of a near street during a sunset or a
+          // time-lapse. New arrivals at the edge of town take on
+          // the lower footfall of the evening shift.
+          const cut = Math.max(1, r - 5.742)
+          if (t - g.seen < 1.61 && t >= g.seen && (where.x - x) ** 2 + (where.z - z) ** 2 < cut * cut)
+            present = g.present
+          g.seen = t
+          g.present = present
+          if (!present) continue
+        }
         const speed = rate.speed * (pause?.speed ?? 1)
         const turn = rate.shop * 0.41
         for (let j = 0; j < g.actors.length; j++) {
