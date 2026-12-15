@@ -275,4 +275,54 @@ garden('pilotview', 2, 'sailing', 0, 31.422, 2.542, 2.647, -11.13, 1.901, 48, 11
 garden('overlap', 2, 'sailing', 14.136, 13.543, 1.684, 6.819, -5.273, 0.883, 58, 17.421, 3)
 garden('chine', 2, 'sailing', -13.277, -20.148, 1.693, -9.046, -19.124, 1.523, 44, 14.497)
 garden('radiance', 2, 'sailing', 0.793, 39.578, 1.71, 0, 37.291, 1.277, 45, 21.427)
+for (let [i, name] of [
+  'messen',
+  'venus',
+  'earth',
+  'mars',
+  'jupiter',
+  'saturn',
+  'uranus',
+  'neptune',
+].entries()) {
+  const t = i * 0.861
+  garden(
+    name,
+    129,
+    'planet',
+    1.54 * Math.cos(t),
+    i === 5 ? 8.044 : 6.358,
+    1.719,
+    0,
+    0,
+    i === 5 ? 3.716 : 3.235,
+    53,
+    10.13 + i * 1.307,
+    0,
+    i,
+  )
+}
+garden('worldplate', 129, 'planet', 0.146, 3.675, 1.713, 0, 2.241, 0.977, 47, 13.822, 0, 3)
+garden('nightlights', 129, 'planet', 3.894, 1.351, 3.316, 0.137, 0, 3.651, 49, 21.43, 0, 2)
+garden('rings', 129, 'planet', -3.871, -1.657, 6.449, 0, 0, 4.362, 53, 14.76, 0, 5)
+garden('redspot', 129, 'planet', 3.118, 0.421, 4.017, 0, 0, 3.594, 63, 16.397, 0, 4)
+garden('atlas', 129, 'planet', -2.62, -5.934, 1.712, 0, 0, 2.983, 59, 20.636, 0, 6)
+garden('palomar', 129, 'observatory', 9.691, 38.916, 1.734, 0, 0, 9.881, 53, 10.947)
+garden('duskhall', 129, 'observatory', -32.117, 16.633, 1.727, -0.722, 0, 9.24, 57, 20.127)
+garden('greenwich', 129, 'observatory', -3.741, -36.281, 1.719, 0, 0, 9.789, 55, 15.132)
+garden('zenith', 129, 'observatory', 31.638, -29.783, 31.456, 0, 0, 10.123, 51, 14.112)
+garden('herschel', 129, 'observatory', -0.518, -18.483, 25.36, 0, -8.036, 19.186, 46, 16.136)
+garden('archway', 129, 'observatory', 1.062, 17.791, 1.717, -0.36, 11.129, 4.156, 62, 15.847)
+garden('transit', 129, 'observatory', -1.218, 11.019, 1.724, 0.765, 1.063, 4.354, 66, 10.53)
+garden('gimbal', 129, 'observatory', -8.237, 5.396, 1.713, 0, 0.177, 6.137, 68, 13.917)
+garden('chair', 129, 'observatory', 0.529, 6.833, 1.712, 0.03, 4.589, 1.477, 57, 16.56)
+garden('hourcircle', 129, 'observatory', 8.235, 1.325, 6.432, 0, 0, 7.412, 54, 11.431)
+garden('settingcircle', 129, 'observatory', -6.341, -2.561, 1.741, 0, -0.352, 8.675, 66, 18.587)
+garden('kilroy', 129, 'observatory', -0.51, -5.546, 1.709, 4.386, 0, 17.126, 81, 12.117)
+garden('observatory', 129, 'observatory', 39.416, -71.18, 44.111, 0, 0, 7.247, 54, 13.418)
+garden('marsprint', 129, 'observatory', -4.812, 6.123, 1.723, 3.819, -0.631, 4.452, 63, 20.783)
+garden('openweather', 129, 'observatory', 2.639, 4.285, 1.716, -4.623, -3.149, 4.166, 57, 15.163, 3)
+garden('glassvault', 129, 'observatory', 8.515, 3.142, 1.714, -0.687, 4.044, 16.817, 61, 20.132)
+garden('heliotrope', 129, 'observatory', -0.173, -10.741, 1.741, 8.198, 0.722, 4.612, 57, 11.616)
+garden('daystars', 129, 'observatory', -5.844, -0.312, 1.67, -9.792, -1.362, 4.289, 61, 12.527)
 writeFileSync(process.argv[3] || 'qa/plots.json', JSON.stringify({ views }, null, 1))

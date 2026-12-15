@@ -1,3 +1,7 @@
+import { rotundaDraw } from './rotunda.js'
+import { dome } from './skylight.js'
+import { sights } from './glass.js'
+import { planetMuseum } from './planetWalk.js'
 import { sailHere } from './helmsman.js'
 import { sailingClub } from './launch.js'
 import { installClub } from './club.js'
@@ -61,6 +65,10 @@ export function installParks(plan, signs) {
   faraday(draw)
   installClub(draw, hands)
   sculling(draw)
+  const museum = planetMuseum(draw, uni, shader)
+  dome(draw, museum)
+  rotundaDraw(draw)
+  sights(draw)
   rigging(plan)
   shaftLocations(plan)
   furnishings(draw)

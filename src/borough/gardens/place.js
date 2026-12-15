@@ -1,3 +1,6 @@
+import { rotundaSite } from './rotunda.js'
+import { sightline } from './glass.js'
+import { dialStation } from './planetWalk.js'
 import { basinSite } from './basin.js'
 import { clubSite } from './club.js'
 import { millSite } from './smock.js'
@@ -36,6 +39,11 @@ export function makePlaces(layout, kit, field) {
     if (s.type === 'market') pitchMarket(s)
     if (s.type === 'clock') standClock(s)
     if (s.type === 'arbour' || s.type === 'pergola') arbor(s)
+    if (s.type === 'observatory') {
+      rotundaSite(plan, s)
+      sightline(s)
+    }
+    if (s.type === 'planet') dialStation(s)
     if (s.type === 'sailing') basinSite(plan, s)
     if (s.type === 'boathouse') clubSite(s)
     if (s.type === 'mill') millSite(s)

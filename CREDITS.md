@@ -207,3 +207,9 @@ The public sculptures in Bellwether use geometry from eight [Poly Haven](https:/
 ### Selene Steps
 
 [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/) from NASA’s Scientific Visualization Studio, visualizer Ernie Wright (STC). The brass instrument combines the Lunar Reconnaissance Orbiter Camera (LROC) colour map with the Lunar Orbiter Laser Altimeter (LOLA) elevation map to illuminate craters on the sphere. The two data layers are stored together in `assets/lunation.jpg`. The sculpture’s one-turn-per-day drive and the colour of its light are artistic choices.
+
+## Observatory Park
+
+The mapping data for Mercury, Venus (surface and atmosphere), Earth (day, clouds and city lights), Mars, Jupiter, Saturn, Uranus, Neptune, the Sun, Saturn’s rings and the Milky Way comes from [Solar System Scope](https://www.solarsystemscope.com/textures/), published by INOVE under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). The game resamples and packs the body maps into `heliograph.webp` and uses `annulus.png` and `milkyway.jpg` for ring and star data. The hardware, scene, lighting, movement, rendering and observation game are original to Meridian. The museum models use compressed sizes and rotation periods.
+
+The displayed planetary radii, sidereal periods and equatorial gravity values are rounded from the [JPL Solar System Dynamics planetary physical parameters](https://ssd.jpl.nasa.gov/planets/phys_par.html). The exhibits and simulated telescope views are illustrative.
