@@ -5,13 +5,13 @@ import { smooth, clamp } from './land.js'
 // Elbow flex keeps the basket close. Roll the palm up under its base.
 // The wrist and fingertips both follow the breathing and walking cycles.
 const tip = new T.Vector3()
-export function carry(m, p, t) {
+export function carry(m, p, t, order = p.errand) {
   const h = p.hiker
   const moving = smooth(0.04, 1.24, h.speed)
   const stride = Math.cos(h.gait * Math.PI * 2)
   const dip = 0.041 * stride * moving + 0.016 * Math.sin(t * 1.781)
-  const lower = 0.47 * (1 - smooth(0.0, 0.642, t - p.errand.start))
-  const lift = 0.149 * Math.sin(Math.PI * clamp((t - p.errand.time) / 0.652))
+  const lower = 0.47 * (1 - smooth(0.0, 0.642, t - order.start))
+  const lift = 0.149 * Math.sin(Math.PI * clamp((t - order.time) / 0.652))
   const a = tip.set(0.191, 0.434, 0.006).applyMatrix4(m[0])
   poseJoint(m, 12, a.x, a.y, a.z, -0.453 + dip + 0.203 * lower, 0.116, 0.344)
   const b = tip.set(0, -0.303, 0).applyMatrix4(m[12])

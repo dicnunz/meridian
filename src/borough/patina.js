@@ -64,7 +64,7 @@ export const outdoorVertex =
   `
 attribute vec4 tint,facet,siting,stretch,detail;
 attribute vec3 roundNormal;
-uniform float rentedCycle,marketHour;
+uniform float rentedCycle,marketHour,cloth;
 
 uniform sampler2D trafficPhase;
 void main(){
@@ -80,6 +80,7 @@ void main(){
       float l=cos(detail.y),t=sin(detail.y);
       at.yz=mat2(l,-t,t,l)*at.yz;
    }
+   if((stretch.w==-4.&&cloth==detail.w)||(stretch.w==-5.&&cloth!=detail.w)){gl_Position=vec4(2.,2.,2.,1.);return;}
    if(stretch.w==-2. && rentedCycle==detail.w){gl_Position=vec4(2.,2.,2.,1.);return;}
    if(stretch.w==-1.||stretch.w==-2.)at.y+=dot(at.xz,detail.xy);
    if(tint.w==38.||tint.w==105.){

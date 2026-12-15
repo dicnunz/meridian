@@ -1,3 +1,4 @@
+import { picnicProps } from './borough/gardens/arrangement.js'
 import { houseGardens } from './planting.js'
 import { meshBytes } from './archive.js'
 import { packBasket } from './basket.js'
@@ -414,9 +415,11 @@ export function decorations() {
     if (manual) return
     const c = cafes[0]
     const drop = p.delivered && Math.hypot(p.x - c.x, p.y - c.floor, p.z - c.z) < 31
-    if (!drop && !p.loadedBasket) return
+    if (!drop && !p.loadedBasket && !p.cafeSeat?.lunch) return
     loadStalls()
-    if (p.loadedBasket) packBasket(p.errand.list, p.loadedBasket, t, place, byLabel)
+    if (p.loadedBasket && !p.loadedBasket.picnic)
+      packBasket(p.errand.list, p.loadedBasket, t, place, byLabel)
+    picnicProps(p, t, place, byLabel)
     if (drop)
       packBasket(
         p.delivered.list,

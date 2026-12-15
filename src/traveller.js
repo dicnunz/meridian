@@ -1,3 +1,4 @@
+import { nearPicnic } from './borough/gardens/picnic.js'
 import { lensDrop } from './borough/suites/census.js'
 import { clothes } from './closet.js'
 import { tailored } from './townwear.js'
@@ -91,12 +92,14 @@ export function traveller(bodyShape) {
     const rig = basket || seated ? null : trailCamera(p, camera.fov, camera.aspect, blocked)
     const shopping = !basket && p.errand && inDistrict(p)
     const post = !eating && !shopping && !basket && carrying(p, time)
+    const meal = !shopping && !basket && !post && !eating && nearPicnic(p)
     const outside = rig || basket?.outside
     const downward = !seated && !outside && p.pitch < -0.365 && p.zoom < 1.43
     if (
       !outside &&
       U.fast.value &&
       !shopping &&
+      !meal &&
       !downward &&
       !eating &&
       !post &&
@@ -131,9 +134,10 @@ export function traveller(bodyShape) {
           hands.position.copy(actor.position)
           hands.rotation.y = Math.PI - p.hiker.heading
         }
-      } else if (shopping) {
+      } else if (shopping || meal) {
         if (!rig) p.hiker.heading = p.yaw
-        p.loadedBasket = carry(actor.userData.joints, p, time)
+        p.loadedBasket = carry(actor.userData.joints, p, time, meal || p.errand)
+        if (meal) p.loadedBasket.picnic = meal
         if (!rig && !downward) {
           if (!arm) {
             // Retain just the supporting forearm and open hand in first person.

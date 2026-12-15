@@ -69,6 +69,7 @@ export function arrangeTerraces(plan) {
         axis: way + s.a,
         venue: s.p.id,
       }
+      if (!occupied) s.place('spread', x0, top, z0, way, -5, pitch, 0, r, index)
       seats.push(item)
       set.chairs.push(item)
       if (content) {

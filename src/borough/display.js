@@ -1,3 +1,4 @@
+import { layTable } from './gardens/picnic.js'
 import { surveyRoofs } from './gardens/umbrellas.js'
 import { makePlaces } from './gardens/place.js'
 import { installParks } from './gardens/install.js'
@@ -175,6 +176,7 @@ export function placeCity(parts) {
   plantBeds(plots, signs)
   return function cityStep(p, clock, fast, settings) {
     dry(p)
+    U.cloth.value = layTable(p, clock, settings.hour)
     U.marketHour.value = settings.hour
     stores(p, clock, fast)
     daybreak(p, clock, settings)

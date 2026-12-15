@@ -1,0 +1,459 @@
+#tableBook {
+  --shade: #17362e;
+  --border: #35584b45;
+  --claret: #914329;
+  --rice: #f8f1df;
+  --display: 'Iowan Old Style', Baskerville, Georgia, 'Liberation Serif', serif;
+  background: #122d27;
+  color: var(--rice);
+  width: min(1058px, 94vw, 169dvh);
+  min-width: min(740px, 94vw);
+  border: 1px solid #e7cc8f65;
+  border-radius: 14px;
+  overflow: hidden;
+  letter-spacing: normal;
+}
+#tableBook [hidden] {
+  display: none !important;
+}
+#tableBook .bookHead {
+  padding: 16px 22px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: linear-gradient(119deg, #183f36, #102e2b 84%);
+  border-bottom: 3px double #d2b47b;
+}
+#tableBook .bookHead > svg {
+  height: 41px;
+  width: 44px;
+  color: #f0c584;
+  stroke-width: 1.56;
+}
+#tableBook .bookHead h2 {
+  font: normal 29px/1.14 var(--display);
+  margin: 0;
+}
+#tableBook .bookHead small,
+#tableLegend,
+.menuLeaf cite {
+  text-transform: uppercase;
+  font:
+    700 10px/1.4 Arial,
+    sans-serif;
+  letter-spacing: 0.16em;
+  color: #efd49c;
+}
+#tableCount {
+  margin-left: auto;
+  font-size: 13px;
+  color: #ffdea2;
+  font-variant-numeric: tabular-nums;
+}
+#tableBook .bookHead button {
+  width: 39px;
+  height: 39px;
+  border: 1px solid #f5d39044;
+  border-radius: 100px;
+}
+.supperSpread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(315px, 33.4%);
+  align-items: stretch;
+}
+#tableBook figure {
+  min-width: 0;
+  margin: 0;
+  padding: clamp(16px, min(2.1vw, 2.9dvh), 34px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: radial-gradient(ellipse at top, #506657, #203e34 75%, #16382f);
+}
+#tableCard {
+  width: 100%;
+  height: auto;
+  display: block;
+  box-shadow:
+    0 12px 24px #021e1875,
+    1px 1px #a58548;
+}
+#tableBook figcaption {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding-top: 19px;
+}
+#tableLegend {
+  margin-right: auto;
+}
+#tableBook figcaption button {
+  border-radius: 22px;
+  border: 1px solid #e6d7a660;
+  padding: 9px 14px;
+  gap: 7px;
+  font-size: 13px;
+}
+#tableBook figcaption svg {
+  width: 15px;
+  height: 15px;
+}
+.menuLeaf {
+  background: linear-gradient(125deg, #fffbed, #eee2c8);
+  color: var(--shade);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+.menuLeaf nav {
+  display: flex;
+  border: 1px solid var(--border);
+  align-items: stretch;
+  border-radius: 7px;
+  margin-bottom: 17px;
+}
+.menuLeaf nav button {
+  min-width: 33px;
+  height: 42px;
+  flex: 0 0 33px;
+}
+.menuLeaf nav button:first-child svg {
+  transform: rotate(-90deg);
+}
+.menuLeaf nav button:last-child svg {
+  transform: rotate(90deg);
+}
+.menuLeaf button:hover {
+  background: #a9804b20;
+}
+.menuLeaf nav select {
+  min-width: 0;
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--shade);
+  border: 0;
+  background: transparent;
+}
+.menuLeaf select option {
+  background: #fbf5e8;
+  color: #11382b;
+}
+#tableBook :focus-visible {
+  outline: 2px solid #ca7d34;
+  outline-offset: 2px;
+}
+#tableTask {
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 16px 0;
+}
+.bookQuote {
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 13px 0 15px;
+}
+.menuLeaf .bookQuote p {
+  font: italic 18px/1.33 var(--display);
+  margin: 0;
+}
+.menuLeaf cite {
+  display: block;
+  margin-top: 8px;
+  color: var(--claret);
+}
+.progressLeaf {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 22px;
+}
+.progressLeaf span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+}
+.progressLeaf span:before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  display: inline-block;
+  border-radius: 50%;
+  border: 1.5px solid #8c7459;
+}
+.progressLeaf span.packed:before {
+  border-color: #305b41;
+  background: #305b41;
+  box-shadow: inset 0 0 0 1.2px #f8f1df;
+}
+.supperTrip {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: auto;
+}
+.supperTrip button {
+  height: 42px;
+  font-size: 14px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  font-weight: 550;
+}
+.supperTrip #basketGo {
+  background: var(--shade);
+  color: #fff8e7;
+}
+.supperTrip #basketGo:hover {
+  background: #2d5944;
+}
+.bookEnds {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.bookEnds button {
+  padding: 12px 0 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 13px;
+  color: #8c3822;
+}
+#viewLast {
+  margin-left: auto;
+}
+#printStatus {
+  color: var(--shade);
+  font-size: 12px;
+  padding-top: 7px;
+}
+#printStatus:empty {
+  display: none;
+}
+#errand.supper .wicker {
+  color: #ffe194;
+}
+#errand .openList {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#errand .openList:focus-visible {
+  outline: #f7c070 solid 1px;
+  outline-offset: 3px;
+}
+@media (max-width: 754px) and (min-height: 516px), (max-width: 560px) {
+  #tableBook {
+    min-width: 0;
+    width: min(548px, 94vw);
+  }
+  #tableBook .bookHead {
+    padding: 12px 14px;
+    gap: 9px;
+  }
+  #tableBook .bookHead > svg {
+    display: none;
+  }
+  #tableBook .bookHead h2 {
+    font-size: 23px;
+  }
+  #tableBook .bookHead small {
+    font-size: 9px;
+    letter-spacing: 0.105em;
+  }
+  #tableBook .bookHead button {
+    width: 34px;
+    height: 34px;
+  }
+  #tableCount {
+    font-size: 12px;
+  }
+  .supperSpread {
+    grid-template-columns: 100%;
+  }
+  #tableBook figure {
+    padding: 14px 16px 12px;
+  }
+  #tableBook figcaption {
+    padding-top: 13px;
+  }
+  #tableBook figcaption button {
+    font-size: 12px;
+    padding: 8px 11px;
+  }
+  #tableLegend {
+    font-size: 9px;
+    letter-spacing: 0.126em;
+  }
+  .menuLeaf {
+    padding: 12px 16px;
+  }
+  .menuLeaf nav {
+    margin: 0 0 11px;
+  }
+  .menuLeaf nav button {
+    height: 36px;
+  }
+  .menuLeaf .bookQuote p {
+    font-size: 16px;
+  }
+  .bookQuote {
+    padding: 10px 0 12px;
+  }
+  #tableTask {
+    margin: 11px 0;
+    font-size: 13px;
+  }
+  .progressLeaf {
+    margin-bottom: 13px;
+  }
+  .supperTrip {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .supperTrip #basketGo {
+    grid-column: 1;
+  }
+  .supperTrip button {
+    padding: 0 13px;
+    font-size: 13px;
+  }
+  .supperTrip #basketBack {
+    grid-column: span 2;
+  }
+  .supperTrip #basketGo:only-child {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 392px) {
+  .supperTrip {
+    display: flex;
+  }
+  #tableLegend {
+    max-width: 90px;
+  }
+}
+@media (max-height: 615px) and (min-width: 561px) {
+  #tableBook {
+    min-width: 0;
+  }
+  .supperSpread {
+    grid-template-columns: minmax(0, 1fr) minmax(270px, 38%);
+  }
+  #tableBook figcaption {
+    flex-wrap: wrap;
+  }
+  .menuLeaf {
+    padding: 14px;
+  }
+  .menuLeaf .bookQuote p {
+    font-size: 16px;
+  }
+  #tableTask {
+    margin: 10px 0;
+    font-size: 13px;
+  }
+  .bookQuote {
+    padding: 10px 0;
+  }
+  .progressLeaf {
+    margin-bottom: 14px;
+  }
+  #tableBook .bookHead {
+    padding: 9px 17px;
+  }
+  #tableBook .bookHead h2 {
+    font-size: 23px;
+  }
+  #tableBook .bookHead > svg {
+    width: 32px;
+    height: 32px;
+  }
+  #tableBook figure {
+    padding: 14px;
+  }
+  #tableBook figcaption {
+    padding-top: 12px;
+  }
+}
+
+@media (min-width: 561px) and (max-height: 515px) {
+  #tableBook {
+    width: min(94vw, 175dvh + 138px);
+  }
+  #tableBook .bookHead {
+    padding: 6px 14px;
+    gap: 11px;
+  }
+  #tableBook .bookHead small {
+    display: none;
+  }
+  #tableBook .bookHead button,
+  #tableBook .bookHead > svg {
+    width: 33px;
+    height: 33px;
+  }
+  #tableBook figure {
+    padding: 10px;
+  }
+  #tableCard {
+    width: max(176px, min(100%, calc((94dvh - 116px) * 1.461)));
+    align-self: center;
+  }
+  #tableBook figcaption {
+    padding-top: 9px;
+  }
+  #tableBook figcaption button {
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+  .supperSpread {
+    grid-template-columns: minmax(0, 1fr) minmax(273px, 43.5%);
+  }
+  .menuLeaf {
+    padding: 10px 13px;
+  }
+  .menuLeaf nav {
+    margin-bottom: 7px;
+  }
+  .menuLeaf nav button {
+    height: 33px;
+  }
+  .menuLeaf .bookQuote p {
+    font-size: 14px;
+    line-height: 1.25;
+  }
+  .menuLeaf .bookQuote {
+    padding: 6px 0;
+  }
+  .menuLeaf cite {
+    margin-top: 5px;
+    font-size: 9px;
+  }
+  #tableTask {
+    margin: 6px 0;
+    font-size: 12px;
+    line-height: 1.42;
+  }
+  .progressLeaf {
+    margin-bottom: 10px;
+  }
+  .supperTrip {
+    display: flex;
+    flex-direction: row;
+    gap: 6px;
+  }
+  .supperTrip button {
+    padding: 0 6px;
+    font-size: 12px;
+    flex: 1 1 auto;
+    height: 36px;
+  }
+  .bookEnds button {
+    padding-top: 8px;
+  }
+}

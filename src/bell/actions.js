@@ -1,3 +1,4 @@
+import { activity } from '../borough/gardens/picnic.js'
 import { lineAction } from '../borough/lakeside/passage.js'
 import { suiteAction } from '../borough/suites/visit.js'
 import { storeAction, insideShop } from '../borough/stores/visit.js'
@@ -48,6 +49,7 @@ export function action(p, settings) {
   }
   return (
     suiteAction(p, settings) ||
+    activity(p) ||
     storeAction(p, settings) ||
     crossingAction(p) ||
     streetAction(p) ||

@@ -1,3 +1,4 @@
+import { atSlot } from './arrangement.js'
 import { span, lip, tip, pleats } from './terrace.js'
 export { shadeHeight } from './terrace.js'
 import { bevel, pipe, pathOf, turned, pivot, patch } from '../../craft.js'
@@ -584,6 +585,10 @@ export function sprig(b, k) {
   }
 }
 export function furnishings(draw) {
+  draw('spread', setting, [
+    [2, 1.538, 1.112, 0, 0],
+    [0, 2.248, 2.237, 1.342, 1.118],
+  ])
   draw('terrazzo', table, [
     [2, 8, 3, 0, 0],
     [1, 28, 14, 12, 0],
@@ -614,4 +619,61 @@ export function furnishings(draw) {
     [1, 14.67, 7, 3.45, 0],
     [0, 58, 22, 14.39, 6],
   ])
+}
+
+export function setting(b, k) {
+  const n = k === 2 ? 26 : k ? 18 : 9
+  b.box(0, 0.002, 0, 0.454, 0.004, 0.201, linen, M.lime)
+  for (let side of both) {
+    b.box(0.215 * side, 0.0047, 0, 0.004, 0.001, 0.202, 0xb97d63, S.enamel)
+    b.box(0, 0.0047, 0.092 * side, 0.439, 0.001, 0.003, brass, M.brass)
+  }
+  for (let j of [-1, 0, 1]) {
+    const [u, v] = atSlot(j)
+    turned(
+      b,
+      u,
+      0.004,
+      v,
+      [
+        [0.032, 0],
+        [0.054, 0.001],
+        [0.068, 0.009],
+        [0.069, 0.017],
+        [0.067, 0.018],
+        [0.058, 0.011],
+        [0.051, 0.009],
+        [0, 0.009],
+      ],
+      linen,
+      S.porcelain,
+      n,
+    )
+    turned(
+      b,
+      u,
+      0.004,
+      v,
+      [
+        [0.066, 0.017],
+        [0.062, 0.0158],
+      ],
+      0xf4c271,
+      M.brass,
+      n,
+    )
+    turned(
+      b,
+      u,
+      0.004,
+      v,
+      [
+        [0.06, 0.0138],
+        [0.058, 0.012],
+      ],
+      0x297065,
+      M.iron,
+      n,
+    )
+  }
 }

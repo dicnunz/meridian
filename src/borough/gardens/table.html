@@ -1,0 +1,51 @@
+<section id="tableBook" hidden aria-labelledby="bookTitle">
+  <div class="bookHead">
+    <svg aria-hidden="true" viewBox="0 0 42 36">
+      <path d="M4 14h34l-5 17H9zM14 17 20 5m8 12L22 5M4 20h34M16 25v1m5-1v1m5-1v1" />
+    </svg>
+    <div>
+      <small>Bellwether Market Society</small>
+      <h2 id="bookTitle">The Saturday Table</h2>
+    </div>
+    <span id="tableCount"></span>
+    <button aria-label="Close picnic book" data-close><i data-i="close"></i></button>
+  </div>
+  <div class="supperSpread">
+    <figure>
+      <canvas id="tableCard" role="img"></canvas>
+      <figcaption>
+        <span id="tableLegend"></span>
+        <button type="button" id="cardPhoto" hidden>Use my view</button>
+        <button type="button" id="cardSave">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg
+          >Save card
+        </button>
+      </figcaption>
+    </figure>
+    <div class="menuLeaf">
+      <nav aria-label="Choose invitation">
+        <button type="button" aria-label="Previous card" id="previousMenu"><i data-i="up"></i></button>
+        <select id="recipeList" aria-label="Invitation"></select>
+        <button type="button" aria-label="Next card" id="nextMenu"><i data-i="up"></i></button>
+      </nav>
+      <div id="menuInvitation" aria-live="polite">
+        <div class="bookQuote">
+          <p id="tableNote"></p>
+          <cite id="tableHost"></cite>
+        </div>
+        <div id="tableTask"></div>
+        <div class="progressLeaf" aria-label="Packed items" id="leafIcons"></div>
+      </div>
+      <div class="supperTrip">
+        <button type="button" id="basketGo"></button>
+        <button type="button" id="basketPin">Pin next stop</button>
+        <button type="button" id="basketBack" data-close>Back to table</button>
+      </div>
+      <div class="bookEnds">
+        <button type="button" id="basketEmpty">Empty basket</button>
+        <button type="button" id="viewLast">Last picnic</button>
+        <span id="printStatus" role="status"></span>
+      </div>
+    </div>
+  </div>
+</section>

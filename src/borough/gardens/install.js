@@ -1,3 +1,4 @@
+import { setMarket } from './picnic.js'
 import { furnishings } from './cafe.js'
 import { dinnerTables } from './terrace.js'
 import { makeHall } from './overhead.js'
@@ -22,6 +23,8 @@ export function installParks(plan, signs) {
   makeHall(draw)
   furnishings(draw)
   dinnerTables(plan)
+  setMarket(plan)
+  uni('cloth', -1)
   for (let [key, market] of [
     ['canopy', canopy],
     ['kiosk', kiosk],

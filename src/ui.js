@@ -1,3 +1,5 @@
+import { invitations } from './borough/gardens/invitations.js'
+import { guidance, release as emptyBasket } from './borough/gardens/picnic.js'
 import { cabHUD, clearHandles, installHandles } from './borough/lakeside/duty.js'
 import { lineMenu, lineHUD } from './borough/lakeside/waybill.js'
 import {
@@ -169,7 +171,7 @@ export function resetInputs() {
   touch.x = touch.y = 0
   $('nub').style.transform = ''
 }
-let showHelp, showGarage, showPhotos, showLetters, showFound, showLine
+let showHelp, showGarage, showPhotos, showLetters, showFound, showLine, showSupper
 function show(id, local = null) {
   tabletop?.exit()
   musical?.leave()
@@ -190,6 +192,7 @@ function show(id, local = null) {
   if (id === 'found') showFound(local)
   if (id === 'letters') showLetters()
   if (id === 'lineGuide') showLine(local)
+  if (id === 'tableBook') showSupper(local)
   menu.scrollTop = 0
   if (id === 'atlas') $('destinations').querySelector('.chosen')?.scrollIntoView({ block: 'nearest' })
 }
@@ -278,6 +281,9 @@ const bindings = [
   ['Cruise or change rail view', 'R'],
   ['Garage', 'Y'],
   ['Bellwether shops & cabinet', '1'],
+  ['Saturday Table · Market invitations & prints', '4'],
+  ['In the market · Pack a picnic or sit at a table', 'X'],
+  ['Return the picnic basket', 'Backspace'],
   ['Bicycle · E bell · C view', 'L'],
   ['Change view, telescope or sofa TV', 'C'],
   ['Nearby action or step away', 'X'],
@@ -362,6 +368,34 @@ export function input() {
       say('Pinned · ' + site.name)
     },
   })
+  showSupper = invitations({
+    p,
+    game,
+    say,
+    go: (site) => {
+      target = null
+      visit(site)
+    },
+    pin: (site) => {
+      target = site
+      pin()
+    },
+  })
+  $('supperBtn').onclick = () => {
+    menu.close()
+    show('tableBook')
+  }
+  const toMenu = () => {
+    if ($('errand').classList.contains('supper')) show('tableBook')
+  }
+  $('orderLine').onclick = toMenu
+  $('orderLine').onkeydown = (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && $('errand').classList.contains('supper')) {
+      e.preventDefault()
+      e.stopPropagation()
+      toMenu()
+    }
+  }
   $('lineQ').onclick = () => show('lineGuide')
   $('lakesideBtn').onclick = () => {
     menu.close()
@@ -647,6 +681,11 @@ export function input() {
       $('errand').hidden = true
       return photoClub.pause()
     }
+    if ($('errand').classList.contains('supper') || (!p.errand && (p.picnic || p.picnicGoal != null))) {
+      emptyBasket(p)
+      orderHUD()
+      return say('Basket returned to the market')
+    }
     if (!p.errand) return
     p.errand = null
     $('errand').hidden = true
@@ -665,6 +704,7 @@ export function input() {
     const local = bellAction(p, settings)
     if (local) {
       if (local.sound && !audio.on) soundBtn()
+      if (local.picnic) return show('tableBook', local.picnic)
       if (local.wares) return show('found', local.wares())
       if (local.cycle) return rideBike(local.cycle)
       if (local.yard) return tabletop.join()
@@ -677,6 +717,10 @@ export function input() {
         return
       }
       const message = local.use()
+      if (local.crate) {
+        handleParcel(false)
+        orderHUD()
+      }
       if (message) say(message)
       return
     }
@@ -791,7 +835,10 @@ export function input() {
       return
     }
     if (takeSeat(p)) {
-      if (p.cafeSeat?.spot.swing)
+      if (p.cafeSeat?.spot.terrace != null && p.picnic?.list.length === 3) {
+        handleParcel(true)
+        say('Picnic for the table · Look down to see your choices')
+      } else if (p.cafeSeat?.spot.swing)
         say(
           matchMedia('(pointer:coarse)').matches
             ? 'Hold ↑ to swing · Move to stand'
@@ -1051,6 +1098,9 @@ export function input() {
     )
       tapped.add(e.code)
     switch (e.code) {
+      case 'Digit4':
+        show('tableBook')
+        break
       case 'Digit3':
         if (p.streetcar && !p.streetcar.transfer && !p.streetcar.sit) {
           e.preventDefault()
@@ -1099,7 +1149,7 @@ export function input() {
         if (p.mode === 'bike') $('bikeGauge').click()
         break
       case 'Backspace':
-        if (p.errand || onRun(p) || photoClub.direction()) {
+        if (p.errand || onRun(p) || photoClub.direction() || p.picnic || p.picnicGoal != null) {
           e.preventDefault()
           $('cancelOrder').click()
         }
@@ -1610,14 +1660,39 @@ function orderHUD() {
   const dispatch = deliveryGuide(p)
   const plate = !dispatch && photoClub?.direction()
   const before = node.classList.contains('onroll')
-  if (before !== !!plate) {
+  const meal = !plate && !dispatch && !show && guidance(p)
+  const wasPicnic = node.classList.contains('supper')
+  if (before !== !!plate || wasPicnic !== !!meal) {
     node.classList.toggle('onroll', !!plate)
     const cancel = $('cancelOrder')
-    cancel.setAttribute('aria-label', plate ? 'Pause photo walk' : 'Cancel delivery')
+    node.classList.toggle('supper', !!meal)
+    const title = $('orderLine')
+    title.classList.toggle('openList', !!meal)
+    if (meal) {
+      title.tabIndex = 0
+      title.setAttribute('role', 'button')
+      title.setAttribute('aria-label', 'View picnic invitations')
+      title.title = 'View picnic invitations (4)'
+    } else {
+      for (let attr of ['tabindex', 'role', 'aria-label', 'title']) title.removeAttribute(attr)
+    }
+    cancel.setAttribute(
+      'aria-label',
+      meal ? 'Return basket' : plate ? 'Pause photo walk' : 'Cancel delivery',
+    )
     cancel.title = cancel.getAttribute('aria-label') + ' (Backspace)'
   }
   node.classList.toggle('focused', !!plate?.aligned)
-  node.hidden = !show && !dispatch && !plate
+  node.hidden = !show && !dispatch && !plate && !meal
+  if (meal) {
+    node.classList.remove('postal')
+    text('errandFrom', meal.kind)
+    text('errandCount', meal.count + ' / 3')
+    text('errandName', meal.title)
+    text('errandDistance', ' · ' + Math.round(meal.d) + ' m')
+    $('errandArrow').style.transform = 'rotate(' + meal.angle + 'rad)'
+    return
+  }
   if (plate) {
     node.classList.remove('postal')
     text('errandFrom', 'Lucent')
@@ -1853,15 +1928,17 @@ export function hud(dt) {
             ? refreshment.spot.index === 3
               ? 'Sit in armchair'
               : 'Sit on sofa'
-            : refreshment.spot.market
-              ? 'Take a seat'
-              : refreshment.spot.sofa
-                ? 'Sit on sofa'
-                : refreshment.spot.rail || refreshment.spot.trail
-                  ? 'Sit on bench'
-                  : refreshment.spot.bar
-                    ? 'Sit at bar'
-                    : 'Window seat',
+            : refreshment.spot.terrace != null && p.picnic?.list.length === 3
+              ? 'Serve picnic'
+              : refreshment.spot.market
+                ? 'Take a seat'
+                : refreshment.spot.sofa
+                  ? 'Sit on sofa'
+                  : refreshment.spot.rail || refreshment.spot.trail
+                    ? 'Sit on bench'
+                    : refreshment.spot.bar
+                      ? 'Sit at bar'
+                      : 'Window seat',
     )
   else if (plate) text('liftlabel', 'Batting practice')
   else if (rung) text('liftlabel', rung === 2 ? 'Skip climb' : rung > 0 ? 'Climb to loft' : 'Climb down')
