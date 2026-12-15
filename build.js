@@ -126,6 +126,8 @@ const html = shell.replace(
     JSON.stringify(market) +
     ';const wardrobeData=' +
     JSON.stringify(clothes) +
+    ';const castingData=' +
+    JSON.stringify(archive('castings')) +
     ';const headData=' +
     JSON.stringify(head) +
     ';const courtData=' +

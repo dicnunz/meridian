@@ -190,3 +190,16 @@ The following CC0 scans from [Poly Haven](https://polyhaven.com/license) supply 
 - [Dry Branches Medium 01](https://polyhaven.com/a/dry_branches_medium_01) by Rico Cilliers
 - [Flower Empodium](https://polyhaven.com/a/flower_empodium) by Jenelle van Heerden and Rico Cilliers
 
+
+## The First Crossing
+
+The public sculptures in Bellwether use geometry from eight [Poly Haven](https://polyhaven.com/license) CC0 models. Meridian adapts the tabletop figures to monumental scale, welds the meshes, bakes occlusion, and supplies new metal finishes, mounts and inscriptions. The figures can be prepared with `tools/gardens/casts.py` and `tools/gardens/chase.js`.
+
+- [Horse Statue 01](https://polyhaven.com/a/horse_statue_01) by Rico Cilliers
+- [Bronze Whale Statue](https://polyhaven.com/a/bronze_whale_statue) by Tina
+- [Bronze Ray Statue](https://polyhaven.com/a/bronze_ray_statue) by Tina
+- [Concrete Cat Statue](https://polyhaven.com/a/concrete_cat_statue) by Riley Queen with guidance from Rico Cilliers
+- [Bull Head](https://polyhaven.com/a/bull_head) by Tina
+- [Carved Wooden Elephant](https://polyhaven.com/a/carved_wooden_elephant) by Greg Zaal
+- [Horse Head](https://polyhaven.com/a/horse_head) by Tina
+- [Lion Head](https://polyhaven.com/a/lion_head) by Tina

@@ -50,6 +50,8 @@ export const S = Object.freeze({
   fare: 125,
   enamel: 126,
   bunting: 127,
+  casting: 133,
+  standard: 134,
 })
 
 export const civicVaryings = `
@@ -106,13 +108,23 @@ void main(){
       float flutter=sin(at.x*19.21+at.y*3.271+clock*3.131);
       at.x+=breeze*(.056*swell+.011*flutter)*smoothstep(.0,.51,5.23-at.y)*smoothstep(.0,.56,at.y-3.28);
    }
+   if(tint.w==134.){
+      float u=uv.x,v=uv.y;
+      float t=clock*(2.394+storm*.548)+detail.w*1.234;
+      float a=1.097+.867*storm+.392*sin(t*.312);
+      float roll=t-u*10.79+sin(v*5.43+u*1.51+t*.339)*.479;
+      float small=sin(2.167*roll+v*7.12);
+      at.z+=u*a*(.263*sin(roll)+.07*small+.179*sin(.44*t+u*3.12));
+      at.x-=u*(.312+.106*sin(.64*t)+.047*small);
+      at.y+=u*(-.588+.123*cos(roll+.71)+.052*small+.214*storm);
+   }
    at.xz=turn*at.xz;
    plot=at+siting.xyz;
    if(!casting){
      brush=tint;
      tex=uv;
      profile=facet*vec4(1./1024.,1./1024.,1./4096.,1.);
-     castNormal=roundNormal/stretch.xyz;
+     castNormal=tint.w==133.?roundNormal:roundNormal/stretch.xyz;
      if(stretch.w==-3.) {
        float l=cos(detail.y),t=sin(detail.y);
        castNormal.yz=mat2(l,-t,t,l)*castNormal.yz;
@@ -193,7 +205,7 @@ export const outdoorSurface =
   `
 vec3 stallColour(float j){return ${dye};}
 vec3 shopMark(vec2 p,vec2 origin,vec2 extent){
-   return texture2D(cityAtlas,(origin+mix(vec2(6.),extent-6.,vec2(p.x,1.-p.y)))*vec2(1./2048.,-1./3072.)+vec2(0.,1.)).rgb;
+   return texture2D(cityAtlas,(origin+mix(vec2(6.),extent-6.,vec2(p.x,1.-p.y)))*vec2(1./2048.,-1./4096.)+vec2(0.,1.)).rgb;
 }
 void main(){
    float m=floor(brush.w+.5);
@@ -355,6 +367,42 @@ void main(){
      float stripe=noise(q)+.426*noise(q*vec2(4.9,1.522));
      base*=.783+.231*stripe+.158*fleck;
      spec=.138;
+   }
+   if(m==134.){
+     vec2 p=tex*2.-1.;p.x*=1.754;
+     bool palm=choice.x>.5;
+     vec3 field=palm?vec3(.583,.087,.034):vec3(.013,.187,.218);
+     vec3 cream=vec3(.964,.867,.637),gold=vec3(.984,.544,.098);
+     float r=length(p),t=atan(p.y,p.x);
+     float edge=max(abs(p.y),abs(p.x)*.57);
+     field=mix(field,cream,(1.-smoothstep(.018,.032,abs(edge-.898))));
+     field=mix(field,gold,step(.741,abs(p.y))*step(abs(p.y),.781));
+     float ray=pow(max(.0,cos(t*(palm?12.:8.)+.416)),2.);
+     float petals=step(r,.392+.31*ray);
+     float ring=1.-smoothstep(.019,.036,abs(r-.312));
+     base=mix(field,gold,max(petals*step(.373,r),ring));
+     base=mix(base,cream,1.-smoothstep(.218,.226,r));
+     base*=.924+.132*noise(tex*257.);
+     spec=.036;emission=base*(.073+.124*max(0.,-dot(N,sun)));
+   }
+   if(m==133.){
+      // Per-vertex access to the sky, baked into the metal before
+      // chasing. Raised areas are bright from handling. The copper
+      // greens first in the recesses and in the runs below them.
+      float cavity=clamp(tex.y,.0,1.);
+      vec2 q=plot.xz+plot.y*vec2(.645,.838);
+      float patina=.556*noise(q*3.87)+.256*noise(q*13.31)+.188*noise(q*41.2);
+      float run=noise(vec2(dot(plot.xz,vec2(12.77,9.441)),plot.y*2.39));
+      float wash=smoothstep(.57,1.011,.86*patina+.281*run+.44*(1.-cavity));
+      float rubbed=smoothstep(.63,.934,cavity-.081*patina);
+      float edge=pow(1.-max(.0,dot(-I,N)),3.);
+      vec3 copper=choice.xyz;
+      vec3 verdigris=mix(vec3(.071,.197,.172),vec3(.157,.371,.293),patina);
+      base=mix(copper,verdigris,wash*(.89-.61*choice.w))*
+        (.143+.872*cavity)*(.814+.296*patina+.221*fleck);
+      baseHue=mix(vec3(.564,.848,.737),vec3(1.,.739,.391),rubbed);
+      spec=(.043+.137*rubbed+.168*edge+.124*storm)*(.149+.806*cavity);
+      emission=base*(.076+.181*dark)+baseHue*(edge*.064*cavity+.041*rubbed*dark);
    }
    if(m==116.){
      vec2 q=plot.xz+plot.y*vec2(1.321,.744);

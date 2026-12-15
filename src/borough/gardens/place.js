@@ -1,3 +1,4 @@
+import { civicSites } from './council.js'
 import { arrangeTerraces } from './terrace.js'
 import { pitchMarket } from './marketHall.js'
 import { standClock } from './horloge.js'
@@ -27,6 +28,7 @@ export function makePlaces(layout, kit, field) {
     if (s.type === 'clock') standClock(s)
     if (s.type === 'fountain' || s.type === 'basin') flight(s)
   }
+  civicSites(plan)
   booths(plan)
   arrangeTerraces(plan)
   return plan

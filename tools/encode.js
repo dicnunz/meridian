@@ -171,7 +171,7 @@ function sections(name, words) {
         table(n, 8)
         table(m, 11)
       } else {
-        table(n, name === 'wardrobe' ? 6 : 3)
+        table(n, name === 'wardrobe' ? 6 : name === 'castings' ? 4 : 3)
         table(3 * m)
       }
     }

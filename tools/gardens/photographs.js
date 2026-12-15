@@ -145,6 +145,31 @@ see('peak', 129, 16.316, 48.513, 1.702, -7.31, 1.124, 11.9, 63, 15.326)
 see('stars', 129, -21, 19, 1.713, -7.31, 1.124, 6.411, 64, 20.868)
 see('pasture', 145, -28, 39.282, 1.721, 12, -18, 4.627)
 see('prom', 23, 27.3, 43.72, 1.727, -5, -18, 4.426)
+for (let { item, s, angle, cap, lift } of places.casts) {
+  const { p, pad: q } = s
+  const high = cap > 10
+  function view(tag, u, v, h, target, angleShift, fov, hour) {
+    const a = angle + angleShift
+    see(
+      tag,
+      p.id,
+      q.x + u * Math.cos(a) + v * Math.sin(a),
+      q.z + v * Math.cos(a) - u * Math.sin(a),
+      h,
+      q.x,
+      q.z,
+      target,
+      fov,
+      hour,
+    )
+  }
+  view(item.key, 2, high ? 25 : 12.3, 1.689, high ? 10.25 : 3.969, 0, 57, 12.331)
+  view(item.key + 'head', 0.44, 6.893, cap + 1.229, cap + 1.978, 0.36, 45, 15.28)
+  view(item.key + 'night', -3, high ? 26 : 10.82, 1.751, high ? 10.32 : 3.291, -0.71, 56, 20.03)
+  view(item.key + 'name', 0.047, 3.783, 1.704, 1.514 + lift, 0.0, 41, 9.847)
+}
+see('pearflag', 86, -48.014, 13.622, 1.692, -40.251, 0, 6.843, 61, 13.168)
+see('palmflag', 90, -37.904, 8.116, 10.693, -40.122, 0, 10.86, 43, 15.168)
 see('mill', 24, 36.67, 54, 1.72, -7.31, 26, 7.68)
 see('yard', 15, -25.441, 21.449, 1.72, 8.517, -12, 3.613)
 see('engine', 31, -46.23, 4, 1.708, 1.97, -3, 4.824)

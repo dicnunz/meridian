@@ -1,3 +1,4 @@
+import { civicDraw } from './council.js'
 import roosts from './roosts.json' with { type: 'json' }
 import { installFlocks } from './pigeons.js'
 import { setMarket } from './picnic.js'
@@ -23,6 +24,7 @@ export function installParks(plan, signs) {
   const draw = (key, build, ranges, material = signs.paint, options = {}, name = key) => {
     return repeat(pieces[key], unit(build, ranges), material, 'square-' + name, options)
   }
+  civicDraw(draw, plan, signs, repeat)
   makeHall(draw)
   furnishings(draw)
   dinnerTables(plan)
