@@ -1,3 +1,8 @@
+import { shaftLocations } from './armature.js'
+import { rigging } from './loadmaster.js'
+import { gantryDraw, gantryDrive } from './gantry.js'
+import { factoryDraw } from './works.js'
+import { stockDraw } from './stores.js'
 import { garlands } from './wisteria.js'
 import { gate } from './victory.js'
 import { stair } from './selene.js'
@@ -43,6 +48,11 @@ export function installParks(plan, signs) {
   ])
   makeHall(draw)
   garlands(draw)
+  factoryDraw(draw)
+  stockDraw(draw)
+  gantryDraw(draw)
+  rigging(plan)
+  shaftLocations(plan)
   furnishings(draw)
   dinnerTables(plan)
   setMarket(plan)
@@ -110,4 +120,5 @@ export function installParks(plan, signs) {
     { pad: 1.51, order: 0.284 },
     'jets',
   )
+  return gantryDrive(plan, uni)
 }

@@ -1,0 +1,554 @@
+.inPastime #hud > :not(#pastime) {
+  display: none !important;
+}
+.inPastime #hud {
+  opacity: 1 !important;
+}
+#pastime {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  touch-action: none;
+  pointer-events: auto;
+  outline: none;
+  color: #fcf3d4;
+  font:
+    14px/1.16 'Helvetica Neue',
+    Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-shadow: none;
+  --gap: max(18px, env(safe-area-inset-left));
+  --bottom: max(18px, env(safe-area-inset-bottom));
+  --top: max(18px, env(safe-area-inset-top));
+}
+#pastime [hidden] {
+  display: none !important;
+}
+#pastime button {
+  margin: 0;
+  outline-offset: 3px;
+  text-shadow: none;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  line-height: 1.1;
+}
+#pastime button:focus-visible {
+  outline: 2px solid white;
+}
+#pastime.freight {
+  --sun: #f6b141;
+  --panel: linear-gradient(150deg, #263735fa, #132421fa 71%, #162724fb);
+  --keyline: 1px solid #baad805e;
+  --rivet: inset 0 1px #fff1cf45, inset 0 -2px #10151288, 0 5px 11px #080d0c57;
+  background: linear-gradient(#0d191b59, transparent 17%, transparent 68%, #0b120e70);
+}
+#pastime.freight em,
+#winchDown small {
+  display: block;
+  font-weight: 700;
+  font-size: 10px;
+  line-height: 1.21;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  font-style: normal;
+  color: #d0d2b6;
+  white-space: nowrap;
+}
+.winch-print,
+.winch-side,
+.winch-dial,
+.winch-desk,
+#winchHelp {
+  position: absolute;
+  display: flex;
+  align-items: center;
+}
+.winch-print,
+.winch-dial,
+#winchReport {
+  background: var(--panel);
+  border: var(--keyline);
+  border-radius: 9px;
+  box-shadow: var(--rivet);
+}
+.winch-print {
+  top: var(--top);
+  left: var(--gap);
+  height: 68px;
+  padding: 10px 0;
+}
+.winch-print > div {
+  padding: 2px 21px;
+}
+.winch-print > div + div {
+  border-left: 1px solid #dbdfbe35;
+}
+.winch-tab,
+.winch-side,
+#winchPads {
+  display: flex;
+  align-items: center;
+}
+.winch-tab {
+  gap: 14px;
+}
+.winch-tab svg {
+  height: 32px;
+  color: var(--sun);
+}
+.winch-tab strong {
+  display: block;
+  font-size: 20px;
+  letter-spacing: -0.5px;
+  white-space: nowrap;
+  margin-top: 2px;
+}
+.winch-print b {
+  display: block;
+  font: 600 20px/1.14 monospace;
+  letter-spacing: -1px;
+  margin-top: 3px;
+}
+.winch-score b {
+  color: var(--sun);
+  min-width: 3ch;
+}
+#winchPads {
+  gap: 4px;
+  height: 26px;
+}
+#winchPads i {
+  width: 11px;
+  height: 16px;
+  border-radius: 2px;
+  background: #0d1715;
+  box-shadow:
+    0 1px #fff1,
+    inset 0 1px 3px #0008;
+}
+#winchPads i.next {
+  background: #e7ae55;
+  box-shadow: inset 0 1px #fee0a6;
+}
+#winchPads i.lit {
+  background: #8ffabb;
+  box-shadow:
+    inset 0 1px #dcffec,
+    0 0 8px #76eba955;
+}
+.winch-side {
+  top: var(--top);
+  right: var(--gap);
+  gap: 8px;
+}
+#pastime .winch-side button {
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+  background: var(--panel);
+  border: var(--keyline);
+  box-shadow: var(--rivet);
+  color: #faf3de;
+  padding: 0;
+}
+#pastime .winch-side svg,
+#hoistStick svg {
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+#pastime .winch-side svg {
+  width: 22px;
+}
+#pastime .winch-side button:hover {
+  color: var(--sun);
+}
+.winch-desk {
+  bottom: calc(var(--bottom) + 11px);
+  left: calc(var(--gap) + 10px);
+  right: calc(var(--gap) + 10px);
+  justify-content: space-between;
+}
+.winch-dial {
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 9px 16px 9px 9px;
+  gap: 16px;
+  bottom: 22px;
+}
+.winch-dial strong {
+  display: block;
+  font: 700 24px/1.23 monospace;
+  letter-spacing: -1.4px;
+  white-space: nowrap;
+  margin: 2px 0;
+}
+.winch-dial b {
+  font-size: 12px;
+  display: block;
+  color: #f8d38f;
+  line-height: 1.42;
+}
+.align .winch-dial strong,
+.align .winch-dial b {
+  color: #83f4b6;
+}
+#gantryPlan {
+  width: 123px;
+  border: 1px solid #50675691;
+  background: #0b1816;
+  border-radius: 3px;
+}
+.winch-dial > div {
+  min-width: 116px;
+}
+.winch-tape {
+  height: 3px;
+  background: #111b16;
+  border-radius: 2px;
+  margin-top: 7px;
+}
+.winch-tape i {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  background: #f9c764;
+}
+#hoistStick,
+#pastime #winchDown {
+  display: grid;
+  place-items: center;
+  position: relative;
+  flex-shrink: 0;
+  width: 128px;
+  height: 128px;
+  border-radius: 100%;
+  color: #d3cba5;
+  border: 1px solid #ead5a260;
+  background: radial-gradient(#0b1516c9 51%, #243430 52%, #1a2825 69%);
+  box-shadow: var(--rivet);
+  touch-action: none;
+  user-select: none;
+}
+#hoistStick {
+  cursor: grab;
+}
+#hoistStick svg {
+  position: absolute;
+  inset: 0;
+}
+#hoistStick i {
+  width: 43%;
+  height: 43%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle at 38% 33%, #ffe5a3, #efab3e 54%, #af651f 75%, #7a400e 91%);
+  border: 2px solid #552e12;
+  box-shadow:
+    inset 1px 2px 2px #ffefc4b9,
+    0 5px 8px #000b;
+}
+#hoistStick.powered {
+  color: var(--sun);
+  cursor: grabbing;
+}
+#pastime #winchDown {
+  width: 108px;
+  height: 108px;
+  background: linear-gradient(170deg, #5d644f, #192722);
+  color: #201a10;
+  box-shadow: var(--rivet);
+}
+#winchDown span {
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 90px;
+  height: 90px;
+  background: linear-gradient(170deg, #ffcc68, #ed9824);
+  color: #361f0b;
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -0.2px;
+  border: 2px solid #392517;
+  box-shadow:
+    inset 0 2px #ffe4a8,
+    0 3px #874516,
+    0 5px 6px #0007;
+}
+#winchDown small {
+  color: #523410;
+  font-size: 10px;
+  margin-top: 3px;
+}
+#winchDown.pushing span {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 3px 5px #8e451dc9,
+    0 0 12px #ffc5636b;
+}
+#winchHelp {
+  bottom: var(--bottom);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 10px;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  text-shadow: 0 2px 3px #10100b;
+  white-space: nowrap;
+  border-radius: 5px;
+  background: #111e1dcc;
+}
+#winchHelp b {
+  font-size: 11px;
+  color: #ffbf5d;
+  letter-spacing: 0.5px;
+}
+#winchHelp i {
+  height: 3px;
+  width: 3px;
+  background: #f7e9c2aa;
+  border-radius: 50%;
+  margin: 0 4px;
+}
+#winchReport {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 27px;
+  max-height: 94%;
+  max-width: 92%;
+  width: 364px;
+  overflow: auto;
+  box-shadow:
+    0 0 0 200vmax #0d171853,
+    var(--rivet);
+  touch-action: pan-y;
+}
+#winchReport h2 {
+  margin: 9px 0 5px;
+  font-size: 30px;
+  letter-spacing: -0.97px;
+  font-weight: 600;
+}
+#winchReport strong {
+  font: 600 27px monospace;
+  color: var(--sun);
+}
+#winchResults {
+  margin: 12px 0;
+  padding: 7px 0;
+  border-block: 1px solid #cecb9e54;
+}
+#winchResults > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  line-height: 1.74;
+}
+#winchResults span + span {
+  text-align: right;
+}
+#winchResults span:last-child {
+  color: #8ff8c1;
+}
+#winchRecord {
+  font-size: 13px;
+  color: #ded7ba;
+}
+.winch-end {
+  display: flex;
+  margin-top: 22px;
+  gap: 8px;
+}
+#pastime .winch-end button {
+  height: 44px;
+  border-radius: 6px;
+  border: 1px solid #c4cc9d78;
+  flex: 1;
+  background: #283832;
+  color: #ffe9be;
+  font-size: 14px;
+  font-weight: 600;
+}
+#pastime #winchReplay {
+  background: var(--sun);
+  border-color: #ffe2a3;
+  color: #102923;
+}
+@media (pointer: coarse), (max-width: 712px), (max-height: 480px) {
+  #winchHelp {
+    display: none;
+  }
+  .winch-dial {
+    bottom: 0;
+  }
+  .winch-print > div {
+    padding: 2px 12px;
+  }
+}
+@media (max-width: 620px), (max-height: 490px) {
+  #pastime {
+    --gap: max(9px, env(safe-area-inset-left));
+    --top: max(9px, env(safe-area-inset-top));
+    --bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  .winch-print {
+    height: 54px;
+  }
+  .winch-print .winch-time,
+  .winch-tab svg {
+    display: none;
+  }
+  .winch-tab strong {
+    font-size: 16px;
+  }
+  .winch-print > div {
+    padding-inline: 10px;
+  }
+  #pastime.freight em {
+    font-size: 9px;
+    letter-spacing: 0.75px;
+  }
+  .winch-print b {
+    font-size: 17px;
+  }
+  #winchPads {
+    height: 19px;
+    gap: 3px;
+  }
+  #winchPads i {
+    height: 12px;
+    width: 7px;
+  }
+  #pastime .winch-side button {
+    width: 39px;
+    height: 39px;
+  }
+  .winch-desk {
+    left: var(--gap);
+    right: var(--gap);
+    bottom: var(--bottom);
+  }
+  #hoistStick {
+    height: 103px;
+    width: 103px;
+  }
+  #pastime #winchDown {
+    height: 85px;
+    width: 85px;
+  }
+  #winchDown span {
+    height: 70px;
+    width: 70px;
+    font-size: 14px;
+  }
+  .winch-dial {
+    padding: 6px;
+    gap: 9px;
+  }
+  .winch-dial > div {
+    min-width: 103px;
+  }
+  #gantryPlan {
+    width: 89px;
+  }
+  .winch-dial strong {
+    font-size: 21px;
+  }
+  #winchReport {
+    padding: 18px;
+  }
+}
+@media (max-width: 466px) {
+  .winch-dial {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    gap: 6px;
+    min-width: 108px;
+  }
+  .winch-dial > div {
+    min-width: 0;
+    width: 108px;
+  }
+  #gantryPlan {
+    width: 93px;
+  }
+  .winch-tape {
+    width: 80%;
+    margin: 4px auto;
+  }
+  .winch-dial b {
+    font-size: 11px;
+  }
+  .winch-dial strong {
+    font-size: 17px;
+  }
+}
+@media (max-width: 370px) {
+  .winch-print .winch-rail {
+    display: none;
+  }
+  #hoistStick {
+    width: 84px;
+    height: 84px;
+  }
+  #pastime #winchDown {
+    width: 74px;
+    height: 74px;
+  }
+  #winchDown span {
+    width: 62px;
+    height: 62px;
+  }
+  .winch-dial {
+    min-width: 96px;
+    padding: 4px;
+  }
+  .winch-dial > div {
+    width: 93px;
+  }
+}
+
+@media(min-width:1018px) and (min-height:570px) {
+  .winch-dial {
+    left:0;
+    bottom:156px;
+    display:grid;
+    padding:9px;
+    gap:9px;
+    text-align:center;
+    transform:none;
+  }
+  .winch-dial strong{font-size:21px}
+  #gantryPlan{width:120px}
+}
+@media (min-width:660px) and (min-height:341px) and (max-height:569px) {
+  .winch-dial {left:0;bottom:118px;transform:none;padding:6px;gap:6px}
+  #gantryPlan {width:77px}
+  .winch-dial>div{min-width:89px;width:89px}
+  .winch-dial strong {font-size:16px}
+  .winch-dial b {font-size:10px}
+}
+
+@media (max-height: 448px) and (min-width: 481px) {
+  #winchReport{width:min(498px,88%);padding:13px 17px}
+  #winchReport h2{display:inline-block;font-size:21px;margin:6px 12px 3px 0}
+  #winchReport .winch-line{display:inline;font-size:12px}
+  #winchReport strong{font-size:20px}
+  #winchResults{display:grid;grid-template-columns:1fr 1fr;column-gap:21px;font-size:12px;margin:7px 0}
+  .winch-end{margin-top:9px}
+  #pastime .winch-end button{height:38px}
+}
+@media (min-height:491px) and (max-height:569px) and (min-width:660px) {
+  .winch-dial{bottom:142px}
+}

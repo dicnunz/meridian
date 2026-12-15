@@ -1,3 +1,4 @@
+import { gantryVertex } from './gardens/hoist.js'
 import { pitches } from './gardens/fair.js'
 import { lux } from './gleam.js'
 import { streetProjection } from './bitumen.js'
@@ -53,6 +54,11 @@ export const S = Object.freeze({
   casting: 133,
   standard: 134,
   moon: 135,
+  seam: 136,
+  lattice: 137,
+  gable: 138,
+  target: 139,
+  control: 140,
 })
 
 export const civicVaryings = `
@@ -70,6 +76,7 @@ attribute vec3 roundNormal;
 uniform float rentedCycle,marketHour,cloth;
 
 uniform sampler2D trafficPhase;
+uniform vec4 gantry[4];
 void main(){
    float sn=sin(siting.w),cs=cos(siting.w);
    mat2 turn=mat2(cs,-sn,sn,cs);
@@ -79,6 +86,7 @@ void main(){
      float s=sin(theta),c=cos(theta);
      at.xy=mat2(c,-s,s,c)*at.xy;
    }
+   ${gantryVertex}
    if(stretch.w==-3.){
       float l=cos(detail.y),t=sin(detail.y);
       at.yz=mat2(l,-t,t,l)*at.yz;
@@ -406,6 +414,49 @@ void main(){
       baseHue=mix(vec3(.564,.848,.737),vec3(1.,.739,.391),rubbed);
       spec=(.043+.137*rubbed+.168*edge+.124*storm)*(.149+.806*cavity);
       emission=base*(.076+.181*dark)+baseHue*(edge*.064*cavity+.041*rubbed*dark);
+   }
+   if(m==139.){
+      vec2 p=abs(tex-.5);
+      float r=length(p);
+      float ring=1.-smoothstep(.007,.026,abs(r-.29));
+      float crossHair=(1.-smoothstep(.023,.039,min(p.x,p.y)))*(1.-smoothstep(.177,.201,r));
+      float beam=max(crossHair,ring);
+      float stripes=1.-smoothstep(.43,.516,fract(5.*(tex.x+tex.y)));
+      float pulse=.93+.07*sin(5.2*clock);
+      vec3 c=vec3(.004,.26,.135)*(.811+stripes*.216)*pulse+vec3(.71,1.18,.79)*beam;
+      finish(atmos(c,vPos),1.);return;
+   }
+   if(m==136.){
+      float x=tex.y*1.159;
+      float ny=fract(x);
+      float w=fwidth(x);
+      float rim=(1.-smoothstep(.018,.023+w,abs(ny-.053)))*(1.-smoothstep(.121,.366,w));
+      float scratch=noise(tex*vec2(2.,22.))*(1.-smoothstep(.0,34.,d));
+      float age=.872+.273*noise(floor(x)*vec2(4.,19.)+.012*tex.x);
+      base*=age+.141*scratch-.273*rim+.217*fleck;
+      spec=.222+rim*.214+.147*storm;
+   }
+   if(m==137.){
+      vec2 u=vec2((plot.x+plot.z)*2.05,plot.y*1.867);
+      vec2 wid=clamp(fwidth(u),.001,.281);
+      vec2 joint=abs(fract(u)-.5);
+      vec2 t=smoothstep(.446-wid*.61,.457+wid*.53,joint);
+      float rib=max(t.x,t.y)*(1.-smoothstep(21.,68.,d));
+      float f=noise(floor(u)*4.866);
+      float blur=noise(u*vec2(17.5,5.75));
+      float quality=.631+.262*f+.087*blur+.144*fleck;
+      base*=quality;
+      base=mix(base,vec3(.081,.094,.097),rib);
+      float brightness=.298+.683*dark;
+      emission=vec3(.966,.612,.293)*brightness*mix(.674,.241,step(.627,f))*(1.-rib)*(.05+.951*dark);
+      spec=.437-.376*rib;
+      baseHue=vec3(.841,.914,1.);
+   }
+   if(m==138.||m==140.){
+     float index=m==138.?choice.w:11.;
+     vec2 offset=vec2(mod(index,4.)*256.,3840.+85.*floor(index*.25));
+     base=shopMark(tex,offset,vec2(256.,85.));
+     emission=base*(.079+.58*dark);spec=.148;
    }
    if(m==135.){
       // One turn per habitat day. LROC albedo over LOLA height.

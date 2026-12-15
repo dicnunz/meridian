@@ -213,6 +213,7 @@ export function gamepad({ p, open, toast, swing, musical, tabletop }) {
           }
       } catch {}
     if (!pad) {
+      p.pastime?.pad()
       previous = axisRepeat = heldDirection = 0
       identity = ''
       restore()
@@ -261,6 +262,11 @@ export function gamepad({ p, open, toast, swing, musical, tabletop }) {
         )
       }
       menuStep(hit, action, vert, hor)
+      return
+    }
+    if (p.pastime) {
+      restore()
+      p.pastime.pad(hit, hold, lx, ly, rx, ry, lt, rt)
       return
     }
     if (p.yard) {

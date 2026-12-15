@@ -1,3 +1,5 @@
+import { induction, trolleyTone } from './borough/gardens/armature.js'
+let machinery
 import { answer as doveCall } from './borough/gardens/coo.js'
 import { gardenWater, mistAudio } from './borough/gardens/springs.js'
 import { streetVoices, voicesNear } from './borough/footways/ears.js'
@@ -332,6 +334,9 @@ export function ambience(time, weather, day, ear = p) {
     s = Math.abs(p.v)
   if (!winchNoise && p.aerostat) winchNoise = balloonAudio(ctx, master, noise, oscillator)
   if (winchNoise) winchNoise(p, t)
+  const motorSignal = trolleyTone(p, time, ear)
+  if (motorSignal && !machinery) machinery = induction(ctx, master, noise, oscillator)
+  machinery?.(motorSignal, t)
   const spring = gardenWater(ear, p.yaw)
   if (!spouts && spring) spouts = mistAudio(ctx, master, noise)
   if (spouts) spouts(p, t, spring)

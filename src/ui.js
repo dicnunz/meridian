@@ -1,3 +1,4 @@
+import { galleryGames } from './borough/gardens/pastimes.js'
 import { invitations } from './borough/gardens/invitations.js'
 import { guidance, release as emptyBasket } from './borough/gardens/picnic.js'
 import { cabHUD, clearHandles, installHandles } from './borough/lakeside/duty.js'
@@ -18,7 +19,7 @@ import { inBorough } from './bell/survey.js'
 import { onRun, deliveryGuide, post as postRound } from './bell/dispatch.js'
 import { switches } from './bell/yard/play.js'
 import { duet } from './bell/song/duet.js'
-let musical, tabletop, photoClub, shotMessage
+let musical, tabletop, outings, photoClub, shotMessage
 import { reading } from './bell/market/reading.js'
 import { action as bellAction, localName as bellName } from './bell/actions.js'
 import { logbook } from './logbook.js'
@@ -174,6 +175,7 @@ export function resetInputs() {
 let showHelp, showGarage, showPhotos, showLetters, showFound, showLine, showSupper
 function show(id, local = null) {
   tabletop?.exit()
+  outings?.leave()
   musical?.leave()
   if (document.pointerLockElement) document.exitPointerLock()
   resetInputs()
@@ -281,6 +283,8 @@ const bindings = [
   ['Cruise or change rail view', 'R'],
   ['Garage', 'Y'],
   ['Bellwether shops & cabinet', '1'],
+  ['Gantry shift · Use the controls at either freight crane', 'X'],
+  ['Steer trolley · Lower onto green pad · Change view', 'WASD · Space · V'],
   ['Saturday Table · Market invitations & prints', '4'],
   ['In the market · Pack a picnic or sit at a table', 'X'],
   ['Return the picnic basket', 'Backspace'],
@@ -405,6 +409,7 @@ export function input() {
     menu.close()
     show('found', 'guide')
   }
+  outings = galleryGames(p, resetInputs)
   tabletop = switches(p, camera, U, resetInputs)
   musical = duet(p, resetInputs)
   pollPad = gamepad({ p, open: show, toast: say, swing, musical, tabletop })
@@ -698,6 +703,7 @@ export function input() {
     say(pier.pin.name + ' · Board near the yellow plane')
   }
   $('elevator').onclick = () => {
+    if (p.pastime) return outings.leave()
     if (p.yard) return tabletop.leave()
     if (p.chimes) return musical.leave()
     if (!onRun(p) && photoClub.ready()) return savePrint(game)
@@ -707,6 +713,7 @@ export function input() {
       if (local.picnic) return show('tableBook', local.picnic)
       if (local.wares) return show('found', local.wares())
       if (local.cycle) return rideBike(local.cycle)
+      if (local.pastime) return outings.join(local.pastime)
       if (local.yard) return tabletop.join()
       if (local.keys) return musical.join()
       if (local.club) return show('club')
@@ -1042,6 +1049,7 @@ export function input() {
   window.addEventListener('keydown', (e) => {
     if ($('studio').open) return
     if (e.metaKey || e.altKey || (e.ctrlKey && e.code !== 'ControlLeft')) return
+    if (outings.type(e)) return
     if (tabletop.type(e)) return
     if (musical.type(e)) return
     if (!menu.open && e.code === 'Space' && e.target.tagName === 'BUTTON') e.target.blur()
@@ -1810,6 +1818,7 @@ function nearby() {
 }
 const metresHUD = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 export function hud(dt) {
+  if (p.pastime) return p.pastime.display?.()
   if (tabletop?.open()) {
     tabletop.display()
     if (p.yard) return

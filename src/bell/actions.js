@@ -1,3 +1,4 @@
+import { nearestGame } from '../borough/gardens/pastimes.js'
 import { activity } from '../borough/gardens/picnic.js'
 import { lineAction } from '../borough/lakeside/passage.js'
 import { suiteAction } from '../borough/suites/visit.js'
@@ -49,6 +50,7 @@ export function action(p, settings) {
   }
   return (
     suiteAction(p, settings) ||
+    nearestGame(p) ||
     activity(p) ||
     storeAction(p, settings) ||
     crossingAction(p) ||

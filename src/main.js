@@ -296,7 +296,7 @@ async function init() {
   window.addEventListener(
     'keydown',
     (e) => {
-      if (studio.active || p.chimes || p.yard) return
+      if (studio.active || p.chimes || p.yard || p.pastime) return
       if (!touring && e.code === 'KeyP' && e.shiftKey && !e.ctrlKey && !e.metaKey) {
         e.preventDefault()
         e.stopImmediatePropagation()
@@ -397,6 +397,7 @@ async function init() {
       (p.delivery && clock - p.delivery.at < 0.8) ||
       p.chimes ||
       p.yard ||
+      p.pastime ||
       p.tasting ||
       animatePost(p) ||
       (p.porchMotion && Math.abs(p.porchMotion.angle) + Math.abs(p.porchMotion.angular) > 0.008) ||
@@ -575,7 +576,8 @@ async function init() {
         gameTick(p)
         modelCamera(p, U.eye.value, camera, innerWidth, innerHeight)
       }
-      explorer(p, clock, manual !== undefined)
+      if (p.pastime) p.pastime.camera?.(U.eye.value, camera)
+      explorer(p, clock, manual !== undefined || !!p.pastime)
       station(p, clock, fast, settings)
       streets(p, clock, fast, settings)
       details.baskets(p, clock, manual !== undefined)
@@ -584,6 +586,7 @@ async function init() {
       if (
         settings.lamp &&
         !p.yard &&
+        !p.pastime &&
         manual === undefined &&
         p.mode === 'walk' &&
         !p.scope &&

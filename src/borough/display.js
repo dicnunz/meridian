@@ -167,7 +167,7 @@ export function placeCity(parts) {
   cover.trees.push(...roofTrees)
   const works = makePlaces(plots, kit, signs.field)
   const dry = surveyRoofs(works, uni, U)
-  installParks(works, signs)
+  const parkStep = installParks(works, signs)
   publicPlaces(kit)
   installFootways(signs.field.data, trading().directory, stopPins, carDistrict().walkers, works)
   const daybreak = fitDawn(collection, signs, cover)
@@ -176,6 +176,7 @@ export function placeCity(parts) {
   plantBeds(plots, signs)
   return function cityStep(p, clock, fast, settings) {
     dry(p)
+    parkStep(p, clock)
     U.cloth.value = layTable(p, clock, settings.hour)
     U.marketHour.value = settings.hour
     stores(p, clock, fast)
