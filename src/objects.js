@@ -1,3 +1,4 @@
+import { footlights } from './downtown/paving.js'
 import { dial } from './downtown/clocks.js'
 import { hedgeFinish } from './counties/yards.js'
 import { streetKey, streetDetail } from './counties/stream.js'
@@ -104,6 +105,7 @@ export function solid() {
  uniform sampler2D oak_wood_planks,grey_roof_01,bark_brown_02,asphalt_02,boards,statusBoard,gallery,directory;
  ${causeway}
  ${dial}
+ ${footlights}
  uniform float aboard;
  varying vec4 vc;
  varying vec2 st;
@@ -212,6 +214,7 @@ export function solid() {
  }
  ${hedgeFinish}
  if(m==565.)longHand(st,c,emission);
+ if(m==566.||m==567.)walkLamp(st,m,c,emission);
  if(m==7.)emission=vc.rgb*1.25;
  if(m>=100.&&m<154.)emission=signalLight(m,st,c);
  if(m==208.)deckSurface(c,emission);
@@ -619,7 +622,9 @@ export function architecture() {
             if (level >= 1)
               trimBatch(
                 ob,
-                /^(stalls|counters|farm|barn|cafe|coffeeHouse|frontage|garden|gate)$/.test(tag) ? 3.8 : 16,
+                /^(stalls|counters|farm|barn|cafe|coffeeHouse|frontage|garden|gate|skywalk)$/.test(tag)
+                  ? 3.8
+                  : 16,
               )
             ob.userData.kind = 'buildings' + level
             if (far)
@@ -630,6 +635,7 @@ export function architecture() {
             if (tag === 'greens') Object.assign(ob.userData, { limit: 226, fastLimit: 55 })
             if (tag === 'sidewalk') Object.assign(ob.userData, { limit: 165, fastLimit: 46 })
             if (tag === 'frontage') Object.assign(ob.userData, { limit: 322, fastLimit: 69 })
+            if (tag === 'skywalk') Object.assign(ob.userData, { limit: 177, fastLimit: 74 })
             if (tag === 'stalls') Object.assign(ob.userData, { limit: 273, fastLimit: 84 })
             if (tag === 'counters') Object.assign(ob.userData, { limit: 54, fastLimit: 17 })
             if (tag === 'cafe') Object.assign(ob.userData, { fastLimit: 26, limit: 84 })

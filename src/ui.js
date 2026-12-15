@@ -1,3 +1,5 @@
+import { highWalks } from './downtown/atlas.js'
+import { over } from './downtown/link.js'
 import { steeringPreference } from './parkway/steering.js'
 import { driverBook, milepost } from './parkway/book.js'
 import { playerOnRoad } from './parkway/drives.js'
@@ -368,6 +370,7 @@ export function input() {
       terminalDoor,
       balloonPin,
       exchange,
+      ...highWalks(),
     )
   photoClub = society({
     p,
@@ -1066,8 +1069,12 @@ export function input() {
         on
           ? 'Descending to the lobby'
           : p.lift
-            ? 'Garden lift · Look around during the ascent'
-            : 'Roof garden',
+            ? p.deck.link
+              ? 'Garden lift · Bridge to the next tower'
+              : 'Garden lift · Look around during the ascent'
+            : p.deck.link
+              ? p.deck.link.name + ' · X to use the nearest lift'
+              : 'Roof garden',
       )
       return
     }
@@ -1669,11 +1676,19 @@ function openMap(local = null) {
     if (v.stop != null) level = stopTime(p, v.stop)
     if (v.outing != null) level = outingsList()[v.outing]?.area || v.kind
     if (v.hike) level = 'Woodland · 2.12 km circuit'
+    if (v.shopWindow) level = 'Shop window · Street view'
     if (v.plot) level = v.roof ? 'Entrance + roof garden' : 'Street entrance'
+    if (v.skywalk) level = 'Roof walk · ' + Math.round(v.spanLength) + ' m · X for lobby'
     let alt = v.alt ? ' · Fly +' + v.alt + ' m' : ''
     if (v.express || v.roadway) level = 'Motorway · ' + (v.span != null ? 'Bridge' : 'On the deck')
     schedule =
-      v.express || v.roadway || v.zenith != null || p.tram || p.streetcar || (p.plane && v.air != null)
+      v.skywalk ||
+      v.express ||
+      v.roadway ||
+      v.zenith != null ||
+      p.tram ||
+      p.streetcar ||
+      (p.plane && v.air != null)
         ? null
         : cityPair(p, v)
           ? cityDrive(p, v)
@@ -1707,7 +1722,12 @@ function openMap(local = null) {
             ? places[10]
             : p.deck === south
               ? terminalDoor
-              : places.find((v) => v.deck !== 'helios' && Math.hypot(wrap(p.x - v.x), p.z - v.z) < 750)
+              : places.find(
+                  (v) =>
+                    (!v.skywalk || p.deck?.link?.id === v.skywalk) &&
+                    v.deck !== 'helios' &&
+                    Math.hypot(wrap(p.x - v.x), p.z - v.z) < 750,
+                )
   if (p.plane || atFloat(p)) home = ports[p.plane?.port ?? atFloat(p).index].pin
   else if (p.aerostat || atBalloon(p)) home = balloonPin
   else if (p.tram) home = tramPins[1 - p.tram.from]
@@ -1988,7 +2008,10 @@ function nearby() {
     ? places[12]
     : places.find(
         (v) =>
-          !v.plot && (v.deck !== 'helios' || p.y > 13400) && Math.hypot(wrap(v.x - p.x), v.z - p.z) < 720,
+          !v.plot &&
+          !v.skywalk &&
+          (v.deck !== 'helios' || p.y > 13400) &&
+          Math.hypot(wrap(v.x - p.x), v.z - p.z) < 720,
       )
   if (Math.abs(p.z - places[21].z) < 99 && Math.abs(p.x - places[21].x) < 131) v = places[21]
   let i = Math.floor((p.x / C + 0.5) * 16),
@@ -2039,6 +2062,7 @@ function nearby() {
     }
     if (onLawn) return balloonPin.name
     if (airDock) return airDock.pin.name
+    if (p.deck?.link && !p.lift && over(p.deck.link, p.x, p.z)) return p.deck.link.name
     if (p.deck?.atrium) return p.lift ? 'Garden lift' : 'Roof garden'
     const hall = activePlot(p) || approach(p)
     if (hall) return hall.name
@@ -2221,7 +2245,17 @@ export function hud(dt) {
   else if (view?.atrium)
     text(
       'liftlabel',
-      p.lift ? 'Skip ride' : p.deck ? 'Lobby' : p.mode === 'fly' ? 'Land on roof' : 'Roof garden',
+      p.lift
+        ? 'Skip ride'
+        : p.deck
+          ? 'Lobby'
+          : p.mode === 'fly'
+            ? view.link && over(view.link, p.x, p.z)
+              ? 'Land on bridge'
+              : 'Land on roof'
+            : view.link
+              ? 'Bridge lift'
+              : 'Roof garden',
     )
   else if (view?.railside)
     text(

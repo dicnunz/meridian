@@ -1,3 +1,4 @@
+import { bridgeCompany } from './downtown/company.js'
 import { afternoon } from './counties/crowd.js'
 import { coachLean } from './parkway/windowSeat.js'
 import { showRoute } from './parkway/transfers.js'
@@ -250,6 +251,7 @@ export function life(cast) {
     sideStreets(p, t)
     if (p.y - ground(p.x, p.z) < 500) {
       visitors(p, t, people)
+      bridgeCompany(p, t, people, U.fast.value)
       traffic(p, t, ({ x, z, angle, brake, seed, d: travel, speed, queued }, axis, dir, i, j, d) => {
         let lat = axis ? i * X + shift(p.z) - dir * 2.12 - p.x : z - p.z
         let ahead = axis ? z - p.z : x - p.x

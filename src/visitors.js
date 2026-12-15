@@ -52,8 +52,18 @@ export function visitors(p, t, people, d = nearbyPlot(p.x, p.z)) {
     })
   }
   if (roof) {
-    actor(13, -s * (d.rx - 1.459), d.rz * 0.356, -s * quarter + 0.163)
-    actor(9, -s * (d.rx - 1.993), d.rz * 0.193, -s * quarter - 0.243)
+    actor(
+      13,
+      -s * (d.rx - 1.459),
+      d.link ? Math.min(4.32, d.rz * 0.481) : d.rz * 0.356,
+      -s * quarter + 0.163,
+    )
+    actor(
+      9,
+      -s * (d.rx - 1.993),
+      d.link ? -Math.min(4.15, d.rz * 0.466) : d.rz * 0.193,
+      -s * quarter - 0.243,
+    )
     if (!(d.kind % 2)) {
       actor(12, -0.597, -d.rz * 0.581, 0.41, 0, 'chat', true)
       actor(8, 0.593, -d.rz * 0.581, -0.416, 0, 'listen', true)

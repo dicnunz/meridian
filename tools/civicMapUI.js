@@ -47,7 +47,7 @@ await excursion('civicMap', async ({ page, out, click, key, shot, options, repor
   }
   await size(1460, 950)
   await key('m')
-  assert.equal(await page.locator('#destinations button').count(), 35)
+  assert.equal(await page.locator('#destinations button').count(), 39)
   await click('citySpot')
   await view('overview')
   await position(451.69, -130.026)

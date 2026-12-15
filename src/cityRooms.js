@@ -35,6 +35,7 @@ export function commercial(mat) {
         const shell = mesh(g, mat)
         shell.layers.enable(1)
         Object.assign(shell.userData, { kind: high ? 'roof' : 'shops', limit: 51, fastLimit: 27 })
+        if (high && d.link) Object.assign(shell.userData, { limit: 164, fastLimit: 81 })
         const items = fittings.length ? install({ ...d, floor }, fittings) : null
         cell = { d, high, shell, items, windows: high ? null : panes(d) }
       }
@@ -48,7 +49,11 @@ export function commercial(mat) {
       for (let d of concourses(i, j).values()) {
         const x = p.x - d.a,
           z = p.z - d.b
-        if (Math.abs(z) > 42 || x * x + z * z > 41 * 41) continue
+        if (Math.abs(z) > 42) continue
+        if (x * x + z * z > 41 * 41) {
+          if (d.link && Math.abs(x) < d.link.span + 28 && Math.abs(p.y - d.roof) < 29) add(d, true)
+          continue
+        }
         if (Math.abs(p.y - d.floor) < 20.8) add(d, false)
         if (d.lift && Math.abs(p.y - d.roof) < 27.5) add(d, true)
       }

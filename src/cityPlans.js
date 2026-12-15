@@ -1,3 +1,4 @@
+import { connect, over, landingSide, bridgeHeight } from './downtown/link.js'
 import { X, Z, L, C, N, shift, blocksOf, urban, ground, hash, clamp, mix, smooth, wrap } from './land.js'
 
 export const flightRun = 5.44,
@@ -94,6 +95,7 @@ export function concourses(i, j) {
       const d = measure(lot, i, j)
       if (d) cells.set(lot.u * 16 + lot.v, d)
     }
+  connect(cells)
   rows.set(id, cells)
   return cells
 }
@@ -146,8 +148,31 @@ export function towerCall(p) {
   const d = activePlot(p)
   return d?.lift && d.width - (p.x - d.a) * d.side < 3.613 && Math.abs(p.z - d.b) < 2.316 ? d : null
 }
+export function nextGarden(d, x) {
+  if (!d.link) return d
+  const next = landingSide(d.link, x)
+  return next === d.u ? d : premise(d.i, d.j, next, d.v)
+}
+function flyToBridge(x, z) {
+  const j = Math.round(z / Z)
+  const v = Math.round((z - j * Z) / 56)
+  if (!v || Math.abs(z - j * Z - v * 56) > 1.53) return
+  const a = x - shift(j * Z + v * 56)
+  const i = Math.round(a / X),
+    u = Math.round((a - i * X) / 64)
+  if (Math.abs(u) > 6) return
+  for (let k = -1; k <= 1; k++) {
+    const d = premise(i, j, u + k, v)
+    if (d?.link && over(d.link, x, z)) return nextGarden(d, x)
+  }
+}
 export function skyLobby(p) {
   if (p.mode !== 'fly') return null
+  const span = flyToBridge(p.x, p.z)
+  if (span) {
+    const height = bridgeHeight(span, p.x, p.z)
+    return p.y >= height - 1.11 && p.y - height < 25 ? span : null
+  }
   const d = nearbyPlot(p.x, p.z)
   return d?.lift &&
     Math.abs(p.x - d.a) <= d.width + 4.36 &&
@@ -161,6 +186,7 @@ export function liftInfo(d) {
   return { x: d.x, z: d.z, u: d.side, v: 0, bottom: d.floor, top: d.roof, y: d.grade }
 }
 export function roofWalk(d, x, z) {
+  if (d.link && over(d.link, x, z, 1.048)) return true
   const u = wrap(x - d.a) * d.side,
     v = z - d.b
   if (u >= d.rx - 1.466 && u <= d.width + 3.264 && Math.abs(v) < 1.476) return true
@@ -173,7 +199,13 @@ export function roofWalk(d, x, z) {
 export function roofById(id, x, z) {
   if (typeof id !== 'string' || !id.startsWith('city/')) return
   const d = nearbyPlot(x, z)
-  return d?.lift && d.id === id ? d : null
+  if (d?.lift && d.id === id) return d
+  // The middle of a crossing over an avenue has no ground address.
+  const on = flyToBridge(x, z)
+  if (!on) return null
+  if (on.id === id) return on
+  const other = premise(on.i, on.j, on.link.west === on.u ? on.link.east : on.link.west, on.v)
+  return other?.id === id ? other : null
 }
 export function cityDoor(d, s = d.v > 0 ? -1 : 1) {
   return {

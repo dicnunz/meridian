@@ -1,3 +1,5 @@
+import { gardenWalk, gardenRail } from './downtown/skywalk.js'
+import { concourses } from './cityPlans.js'
 import { crests, capital } from './downtown/capitals.js'
 import { townBuildings } from './counties/shell.js'
 import { valance, readingRoom, housewares, china } from './homelife.js'
@@ -431,6 +433,15 @@ export function settlement(i, j, level, layout = atlas) {
       highrise(B, extra, lot, i, j, level, planned)
       if (planned) capital(B, planned, level)
     }
+    for (const d of concourses(i, j).values())
+      if (d.link && d.side === -1) {
+        gardenWalk(B, d.link, level)
+        if (level === 2) {
+          const rail = new Batch(true)
+          gardenRail(rail, d.link)
+          yards.push([rail.build(), null, 'skywalk'])
+        }
+      }
     townBuildings(B, i, j, level)
     for (const row of facades.values()) yards.push([row.build(), null, 'frontage'])
   }

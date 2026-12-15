@@ -1,3 +1,4 @@
+import { bridgeHeight } from './downtown/link.js'
 import { frontWall } from './counties/lots.js'
 import { tickClock } from './parkway/club/timing.js'
 import { wheelAssist } from './parkway/steering.js'
@@ -25,7 +26,7 @@ import { furnishingBounds } from './indoors.js'
 import { stepPassage, freeLook, skipPassage } from './launch.js'
 import { south, southWalls, enterTerminal, nearTerminal } from './south.js'
 import { landTower } from './decks.js'
-import { activePlot, skyLobby, streetLevel } from './cityPlans.js'
+import { activePlot, skyLobby, streetLevel, nextGarden } from './cityPlans.js'
 import { walkingFloor } from './residence.js'
 import { entryAt, returnPoint, dive, swim } from './dive.js'
 import { startDrive, driveTrip } from './journey.js'
@@ -632,11 +633,14 @@ export function move(dt) {
     if (p.deck ? onDeck(p.deck, p.x, z, p.y) : fly || p.cruise || !blocked(p.x, p.y, z, r)) p.z = z
     else if (drive) p.v *= 0.1
   }
+  if (p.deck?.link) p.deck = nextGarden(p.deck, p.x)
   let surface = p.deck?.suite
     ? suiteFloor(p.deck, p.x, p.z, p.y)
-    : p.deck
-      ? info(p.deck).top
-      : ((!fly ? tarLevel(p.x, p.z, p.y) : null) ?? bridgeLevel(p.x, p.z, p.y) ?? floor(p.x, p.z))
+    : p.deck?.link
+      ? bridgeHeight(p.deck, p.x, p.z)
+      : p.deck
+        ? info(p.deck).top
+        : ((!fly ? tarLevel(p.x, p.z, p.y) : null) ?? bridgeLevel(p.x, p.z, p.y) ?? floor(p.x, p.z))
   const water = poolLevel(p.x, p.z, surface)
   p.wet = surface < water - 0.5 && !fly
   if (fly) {
@@ -654,7 +658,14 @@ export function move(dt) {
         : Math.max(footing(p.x, p.z) + eye, water + 0.55)
     // Keep a planted foot on a descending grade. Over a real drop the
     // character leaves the road and falls as usual.
-    if (!drive && !p.wet && (!p.deck || p.deck.suite) && p.vy === 0 && p.y > low && p.y - low < 0.208)
+    if (
+      !drive &&
+      !p.wet &&
+      (!p.deck || p.deck.suite || p.deck.link) &&
+      p.vy === 0 &&
+      p.y > low &&
+      p.y - low < 0.208
+    )
       p.y = low
     if (!drive && !p.wet && rise > 0 && p.y <= low + 0.03 && p.vy <= 0)
       p.vy = orbital ? 2.24 : high ? 3.32 : 5.1

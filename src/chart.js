@@ -1,3 +1,5 @@
+import { renderWards, shopWindow } from './counties/atlas.js'
+import { drawSkywalks, pickSpan } from './downtown/atlas.js'
 import { motorwayLayer, atlasStops, expressPoint } from './parkway/mapInk.js'
 import { bell, exchange, inBorough } from './bell/survey.js'
 import { hitShop } from './borough/guides/paper.js'
@@ -424,6 +426,7 @@ export function chart({ U, p, places, initial, selected, local }) {
       d = Math.ceil(zMax / Z)
     const sx = (x) => (x - centerX) * k + cx
     const step = clamp(120 / k, 7, 104)
+    renderWards(ctx, a, b, c, d, sx, py, k, zoom, w, h)
     if (zoom >= 13) {
       for (let j = c; j <= d; j++)
         for (let i = a; i <= b; i++) {
@@ -516,6 +519,7 @@ export function chart({ U, p, places, initial, selected, local }) {
     }
     path('#403e37bf', Math.max(2.9, 12 * k))
     path('#efdbafec', Math.max(1.65, 9 * k))
+    if (zoom >= 29) drawSkywalks(ctx, a, b, c, d, sx, py, k, choice)
     if (zoom > 12) {
       ctx.beginPath()
       if (py(park.centre) > -126 * k && py(park.centre) < h + 126 * k) {
@@ -723,7 +727,7 @@ export function chart({ U, p, places, initial, selected, local }) {
               : choice.zenith != null
                 ? 'Zenith Tram · 34.5 km across the cylinder. Travel to the platform, then choose Board tram.'
                 : zoom >= 91
-                  ? 'G gallery · B books · W garden · M market · P car. Gold marks a roof garden.'
+                  ? 'G gallery · B books · W garden · M market · P car. Gold marks a roof. Teal paths are skywalks.'
                   : 'Colored lines mark motorways. Zoom in to visit bridges, exits, shops and parked cars.'
     if ($('mapHint').textContent !== hint) $('mapHint').textContent = hint
     const sx = cx - (centerX * w * zoom) / C,
@@ -949,7 +953,8 @@ export function chart({ U, p, places, initial, selected, local }) {
     if (v === exchange && focus) {
       layer = 'outings'
       cityOverview()
-    } else if (v.hike && v.local !== true && (focus || (v === initial && !local))) frameWood()
+    } else if (v.skywalk && focus) center(v, 115)
+    else if (v.hike && v.local !== true && (focus || (v === initial && !local))) frameWood()
     else if (v.air != null && (focus || (v === initial && !local && p.plane))) frameAirway(v.air)
     else if (focus && zoom > 1) center(v, zoom)
     else draw()
@@ -991,6 +996,8 @@ export function chart({ U, p, places, initial, selected, local }) {
         return shopPin(d, b > d.b ? 1 : -1)
       }
     }
+    if (!best && zoom >= 29) best = pickSpan(wx(x), wz(y), 4.61 / Math.max(0.443, (zoom * w) / C))
+    if (!best && zoom >= 53) best = shopWindow(wx(x), wz(y), 2.67 / Math.max(0.46, (zoom * w) / C))
     if (!best && !city?.active) best = expressPoint(wx(x), wz(y), zoom)
     return best
   }
@@ -1106,7 +1113,14 @@ export function chart({ U, p, places, initial, selected, local }) {
                 choice.shopId != null || choice.guildId != null || choice.outing != null ? 318 : 157,
               ),
             )
-          : center(choice, clamp(zoom, choice.plot || choice.vehicle != null ? 128 : 16, 128))
+          : center(
+              choice,
+              clamp(
+                zoom,
+                choice.plot || choice.shopWindow || choice.skywalk || choice.vehicle != null ? 128 : 16,
+                128,
+              ),
+            )
   choose(initial)
   return { choose }
 }

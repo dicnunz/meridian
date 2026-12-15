@@ -1,3 +1,4 @@
+import { shopWindow } from '../src/counties/atlas.js'
 // From every arc and side road down to the clearance at each doorstep.
 // Check identity on the unrolled seam as well as in worker coordinates.
 import { readFileSync } from 'node:fs'
@@ -117,6 +118,12 @@ for (let i = -32; i < 32; i++)
       assert.equal(i, b)
       assert(frontWall(b.x, b.y + 1.72, b.z, 0.3))
       assert(!net.reserve(b.x, b.z, b.r + 1.27, b.h + rise(b) + 1.127, b.y))
+      const inside = shopWindow(b.x, b.z, 0)
+      if (b.kind === 'shops') {
+        assert(inside.shopWindow && inside.name && inside.trade)
+        assert(Math.abs(inside.z - b.z) < 33)
+        assert(!frontAt(inside.x, inside.z, 0.34))
+      } else assert(!inside)
       const style = pigments(b)
       if (b.kind === 'shops' || b.kind === 'works') signs.add(style.stripe)
       families[b.kind] = (families[b.kind] || 0) + 1

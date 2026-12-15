@@ -85,8 +85,14 @@ function rail(B, d, reach, h) {
   for (const s of pair) {
     B.box(0, h + 0.275, rz * s, 2 * rx + 0.092, 0.603, 0.198, ivory, 61)
     B.box(0, h + 1.197, rz * s, 2 * rx + 0.15, 0.082, 0.172, midnight, 14)
-    B.box(-side * rx, h + 0.275, 0, 0.199, 0.603, 2 * rz, ivory, 61)
-    B.box(-side * rx, h + 1.197, 0, 0.172, 0.082, 2 * rz, midnight, 14)
+    if (d.link) {
+      B.box(-side * rx, h + 0.275, s * (rz + 2.059) * 0.5, 0.199, 0.603, rz - 2.059, ivory, 61)
+      B.box(-side * rx, h + 1.197, s * (rz + 2.059) * 0.5, 0.172, 0.082, rz - 2.059, midnight, 14)
+      B.box(-side * rx, h + 0.614, s * 2.031, 0.123, 1.244, 0.123, midnight, 14)
+    } else if (s === 1) {
+      B.box(-side * rx, h + 0.275, 0, 0.199, 0.603, 2 * rz, ivory, 61)
+      B.box(-side * rx, h + 1.197, 0, 0.172, 0.082, 2 * rz, midnight, 14)
+    }
     B.box(side * rx, h + 0.275, s * (rz + 2.059) * 0.5, 0.199, 0.603, rz - 2.059, ivory, 61)
     B.box(side * rx, h + 1.197, s * (rz + 2.059) * 0.5, 0.17, 0.082, rz - 2.059, midnight, 14)
     B.box(side * (rx + reach * 0.5), h + 0.36, s * 2.031, reach, 0.76, 0.131, zinc, 14)

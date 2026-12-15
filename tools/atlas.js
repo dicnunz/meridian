@@ -58,7 +58,7 @@ try {
   })
   assert.deepEqual(issues, [])
   assert.deepEqual(server.requests, [server.root])
-  assert.equal(places.length, 35)
+  assert.equal(places.length, 39)
   for (const d of places) {
     assert(Number.isFinite(d.x) && Number.isFinite(d.z))
     console.log(d.id, d.name, d.x.toFixed(), d.z.toFixed())

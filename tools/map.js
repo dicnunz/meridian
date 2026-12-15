@@ -32,7 +32,7 @@ try {
     await Promise.all(pins.map((v) => v.decode()))
     return [pins.length, pins.filter((v) => v.naturalWidth === 192 && v.naturalHeight === 108).length]
   })
-  assert.deepEqual(images, [35, 35])
+  assert.deepEqual(images, [39, 39])
   const snap = (name) => page.screenshot({ path: out + '/' + name + '.jpg', quality: 92 })
   for (let [width, height] of [
     [918, 589],

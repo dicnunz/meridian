@@ -1,3 +1,4 @@
+import { over, bridgeHeight } from './downtown/link.js'
 import { cabinMotion, recallHouse, leaveHouse } from './borough/suites/ride.js'
 import { suiteWalk } from './borough/suites/plan.js'
 import { dawn, atObservatory, expressInfo, gardenWalk } from './borough/dawn/design.js'
@@ -254,6 +255,7 @@ function arrive(p) {
 }
 export function landTower(p, d) {
   if (!d?.lift) return
+  const on = p.mode === 'fly' && d.link && over(d.link, p.x, p.z)
   Object.assign(p, {
     mode: 'walk',
     deck: d,
@@ -261,10 +263,10 @@ export function landTower(p, d) {
     lift: null,
     boat: null,
     cruise: null,
-    x: d.a + d.side * (d.rx - 1.336),
-    y: d.roof + 1.72,
-    z: d.b,
-    yaw: -d.side * Math.PI * 0.5,
+    x: on ? p.x : d.a + d.side * (d.rx - 1.336),
+    y: (on ? bridgeHeight(d, p.x, p.z) : d.roof) + 1.72,
+    z: on ? p.z : d.b,
+    yaw: on ? p.yaw : -d.side * Math.PI * 0.5,
     pitch: -0.071,
     belt: 0,
     v: 0,
@@ -340,5 +342,5 @@ export function recallDeck(p, id, loft) {
   if (!d || !onDeck(d, p.x, p.z)) return
   p.mode = 'walk'
   p.deck = d
-  p.y = info(d).top + 1.72
+  p.y = (d.link ? bridgeHeight(d, p.x, p.z) : info(d).top) + 1.72
 }

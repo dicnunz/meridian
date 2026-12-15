@@ -472,7 +472,8 @@ export function terrace(d) {
   for (let s of signs) {
     B.box(0, 0.019, s * 1.596, rx * 1.942, 0.018, 0.076, brass, 14)
     B.box(0, 0.841, s * rz, rx * 2, 0.031, 0.056, brass, 14)
-    B.box(-d.side * rx, 0.841, 0, 0.056, 0.036, rz * 2, brass, 14)
+    if (d.link) B.box(-d.side * rx, 0.841, s * (rz + 2.059) * 0.5, 0.056, 0.036, rz - 2.059, brass, 14)
+    else if (s === 1) B.box(-d.side * rx, 0.841, 0, 0.056, 0.036, rz * 2, brass, 14)
     let steps = Math.ceil(rx * 1.25)
     for (let j = 1; j < steps; j++) {
       B.box(-rx + (2 * rx * j) / steps, 0.859, s * rz, 0.049, 0.641, 0.053, iron, 14)
@@ -481,7 +482,7 @@ export function terrace(d) {
     for (let j = 1; j < steps; j++) {
       const z = (s * rz * j) / steps
       for (let q of signs)
-        if (q !== d.side || Math.abs(z) > 2.1) {
+        if ((!d.link && q !== d.side) || Math.abs(z) > 2.1) {
           B.box(q * rx, 0.858, z, 0.046, 0.642, 0.058, iron, 14)
         }
     }

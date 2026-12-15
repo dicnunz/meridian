@@ -39,7 +39,7 @@ const embedded = Object.fromEntries(
 )
 embedded['height.png'] = survey(undefined, true)
 const stops = Array.from(
-  { length: 35 },
+  { length: 39 },
   (_, i) =>
     'data:image/webp;base64,' + fs.readFileSync('assets/landmarks/' + i + '.webp').toString('base64'),
 )
