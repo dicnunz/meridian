@@ -1,3 +1,4 @@
+import { arrangements } from '../../src/cays/arrangements.js'
 import { packets } from '../../src/cays/packetBoat.js'
 import { terminals } from '../../src/cays/terminals.js'
 import { admiralty } from '../../src/cays/admiralty.js'
@@ -96,6 +97,7 @@ function add(name, draw, pop, range, quick = range) {
     for (const key of ['x', 'y', 'z', 'sx', 'sy', 'sz', 's', 'c', 'code', 'ink'])
       assert(Number.isFinite(o[key]), key + ' ' + name)
     assert(Math.abs(o.s * o.s + o.c * o.c - 1) < 1e-8)
+    if (o.hidden) continue
     const x = o.x + o.c * ref.x * o.sx + o.s * ref.z * o.sz,
       y = o.y + o.sy * ref.y,
       z = o.z + o.c * ref.z * o.sz - o.s * ref.x * o.sx
@@ -113,6 +115,7 @@ function add(name, draw, pop, range, quick = range) {
   if (!/^wall|^link/.test(name)) cut.push({ name, count: pop.length, group, radius: +reach.toFixed(2) })
 }
 for (const fn of [
+  arrangements,
   packets,
   terminals,
   admiralty,

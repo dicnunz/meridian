@@ -69,6 +69,7 @@ void main(){
     }
     else surface*=clay.xyz;
   }
+  if(k==99.)tex=vec2(atan(point.x,point.z+.000001),point.y);
   if(k==72.)tex=vec2(point.x*.613+point.z*.417,point.y);
   if(k==75.){
     float gust=sin(point.x*1.676+name*1.141+2.261*clock);
@@ -128,7 +129,17 @@ void main(){
   join=vec4(facet.xy/1024.,facet.z/4096.,facet.w);
   id=vec3(berth.w,trim.zw);
   smoothNorm=alongBasin(roundNormal/vec3(axis.z,clay.w,axis.w));
-  project(originPort+wallPoint);
+  // Contact detail here is sub-millimetre. Subtract the harbour
+  // origin before combining the camera and the local surface. At a
+  // 29 km offset the opposite order rounds a filament to 2 mm.
+  vec2 delta=wallPoint.xz-(eye.xz-originPort.xz);
+  float a=delta.x/R;
+  float halfSin=sin(a*.5);
+  vPos=vec3((R-wallPoint.y)*sin(a),wallPoint.y-eye.y+2.*(R-wallPoint.y)*halfSin*halfSin,delta.y);
+  gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.);
+  if(casting){gl_Position=vec4(shadowLoc(vPos),1.);depth=1.;return;}
+  depth=1.+gl_Position.w;
+  placeDepth();
 }
 `
 export const fragment =
@@ -432,6 +443,49 @@ void main(){
    rgb*=dye.rgb;
    shine=.329;rough=.161;
    emissive=k==56.?.307:k==57.?.038:.821;
+ }else if(k==97.){
+   // Veins fan out from the calyx and disappear into the curled lip.
+   float mid=abs(uv.x);
+   float s=uv.x*(1.+.194*uv.y)+.024*sin(uv.y*9.113+id.x);
+   float damp=1.-smoothstep(.027,.093,fwidth(s));
+   float veins=pow(.5+.5*cos(52.*s+.234*sin(121.*s+uv.y*13.)),9.)*damp;
+   float throat=1.-smoothstep(.04,.609,uv.y);
+   float thin=smoothstep(.61,1.06,uv.y+.132*mid);
+   float rib=exp(-17.*mid);
+   float paper=texture2D(asphalt_02,vec2(s*.821,uv.y*.227)).g;
+   float irregular=.897+.135*paper+.071*sin(44.*s);
+   rgb*=irregular*(.773+.263*uv.y-.137*throat-.084*veins);
+   rgb=mix(rgb,rgb*vec3(.796,.319,.432),.416*throat);
+   rgb+=vec3(.967,.802,.687)*(.124*thin+.033*rib+.038*veins);
+   float spun=.5+.5*abs(dot(sun,n));
+   glow=rgb*(.151+.107*spun+.109*fresnel+.126*thin+.119*max(.0,dot(n,vec3(-.627,.713,.361))));
+   rough=.344;shine=.259;
+ }else if(k==98.){
+   float s=abs(uv.x);
+   float line=.5+.5*cos(52.*uv.y-9.431*s);
+   float vein=.086*pow(line,7.)*(1.-smoothstep(.019,.114,fwidth(uv.y)))+.249*exp(-25.*s);
+   rgb*=vec3(.759,.917,.877)+.214*uv.y+vein;
+   glow=rgb*vec3(.137,.179,.095);
+   rough=.302;shine=.247;
+ }else if(k==99.){
+   // A wheel-thrown foot, cobalt leaves and a gilded double rule.
+   float y=uv.y;
+   float x=uv.x;
+   float ang=x*24.;
+   float scroll=sin(x*8.);
+   float cut=cos((y-.152)*84.+scroll*1.86);
+   float leaf=sin(ang+cut*.843)*.5+.5;
+   float rim=smoothstep(.91,.99,cos((y-.157)*69.));
+   float ring=smoothstep(.9,.987,cos((y-.153)*46.3));
+   float petal=smoothstep(.13,.29,leaf*cut)*smoothstep(.081,.105,y)*(1.-smoothstep(.202,.227,y));
+   float brass=max(rim*.673,petal*smoothstep(.63,.81,leaf)*ring);
+   float whiteMax=petal*(.273+.163*scroll)+.08*ring;
+   rgb=mix(rgb,vec3(.904,.856,.682),whiteMax);
+   rgb=mix(rgb,vec3(.976,.688,.287),brass);
+   rgb*=.937+.076*g+.049*sin(861.*y);
+   glow=rgb*(.193+.057*up);
+   shine=.843;rough=.076;
+   rgb+=env*(.055+.296*fresnel);
  }else if(k==67.){
    float stripe=.5+.5*sin(uv.x*13.8+uv.y*7.);
    rgb*=.891+.153*stripe+.116*g;

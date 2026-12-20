@@ -15,6 +15,7 @@ const css = [
   'peach/targets.css',
   'cays/marine.css',
   'cays/timetable.css',
+  'cays/flowerShop.css',
 ]
   .map((file) => readFileSync('src/' + file, 'utf8'))
   .join('\n')
@@ -23,6 +24,8 @@ const browser = await chromium.launch(launchOptions())
 const script = await build({
   stdin: {
     contents: `
+import {flowerShop} from './src/cays/flowerShop.js'
+import {journal,stands,initial} from './src/cays/floristry.js'
 import {openFerry} from './src/cays/ferryman.js'
 import {lines} from './src/cays/piers.js'
 import { openWatch } from './src/cays/visitor.js'
@@ -33,9 +36,11 @@ window.openShow=(id)=>{
  root.hidden=false
  $('hud').hidden=false
  document.body.classList.add('inPastime')
- const q=(id===0?openWatch:openFerry)({spot:{index:id,name:'Watch Light',port:lines[+(id===2)].stops[0]},p:{now:0},settings:{hour:19.88},input:controls(root),root,$,
+ if(id>=3){journal.gifts[1]=initial(4);journal.parcel=5}
+ const unit=id===3?stands().tables[2]:stands().lawns[1],p={now:0}
+ const q=(id>=3?flowerShop:id===0?openWatch:openFerry)({spot:{index:id,name:'Watch Light',port:lines[+(id===2)].stops[0],site:unit},p,settings:{hour:19.88},input:controls(root),root,$,
  text:(id,word)=>$(id).textContent=word,savePrint:()=>1,leave:()=>q.stop(),reduced:false})
- window.live=q
+ window.live=p.pastime=q
  q.display()
 }
 `,
@@ -86,7 +91,7 @@ try {
     [914, 411],
   ])
     sizes.push(size)
-  for (let i of [0, 1, 2]) {
+  for (let i of extra.includes('--flowers') ? [3, 4] : [0, 1, 2, 3, 4]) {
     if (extra[i] && !extra[i].startsWith('--'))
       await page.evaluate(
         (url) =>
@@ -103,11 +108,12 @@ try {
         let tested = 0
         function measure() {
           const nodes = root.querySelectorAll(
-            'button,.pk-seal,#pkMessage,#wlScope div,.pk-position,#fcWalk',
+            'button,.pk-seal,#pkMessage,#wlScope div,.pk-position,#fcWalk,#fpTitle,#fpKind,#fpTip,#fpLetter,#fpTurn section,#fpCall,#fpNeeds span,#fpReply,#fpStatus',
           )
           const bounds = []
           for (let b of nodes) {
-            if (!b.getClientRects().length) continue
+            if (!b.getClientRects().length || getComputedStyle(b).visibility === 'hidden') continue
+            if (b.closest('#fpMail')) b.scrollIntoView({ block: 'nearest' })
             if (b.closest('#fcTimetable')) b.scrollIntoView({ block: 'nearest' })
             const tag = b.id || b.className || b.innerText
             const r = b.getBoundingClientRect()
@@ -124,6 +130,11 @@ try {
               tested++
               continue
             }
+            if (b.closest('#fpMail')) {
+              // In a short window the note scrolls between individual targets.
+              // Compare in document coordinates so those scroll offsets cancel out.
+              r.y += b.closest('#fpMail').scrollTop
+            }
             for (let [name, t] of bounds) {
               const w = Math.min(t.right, r.right) - Math.max(t.x, r.x)
               const h = Math.min(t.bottom, r.bottom) - Math.max(t.y, r.y)
@@ -136,6 +147,31 @@ try {
         const q = window.live
         q.display()
 
+        if (q.petal) {
+          measure()
+          if (q.petal.counter) {
+            for (let k of [
+              'KeyE',
+              'KeyV',
+              'KeyC',
+              'Digit8',
+              'BracketRight',
+              'KeyH',
+              'KeyH',
+              'KeyG',
+              'KeyQ',
+              'KeyE',
+              'KeyR',
+              'KeyG',
+            ]) {
+              q.press(k)
+              q.step(0.2)
+              q.display()
+              measure()
+            }
+          }
+          return { issues: [...new Set(outside)], tested }
+        }
         const c = q.sea
         c.hidden = false
         function state(k) {
@@ -215,7 +251,7 @@ try {
       if (extra.includes('--shots') && [320, 390, 440, 667, 844, 660, 1024, 1200, 1366].includes(width))
         await page.screenshot({ path: out + '/' + i + '-' + width + 'x' + height + '.jpg', quality: 94 })
     }
-    if (i)
+    if (i && i !== 4)
       for (let [width, height] of [
         [1360, 774],
         [390, 844],

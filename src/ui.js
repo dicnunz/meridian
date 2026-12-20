@@ -123,7 +123,7 @@ import {
 } from './motion.js'
 import { camera, U } from './render.js'
 import { setMusic } from './score.js'
-import { audio, bell, snapSwitch, toggle, handleParcel, lightOrgan } from './sound.js'
+import { audio, bell, snapSwitch, toggle, handleParcel, placeStem, lightOrgan } from './sound.js'
 import { available } from './commute.js'
 import { board, seat, sitAboard, lines } from './transit.js'
 import {
@@ -366,6 +366,8 @@ const bindings = [
   ['At an attraction · Play or ride', 'X'],
   ['Lantern Islands · Choose 41 on the map', 'M'],
   ['Board a ferry or climb Watch Light', 'X'],
+  ['At Citrine Market · Arrange flowers', 'X'],
+  ['Florist · Letters, rotate, choose ring', 'G · Drag · Q / E'],
   ['On board · Stops, view, whistle & go ashore', 'G · V · F · X'],
   ['Guided tour', 'J'],
   ['Controls', '?'],
@@ -573,7 +575,18 @@ export function input() {
     menu.close()
     show('found', 'guide')
   }
-  outings = galleryGames(p, resetInputs, savePrint, { settings, lightOrgan })
+  function byHand(site, now, line) {
+    target = now ? null : site
+    if (now) visit(site)
+    say(line || site.name + ' · Follow the path')
+  }
+  outings = galleryGames(p, resetInputs, savePrint, {
+    settings,
+    lightOrgan,
+    guide: byHand,
+    stemSound: placeStem,
+    paper: handleParcel,
+  })
   tabletop = switches(p, camera, U, resetInputs)
   musical = duet(p, resetInputs)
   pollPad = gamepad({ p, open: show, toast: say, swing, musical, tabletop })
@@ -879,6 +892,7 @@ export function input() {
       if (local.sound && !audio.on) soundBtn()
       if (local.picnic) return show('tableBook', local.picnic)
       if (local.wares) return show('found', local.wares())
+      if (local.pin) return byHand(local.pin, false)
       if (local.cycle) return rideBike(local.cycle)
       if (local.pastime) return outings.join(local.pastime)
       if (local.yard) return tabletop.join()

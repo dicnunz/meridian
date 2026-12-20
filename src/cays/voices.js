@@ -170,6 +170,9 @@ export function portCompany(p, time, people, U) {
           ? 0.37
           : 0
   function show(o, dist, t, speed, seat, paired, base) {
+    // Visitors wait behind the flower counter while the lens is
+    // on the turntable, instead of walking through the composition.
+    if (p.pastime?.petal && dist < 1.97 && !o.pose.counter) return
     const pose = o.pose
     pose.base = base
     pose.quiet = o.sealed || dist > 225 || !!busy || o.away

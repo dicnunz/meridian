@@ -1,3 +1,4 @@
+import { flowerAction } from './flowerShop.js'
 import { ferryAction } from './ferryman.js'
 import { stepsNear } from './piers.js'
 import { bellRope } from './sunken.js'
@@ -58,6 +59,8 @@ export function portAction(p, settings) {
   if (abs(p.y - quay - 1.68) > 0.73) return null
   const lighthouse = watchAction(x, z) || bellRope(p, x, z, settings?.hour ?? 12)
   if (lighthouse) return lighthouse
+  const shop = flowerAction(x, z)
+  if (shop) return shop
   for (let rack of streets().fittings.racks) {
     const u = x - rack.x,
       v = z - rack.z

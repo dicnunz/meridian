@@ -1,3 +1,4 @@
+import { arrangements } from './arrangements.js'
 import { packets } from './packetBoat.js'
 import { locate, passageTime } from './passage.js'
 import { attitude } from './commute.js'
@@ -46,6 +47,7 @@ export function islands() {
     fleet,
     dock,
     planetarium,
+    flowers,
     chime,
     wharves,
     ferry,
@@ -88,6 +90,7 @@ export function islands() {
     chime = admiralty(add)
     wharves = terminals(add)
     ferry = packets(add)
+    flowers = arrangements(add)
     port.link()
   }
   return (p, time) => {
@@ -106,6 +109,7 @@ export function islands() {
       lift(time)
       dock(p)
       planetarium(time)
+      flowers(p, time)
       chime(p, time)
       const clock = passageTime(p, time),
         boats = locate(clock)

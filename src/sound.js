@@ -897,3 +897,44 @@ export function handleParcel(done) {
     }
   }
 }
+
+// Soft stem cutters, a breath of tissue and three short, inharmonic
+// porcelain partials. The pitches follow the flower tray, low to high.
+let lastStem = -1
+export function placeStem(k = 0) {
+  if (!ctx || !audio.on || ctx.currentTime - lastStem < 0.064) return
+  const t = (lastStem = ctx.currentTime)
+  const pan = ctx.createStereoPanner()
+  pan.pan.value = (k - 5.5) * 0.079
+  pan.connect(master)
+  const note = 31 + [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26][k]
+  const root = 440 * 2 ** ((note - 45) / 12)
+  for (let [ratio, peak, span] of [
+    [1, 0.049, 0.531],
+    [2.31, 0.016, 0.219],
+    [4.168, 0.008, 0.116],
+  ]) {
+    const { o, g } = oscillator(root * ratio, 0, 'sine', pan)
+    const at = t + 0.057
+    g.gain.setValueAtTime(0.0001, at)
+    g.gain.exponentialRampToValueAtTime(peak, at + 0.0054)
+    g.gain.exponentialRampToValueAtTime(0.0001, at + span)
+    o.stop(at + span + 0.014)
+    o.onended = () => {
+      g.disconnect()
+      if (ratio === 1) pan.disconnect()
+    }
+  }
+  for (let [freq, at, len, amp] of [
+    [6367, t, 0.041, 0.046],
+    [3426, t + 0.016, 0.022, 0.079],
+    [1226, t + 0.042, 0.218, 0.048],
+  ]) {
+    const { n, g } = noise(freq, 0.88, 'bandpass', pan)
+    g.gain.setValueAtTime(0.0001, at)
+    g.gain.exponentialRampToValueAtTime(amp, at + 0.0051)
+    g.gain.exponentialRampToValueAtTime(0.0001, at + len)
+    n.stop(at + len + 0.032)
+    n.onended = () => g.disconnect()
+  }
+}

@@ -189,7 +189,7 @@ function group(name, draw, actors, ranges, quick, settings, materials, all) {
       z0 = eye.z - harbour.z
     if (abs(z0) > 848 + far / optic || abs(x0) > 656 + far / optic || eye.y > 250 + far / optic) return
     const cast = !settings.noCast && eye.y < 341 && !U.mirroring.value
-    const n = actors.length
+    const n = settings.used ?? actors.length
     for (let j = 0; j < n; j++) {
       const actor = actors[j]
       if (actor.hidden) continue

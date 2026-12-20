@@ -550,7 +550,7 @@ async function init() {
       (p.delivery && clock - p.delivery.at < 0.8) ||
       p.chimes ||
       p.yard ||
-      p.pastime ||
+      (p.pastime && !p.pastime.petal?.settled) ||
       p.tasting ||
       animatePost(p) ||
       (p.porchMotion && Math.abs(p.porchMotion.angle) + Math.abs(p.porchMotion.angular) > 0.008) ||
@@ -597,10 +597,19 @@ async function init() {
     // scenery blocks input. Hold a settled image briefly and start the
     // motion path as soon as movement, settings or the camera change.
     if (!test && !tv.on && !paused() && settings.scale === 'auto' && budget.slow && budget.resting) {
+      // A florist's turntable is a moving instrument only while a
+      // bloom unfolds or the lens travels. Let it resolve a sharp
+      // portrait and redraw for any change made under reduced motion.
+      const petal = p.pastime?.petal
       const id = [
         innerWidth,
         innerHeight,
         p.mode,
+        petal?.revision,
+        petal?.spin,
+        petal?.tilt,
+        petal?.zoom,
+        petal?.single,
         p.x.toFixed(2),
         p.y.toFixed(2),
         p.z.toFixed(2),
@@ -624,6 +633,7 @@ async function init() {
       if ((preparingStop || (stillId === id && t < nextStill)) && !renderer.getContext().isContextLost()) {
         holding = true
         meter.hide()
+        if (petal) p.pastime.display()
         ambience(clock, settings.weather, U.day.value, U.eye.value)
         requestAnimationFrame(frame)
         return

@@ -110,8 +110,12 @@ export function bookOfNames() {
           : s === northBell
             ? 'X to ring the watch bell'
             : s === arcade
-              ? 'Market hall  ·  Fruit and flowers'
-              : null,
+              ? 'Enter the hall and use X at Tulip to arrange flowers'
+              : s === florist
+                ? 'X to arrange flowers for the gardens'
+                : s.garden
+                  ? 'Visit the flower shop at Citrine Market'
+                  : null,
   }))
   atlas = { marks, bicycles }
   return atlas
