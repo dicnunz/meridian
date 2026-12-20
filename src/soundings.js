@@ -1,3 +1,5 @@
+import { local as inPort } from './cays/book.js'
+import { waterPlot } from './cays/seaPaper.js'
 // North-up navigation chart. The bottom contour grid is sampled from
 // the lake, with a sliding window tracked in metres between rebuilds.
 import * as T from 'three'
@@ -111,7 +113,15 @@ export function chartplotter() {
     const course = mod(Math.round(p.heading * degrees), 360)
     const knots = Math.abs(p.v) * 1.94384
     const depth = Math.max(0, -ground(p.x, p.z))
-    const signal = [course, knots.toFixed(1), depth.toFixed(1), Math.round(p.x), Math.round(p.z)].join()
+    const canal = inPort(p.x, p.z, 260)
+    const signal = [
+      canal ? Math.floor(t * 4.93) : 0,
+      course,
+      knots.toFixed(1),
+      depth.toFixed(1),
+      Math.round(p.x),
+      Math.round(p.z),
+    ].join()
     if (signal === code || (t >= last && t - last < 0.095)) return
     last = t
     code = signal
@@ -159,6 +169,7 @@ export function chartplotter() {
       ctx.fillRect(label - 99, h - 25, 198, 34)
       text(pier.name.toUpperCase(), label, h, 21, '#f8eed5', 'center')
     }
+    if (canal) waterPlot(ctx, p, x, y, m)
     ctx.strokeStyle = '#d3edf87a'
     ctx.lineWidth = 2
     for (const r of [105, 210]) {

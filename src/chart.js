@@ -1,3 +1,7 @@
+import { local as inPort } from './cays/book.js'
+import { sheetCentre, sheetScale, hints as portHint, streetAt } from './cays/directory.js'
+import { printSea } from './cays/seaPaper.js'
+import { seaLabels } from './cays/waymarks.js'
 import { fairPlan, planCenter, planScale, commonPlan, fairNames } from './peach/survey.js'
 import { renderWards, shopWindow, villageMarkers } from './counties/atlas.js'
 import { drawSkywalks, pickSpan } from './downtown/atlas.js'
@@ -162,7 +166,12 @@ export function chart({ U, p, places, initial, selected, local }) {
     zoom = local?.zoom ?? 1
   let layer = layerFor(initial) || 'outings',
     city
-  const bar = $('cityLayers')
+  const bar = $('cityLayers'),
+    pilot = $('seaLayers')
+  let sheet = initial.sheet || 'sights'
+  const waters = (pad = 0) => inPort(centerX, centerZ, 193 + pad)
+  const seaView = () => zoom >= 34.7 && waters(148)
+  const portOverview = () => center(sheetCentre, sheetScale)
   const preview = $('streetPreview'),
     onFoot = $('footPreview'),
     byRoad = $('drivePreview')
@@ -177,13 +186,14 @@ export function chart({ U, p, places, initial, selected, local }) {
       top = Math.min(p.z, choice.z)
     let right = Math.max(p.x, choice.x),
       bottom = Math.max(p.z, choice.z)
+    const from = foot ? walk.frame.origin || bell : bell
     const points = foot ? walk.frame.line.points : trip?.ink
     const distances = foot && walk.frame.line.metres
     if (points)
       for (let i = 0; i < points.length; i++) {
         if (distances && distances[i] < walk.s) continue
-        const x = points[i][0] + bell.x,
-          z = points[i][1] + bell.z
+        const x = points[i][0] + from.x,
+          z = points[i][1] + from.z
         left = Math.min(left, x)
         right = Math.max(right, x)
         top = Math.min(top, z)
@@ -198,7 +208,8 @@ export function chart({ U, p, places, initial, selected, local }) {
   }
   onFoot.onclick = () => frameTrip(true)
   byRoad.onclick = () => frameTrip(false)
-  const limit = () => (inBorough(centerX, centerZ, 146) || fairPlan(centerX, centerZ) ? 1024 : 128)
+  const limit = () =>
+    inBorough(centerX, centerZ, 146) || fairPlan(centerX, centerZ) || waters() ? 1024 : 128
   const cityOverview = () => center({ x: bell.x - 185, z: bell.z }, 37.35)
   const lineOverview = () => center({ x: bell.x - 484, z: bell.z }, 57.3)
   const rescale = () => (map.clientWidth ? clamp(586 / map.clientWidth, 1, 2.09) : 1)
@@ -211,9 +222,11 @@ export function chart({ U, p, places, initial, selected, local }) {
       })
   }
   const locateHere = () =>
-    fairPlan(p.x, p.z)
-      ? center(planCenter, planScale)
-      : center(p, inBorough(p.x, p.z) ? Math.max(zoom, 108) : clamp(zoom, 16, 128))
+    inPort(p.x, p.z)
+      ? center(p, Math.max(zoom, 156))
+      : fairPlan(p.x, p.z)
+        ? center(planCenter, planScale)
+        : center(p, inBorough(p.x, p.z) ? Math.max(zoom, 108) : clamp(zoom, 16, 128))
   let choice = initial,
     targets = [],
     trip
@@ -223,7 +236,8 @@ export function chart({ U, p, places, initial, selected, local }) {
   const wz = (y) => clamp(centerZ + ((y - cy) * L) / (h * zoom), -49980, 49980)
   function bounded() {
     centerX = wrap(centerX)
-    if (zoom > 128 && !inBorough(centerX, centerZ, 350) && !fairPlan(centerX, centerZ, 88)) zoom = 128
+    if (zoom > 128 && !inBorough(centerX, centerZ, 350) && !fairPlan(centerX, centerZ, 88) && !waters(166))
+      zoom = 128
     centerZ = clamp(centerZ, -L * 0.5 * (1 - 1 / zoom), L * 0.5 * (1 - 1 / zoom))
   }
   function line(x, y, a, b) {
@@ -369,7 +383,8 @@ export function chart({ U, p, places, initial, selected, local }) {
   }
   function route() {
     const foot = !!walk && (showFoot || !trip)
-    preview.hidden = !walk || !city
+    const showWalk = walk?.frame.canal ? seaView() : !!city
+    preview.hidden = !walk || !showWalk
     if (!preview.hidden) {
       onFoot.setAttribute('aria-pressed', String(foot))
       byRoad.setAttribute('aria-pressed', String(!foot))
@@ -377,7 +392,7 @@ export function chart({ U, p, places, initial, selected, local }) {
       onFoot.lastElementChild.textContent = distanceTo(walk.remaining)
       if (trip) byRoad.lastElementChild.textContent = distanceTo(trip.total)
     }
-    if (foot && city) {
+    if (foot && showWalk) {
       ctx.save()
       ctx.translate(cx, cy)
       traceWalk(ctx, walk, centerX, centerZ, (w * zoom) / C, (h * zoom) / L, 5.524, true)
@@ -719,23 +734,32 @@ export function chart({ U, p, places, initial, selected, local }) {
         if (b.getAttribute('aria-pressed') !== value) b.setAttribute('aria-pressed', value)
       }
     const fair = zoom >= 175 && fairPlan(centerX, centerZ, 56)
-    const hint = fair
-      ? 'Select an attraction, then travel there or set a bearing. Use X to join.'
-      : showLayers
-        ? districtLabels[layer]
-        : choice.deck === 'south'
-          ? 'Use X at the rail to launch the survey craft. R skips the guided flight. X in orbit guides you back to the terminal.'
-          : choice.hike
-            ? circuitHint
-            : choice.air != null && p.plane?.port === choice.air
-              ? 'The dashed line shows the sightseeing circuit. Green shows your progress. X returns to the dock.'
-              : choice.air != null
-                ? 'Board the floatplane with X, then press R for the sightseeing circuit. Steer to take over.'
-                : choice.zenith != null
-                  ? 'Zenith Tram · 34.5 km across the cylinder. Travel to the platform, then choose Board tram.'
-                  : zoom >= 91
-                    ? 'G gallery · B books · W garden · M market · P car. Gold marks a roof. Teal paths are skywalks.'
-                    : 'Colored lines mark motorways. Zoom in to visit bridges, exits, shops and parked cars.'
+    const sea = seaView()
+    pilot.hidden = !sea
+    if (sea)
+      for (const b of pilot.children) {
+        const state = String(b.dataset.sheet === sheet)
+        if (b.getAttribute('aria-pressed') !== state) b.setAttribute('aria-pressed', state)
+      }
+    const hint = sea
+      ? portHint[sheet]
+      : fair
+        ? 'Select an attraction, then travel there or set a bearing. Use X to join.'
+        : showLayers
+          ? districtLabels[layer]
+          : choice.deck === 'south'
+            ? 'Use X at the rail to launch the survey craft. R skips the guided flight. X in orbit guides you back to the terminal.'
+            : choice.hike
+              ? circuitHint
+              : choice.air != null && p.plane?.port === choice.air
+                ? 'The dashed line shows the sightseeing circuit. Green shows your progress. X returns to the dock.'
+                : choice.air != null
+                  ? 'Board the floatplane with X, then press R for the sightseeing circuit. Steer to take over.'
+                  : choice.zenith != null
+                    ? 'Zenith Tram · 34.5 km across the cylinder. Travel to the platform, then choose Board tram.'
+                    : zoom >= 91
+                      ? 'G gallery · B books · W garden · M market · P car. Gold marks a roof. Teal paths are skywalks.'
+                      : 'Colored lines mark motorways. Zoom in to visit bridges, exits, shops and parked cars.'
     if ($('mapHint').textContent !== hint) $('mapHint').textContent = hint
     const sx = cx - (centerX * w * zoom) / C,
       sy = cy - (centerZ * h * zoom) / L
@@ -758,6 +782,7 @@ export function chart({ U, p, places, initial, selected, local }) {
       path('#d0e2cc48', 1.45)
     }
     commonPlan(ctx, px, py, zoom)
+    printSea(ctx, px, py, zoom, sea ? sheet : null, p)
     engraving(ctx, city, layer, choice)
     transit()
     const motorwayView = motorwayLayer(ctx, p, centerX, centerZ, zoom, w, h)
@@ -767,7 +792,7 @@ export function chart({ U, p, places, initial, selected, local }) {
     natureTrail()
     trailPaths()
     route()
-    const fontScale = city?.active || fair ? rescale() : 1
+    const fontScale = city?.active || fair || sea ? rescale() : 1
     const size = city?.active
       ? 26 * Math.sqrt(fontScale)
       : matchMedia('(max-width:680px)').matches
@@ -781,17 +806,31 @@ export function chart({ U, p, places, initial, selected, local }) {
           : py(choice.z)
     const nameScale = 1.1 * fontScale
     const lineTag = city?.active && layer === 'transit' && choice.stop != null
-    const cover = city?.active && layer === 'transit' && choice === exchange
+    const edgeLabel =
+      sea &&
+      choice.canal &&
+      (!choice.local ||
+        (choice.sheet === sheet && (choice.sight != null || choice.ferry != null || choice.isle != null)))
+    const cover = edgeLabel || (city?.active && layer === 'transit' && choice === exchange)
     const tagWidth = 34 + (choice.name?.length || 12) * 13.671 * nameScale
     const labelX = lineTag ? tx + (tx > cx ? -1 : 1) * (size + tagWidth * 0.5 + 19) : tx
     const labelY = lineTag ? ty : ty + (ty > 123 * fontScale ? -1 : 1) * (size + 47 * fontScale)
     let labels = cover ? [] : [{ x: labelX, y: labelY, w: tagWidth, h: 45 * nameScale }]
-    if (city?.active) {
+    if (city?.active || sea) {
+      if (sea && !cover) labels.push({ x: tx, y: ty, w: (size + 9) * 2, h: (size + 9) * 2 })
       const ratio = w / (map.clientWidth || w)
-      for (let el of [bar, $('zoomIn').parentElement]) {
-        const a = el.offsetWidth * ratio,
-          b = el.offsetHeight * ratio
-        labels.push({ x: el.offsetLeft * ratio + a * 0.5, y: el.offsetTop * ratio + b * 0.5, w: a, h: b })
+      for (let el of sea
+        ? [pilot, $('zoomIn').parentElement, map.parentElement.querySelector('.north'), preview]
+        : [bar, $('zoomIn').parentElement]) {
+        if (!el || el.hidden) continue
+        const r = el.getBoundingClientRect(),
+          box = map.getBoundingClientRect()
+        labels.push({
+          x: (r.x + r.width * 0.5 - box.x) * ratio,
+          y: (r.y + r.height * 0.5 - box.y) * ratio,
+          w: r.width * ratio,
+          h: r.height * ratio,
+        })
       }
     }
     const avoid = (x, y, w, h) =>
@@ -808,6 +847,7 @@ export function chart({ U, p, places, initial, selected, local }) {
             ? Math.min(h - size - 3, Math.max(size + 3, py(q.z)))
             : py(q.z)
       const v = q === choice
+      if (sea && q.canal) continue
       if (q === exchange && (cover || (city?.active && !v && (zoom > 82 || layer !== 'outings')))) continue
       if (x < -size || y < -size || x > w + size || y > h + size) continue
       if (!v && targets.some((t) => Math.hypot(x - t.x, y - t.y) < 2 * size + 7)) continue
@@ -823,6 +863,7 @@ export function chart({ U, p, places, initial, selected, local }) {
         labels.push({ x, y: y + size + 32, w: 212, h: 40 })
       }
     }
+    if (sea) seaLabels({ ctx, px, py, zoom, sheet, choice, targets, labels, disk, w, h, scale: fontScale })
     if (fair) fairNames({ ctx, px, py, zoom, choice, targets, labels, disk, tag, scale: fontScale })
     if (zoom > 7.9) {
       for (const q of locals) {
@@ -905,6 +946,8 @@ export function chart({ U, p, places, initial, selected, local }) {
         const x = px(car.x),
           y = py(car.z)
         const picked = choice.vehicle === car.id
+        if (sea && car.canal && sheet !== 'streets' && !picked && !car.moved) continue
+        if (sea && car.canal && !picked && avoid(x, y, 21, 21)) continue
         if (city?.active && layer !== 'cars' && !picked && !car.moved && inBorough(car.x, car.z)) continue
         const radius =
           city?.active && layer === 'cars'
@@ -975,8 +1018,13 @@ export function chart({ U, p, places, initial, selected, local }) {
     layer = layerFor(v) || layer
     trip = selected(v)
     walk = walking(p, v)
+    if (walk?.frame.canal && v === initial && v.local) return frameTrip(true)
     if (walk && v === initial && local?.pinned) return frameTrip(true)
-    if (v === exchange && focus) {
+    if (v.canal && (focus || (v === initial && !local))) {
+      sheet = v.sheet || 'sights'
+      if (v.local) center(v, v.rack != null ? 264 : 137)
+      else portOverview()
+    } else if (v === exchange && focus) {
       layer = 'outings'
       cityOverview()
     } else if (v.fair && (focus || (v === initial && !local))) center(planCenter, planScale)
@@ -1010,6 +1058,7 @@ export function chart({ U, p, places, initial, selected, local }) {
         min = d
       }
     }
+    if (!best && sheet === 'streets' && seaView()) best = streetAt(wx(x), wz(y), zoom)
     if (!best && city?.active && zoom >= 63) {
       const shop = hitShop(wx(x) - bell.x, wz(y) - bell.z, city.sheet)
       if (shop) return shop
@@ -1032,7 +1081,9 @@ export function chart({ U, p, places, initial, selected, local }) {
     const entry = hit(x, y)
     choose(
       entry || { x: wx(x), z: wz(y), yaw: 0, pitch: -0.35, alt: 140 },
-      (entry === exchange && zoom < 26) || (entry?.fair && zoom < 300),
+      (entry === exchange && zoom < 26) ||
+        (entry?.fair && zoom < 300) ||
+        (entry?.canal && !entry.local && zoom < sheetScale),
     )
   }
   function locate(e) {
@@ -1130,36 +1181,49 @@ export function chart({ U, p, places, initial, selected, local }) {
       } else if (layer === 'transit') lineOverview()
       else draw()
     }
+  for (const b of pilot.children)
+    b.onclick = () => {
+      sheet = b.dataset.sheet
+      if (sheet === 'streets' && zoom < 101) {
+        const at = inPort(choice.x, choice.z) ? choice : inPort(p.x, p.z) ? p : sheetCentre
+        center(at, 159)
+      } else if (sheet !== 'streets') portOverview()
+      else draw()
+    }
   $('findChoice').onclick = () =>
-    choice.fair
-      ? center(planCenter, planScale)
-      : choice.hike && !choice.local
-        ? frameWood()
-        : choice.air != null
-          ? frameAirway(choice.air)
-          : inBorough(choice.x, choice.z)
-            ? center(
-                choice,
-                Math.max(
-                  zoom,
-                  choice.shopId != null || choice.guildId != null || choice.outing != null ? 318 : 157,
-                ),
-              )
-            : center(
-                choice,
-                clamp(
-                  zoom,
-                  choice.plot ||
-                    choice.shopWindow ||
-                    choice.hamlet ||
-                    choice.granary ||
-                    choice.skywalk ||
-                    choice.vehicle != null
-                    ? 128
-                    : 16,
-                  128,
-                ),
-              )
+    choice.canal
+      ? choice.local
+        ? center(choice, Math.max(zoom, choice.rack != null ? 288 : 189))
+        : portOverview()
+      : choice.fair
+        ? center(planCenter, planScale)
+        : choice.hike && !choice.local
+          ? frameWood()
+          : choice.air != null
+            ? frameAirway(choice.air)
+            : inBorough(choice.x, choice.z)
+              ? center(
+                  choice,
+                  Math.max(
+                    zoom,
+                    choice.shopId != null || choice.guildId != null || choice.outing != null ? 318 : 157,
+                  ),
+                )
+              : center(
+                  choice,
+                  clamp(
+                    zoom,
+                    choice.plot ||
+                      choice.shopWindow ||
+                      choice.hamlet ||
+                      choice.granary ||
+                      choice.skywalk ||
+                      choice.vehicle != null
+                      ? 128
+                      : 16,
+                    128,
+                  ),
+                )
   choose(initial)
   return { choose }
 }

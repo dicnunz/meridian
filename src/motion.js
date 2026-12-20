@@ -140,7 +140,11 @@ export function blocked(x, y, z, r = 0.29, skipTool = false) {
   if (rack(x, y, z, r) || frontWall(x, y, z, r)) return true
   if (gardenBlocked(x, y, z, r) || streetBlocked(x, y, z, r)) return true
   if (wallAt(x, y, z, r) || fairBlock(x, y, z, r) || balloonFence(x, y, z, r)) return true
-  if (carBlocks(x, y, z, r) || localTraffic.barrier(x, y, z, r) || quayCars.occupied(x, y, z, r))
+  if (
+    carBlocks(x, y, z, r) ||
+    localTraffic.barrier(x, y, z, r) ||
+    quayCars.occupied(x, y, z, r, p.mode === 'walk' && (x !== p.x || z !== p.z))
+  )
     return true
   if (pillar(x, z, r) || atEntrance(x, z, r)) return true
   if (roadsideBarrier(x, y, z, r)) return true

@@ -1,3 +1,5 @@
+import { local as inPort } from '../../cays/book.js'
+import { livePort, locale } from '../../cays/harbourScreen.js'
 // A heading-up street plan is shared by the small steering aid and
 // the physical display between the seats. The static land survey is
 // cached for the next few blocks. Only nearby traffic and the route
@@ -98,6 +100,7 @@ function tile(sheet, x, z) {
 }
 let tick, previous
 export function roadLabel(p) {
+  if (inPort(p.x, p.z, 5)) return { x: p.x, z: p.z, name: locale(p), canal: true }
   const sheet = boroughSheet()
   if (!sheet) return
   if (previous && abs(p.x - previous.x) + abs(p.z - previous.z) < 4.21 && abs((p.now || 0) - tick) < 0.45)
@@ -124,57 +127,66 @@ export function roadLabel(p) {
   })
 }
 export function localScreen(g, p, scale, dashboard = false, target = null, walk = null) {
-  if (!inBorough(p.x, p.z, 28) || p.y > 253) return false
-  const sheet = boroughSheet()
-  if (!sheet) return false
-  if (abs(p.x - cache.x) > 90 || abs(p.z - cache.z) > 90) tile(sheet, p.x, p.z)
-  g.save()
-  g.scale(scale, scale)
-  const turn = p.mode === 'drive' ? p.heading : p.yaw
-  g.rotate(-turn)
-  const dx = cache.x - p.x,
-    dz = cache.z - p.z
-  g.drawImage(cache.image, dx - width * 0.5, dz - width * 0.5)
-  if (walk && Math.hypot(p.x - bell.x, p.z - bell.z) < 154) courtDetail(g, p)
-  const route = p.cruise?.guide
-  if (route?.schedule.civic) {
-    cityInk(g, route.schedule, p.x, p.z, 1, 1, 4.14, route.index)
-    const end = route.schedule.stop
-    dot(g, end.x - p.x, end.z - p.z, 5.852, white)
-    dot(g, end.x - p.x, end.z - p.z, 3.901, '#c05531')
-  }
-  const clock = lineTime(p)
-  for (let i = 0; i < fleet; i++) {
-    const event = serviceEvent(clock, i)
-    const {
-      p: [x, z],
-      v: [a, b],
-    } = atRail(event.s)
-    const u = bell.x + x - p.x,
-      v = bell.z + z - p.z
-    if (abs(u) + abs(v) > 306) continue
+  const sea = inPort(p.x, p.z, 5)
+  if (!sea && (!inBorough(p.x, p.z, 28) || p.y > 253)) return false
+  const turn = p.mode === 'drive' || p.mode === 'boat' ? p.heading : p.yaw
+  if (sea) {
     g.save()
-    g.translate(u, v)
-    g.rotate(Math.atan2(b, a))
-    g.fillStyle = '#e5ffe7'
-    g.fillRect(-7, -2.5, 14, 5)
-    g.fillStyle = '#208568'
-    g.fillRect(-5, -1.5, 8, 3)
+    g.scale(scale, scale)
+    g.rotate(-turn)
+    livePort(g, p, scale, dashboard, walk, traceWalk)
+    g.restore()
+  } else {
+    const sheet = boroughSheet()
+    if (!sheet) return false
+    if (abs(p.x - cache.x) > 90 || abs(p.z - cache.z) > 90) tile(sheet, p.x, p.z)
+    g.save()
+    g.scale(scale, scale)
+    g.rotate(-turn)
+    const dx = cache.x - p.x,
+      dz = cache.z - p.z
+    g.drawImage(cache.image, dx - width * 0.5, dz - width * 0.5)
+    if (walk && Math.hypot(p.x - bell.x, p.z - bell.z) < 154) courtDetail(g, p)
+    const route = p.cruise?.guide
+    if (route?.schedule.civic) {
+      cityInk(g, route.schedule, p.x, p.z, 1, 1, 4.14, route.index)
+      const end = route.schedule.stop
+      dot(g, end.x - p.x, end.z - p.z, 5.852, white)
+      dot(g, end.x - p.x, end.z - p.z, 3.901, '#c05531')
+    }
+    const clock = lineTime(p)
+    for (let i = 0; i < fleet; i++) {
+      const event = serviceEvent(clock, i)
+      const {
+        p: [x, z],
+        v: [a, b],
+      } = atRail(event.s)
+      const u = bell.x + x - p.x,
+        v = bell.z + z - p.z
+      if (abs(u) + abs(v) > 306) continue
+      g.save()
+      g.translate(u, v)
+      g.rotate(Math.atan2(b, a))
+      g.fillStyle = '#e5ffe7'
+      g.fillRect(-7, -2.5, 14, 5)
+      g.fillStyle = '#208568'
+      g.fillRect(-5, -1.5, 8, 3)
+      g.restore()
+    }
+    if (!dashboard) {
+      if (walk) traceWalk(g, walk, p.x, p.z, 1, 1, 5.93 / scale)
+      if (!p.cruise && !walk)
+        for (let { pin: q } of walks()) {
+          const u = q.x - p.x,
+            v = q.z - p.z
+          if (hypot(u, v) > 138) continue
+          dot(g, u, v, 4.82, pen)
+          dot(g, u, v, 3.46, white)
+          dot(g, u, v, 1.648, '#a36736')
+        }
+    }
     g.restore()
   }
-  if (!dashboard) {
-    if (walk) traceWalk(g, walk, p.x, p.z, 1, 1, 5.93 / scale)
-    if (!p.cruise && !walk)
-      for (let { pin: q } of walks()) {
-        const u = q.x - p.x,
-          v = q.z - p.z
-        if (hypot(u, v) > 138) continue
-        dot(g, u, v, 4.82, pen)
-        dot(g, u, v, 3.46, white)
-        dot(g, u, v, 1.648, '#a36736')
-      }
-  }
-  g.restore()
   if (!dashboard && target && !p.cruise?.guide && !target.pod) {
     const a = Math.atan2(target.x - p.x, p.z - target.z) - turn
     const d = min(134, hypot(target.x - p.x, target.z - p.z) * scale)
@@ -214,8 +226,10 @@ export function navigation({ node, select, p, say }) {
   }
   function draw(target) {
     const drive = p.mode === 'drive'
+    const sea = inPort(p.x, p.z)
+    const skiff = sea && p.mode === 'boat'
     const street =
-      inBorough(p.x, p.z) &&
+      (sea || inBorough(p.x, p.z)) &&
       p.y < 168 &&
       !p.deck &&
       !p.match &&
@@ -227,10 +241,15 @@ export function navigation({ node, select, p, say }) {
       !p.dive &&
       !p.scope
     const walk = street && !drive ? bearing(target) : null
-    const auto = !!p.cruise?.guide?.schedule?.civic || (drive && p.driveCam === 3) || !!walk
+    const auto =
+      skiff ||
+      !!p.cruise?.canal ||
+      !!p.cruise?.guide?.schedule?.civic ||
+      (drive && p.driveCam === 3) ||
+      !!walk
     const show =
       street &&
-      (drive || p.mode === 'bike' || p.mode === 'walk') &&
+      (drive || skiff || p.mode === 'bike' || p.mode === 'walk') &&
       (pref === 'on' || (pref === 'auto' && auto))
     if (!show) {
       if (!node.hidden) {
@@ -242,9 +261,9 @@ export function navigation({ node, select, p, say }) {
     const now = p.now || 0
     if (now >= previousTime && now - previousTime < 0.075) return
     previousTime = now
-    const angle = drive ? p.heading : p.yaw
+    const angle = drive || skiff ? p.heading : p.yaw
     const court = walk && inCourt([p.x - bell.x, p.z - bell.z])
-    const scale = drive ? 1.25 : court ? 5.02 : walk ? 2.35 : 1.78
+    const scale = skiff ? 1.072 : drive ? 1.25 : court ? 5.02 : walk ? 2.35 : 1.78
     g.save()
     g.fillStyle = '#142d31'
     g.fillRect(0, 0, 320, 320)

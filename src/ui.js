@@ -1,3 +1,4 @@
+import { pin as portAurora, local as inPort } from './cays/book.js'
 import { landmark as countyFair } from './peach/bearings.js'
 import { villageOf } from './mill/plan.js'
 import { townName } from './mill/works.js'
@@ -102,7 +103,7 @@ import { ladder, useLadder } from './loft.js'
 import { mount, byTractor } from './tiller.js'
 import { telescope, useScope, pointScope, opticsTargets } from './scope.js'
 import { chart, atlasRelief } from './chart.js'
-import { C, L, X, Z, mod, wrap, ground, woods, shift, clamp, piers } from './land.js'
+import { C, L, X, Z, mod, wrap, ground, woods, shift, piers } from './land.js'
 import {
   p,
   mode,
@@ -363,6 +364,9 @@ const bindings = [
   ['Lightwell Gallery', 'I'],
   ['Fair rides & games · Choose 40 on the map', 'M'],
   ['At an attraction · Play or ride', 'X'],
+  ['Lantern Islands · Choose 41 on the map', 'M'],
+  ['Board a ferry or climb Watch Light', 'X'],
+  ['On board · Stops, view, whistle & go ashore', 'G · V · F · X'],
   ['Guided tour', 'J'],
   ['Controls', '?'],
 ]
@@ -382,6 +386,7 @@ export function input() {
       exchange,
       ...highWalks(),
       countyFair(),
+      portAurora(),
     )
   photoClub = society({
     p,
@@ -1518,7 +1523,7 @@ function pin() {
   const wrongFloor = target.upper ? !upper : upper && Math.abs(dx) < 54 && Math.abs(dz) < 108
   if (wrongFloor && dist < 24)
     dist = Math.hypot(dist, station.top + (target.upper ? station.gallery : 0) + 1.72 - p.y)
-  if (!wrongFloor && dist < (target.walkup ?? (target.stop != null ? 4.82 : 18))) {
+  if (!wrongFloor && dist < (target.walkup ?? (target.canal ? 1.352 : target.stop != null ? 4.82 : 18))) {
     target = null
     node.hidden = true
     navigatorControl?.draw(null)
@@ -1679,6 +1684,7 @@ function openMap(local = null) {
     if (v.shopWindow) level = 'Shop window · Street view'
     if (v.hamlet) level = v.kind + ' · Street view'
     if (v.fair) level = v.local ? 'X at the attraction' : 'Fair entrance · Select a ride on the map'
+    if (v.canal) level = v.hint || (v.local ? v.kind : 'Port Aurora  ·  32 islands')
     if (v.granary) level = v.kind + ' · ' + v.town
     if (v.plot) level = v.roof ? 'Entrance + roof garden' : 'Street entrance'
     if (v.skywalk) level = 'Roof walk · ' + Math.round(v.spanLength) + ' m · X for lobby'
@@ -1765,6 +1771,8 @@ function openMap(local = null) {
   }
   const borough = inBorough(p.x, p.z)
   if (borough && p.y < 591 && !p.pod && !p.rail && !p.tram && !p.plane) home = own
+  if (inPort(p.x, p.z) && p.y < 730 && !p.pod && !p.rail && !p.tram && !p.plane)
+    home = places.find((q) => q.canal)
   const initial = local?.outing != null ? local : local ? home || own : target || home || own
   const view =
     local ||

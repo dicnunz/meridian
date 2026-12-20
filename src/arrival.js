@@ -11,7 +11,7 @@ const query = new URLSearchParams(location.search)
 const target = query.get('site')
 const preset = entrances.findIndex((e) => e.id === query.get('start'))
 const fixed = query.has('still')
-let directed = /^\d{1,3}$/.test(target || '') && Number(target) < 40
+let directed = /^\d{1,3}$/.test(target || '') && Number(target) < 41
 let selected = -1
 let milestone = 0
 let active = true

@@ -1,3 +1,5 @@
+import { local as inPort } from '../../cays/book.js'
+import { portWalk } from '../../cays/laneGuide.js'
 // Wayfinding on foot. The long part of a walk follows the surveyed
 // footways, side streets and zebra crossings. Short approaches to
 // lifts, parks and shops are measured against the collision geometry.
@@ -215,6 +217,7 @@ function progress(line, [x, z]) {
   return { s, d: Math.sqrt(best) }
 }
 export function walking(p, q) {
+  if (inPort(p.x, p.z)) return portWalk(p, q, progress)
   if (!onFoot(p) || !q || !inBorough(q.x, q.z)) return null
   const now = p.now || 0
   if (!cache || cache.q !== q || cache.x !== q.x || cache.z !== q.z) {
@@ -264,8 +267,9 @@ export function traceWalk(g, trip, x, z, sx, sy, width, print = false) {
   const { line } = trip.frame
   g.save()
   g.beginPath()
-  const u = bell.x - x,
-    v = bell.z - z
+  const origin = trip.frame.origin || bell
+  const u = origin.x - x,
+    v = origin.z - z
   if (!print) g.moveTo(0, 0)
   const start = line.at(trip.s)
   g.lineTo((u + start[0]) * sx, (v + start[1]) * sy)

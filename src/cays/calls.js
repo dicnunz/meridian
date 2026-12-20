@@ -8,10 +8,10 @@ export function landing(name, kind, x, z, yaw, pitch = 0) {
 }
 export const arcade = landing('Citrine Market', 'Fruit & flowers', citrine.x, -82.971, PI, 0.338)
 export const watch = landing('Watch Light', 'Lighthouse', beacon.x, beacon.z + 11.172, 0, 0.314)
-export const shipyard = landing('Plover Docks', 'Freight quay', -413.11, -601.44, -0.417, 0.45)
+export const shipyard = landing('Plover Docks', 'Freight quay', -410.319, -591.665, -0.487, 0.48)
 export const elmo = landing('Saint Elmo', 'Tide clock', -38.716, -214.157, 2.113, 0.68)
 export const cathedral = landing('Cathedral', 'Stained glass', 255.312, -80.406, 3.092, 0.721)
-export const launchSite = landing('Linen Island', 'Skiff landing', -126.805, -54.384, 1.926, 0.101)
+export const launchSite = landing('Linen Island', 'Skiff landing', -125.219, -47.623, 1.246, 0.046)
 export const westBank = landing('The Sluice', 'Bridge walk', -197.124, -169.517, 1.277, 0.217)
 export const exchange = landing('Salt Exchange', 'Towers', 216.243, -457.321, 2.353, 0.794)
 export const florist = landing('Tulip', 'Citrine • florist', -5.618, -62.411, 1.453, 0.143)

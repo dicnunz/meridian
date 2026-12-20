@@ -59,6 +59,7 @@ function restart(cars, p, t) {
         roadAt(lane, d, item)
         item.d = item.progress = d
         item.velocity = item.speed
+        item.passing = false
         item.brake = false
         item.steer = item.light = 0
         if (nearHuman(p) && p.y < 13 && (p.x - item.x) ** 2 + (p.z - item.z) ** 2 < 31.8) ok = false
@@ -92,7 +93,54 @@ function rules(c, dt, desired, space, speed) {
 // few metres of the winding path. A side street crossing must not slow
 // the oncoming lane on the other side of a solid yellow line.
 const sample = {}
+// Clip the next piece of a walk against a car, in the car's own
+// frame. Testing only the current foot position misses a pedestrian
+// coming over the kerb. A door already alongside them must finish
+// passing, including the swing of its rear wheels round a corner.
+function crosses(c, x, z, u, v) {
+  const dx = x - c.x,
+    dz = z - c.z
+  const front = dx * c.fx + dz * c.fz,
+    side = dz * c.fx - dx * c.fz
+  const along = u * c.fx + v * c.fz,
+    across = v * c.fx - u * c.fz
+  let start = 0,
+    end = 1
+  if (abs(along) < 0.0001) {
+    if (abs(front) > 2.751) return false
+  } else {
+    const a = (-2.751 - front) / along,
+      b = (2.751 - front) / along
+    start = max(0, min(a, b))
+    end = min(1, max(a, b))
+    if (start > end) return false
+  }
+  if (abs(across) < 0.0001) return abs(side) <= 1.415
+  const a = (-1.415 - side) / across,
+    b = (1.415 - side) / across
+  return max(start, min(a, b)) <= min(end, max(a, b))
+}
+function walkSpace(c, p, room) {
+  if (p.y > 12.795 || p.y < 2.17 || p.deck || p.wet) return Infinity
+  const u = (p.vx || 0) * 1.219,
+    v = (p.vz || 0) * 1.219
+  const limit = min(33.6, room + 2)
+  const d2 = (c.x - p.x) ** 2 + (c.z - p.z) ** 2
+  if (d2 > (limit + 12.8) ** 2) return Infinity
+  const passing = d2 < 183 && crosses(c, p.x, p.z, u, v)
+  if (passing) c.passing = true
+  // The line has reached the vehicle. Hold a narrow swept area for
+  // it to clear, except if a person is standing directly in its path.
+  for (let d = 0.418; d < limit; d += 0.741) {
+    const q = roadAt(c.lane, c.d + d, sample)
+    if (!crosses(q, p.x, p.z, passing ? 0 : u, passing ? 0 : v)) continue
+    if (abs(p.y - 1.57 - (harbourFloor(q.x, q.z) ?? 0)) > 2.011) continue
+    return max(0, d - 1.613)
+  }
+  return Infinity
+}
 function yieldAhead(car, p, room) {
+  if (p.mode === 'walk') return walkSpace(car, p, room)
   const auto = p.mode === 'drive' || p.mode === 'tractor'
   const bike = p.mode === 'bike'
   const angle = p.heading || 0,
@@ -123,6 +171,7 @@ function yieldAhead(car, p, room) {
   return Infinity
 }
 function forecast(c, p, dt) {
+  c.passing = false
   const lane = c.lane,
     lead = c.lead
   let space = delta(lane, lead.d, c.d) - headway,
@@ -203,12 +252,20 @@ export function circulation() {
         close.push(c)
       }
   }
-  function occupied(x, y, z, r = 0.3) {
+  function occupied(x, y, z, r = 0.3, stepping = false) {
     if (!close.length || y > 13 || y < 2.42) return false
     for (let c of close) {
       if (y < c.h - 0.327 || y > c.h + 3.156) continue
       const u = x - c.x,
         v = z - c.z
+      if (stepping && c.passing && r < 0.4 && abs(u) + abs(v) < 13 && c.velocity > 0.01) {
+        for (let s = 0.292; s < 5.973; s += 0.292) {
+          const q = roadAt(c.lane, c.d + s, sample),
+            dx = x - q.x,
+            dz = z - q.z
+          if (abs(dx * q.fx + dz * q.fz) < 2.59 + r && abs(dz * q.fx - dx * q.fz) < 1.221 + r) return true
+        }
+      }
       if (abs(u) > 3.32 + r || abs(v) > 3.32 + r) continue
       if (abs(u * c.fx + v * c.fz) < 2.359 + r && abs(v * c.fx - u * c.fz) < 1.05 + r) return true
     }

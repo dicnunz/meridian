@@ -1,10 +1,11 @@
+import { local as inPort } from './cays/book.js'
 import { localScreen, roadLabel } from './borough/guides/roadScreen.js'
 import { inBorough } from './bell/survey.js'
 import { trace, distanceTo, blink } from './directions.js'
 import { gearbox, revs } from './powertrain.js'
 import * as T from 'three'
 import { uni } from './render.js'
-import { C, X, Z, clamp, ground, lane, mod, shift, wrap, woods } from './land.js'
+import { X, Z, clamp, ground, lane, mod, shift, woods } from './land.js'
 
 export function cluster() {
   const d = document.createElement('canvas')
@@ -123,7 +124,7 @@ export function cluster() {
     if (id === last) return
     last = id
     latest = clock
-    const city = inBorough(p.x, p.z, 28) && (!guide || guide.schedule.civic)
+    const city = (inPort(p.x, p.z) || inBorough(p.x, p.z, 28)) && (!guide || guide.schedule.civic)
     if (!city) landscape(p)
     const light = '#f3fcf4',
       aqua = '#7cdbdc',
@@ -217,10 +218,17 @@ export function cluster() {
       const tokens = (item?.name || 'Bellwether').split(' ')
       const code = tokens.pop()
       const head = tokens.length ? tokens.join(' ') : code
-      const title = tokens.length ? code.toUpperCase() : 'BELLWETHER'
+      const title = tokens.length ? code.toUpperCase() : item?.canal ? 'PORT AURORA' : 'BELLWETHER'
       label(head, 592, 477, Math.min(51, 427 / head.length), light, 'left', true)
       label(title, 592, 523, Math.min(29, 390 / title.length), amber, 'left')
-      label(item?.limit ? item.limit + ' km/h limit' : 'City streets', 592, 600, 28, slate, 'left')
+      label(
+        item?.limit ? item.limit + ' km/h limit' : item?.canal ? 'Lantern Islands' : 'City streets',
+        592,
+        600,
+        28,
+        slate,
+        'left',
+      )
     } else {
       label(code, 592, 484, 68, light, 'left', true)
       label(road ? 'AXIAL ROUTE' : 'RING ROUTE', 592, 526, 24, amber, 'left')
