@@ -642,6 +642,10 @@ async function init() {
         Math.floor(settings.hour * 60),
         $('stats').checked,
       ].join()
+      // A slow submit can outlast the whole pause. Start its quiet
+      // period when the GPU queue first lets the next frame through.
+      // A fresh pose always has priority, as does a completed preflight.
+      if (stillId === id && !holding) nextStill = Math.max(nextStill, t + budget.interval)
       if (
         (preparingStop || (stillId === id && (preview || t < nextStill))) &&
         !renderer.getContext().isContextLost()
