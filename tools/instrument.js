@@ -76,7 +76,7 @@ export function instrument() {
           const timeCall = (name) => "window.boot('" + name.split('(')[0] + "',()=>" + name + ')'
           src = src
             .replace(
-              /^(  )(signs|terrain|outcrop|cascade|sky|seaWalls|input)\(\)$/gm,
+              /^( {2,4})(signs|terrain|outcrop|cascade|sky|seaWalls|input)\(\)$/gm,
               (_, pad, name) => pad + timeCall(name + '()'),
             )
             .replace(/^( {2,4})(?:const )?\w+ = ([\w.]+\(.*?\)),?$/gm, (s, pad, call, index, full) =>
@@ -87,9 +87,10 @@ export function instrument() {
             .replace('    construct(),', '    ' + timeCall('construct()') + ',')
             .replace('    fittingRoom(),', '    ' + timeCall('fittingRoom()') + ',')
             .replace(
-              'textures().then(prepareCity)',
-              timeCall('textures()') + '.then(()=>' + timeCall('prepareCity()') + ')',
+              'textures().then(signs)',
+              timeCall('textures()') + '.then(()=>' + timeCall('signs()') + ')',
             )
+            .replace('height.then(prepareCity)', 'height.then(()=>' + timeCall('prepareCity()') + ')')
             .replace(
               'async function init() {',
               "async function init() {\n  if(new URLSearchParams(location.search).has('calc')){renderer.initRenderTarget=renderer.copyTextureToTexture=renderer.render=renderer.setRenderTarget=()=>{}}",

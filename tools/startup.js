@@ -21,7 +21,7 @@ try {
     errors.push(String(e))
     console.log(String(e))
   })
-  await page.addInitScript(() => {
+  await page.addInitScript((detail) => {
     const ms = () => Math.round(performance.now())
     let last = '',
       count = 0
@@ -37,6 +37,34 @@ try {
       }).observe({ type: 'longtask' })
     }
     const gl = WebGL2RenderingContext.prototype
+    const sources = new WeakMap(),
+      programs = new WeakMap()
+    let number = 0,
+      current = null
+    stats.blocks = []
+    stats.programs = []
+    if (detail) {
+      const source = gl.shaderSource,
+        attach = gl.attachShader,
+        select = gl.useProgram
+      gl.shaderSource = function (shader, code) {
+        sources.set(shader, { size: code.length, snippet: code.slice(-320) })
+        return source.call(this, shader, code)
+      }
+      gl.attachShader = function (program, shader) {
+        if (!programs.has(program)) {
+          const item = { n: ++number, at: ms(), shaders: [] }
+          programs.set(program, item)
+          stats.programs.push(item)
+        }
+        programs.get(program).shaders.push(sources.get(shader))
+        return attach.call(this, program, shader)
+      }
+      gl.useProgram = function (p) {
+        current = programs.get(p)?.n
+        return select.call(this, p)
+      }
+    }
     for (const m of [
       'compileShader',
       'linkProgram',
@@ -60,6 +88,8 @@ try {
         const t = performance.now()
         const result = Reflect.apply(fn, this, args)
         const cost = performance.now() - t
+        if (detail && cost > 10 && stats.blocks.length < 5000)
+          stats.blocks.push([Math.round(t), Math.round(cost), m, current, programs.get(args[0])?.n])
         meter.sum += cost
         meter.peak = Math.max(meter.peak, cost)
         meter.n++
@@ -89,7 +119,7 @@ try {
     observer.observe(document, { childList: true, attributes: true, subtree: true })
     let prev = 0
     function tick(t) {
-      if (!window.ready && t - prev > 80) stats.gaps.push([Math.round(t), Math.round(t - prev)])
+      if (!count && t - prev > 80) stats.gaps.push([Math.round(t), Math.round(t - prev)])
       prev = t
       if (window.ready) {
         const c = document.getElementById('game')
@@ -103,7 +133,7 @@ try {
       requestAnimationFrame(tick)
     }
     requestAnimationFrame(tick)
-  })
+  }, !!process.env.MERIDIAN_GL_WAITS)
   const isolation = await oneFile(page, root + '/index.html')
   const start = Date.now()
   await page.goto(isolation.root + (process.env.MERIDIAN_OPEN_AT || ''), { waitUntil: 'commit' })

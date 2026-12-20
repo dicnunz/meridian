@@ -43,10 +43,13 @@ try {
           turn,
           gl: gl.getParameter(gl.VERSION),
           parallel: !!gl.getExtension('KHR_parallel_shader_compile'),
+          clip: !!gl.getExtension('EXT_clip_control'),
           measures: {},
           calls: [],
         }
         const meshes = scene.children.length
+        let submissions = 0,
+          faces = 0
         let capture = false,
           hide = null
         const how = (ob) => ob.userData.kind || ob.name || 'order' + ob.renderOrder
@@ -56,6 +59,8 @@ try {
           const at = geom.triangles,
             draws = geom.calls
           const result = root.call(this, c, s, g, m, o, group)
+          submissions += geom.calls - draws
+          faces += geom.triangles - at
           if (capture && geom.calls > draws) {
             const target = r.getRenderTarget()
             out.calls.push({
@@ -82,13 +87,16 @@ try {
           return result
         }
         function snap() {
+          // The postprocessing chain has several calls to render() and can
+          // temporarily change autoReset. Count deltas at each draw.
+          submissions = faces = 0
           r.info.reset()
           const start = performance.now()
           frame(start, undefined, 8.26)
           const ms = performance.now() - start
           gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, probe)
           const wall = performance.now() - start
-          return { ms, wall, draws: r.info.render.calls, tris: r.info.render.triangles }
+          return { ms, wall, draws: submissions, tris: faces }
         }
         try {
           visit(places[site])
@@ -99,6 +107,8 @@ try {
           out.pose = [p.x, p.y, p.z, p.yaw, p.pitch]
           capture = true
           out.sample = snap()
+          if (out.sample.tris !== out.calls.reduce((sum, { tris }) => sum + tris, 0))
+            throw Error('Incomplete draw sample')
           capture = false
           for (const x of ['', ...(omit ? omit.split(',') : [])]) {
             hide = x ? new RegExp(x) : null

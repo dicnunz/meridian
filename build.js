@@ -9,7 +9,9 @@ const workshop = await build({
   legalComments: 'inline',
   target: 'es2020',
 })
+const symbols = !!process.env.MERIDIAN_SYMBOLS
 const res = await build({
+  ...(symbols ? { sourcemap: 'external', sourcesContent: false, outfile: 'meridian.js' } : {}),
   // Five independent clients share the identical worker. Keep a single
   // copy in the offline page even when several workers run concurrently.
   banner: { js: 'const WORKSHOP_SOURCE=' + JSON.stringify(workshop.outputFiles[0].text) + ';' },
@@ -134,6 +136,9 @@ const shell = template
     'APPROACH_IMAGE',
     () => 'data:image/jpeg;base64,' + fs.readFileSync('assets/approach.jpg').toString('base64'),
   )
+const mainBundle = (
+  symbols ? res.outputFiles.find((f) => f.path.endsWith('.js')) : res.outputFiles[0]
+).text.replace(/<\/script/gi, '<\\/script')
 const html = shell.replace(
   '<!--GAME-->',
   () =>
@@ -176,10 +181,20 @@ const html = shell.replace(
     ';const scoreData=' +
     JSON.stringify(score) +
     ';' +
-    res.outputFiles[0].text.replace(/<\/script/gi, '<\\/script') +
+    mainBundle +
     '</script>',
 )
 const out = process.env.MERIDIAN_BUILD || 'dist'
 fs.mkdirSync(out, { recursive: true })
+if (symbols) {
+  // Keep profiling symbols out of the deliverable and serve only index.html.
+  const i = html.lastIndexOf(mainBundle)
+  if (i < 0) throw Error('Missing main bundle')
+  const prefix = html.slice(0, i)
+  const line = (prefix.match(/\n/g) || []).length
+  const column = i - 1 - prefix.lastIndexOf('\n')
+  const map = JSON.parse(res.outputFiles.find((f) => f.path.endsWith('.map')).text)
+  fs.writeFileSync(out + '/symbols.json', JSON.stringify({ line, column, map }))
+}
 fs.writeFileSync(out + '/next.html', html)
 fs.renameSync(out + '/next.html', out + '/index.html')

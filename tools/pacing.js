@@ -1,3 +1,4 @@
+import { sampler } from './perf/sampling.js'
 import { oneFile } from './isolated.js'
 // Reproducible JS workloads. Skip renderer submissions after starting the
 // real game to measure landscape generation and simulation in isolation.
@@ -31,10 +32,13 @@ try {
     }
   })
   const ephemeral = await oneFile(page, build + '/index.html')
+  const sample = await sampler(page, build, out)
+  await sample.start()
   await page.goto(ephemeral.root + '?still&calc&site=' + (process.env.MERIDIAN_SITE || '0'), {
     waitUntil: 'commit',
   })
   await page.waitForFunction(() => window.ready)
+  await sample.save('boot')
   await page.evaluate(() => {
     const r = check.renderer
     r.initRenderTarget = r.copyTextureToTexture = r.render = () => {}
@@ -44,6 +48,7 @@ try {
   console.log('Initialization measurements in ms', boot)
   let data = { name: 'cpu-only', seconds: +seconds, tier, boot, runs: {} }
   for (const code of select.split(',')) {
+    await sample.start()
     const res = await page.evaluate(
       async ({ seconds, code, tier }) => {
         const { settings, places, visit, p, mode, frame, keys, scene } = check
@@ -134,6 +139,7 @@ try {
       },
       { seconds: +seconds, code, tier },
     )
+    await sample.save(code)
     const { outliers, samples, costs, ...summary } = res
     console.log(code, summary)
     assert(!res.workshop?.failure && !res.workshop?.pending, JSON.stringify(res.workshop))
