@@ -75,7 +75,7 @@ async function revise() {
       scene.remove(ob)
     }
     for (const m of used) m.dispose()
-    for (const k of ['lanterns', 'caysType']) U[k]?.value?.dispose?.()
+    for (const k of ['lanterns', 'caysType', 'windowStock']) U[k]?.value?.dispose?.()
   })
   await page.addScriptTag({ content: code })
   await page.evaluate(() => {
@@ -95,7 +95,7 @@ async function batch(name, same) {
     const t = Date.now()
     const data = await page.evaluate(
       ({ v, app }) => {
-        const { renderer, camera, p, U, lens, settings, scene, visit, places, landAt, mode, frame } = check
+        const { renderer, p, U, settings, scene, visit, places, landAt, mode, frame } = check
         document.getElementById('hud').hidden = true
         if (v.site != null) visit(places[v.site])
         if (v.at) landAt(...v.at)

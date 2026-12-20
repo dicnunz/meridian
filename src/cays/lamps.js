@@ -1,5 +1,5 @@
 import { pose, streets } from './lots.js'
-import { chalk, stone, sand, pale, slate, oiled, iron, gilt, cream, teal } from './joiner.js'
+import { stone, slate, iron, gilt, cream } from './joiner.js'
 import { quay } from './book.js'
 const { PI, sin, cos } = Math
 function standard(f, high) {

@@ -2,40 +2,39 @@
 // by cars, feet and boats. No browser or geometry streaming is needed.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { setHeightMap, floor, ground, lane as grid, Z } from '../../src/land.js'
-import { streets, wallAt } from '../../src/cays/lots.js'
+import { setHeightMap, floor, ground, lane as grid } from '../../src/land.js'
+import { streets, wallAt, airway } from '../../src/cays/lots.js'
 import {
   islands,
   links,
   harbour,
-  span,
   global,
   quay,
   tarmac,
-  lane,
-  shore,
   pin,
   deckAt,
-  girder,
   compass,
   opening,
-  beacon,
-  local,
-  pier,
-  quayWall,
 } from '../../src/cays/book.js'
 import { berth, tieUp, skiffHull } from '../../src/cays/skiff.js'
 import { openWater } from '../../src/sailing.js'
-import { byCar, boardAuto, unload, closeCars, pickupSpot, carBlocks } from '../../src/carshare.js'
+import { byCar, boardAuto, unload, pickupSpot, carBlocks } from '../../src/carshare.js'
 import { sampleAirway, courseLength } from '../../src/airroute.js'
 setHeightMap(readFileSync(process.argv[2] || 'qa/city.rgba'))
-const { min, max, abs, ceil, hypot } = Math
+const { min, max, abs, ceil } = Math
 const reach = new Set([islands[0]])
 for (const o of reach) for (const b of o.links) if (b) for (const s of [b.from, b.to]) if (s) reach.add(s)
 assert.equal(reach.size, islands.length)
 const m = streets()
 const light = pin()
 assert(!wallAt(light.x, quay + 1.72, light.z))
+let flights = 0
+for (const o of [...m.lots, ...m.crown, ...m.trees]) {
+  const safety = airway(harbour.x + o.x, harbour.z + o.z)
+  assert(safety > quay + (o.h ?? 79) + 4, 'insufficient airspace ' + [o.x, o.z, safety, o.h])
+  flights++
+}
+assert(airway(harbour.x - 421, harbour.z - 124) > 90)
 let cars = 0,
   pass = 0,
   launch = 0,
@@ -99,6 +98,14 @@ for (const o of islands) {
 }
 assert(waterDepth > 2.061)
 for (const b of links) {
+  for (let i = 0; i < 151; i++)
+    for (let j = -8; j <= 8; j += 1.6) {
+      const k = b.a + (i / 150) * b.size
+      const x = harbour.x + (b.along ? k : b.x + j),
+        z = harbour.z + (b.along ? b.z + j : k)
+      assert(airway(x, z) > deckAt(b, k) + 19, 'bridge clearance ' + [b.id, k, x, z, airway(x, z)])
+      flights++
+    }
   const n = ceil(b.size / 0.061)
   let last = deckAt(b, b.a)
   for (let i = 0; i <= n; i++) {
@@ -141,6 +148,7 @@ for (const car of m.bays) {
 for (let s = 0; s <= courseLength(1); s += 0.19) {
   const a = sampleAirway(1, s)
   if (a.x < harbour.x - 559 || a.x > harbour.x + 585) continue
+  assert.equal(airway(a.x, a.z), 0)
   clear = min(clear, a.z - (harbour.z + 765.5))
 }
 assert(clear > 56)
@@ -156,6 +164,7 @@ console.log({
   walk,
   grade,
   kerb,
+  flights,
   waterDepth,
   pass,
   launch,

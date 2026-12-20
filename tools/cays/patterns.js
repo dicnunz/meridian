@@ -1,3 +1,5 @@
+import { vespers } from '../../src/cays/vespers.js'
+import { towers, clockFaces } from '../../src/cays/towers.js'
 import assert from 'node:assert/strict'
 import { Joiner } from '../../src/cays/joiner.js'
 import { quays } from '../../src/cays/quays.js'
@@ -7,14 +9,13 @@ import { lamplight } from '../../src/cays/lamps.js'
 import { lanternChart } from '../../src/cays/albedo.js'
 import { signs } from '../../src/cays/printshop.js'
 import { streets } from '../../src/cays/lots.js'
-const { hypot, max, min, cos, sin } = Math
+const { hypot, max } = Math
 const cut = []
 let draws = 0,
   geometry = 0,
   triangles = 0,
   lumens = 0,
-  count = 0,
-  total = 0
+  count = 0
 const estimates = []
 let positions = [
   [-37, 4.9, -72],
@@ -28,7 +29,7 @@ let positions = [
 for (const at of positions)
   for (let quality = 0; quality < 2; quality++)
     estimates.push({ at, quality, total: 0, objects: 0, byStyle: {} })
-function add(name, draw, pop, range, quick = range, settings = {}) {
+function add(name, draw, pop, range, quick = range) {
   assert(pop.length > 0)
   assert.equal(range.length, quick.length)
   assert.equal(typeof range.at(-1), 'number')
@@ -89,7 +90,7 @@ function add(name, draw, pop, range, quick = range, settings = {}) {
   }
   if (!/^wall|^link/.test(name)) cut.push({ name, count: pop.length, group, radius: +reach.toFixed(2) })
 }
-for (const fn of [quays, crossings, warehouses, lamplight]) fn(add)
+for (const fn of [vespers, quays, crossings, warehouses, lamplight, towers]) fn(add)
 console.log({ draws, bytes: geometry, elements: count, fullPopulation: triangles, lights: lumens })
 console.table(cut)
 for (const q of estimates) {
@@ -108,3 +109,27 @@ for (const lot of streets().lots) {
 }
 assert.equal(signs.length, 64)
 assert.equal(new Set(signs.map((c) => c[0])).size, 64)
+
+const { clocks, hours, minutes, tick } = clockFaces()
+assert.equal(clocks.length, 2)
+assert.equal(hours.length + minutes.length, 16)
+let i = 0
+for (let second = 0; second < 86400; second += 3) {
+  tick(second / 3600)
+  for (const batch of [hours, minutes]) {
+    for (const hand of batch) {
+      const ratio = second / (batch === hours ? 43200 : 3600)
+      const theta = hand.roll + ratio * Math.PI * 2
+      assert(Math.abs(Math.sin(theta)) < 1e-10 && Math.cos(theta) > 0.999999)
+      const l = clocks.find((o) => hypot(hand.x - o.x, hand.z - o.z) < 9)
+      assert(l && hand.y === l.y + l.sy * 39.731)
+      const u = (hand.x - l.x) * hand.c - (hand.z - l.z) * hand.s
+      const v = (hand.z - l.z) * hand.c + (hand.x - l.x) * hand.s
+      assert(
+        Math.abs(u) < 1e-8 && Math.abs(v / l.sz - (7.023 + 0.416 + (batch === hours ? 0 : 0.091))) < 1e-8,
+      )
+      i++
+    }
+  }
+}
+console.log(i, 'clock hand placements')

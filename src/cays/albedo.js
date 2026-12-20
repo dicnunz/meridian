@@ -36,7 +36,12 @@ export function lanternChart() {
     }
   }
   for (const o of streets().lots) place(o.x, o.z, o.u, o.v, o.shape.eaves * o.sy + quay + 0.613)
-  for (const o of streets().crown) place(o.x, o.z, 9, 9, 46)
+  for (const o of streets().crown) {
+    if (o.usage === 'cupola') {
+      place(o.x, o.z, 12.32, 12.32, 30)
+      place(o.x, o.z, 8, 8, 56)
+    } else place(o.x, o.z, 8.14, 8.14, o.o.id === 12 ? 49 : 43)
+  }
   for (const o of streets().lamps) place(o.x, o.z, 0, 0, 0, 1)
   for (const o of streets().trees) place(o.x, o.z, 0, 0, 0, 2)
   place(beacon.x, beacon.z, 5.41, 5.41, 51)

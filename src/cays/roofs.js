@@ -1,25 +1,5 @@
-import {
-  chalk,
-  stone,
-  sand,
-  pale,
-  tile,
-  slate,
-  cedar,
-  oiled,
-  iron,
-  blue,
-  gilt,
-  glass,
-  leaf,
-  cream,
-  teal,
-  amber,
-  moss,
-  sea,
-  red,
-} from './joiner.js'
-const { PI, sin, cos, min, max, hypot } = Math
+import { stone, pale, tile, slate, cedar, oiled, iron, gilt, red } from './joiner.js'
+const { PI, sin, cos, hypot } = Math
 function chimney(f, x, y, z, tall, brick) {
   f.box(x, y + tall * 0.5, z, 0.884, tall, 0.893, brick, 17)
   f.box(x, y + tall + 0.052, z, 1.155, 0.204, 1.161, stone, 17)

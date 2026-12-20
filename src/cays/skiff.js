@@ -1,4 +1,4 @@
-import { compass, global, harbour, islands, local, pier, quayWall, shore, span } from './book.js'
+import { compass, global, harbour, islands, local, pier, quayWall, shore } from './book.js'
 import { wallAt } from './lots.js'
 const { max, min, abs, sin, cos, PI } = Math
 export function launchable(p) {

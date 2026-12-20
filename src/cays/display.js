@@ -1,3 +1,6 @@
+import { vespers } from './vespers.js'
+import { towers } from './towers.js'
+import { displays } from './showcase.js'
 import { uni, U } from '../render.js'
 import { harbour } from './book.js'
 import { slips } from './slips.js'
@@ -10,18 +13,23 @@ import { lamplight } from './lamps.js'
 export function islands() {
   uni('lanterns', null)
   uni('caysType', null)
+  uni('windowStock', null)
   let active = false,
-    set
+    set,
+    tick
   function start() {
     const port = slips()
     set = port.set
     const add = port.add
     U.lanterns.value = lanternChart()
     U.caysType.value = caysType()
+    U.windowStock.value = displays()
     quays(add)
     crossings(add)
     warehouses(add)
     lamplight(add)
+    tick = towers(add)
+    vespers(add)
     port.link()
   }
   return (p, time) => {
@@ -33,5 +41,6 @@ export function islands() {
       active = near
       set(near)
     }
+    if (near) tick(U.civicHour.value)
   }
 }

@@ -1,3 +1,4 @@
+import { airway as channelFlight } from './cays/lots.js'
 import { common, wheel } from './peach/bearings.js'
 import { grainSite } from './mill/plots.js'
 import { villageOf } from './mill/plan.js'
@@ -148,6 +149,9 @@ const harbourX = -15 * X + shift(19 * Z) + 469,
   solsticeX = 26 * X + shift(3 * Z)
 export function minimumHeight(x, z) {
   x = wrap(x)
+  return max(channelFlight(x, z), openLevel(x, z))
+}
+function openLevel(x, z) {
   const b = Math.round(z / Z),
     delta = z - b * Z
   const offset = shift(z),

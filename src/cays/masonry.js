@@ -1,8 +1,9 @@
+import { domed, keel, rotunda, zephyr } from './salt.js'
 import { streets, types } from './lots.js'
 import { roofs } from './roofs.js'
 import { store } from './storefront.js'
-import { pale, stone, slate, sand, iron, gilt, oiled, cream, red, amber } from './joiner.js'
-const { PI, min, max, cos, sin, round } = Math
+import { pale, stone, slate, sand, iron, gilt, oiled, cream, red } from './joiner.js'
+const { PI, cos, sin, round } = Math
 const white = 0xffffff
 function balcony(f, x, y, z, w, frame) {
   const old = f.pivot(x, y, z)
@@ -181,7 +182,7 @@ function higher(f, m) {
     }
   }
 }
-function house(f, m) {
+function house(f, m, style) {
   const { w, d, form: k } = m
   for (let side = 0; side < 4; side++) {
     const [a, b] = side % 2 ? [d, w] : [w, d]
@@ -191,10 +192,17 @@ function house(f, m) {
     )
     f.origin(f.x + f.b * b * 0.5, f.y, f.z + f.a * b * 0.5, side * PI * 0.5)
     store(f, m, side, k >= 8 && k < 10 ? 7 : 3, a)
-    windows(f, m, side, a, bays)
+    if (style === m.key) windows(f, m, side, a, bays)
     f.origin(...snap)
   }
-  if (k === 9 || k === 8) higher(f, m)
+  if (style !== m.key) {
+    f.box(0, m.plinth - 0.02, 0, m.w + 0.34, 0.357, m.d + 0.34, pale, 17)
+    if (style === 'swirl') rotunda(f, m)
+    else if (style === 'bell') domed(f, m)
+    else if (style === 'keel') keel(f, m)
+    else if (style === 'zephyr') zephyr(f, m)
+    else throw new Error('Unexpected silhouette ' + style)
+  } else if (k === 9 || k === 8) higher(f, m)
   else roofs(f, m)
 }
 export function warehouses(add) {
@@ -203,12 +211,14 @@ export function warehouses(add) {
     const far = m.form === 9 || m.form === 8
     const full = far ? [11, 47, 408, 6945] : [11, 32, 198, 4781]
     const quick = far ? [0, 24, 193, 5619] : [2, 14, 102, 3401]
-    add(
-      m.key,
-      (f) => house(f, m),
-      lots.filter((o) => o.type === m.form),
-      full,
-      quick,
-    )
+    const row = lots.filter((o) => o.type === m.form)
+    for (const style of new Set(row.map((o) => o.style)))
+      add(
+        m.key + (style === m.key ? '' : '-' + style),
+        (f) => house(f, m, style),
+        row.filter((o) => o.style === style),
+        full,
+        quick,
+      )
   }
 }

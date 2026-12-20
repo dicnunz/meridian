@@ -1,5 +1,6 @@
 import {
   compass,
+  links,
   harbour,
   index,
   islands,
@@ -61,6 +62,16 @@ const special = new Map([
   ['14:2', 'park'],
   ['27:1', 'park'],
 ])
+export const newTown = {
+  7: ['keel', 'swirl', 'pavilion', 'bell'],
+  8: ['zephyr', 'tower', 'swirl', 'bell'],
+  9: ['', 'keel', '', 'swirl'],
+  14: ['swirl', 'pavilion'],
+  18: ['bell', '', '', 'swirl'],
+  19: ['', 'pavilion', 'swirl'],
+  24: ['', '', 'bell', 'tower'],
+  29: ['swirl'],
+}
 const inland = new Set([3, 7, 8, 9, 13, 14, 18, 19, 24, 29])
 const tradePorts = new Set([0, 1, 2, 6, 10, 25])
 export function pose(x, y, z, a = 0, ink = 0xffffff, code = 0, sx = 1, sy = 1, sz = 1) {
@@ -158,12 +169,31 @@ export function streets() {
           r = random()
         let ink = type === 6 || type === 10 ? pick(clays) : type >= 8 ? pick(palaces) : pick(paint)
         if (ink === parcel.lots.at(-1)?.ink) ink = type === 6 || type === 10 ? 0xbb7254 : pick(paint)
-        const sy = 0.922 + random() * 0.152 + (type === 9 ? random() * 0.539 : 0)
-        const h = shape.height * sy
+        const style = type === 8 || type === 9 ? newTown[o.id]?.[q] || shape.key : shape.key
+        const sy =
+          (0.922 + random() * 0.152 + (type === 9 ? random() * 0.539 : 0)) *
+          (type === 9 && (style === 'swirl' || style === 'bell')
+            ? 0.792
+            : style === 'keel'
+              ? o.id === 9
+                ? 0.685
+                : 1.025
+              : style === 'zephyr'
+                ? 1.083
+                : 1)
+        const crownHeight =
+          style === 'keel' || style === 'zephyr'
+            ? 18.69
+            : style === 'bell'
+              ? 16.9
+              : style === 'swirl'
+                ? 18.85
+                : shape.rise
+        const h = (shape.eaves + crownHeight) * sy
         const item = pose(x, quay, z, a, ink, number++, w / shape.w, sy, d / shape.d)
         const u = abs(item.c) > 0.5 ? w * 0.5 : d * 0.5,
           v = abs(item.c) > 0.5 ? d * 0.5 : w * 0.5
-        Object.assign(item, { w, d, h, u, v, type, parcel, shape, r })
+        Object.assign(item, { w, d, h, u, v, type, parcel, shape, r, style })
         item.wall = block(x, z, u, v, h)
         parcel.lots.push(item)
         lots.push(item)
@@ -210,14 +240,9 @@ export function streets() {
           build(mx, mz, t > 0 ? PI : 0, w, d, type)
         } else {
           crown.push(parcel)
-          block(
-            mx,
-            mz,
-            usage === 'cupola' ? 16 : 9.921,
-            usage === 'cupola' ? 16 : 9.921,
-            78,
-            usage === 'cupola',
-          )
+          const w = usage === 'cupola' ? 16 : (o.id === 10 ? 0.862 : 1) * 9.921
+          parcel.h = usage === 'cupola' ? 73 : o.id === 10 ? 55.64 : 75.76
+          block(mx, mz, w, w, parcel.h, usage === 'cupola')
         }
         for (const i of [-1, 1])
           for (const j of [-1, 1])
@@ -366,4 +391,35 @@ export function wallAt(x, y, z, r = 0.28) {
 }
 export function fullyDry(x, z) {
   return local(x, z) && !!shore(x - harbour.x, z - harbour.z)
+}
+
+// A free pilot may leave the seaplane course. Blend in taller roofs
+// inside the maritime district, leaving the surveyed takeoff and
+// landing lanes completely unaffected.
+const causeways = links.filter((b) => b.outer)
+export function airway(x, z) {
+  if (!local(x, z, 114)) return 0
+  const u = x - harbour.x,
+    v = z - harbour.z
+  if (v > 807) return 0
+  let target = 0
+  const fall = (d) => {
+    const t = min(1, max(0, d))
+    return 1 - t * t * (3 - 2 * t)
+  }
+  for (const o of islands) {
+    const from = Math.hypot(max(0, abs(o.x - u) - o.w - 7), max(0, abs(o.z - v) - o.d - 7))
+    if (from > 125) continue
+    target = max(target, 61 * fall(from / 72))
+    if (o.id === 0 || o.id === 1 || o.id === 2 || o.id === 10) target = max(target, 95 * fall(from / 98))
+    if (inland.has(o.id)) target = max(target, 185 * fall(from / 122))
+    if (o.id === 12 || o.id === 15 || o.id === 18) target = max(target, 126 * fall(from / 114))
+  }
+  for (const b of causeways) {
+    const dz = max(0, b.a - v - 6, v - b.b - 6)
+    const dx = max(0, abs(b.x - u) - 19)
+    target = max(target, 35 * fall(Math.hypot(dx, dz) / 39))
+  }
+  target = max(target, 111 * fall((Math.hypot(u - beacon.x, v - beacon.z) - 26) / 92))
+  return target
 }

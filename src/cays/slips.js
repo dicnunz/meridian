@@ -6,7 +6,7 @@ import {
   AdditiveBlending,
 } from 'three'
 import { mesh, shader, U, geo } from '../render.js'
-import { roomToBuild, charge, fullView } from '../streaming.js'
+import { roomToBuild, charge } from '../streaming.js'
 import { R } from '../land.js'
 import { harbour } from './book.js'
 import { Joiner } from './joiner.js'

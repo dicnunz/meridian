@@ -12,7 +12,7 @@ export const N = 0,
   S = 2,
   W = 3
 export const tau = 2 * Math.PI
-const { abs, sin, cos, PI, floor, min, max } = Math
+const { abs, floor, min, max } = Math
 export function toss(key) {
   // Independent from the terrain module so this can define the floor.
   let i = 0

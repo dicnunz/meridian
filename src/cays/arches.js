@@ -1,7 +1,7 @@
 import { links, segments, girder, lane } from './book.js'
 import { pose } from './lots.js'
-import { slate, iron, gilt, cream, red, blue, sand, pale, stone, chalk, amber } from './joiner.js'
-const { floor, ceil, abs, min, max, PI, sin, cos } = Math
+import { slate, iron, gilt, cream, sand, pale, stone } from './joiner.js'
+const { PI } = Math
 function cross(f, b) {
   const n = segments(b),
     w = b.width,

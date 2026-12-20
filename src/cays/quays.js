@@ -1,22 +1,7 @@
 import { islands, quay, tarmac, lane, compass, outlines, beacon } from './book.js'
-import { streets, pose } from './lots.js'
-import {
-  pale,
-  stone,
-  chalk,
-  sand,
-  iron,
-  gilt,
-  cream,
-  amber,
-  blue,
-  cedar,
-  red,
-  teal,
-  oiled,
-  slate,
-} from './joiner.js'
-const { abs, hypot, max, min, ceil, cos, sin, PI, atan2 } = Math
+import { pose } from './lots.js'
+import { pale, stone, sand, iron } from './joiner.js'
+const { hypot, max, min, ceil, PI, atan2 } = Math
 const surface = [0xb4a58f, 0xb39f83, 0xb29e85, 0xb8a389, 0xafa28e, 0xac9c8b]
 const skirt = [0x865f46, 0x98785f, 0xb29274, 0x7e695b, 0xaa8b70]
 function pitch(F, x0, z0, x1, z1) {

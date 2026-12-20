@@ -3,6 +3,7 @@
 // floor, ceiling, rear wall and reveals. Lamps and shelves have their
 // own depth. All the glass in a room shares a seed and a light switch.
 export const sash = `
+uniform sampler2D windowStock;
 float band(float x,float r,float edge){
  return 1.-smoothstep(r-edge*.511,r+edge*.511,abs(x));
 }
@@ -89,7 +90,22 @@ vec3 lodge(vec2 loc,vec2 uv,vec3 dir,float k,float seed,float d,float night,
  float warm=night*(.922+.189*yellow)*open;
  room*=.218+.114*open;
  insideLight=bulb*(light*1.85+.057+shop*.151)*warm*(.632+room*5.04);
- return room*(light+.689);
+ vec3 result=room*(light+.689);
+ if(shop>.5&&d<142.){
+    vec2 glass=loc+dir.xy*(.251/max(.09,dir.z));
+    vec2 silhouette=glass*vec2(.417,.461)+.5;
+    float border=1.-smoothstep(.928,1.176,max(abs(glass.x),abs(glass.y)));
+    float code=mod(seed,64.);
+    vec2 origin=vec2(mod(code,8.),7.-floor(code/8.));
+    vec2 stock=(origin+clamp(silhouette,.012,.986))*.125;
+    vec4 a=textureLod(windowStock,stock,clamp(log2(98.*smoothing),.0,4.47));
+    float density=border*(1.-smoothstep(64.,136.,d));
+    vec3 shelves=a.rgb*vec3(.972,.886,.816);
+    result=result*(1.-a.a*density)+shelves*density;
+    insideLight=insideLight*(1.-a.a*density*.918)+1.02*shelves*density*night;
+    insideLight+=shelves*density*.253;
+ }
+ return result;
 }
 vec3 casement(vec2 uv,vec3 paint,vec3 dir,vec3 env,float k,float d,float seed,float night,
               out vec3 shine,out float gloss){
@@ -103,8 +119,8 @@ vec3 casement(vec2 uv,vec3 paint,vec3 dir,vec3 env,float k,float d,float seed,fl
  float base=k==24.||k==22.?.214:.239;
  if(k==27.||k==20.)base=.201;
  if(loft)base=.318;
- if(palace)base=.372;
- vec2 span=shop?vec2(.439,.407):vec2(base,loft?.301:palace?.392:.281);
+ if(palace)base=k==29.?.446:.372;
+ vec2 span=shop?vec2(.439,.407):vec2(base,loft?.301:k==29.?.439:palace?.392:.281);
  a.y+=shop?.023:.019;
  float threshold=(k==21.||k==24.||k==27.)?.137:.0;
  vec2 q=a/span;
@@ -121,7 +137,7 @@ vec3 casement(vec2 uv,vec3 paint,vec3 dir,vec3 env,float k,float d,float seed,fl
  float above=smoothstep(.4,.5,abs(a.y));
  vec3 chalk=vec3(.937,.857,.691);
  if(k==26.||k==30.) chalk=vec3(.496,.407,.307);
- if(palace)chalk=vec3(.681,.634,.56);
+ if(palace)chalk=k==29.?vec3(.283,.369,.419):vec3(.806,.701,.532);
  vec3 wall=paint;
  if(!shop){
    float ledge=smoothstep(.392,.465,a.y)*(1.-smoothstep(.457,.471,a.y));
@@ -170,7 +186,12 @@ vec3 casement(vec2 uv,vec3 paint,vec3 dir,vec3 env,float k,float d,float seed,fl
  float ref=.202+.506*pow(slope,3.);
  float variance=.617+.44*f+.079*cos(a.y*3.14159+f);
  vec3 cold=env*variance*(1.21+f*.392);
- vec3 back=mix(room,cold,min(.883,ref+.115));
+ if(palace){
+    cold*=k==29.?vec3(.627,.895,1.02):vec3(.975,.923,.863);
+    ref+=k==29.?.271:.063;
+    roomLight*=k==29.?.741:.92;
+ }
+ vec3 back=mix(room,cold,min(.831,ref+(shop?.096:.162)));
  back*=.652+.348*smoothstep(-.01,.063,-boundary);
  vec3 part=mix(metal,back,1.-grid);
  vec3 rgb=mix(pigment,part,clear);

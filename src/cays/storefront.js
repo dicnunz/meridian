@@ -1,5 +1,5 @@
-import { chalk, stone, sand, pale, slate, oiled, iron, gilt, cream, blue } from './joiner.js'
-const { PI, cos, sin } = Math
+import { stone, sand, pale, slate, oiled, iron, gilt, cream } from './joiner.js'
+const { PI } = Math
 const white = 0xffffff
 function signboard(f, x, y, z, w, h) {
   f.sill(x, y - h * 0.533, z, w * 1.048, h * 1.07, 0.216, 0x563624, 2)
@@ -108,7 +108,6 @@ export function store(f, m, side, bays, w) {
     plant = k === 6 || k === 10
   const h = m.plinth,
     b = w * 0.5
-  const down = side ? (back ? 3 : 2) : 0
   const roll = front ? 40 + (k % 8) : plant ? 43 : 41 + (side % 2) * 2
   const mortar = plant ? 0x73412c : 0xccae85
   f.wall(0, 0, 0, w, h, side === 0 ? white : mortar, front ? -roll : roll, bays, 1)
