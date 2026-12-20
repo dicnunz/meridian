@@ -1,3 +1,5 @@
+import { harbourScreen } from '../borough/occlusion.js'
+import { portScreen } from './facades.js'
 import { arrangements } from './arrangements.js'
 import { packets } from './packetBoat.js'
 import { locate, passageTime } from './passage.js'
@@ -37,6 +39,7 @@ import { crossings } from './arches.js'
 import { warehouses } from './masonry.js'
 import { lamplight } from './lamps.js'
 export function islands() {
+  uni('portClip', true)
   uni('lanterns', null)
   uni('enamelStock', null)
   uni('caysType', null)
@@ -65,6 +68,7 @@ export function islands() {
     quays(add)
     crossings(add)
     warehouses(add)
+    harbourScreen(portScreen())
     lamplight(add)
     tick = towers(add)
     vespers(add)

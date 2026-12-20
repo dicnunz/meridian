@@ -1,3 +1,4 @@
+import { bookOfNames, blocks, spans, landingSpots } from '../src/cays/directory.js'
 import { bell } from '../src/bell/survey.js'
 import { oneFile } from './isolated.js'
 // Render A/B/A with the clock and camera fixed. The second control image
@@ -14,6 +15,12 @@ const browser = await chromium.launch(launchOptions())
 const toggle = process.env.MERIDIAN_AB || 'clusterView'
 const selected = process.env.MERIDIAN_SITES?.split(',')
 if (!/^[a-zA-Z]+$/.test(toggle)) throw Error('Choose one uniform switch')
+const portSites = {}
+if (selected?.some((name) => /^(sight|block|bridge|berth)\d+/.test(name))) {
+  const groups = { sight: bookOfNames().marks, block: blocks, bridge: spans, berth: landingSpots }
+  for (let [k, items] of Object.entries(groups))
+    items.forEach((o, i) => (portSites[k + i] = [o.x, o.z, o.yaw ?? 0, o.pitch ?? 0.04]))
+}
 try {
   const page = await browser.newPage({ viewport: { width: 992, height: 574 } })
   page.setDefaultTimeout(420000)
@@ -26,7 +33,8 @@ try {
   })
   page.on('pageerror', (e) => errors.push(String(e)))
   const ephemeral = await oneFile(page, root + '/index.html')
-  await page.goto(ephemeral.root + '?still&site=' + (selected?.[0].split('-')[0] || '22'), {
+  const first = selected?.[0].split('-')[0]
+  await page.goto(ephemeral.root + '?still&site=' + (portSites[first] ? '40' : first || '22'), {
     waitUntil: 'commit',
   })
   await page.waitForFunction(() => window.ready)
@@ -77,9 +85,10 @@ try {
   ]
   for (const site of (selected || sites).slice(0, +count)) {
     const record = await page.evaluate(
-      ({ site, scale, turns, toggle, bell }) => {
+      ({ site, scale, turns, toggle, bell, portSites }) => {
         const { p, frame, settings, visit, places, renderer, landAt, U } = check
         const point = {
+          ...portSites,
           steps: [bell.x + 3.496, bell.z + 1.74, 0.075, -0.29],
           tickets: [bell.x - 16.116, bell.z + 4.231, -0.831, -0.32],
           bakery: [bell.x - 1.11, bell.z + 16.412, 0.932, -0.12],
@@ -134,15 +143,21 @@ try {
           if (gl.isContextLost() || gl.getError()) throw Error('WebGL error')
           return { rgba, t: performance.now() - t, tri: submissions }
         }
-        Object.assign(settings, { scale, hour: 13.84, weather: 1, fov: 66 })
+        Object.assign(settings, {
+          scale: scale === 'varied' ? '.45' : scale,
+          hour: 13.84,
+          weather: 1,
+          fov: 66,
+        })
         draw(true, 22.84)
         for (let i = 0; i < turns; i++) {
           const clock = 22.84 + 4.73 * i
+          if (scale === 'varied') settings.scale = ['.45', '.75', '1', '.55'][i % 4]
           p.yaw = yaw + i * ((Math.PI * 2.311) / turns)
           p.pitch = i === 0 ? initial : i === 1 ? 0.344 : -0.265
           if (i > 0)
             Object.assign(settings, {
-              hour: i % 2 ? 18.721 : 10.61,
+              hour: i % 3 === 0 ? 20.17 : i % 2 ? 18.721 : 10.61,
               weather: i % 2 ? 0 : 3,
               fov: i % 2 ? 77 : 52,
             })
@@ -184,7 +199,7 @@ try {
         renderer.renderBufferDirect = original
         return { site, views }
       },
-      { site, scale, turns: +turns, toggle, bell },
+      { site, scale, turns: +turns, toggle, bell, portSites },
     )
     rows.push(record)
     fs.writeFileSync(out + '/report.json', JSON.stringify(rows))

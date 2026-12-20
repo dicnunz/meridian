@@ -11,6 +11,7 @@ const size = 768,
   reach = 228,
   count = 4 * size
 const blockId = (x, z) => x + z * 256
+export const panelKey = (x, z) => blockId(floor(x / width), floor(z / width))
 
 // The same panels, lot corners and first setback as the street fabricator.
 // Reject tiny cuts, long chord spans, the openable houses and anything
@@ -25,7 +26,7 @@ export function blockers(stock) {
     for (const q of b.shape) {
       if (q.w < 2.8 || q.w > 47 || !(top > bottom + 1)) continue
       const [x, z] = q.mid
-      const key = blockId(floor(x / width), floor(z / width))
+      const key = panelKey(x, z)
       let list = cells.get(key)
       if (!list) cells.set(key, (list = []))
       // Panels.span winds from B to A as seen from the pavement.
@@ -41,7 +42,11 @@ export function blockers(stock) {
 // a complete vertical interval and the farthest depth of its source.
 // There is deliberately no interpolation or hole filling between buildings.
 export function streetsideScreen(stock) {
-  const cells = blockers(stock)
+  return facadeScreen(blockers(stock), bell, 1900, 1260)
+}
+// The lower harbour has different footprints but the same curvature.
+// Each packed entry supplies its own actual sill and cornice heights.
+export function facadeScreen(cells, origin, xLimit, zLimit) {
   const low = new Float32Array(count),
     top = new Float32Array(count),
     end = new Float32Array(count)
@@ -83,9 +88,9 @@ export function streetsideScreen(stock) {
     previousY = eye.y
     previousZ = eye.z
     available = false
-    const x = eye.x - bell.x,
-      z = eye.z - bell.z
-    if (abs(x) > 1900 || abs(z) > 1260 || abs(eye.y - bell.top) > 155) return false
+    const x = eye.x - origin.x,
+      z = eye.z - origin.z
+    if (abs(x) > xLimit || abs(z) > zLimit || abs(eye.y - origin.top) > 155) return false
     end.fill(Infinity)
     const loX = floor((x - reach) / width),
       hiX = floor((x + reach) / width),
@@ -171,19 +176,16 @@ export function streetsideScreen(stock) {
   return { rebuild, hidden, covered }
 }
 
-let visibility
+let visibility, waterfront
+export function harbourScreen(screen) {
+  waterfront = screen
+}
 export function prepareStreets(stock) {
   visibility = streetsideScreen(stock)
 }
 export function cityScreen(U) {
-  if (
-    !visibility ||
-    !U.cityOcclusion?.value ||
-    U.casting.value ||
-    U.mirroring.value ||
-    U.openShop?.value.w > 0 ||
-    !visibility.rebuild(U.eye.value)
-  )
+  if (!U.cityOcclusion?.value || U.casting.value || U.mirroring.value || U.openShop?.value.w > 0)
     return null
-  return visibility
+  if (visibility?.rebuild(U.eye.value)) return visibility
+  return U.portClip?.value && waterfront?.rebuild(U.eye.value) ? waterfront : null
 }

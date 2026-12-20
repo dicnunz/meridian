@@ -62,6 +62,8 @@ try {
           rail: [1, 'rail', false],
           concourse: [34, 'walk', true],
           street: [35, 'drive', true],
+          harbour: [40, 'walk', true],
+          fair: [39, 'walk', true],
         }[code]
         const start = performance.now()
         settings.scale = tier

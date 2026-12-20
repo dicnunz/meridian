@@ -3,7 +3,7 @@ import path from 'node:path'
 // Optional instrumentation for pacing.js. Costs do not include GPU time.
 // Keep the shipped path free of timing reads and diagnostic state.
 const phaseNames = {
-  main: 'pollPad move liveLine resize world town plants blades turf grass wheat groundCover actors matches fieldwork cattle deer dry insects weather details cabin hall car game explorer rider terrace terraces rail ships spine terminal letterBox tram balloon planes draw hud ambience panorama visible skyLayer steam fibres mill aerial dogs station streets draw openStream',
+  main: 'pollPad move liveLine resize world town plants blades turf grass wheat groundCover actors matches fieldwork cattle deer dry insects weather details cabin hall car game explorer rider terrace terraces rail ships spine terminal letterBox tram balloon planes draw hud ambience panorama visible skyLayer steam fibres mill fair islands aerial dogs station streets draw openStream',
   life: 'visitors traffic customers marketGuests parkedCars gulls environment',
   objects: 'edges water homes shops',
   nature: 'trees near gardenTrees',

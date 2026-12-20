@@ -116,25 +116,61 @@ function group(name, draw, actors, ranges, quick, settings, materials, all) {
     )
     const lamps = instanced(dots, materials.gold, '-bulb', 4.2)
     if (walls && !settings.active && !settings.noCast) walls.userData.fixedShade = 'local'
+    // The camera uses the first part of the list. A shadow map sees
+    // that same prefix plus objects outside the camera. No second
+    // instance buffer, upload or vertex array is required.
     let count = 0,
-      mask = 0
+      mask = 0,
+      prefix = 0
+    const casters = []
+    function append(o) {
+      const k = count++,
+        c = o.ink
+      root.setXYZW(k, o.x, o.y, o.z, o.code)
+      axis.setXYZW(k, o.c, o.s, o.sx, o.sz)
+      clay.setXYZW(k, ((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255, o.sy)
+      trim.setXYZW(k, o.pitch || 0, o.roll || 0, o.phase || 0, o.flap || 0)
+    }
+    const pier = { origin: harbour, reach: settings.active ? 4.7 : 0.93 }
+    if (walls) {
+      const full = walls.geometry
+      // On the tiny contact shadow map the instance selector can use
+      // its own compact buffer. Only touch the shared camera/sun list.
+      walls.onBeforeRender = () => {
+        if (walls.geometry === full) full.instanceCount = U.casting.value ? count : prefix
+      }
+      walls.onAfterRender = () => {
+        full.instanceCount = count
+      }
+    }
     return {
       start() {
-        count = mask = 0
+        count = mask = prefix = 0
+        casters.length = 0
         if (walls) walls.layers.mask = 0
         if (lamps) lamps.layers.mask = 0
       },
-      push(o, bits) {
-        const k = count++,
-          c = o.ink
-        root.setXYZW(k, o.x, o.y, o.z, o.code)
-        axis.setXYZW(k, o.c, o.s, o.sx, o.sz)
-        clay.setXYZW(k, ((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255, o.sy)
-        trim.setXYZW(k, o.pitch || 0, o.roll || 0, o.phase || 0, o.flap || 0)
+      push(o, bits, hiding) {
+        // A billboard can still cast a halo around a wall edge. Keep
+        // the untrimmed night population wherever it includes sprites.
+        if (U.portClip?.value && !(lamps && U.day.value < 0.961)) {
+          if (hiding) bits &= ~1
+          if (!(bits & 1)) {
+            // Also preserve the outer, camera-only population in
+            // mixed shadow groups so the cached depth image sees
+            // exactly the same casters before and after trimming.
+            casters.push(o)
+            mask |= bits
+            return
+          }
+        }
+        append(o)
         mask |= bits
       },
       finish() {
-        if (!count) return
+        prefix = count
+        for (let j = 0; j < casters.length; j++) append(casters[j])
+        if (!count || !mask) return
         for (const a of attrs) {
           a.clearUpdateRanges()
           a.addUpdateRange(0, count * 4)
@@ -143,6 +179,7 @@ function group(name, draw, actors, ranges, quick, settings, materials, all) {
         if (walls) {
           walls.geometry.instanceCount = count
           walls.layers.mask = mask
+          walls.userData.pier = U.portClip?.value && mask & 4 ? pier : null
         }
         if (lamps && mask & 1 && U.day.value < 0.961) {
           lamps.geometry.instanceCount = count
@@ -179,7 +216,7 @@ function group(name, draw, actors, ranges, quick, settings, materials, all) {
         return { x, y, z, r: extent * max(o.sx, o.sy, o.sz) + 0.412, o }
       })
   const radius = extent + 0.412
-  return (eye, fast, view, sphere) => {
+  return (eye, fast, view, sphere, screen) => {
     const range = fast ? quick : ranges
     // At a 7° bearing the copper clock subtends the same angle as
     // it would from the next quay. Keep its hands and window frames.
@@ -226,7 +263,8 @@ function group(name, draw, actors, ranges, quick, settings, materials, all) {
       const adjusted = max(0.001, sqrt(d2) - r) * (seen ? optic : 1)
       let i = 0
       while (i < range.length && adjusted > range[i]) i++
-      ;(cuts[i] || select(i))?.push(actor, bits)
+      const hidden = seen && screen && screen.covered(sphere, settings.active ? 1.772 : 0.673)
+      ;(cuts[i] || select(i))?.push(actor, bits, hidden)
     }
     for (const cut of cuts) cut?.finish()
   }
@@ -254,8 +292,8 @@ export function slips() {
     for (const o of all) o.visible = open
   }
   function link() {
-    all[0].userData.bays = (eye, fast, view, sphere) => {
-      if (all[0].visible) for (const batch of batches) batch(eye, fast, view, sphere)
+    all[0].userData.bays = (eye, fast, view, sphere, screen) => {
+      if (all[0].visible) for (const batch of batches) batch(eye, fast, view, sphere, screen)
     }
   }
   return { add, set, link }

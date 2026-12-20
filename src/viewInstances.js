@@ -16,8 +16,12 @@ const byKind = {
   'floor-far': ['rooted', 'form', 1.2, 0.53],
   'floor-close': ['rooted', 'form', 1.2, 0.58],
 }
-function clipper(src, kind, tiles, origin) {
-  const [key, size, mult, pad, local] = tiles ? ['fit', null, 1, 0] : byKind[kind]
+function clipper(src, kind, tiles, origin, pier) {
+  const [key, size, mult, pad, local] = pier
+    ? ['berth', null, 1, 0, true]
+    : tiles
+      ? ['fit', null, 1, 0]
+      : byKind[kind]
   const root = src.attributes[key]
   if (!root) return null
   const scale = size ? src.attributes[size] : root
@@ -35,8 +39,13 @@ function clipper(src, kind, tiles, origin) {
     high = Math.max(high, y)
     radius = Math.max(radius, x * x + z * z)
   }
-  const yShift = kind === 'bird' ? 0 : (high + low) * 0.5
+  const yShift = pier || kind === 'bird' ? 0 : (high + low) * 0.5
   const baseSize = Math.sqrt(radius + Math.max((high - yShift) ** 2, (low - yShift) ** 2)) * mult
+  // Quayside casts share one location in harbour coordinates. The largest
+  // of the three scaling factors bounds the whole design around its pivot,
+  // including yaw, roll and pitch. Reserve room for fabric and moving doors.
+  const width = pier && src.attributes.axis.array,
+    height = pier && src.attributes.clay.array
   const out = new InstancedBufferGeometry()
   const attributes = []
   for (const [name, attr] of Object.entries(src.attributes)) {
@@ -70,11 +79,15 @@ function clipper(src, kind, tiles, origin) {
         indices[num++] = i
         continue
       }
-      const factor = local ? 1 : Math.abs(factors[4 * i + at])
+      const factor = pier
+        ? Math.max(Math.abs(width[k + 2]), Math.abs(width[k + 3]), Math.abs(height[k + 3]))
+        : local
+          ? 1
+          : Math.abs(factors[4 * i + at])
       const y = coords[k + 1] + yShift * factor
       const a = (coords[k] + x0) / R
       sphere.center.set((R - y) * Math.sin(a), R - eye.y - (R - y) * Math.cos(a), coords[k + 2] + z0)
-      sphere.radius = baseSize * factor + pad
+      sphere.radius = pier ? (baseSize * 1.006 + pier) * factor + 0.23 : baseSize * factor + pad
       if (!planes.intersectsSphere(sphere) || streets?.covered(sphere, 0.295)) continue
       if (indices[num] !== i) changed = true
       indices[num++] = i
@@ -110,11 +123,16 @@ export function viewInstances(scene) {
     select(planes, eye, layer, streets = null) {
       const cache = layer === 0 ? camera : light
       for (const ob of scene.children) {
-        if (!ob.visible || !ob.layers.isEnabled(layer) || (!byKind[ob.userData.kind] && !ob.userData.tiles))
-          continue
+        if (!ob.visible || !ob.layers.isEnabled(layer)) continue
+        const pier = layer === 2 && ob.userData.pier
+        if (!byKind[ob.userData.kind] && !ob.userData.tiles && !pier) continue
         const g = ob.geometry
         if (!g.isInstancedBufferGeometry || !g.instanceCount) continue
-        if (!cache.has(g)) cache.set(g, clipper(g, ob.userData.kind, ob.userData.tiles, ob.position))
+        if (!cache.has(g))
+          cache.set(
+            g,
+            clipper(g, ob.userData.kind, ob.userData.tiles, pier?.origin || ob.position, pier?.reach),
+          )
         const select = cache.get(g)
         if (!select) continue
         const next = select(planes, eye, streets)
