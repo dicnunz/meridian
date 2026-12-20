@@ -55,7 +55,7 @@ import { shader, uni } from '../../render.js'
 import { fountain } from './fountain.js'
 import { runningWater, waterCourse, waterLight } from './jets.js'
 
-export function installParks(plan, signs) {
+export async function installParks(plan, signs, yieldToPage) {
   uni('marketHour', 12)
   registerGround(raisedGround(plan))
   cisterns(plan)
@@ -67,6 +67,7 @@ export function installParks(plan, signs) {
   civicDraw(draw, plan, signs, repeat)
   townBills(uni)
   playFetch(plan)
+  await yieldToPage()
   pavilionsDraw(draw)
   backlineDraw(draw)
   const stageStep = summerPlayers(plan, draw)
@@ -86,27 +87,33 @@ export function installParks(plan, signs) {
     [1, 57, 25, 36, 19],
     [0, 421, 272, 187, 81],
   ])
+  await yieldToPage()
   const greenGlass = makeHall(draw)
   houseDraw(draw, greenGlass)
   planterDraw(draw)
   flowerDraw(draw, shader)
   lilyDraw(draw, shader)
+  await yieldToPage()
   butterflies(draw, shader)
   naturalists(plan)
   garlands(draw)
+  await yieldToPage()
   factoryDraw(draw)
   stockDraw(draw)
   gantryDraw(draw)
   windmill(draw)
   faraday(draw)
+  await yieldToPage()
   installClub(draw, hands)
   sculling(draw)
+  await yieldToPage()
   const museum = planetMuseum(draw, uni, shader)
   dome(draw, museum)
   rotundaDraw(draw)
   sights(draw)
   rigging(plan)
   shaftLocations(plan)
+  await yieldToPage()
   furnishings(draw)
   dinnerTables(plan)
   setMarket(plan)
@@ -140,6 +147,7 @@ export function installParks(plan, signs) {
     [1, 8.471, 4.173, 0, 0],
     [0, 21.1, 9.9, 7, 4],
   ])
+  await yieldToPage()
   realProduce(plan, signs)
   draw('horloge', clockTower, [
     [2, 22, 8, 0, 0],
@@ -161,6 +169,7 @@ export function installParks(plan, signs) {
     [1, 87, 38, 54, 14],
     [0, 610, 338, 233, 84],
   ])
+  await yieldToPage()
   const moving = shader(waterCourse, waterLight)
   draw(
     'flight',
@@ -174,6 +183,7 @@ export function installParks(plan, signs) {
     { pad: 1.51, order: 0.284 },
     'jets',
   )
+  await yieldToPage()
   const craneStep = gantryDrive(plan, uni)
   const sailStep = sailingClub(plan, draw)
   sailHere(plan)

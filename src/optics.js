@@ -199,6 +199,21 @@ export function optics(renderer, U, floatDepth = false) {
   return {
     uniforms,
     still,
+    firstExposure(fast, volume) {
+      const view = new Map(),
+        sun = new Map()
+      if (volume) sun.set(atmosphere, screen.geometry)
+      if (fast) {
+        if (volume) view.set(mobile, screen.geometry)
+      } else {
+        sun.set(shade, screen.geometry)
+        sun.set(expose.pass, screen.geometry)
+        view.set(display, screen.geometry)
+      }
+      // Meter, haze and half-resolution lighting are offscreen programs.
+      // The two display responses are always drawn with ordinary depth.
+      return { view, sun, display: true }
+    },
     captureMotion(cam) {
       const { width, height } = renderer.domElement
       moving.setSize(width, height)

@@ -21,7 +21,7 @@ import { construct } from './bell/client.js'
 import { exchangeHall } from './bell/station.js'
 import { hallAir, underGlass } from './bell/survey.js'
 import { suspendedDust } from './motes.js'
-import { cascadeCache } from './render.js'
+import { cascadeCache, firstView, primeViews } from './render.js'
 import { workshopStats } from './workshopClient.js'
 import { openStream } from './streaming.js'
 import { seaWalls } from './catwalks.js'
@@ -64,7 +64,7 @@ import { life } from './life.js'
 import { undergrowth } from './undergrowth.js'
 import { architecture, sheltered } from './objects.js'
 import { harvest, vegetation, meadow, clouds } from './nature.js'
-import { U, renderer, scene, camera, lens, draw, textures, terrain, sky } from './render.js'
+import { U, renderer, scene, camera, lens, draw, landscape, textures, terrain, sky } from './render.js'
 import { ground, homeZ, smooth, clamp, mod } from './land.js'
 import {
   blocked,
@@ -107,6 +107,8 @@ import { elevator } from './lookout.js'
 import { stormLevel } from './swell.js'
 import { harbour } from './harbour.js'
 import { takeLift } from './decks.js'
+import { framePresented } from './firstLight.js'
+import { omitEmpty } from './emptyBatches.js'
 import { adaptation, movementClock } from './quality.js'
 import { airCamera } from './winch.js'
 import { aerostat } from './aerostat.js'
@@ -119,22 +121,33 @@ import { aerialTram } from './tram.js'
 import { solarAxis } from './axis.js'
 const $ = (id) => document.getElementById(id)
 async function init() {
+  let lastYield = performance.now()
   const showStage = async (label) => {
-    $('loadmsg').textContent = label
+    if (!label && performance.now() - lastYield < 38) return
+    if (label) $('loadmsg').textContent = label
+    // Give the browser a paint and input opportunity while we assemble
+    // geometry. A second callback is necessary when already in a rAF.
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    lastYield = performance.now()
+  }
+  const height = landscape()
+  async function groundPlan() {
+    await height
+    await showStage('Building the landscape')
+    terrain()
+    await showStage()
+    outcrop()
+    cascade()
+    sky()
+    seaWalls()
   }
   const [workshop, cast, baseCity] = await Promise.all([
     construct(),
     fittingRoom(),
-    textures().then(prepareCity),
+    height.then(prepareCity),
+    textures().then(signs),
+    groundPlan(),
   ])
-  await showStage('Building the landscape')
-  signs()
-  terrain()
-  outcrop()
-  cascade()
-  sky()
-  seaWalls()
   await showStage('Preparing streets and transport')
   const motorway = parkways(),
     cloud = clouds(),
@@ -145,7 +158,7 @@ async function init() {
     groundCover = undergrowth(),
     town = architecture(),
     station = exchangeHall(workshop),
-    streets = placeCity(baseCity),
+    streets = await placeCity(baseCity, showStage),
     letterBox = ruralPost(),
     details = decorations(),
     fieldwork = farming(),
@@ -156,8 +169,9 @@ async function init() {
     actors = life(cast),
     explorer = traveller(cast.get('traveller')),
     rider = riding(),
-    matches = courtside(),
-    steam = vapor(),
+    matches = courtside()
+  await showStage()
+  const steam = vapor(),
     fibres = suspendedDust(),
     cattle = stock(),
     deer = woodlandDeer(),
@@ -177,6 +191,7 @@ async function init() {
     rail = structure(),
     terraces = railTerraces(),
     wheat = harvest()
+  omitEmpty(scene, (U.skipEmpty = { value: true }))
   await showStage('Preparing the first view')
   input()
   landAt(start.x, start.z, start.yaw, start.pitch)
@@ -185,7 +200,10 @@ async function init() {
     frames = 0,
     scale = 1,
     avg = 0.03
-  const adapt = adaptation(),
+  const params = new URLSearchParams(location.search)
+  const test = params.has('still')
+  const motion = !test && settings.scale === 'auto' && softwareGraphics()
+  const adapt = adaptation(motion),
     playerInterval = movementClock()
   document.addEventListener('visibilitychange', () => {
     last = 0
@@ -204,12 +222,15 @@ async function init() {
     nextStill = 0,
     lastDraw = 0,
     holding = false
-  let params = new URLSearchParams(location.search),
-    test = params.has('still')
   // The numbered map links also work in a live, playable session.
   const requested = params.get('site')
   const destination = /^\d{1,3}$/.test(requested || '') ? places[Number(requested)] : null
-  if (destination) visit(destination)
+  if (destination) {
+    visit(destination)
+    lastYaw = p.yaw
+    lastPitch = p.pitch
+    lastZoom = p.zoom
+  }
   function resize() {
     camera.aspect = Math.max(1, innerWidth) / Math.max(1, innerHeight)
     camera.fov = p.match
@@ -503,7 +524,6 @@ async function init() {
         requestAnimationFrame(frame)
         return
       }
-      nextStill = t + budget.interval
       stillId = id
     } else stillId = ''
     if (holding && lastDraw) avg = Math.min(5, (t - lastDraw) / 1000)
@@ -517,15 +537,26 @@ async function init() {
         (settings.scale === 'auto' ? scale : +settings.scale) < 0.6,
       )
     world(manual)
+    if (stillId) nextStill = performance.now() + budget.interval
     hud(avg)
     ambience(clock, settings.weather, U.day.value, U.eye.value)
     if (!frames++) {
+      if (!test) {
+        framePresented(renderer).then(() => {
+          last = lastDraw = 0
+          if (stillId) nextStill = performance.now() + budget.interval
+          $('loading').hidden = true
+          window.ready = true
+          requestAnimationFrame(frame)
+        })
+        return
+      }
       $('loading').hidden = true
       window.ready = true
     }
     if (!test) requestAnimationFrame(frame)
   }
-  function world(manual, aim) {
+  function world(manual, aim, collect = false) {
     if (aim) openStream(p, true)
     let elev = Math.cos(((settings.hour - 12.5) * Math.PI) / 12)
     U.day.value = smooth(-0.24, 0.29, elev)
@@ -700,6 +731,7 @@ async function init() {
       hall(p, clock, fast)
       terminal(p, clock, fast)
       if (aim) aim()
+      if (collect) return firstView(fast)
       draw(
         fast,
         renderScale < 0.9,
@@ -752,18 +784,37 @@ async function init() {
       takeLift,
       keys,
     }
-  // Software WebGL can block for several seconds the first time it
-  // submits the reduced terrain and vegetation shaders. Draw one small
-  // movement frame under the loading screen, using the actual materials.
-  // Hardware-accelerated browsers can go straight to the full view.
-  if (!test && settings.scale === 'auto' && softwareGraphics()) {
+  const parallel =
+    (!test || params.has('prime')) &&
+    !params.has('sync') &&
+    !p.pod &&
+    !p.dive &&
+    renderer.extensions.has('KHR_parallel_shader_compile')
+  const movingScale = Math.min(0.4, Math.sqrt(110000 / Math.max(1, innerWidth * innerHeight)))
+  if (parallel) {
+    await showStage('Preparing light and materials')
+    const passes = []
+    if (motion) {
+      scale = movingScale
+      resize()
+      passes.push(world(undefined, undefined, true))
+    }
+    scale = 1
+    resize()
+    passes.push(world(undefined, undefined, true))
+    await primeViews(passes)
+  }
+  // On software WebGL the first actual upload and movement draw can
+  // still be costly even if linking has already completed.
+  if (motion) {
     await showStage('Preparing movement')
-    scale = Math.min(0.4, Math.sqrt(110000 / Math.max(1, innerWidth * innerHeight)))
+    scale = movingScale
     resize()
     world()
+    await framePresented(renderer)
     scale = 1
-    await showStage('Lighting ' + (destination?.name || places[0].name))
   }
+  if (parallel || motion) await showStage('Lighting ' + (destination?.name || places[0].name))
   requestAnimationFrame(frame)
 }
 function softwareGraphics() {

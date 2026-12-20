@@ -93,3 +93,17 @@ assert.equal(qslow, 0.135)
 for (let f = 0; f < 50; f++) assert.equal(clock(1 / 60), 1 / 60)
 assert(clock(2.4) < 0.05)
 console.log('Motion advances at display time with bounded progress through stalls.')
+
+for (const px of [960 * 540, 1920 * 1080, 3840 * 2160]) {
+  const start = adaptation(true)
+  const view = start(0.016, false, px)
+  assert(view.slow && view.resting && view.scale === 1)
+  assert(start(11, false, px).resting)
+  for (let i = 0; i < 500; i++) assert(start(0.016, false, px, true).slow)
+  const moving = start(0.016, true, px, true)
+  assert(moving.slow && !moving.resting && moving.scale <= 0.4)
+  let next
+  for (let i = 0; i < 680; i++) next = start(0.016, true, px)
+  assert(!next.slow && next.scale === 1)
+}
+console.log('Software entry starts sharp, moves immediately in budget, returns to native on recovery.')

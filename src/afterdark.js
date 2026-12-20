@@ -79,6 +79,7 @@ export function exposureMeter(uniforms, material) {
     back = swap
     uniforms.meter.value = front.texture
   }
+  expose.pass = shade
   expose.meter = () => front
   return expose
 }

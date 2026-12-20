@@ -140,6 +140,7 @@ try {
   await page.waitForFunction(() => window.ready)
   console.log('ready', Date.now() - start)
   await page.waitForFunction(() => timings.frames.length >= 8)
+  console.log('eighth refresh', Date.now() - start)
   await page.screenshot({ path: out + '/initial.jpg', quality: 95 })
   await page.keyboard.down('w')
   const move = await page.evaluate(() => timings.frames.length)
@@ -170,6 +171,13 @@ try {
     times.frames.slice(move, move + 14).map((q) => q.dt),
   )
   console.log('errors', errors)
+  assert.equal(
+    await page.evaluate(() => {
+      const gl = document.getElementById('game').getContext('webgl2')
+      return gl.isContextLost() || gl.getError() !== 0
+    }),
+    false,
+  )
   assert.deepEqual(isolation.requests, [isolation.root])
   assert.deepEqual(errors, [])
 } finally {

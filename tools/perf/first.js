@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict'
+import { visiblePrograms, framePresented } from '../../src/firstLight.js'
+import { Mesh, Scene, BufferGeometry, InstancedBufferGeometry, ShaderMaterial } from 'three'
+
+const scene = new Scene()
+const fixture = (mask, visible, fixed, count, caster = true) => {
+  const mat = new ShaderMaterial()
+  const g = count === null ? new BufferGeometry() : new InstancedBufferGeometry()
+  if (count !== null) g.instanceCount = count
+  if (caster) mat.caster = new ShaderMaterial()
+  const o = new Mesh(g, mat)
+  o.layers.mask = mask
+  o.visible = visible
+  if (fixed) o.userData.fixedShade = fixed
+  o.userData.complete = mat
+  scene.add(o)
+  return mat
+}
+const a = fixture(7, true, 'local', 1)
+const b = fixture(11, true, 'local', null)
+fixture(15, false, 'global', 1)
+fixture(1, true, false, 0)
+const c = fixture(2, true, false, 3, false)
+const d = fixture(0, true, 'global', 16)
+const compact = visiblePrograms(scene, true)
+const full = visiblePrograms(scene, false)
+assert.deepEqual([...compact.view.keys()], [a, b])
+assert.deepEqual([...full.view.keys()], [a, b])
+assert.deepEqual([...compact.sun.keys()], [b.caster, d.caster])
+assert.deepEqual([...full.sun.keys()], [a.caster, b.caster, c])
+
+let n = 0
+const prev = globalThis.requestAnimationFrame
+globalThis.requestAnimationFrame = (fn) => queueMicrotask(() => fn(n++))
+try {
+  for (const mode of ['normal', 'lost', 'unsupported', 'reset', 'failed']) {
+    const token = {}
+    let polls = 0,
+      freed = 0,
+      flushed = 0
+    const gl = {
+      SYNC_GPU_COMMANDS_COMPLETE: 1,
+      TIMEOUT_EXPIRED: 2,
+      isContextLost() {
+        return mode === 'lost' || (mode === 'reset' && polls > 1)
+      },
+      fenceSync(command, flags) {
+        assert.equal(command, 1)
+        assert.equal(flags, 0)
+        return mode === 'unsupported' ? null : token
+      },
+      flush() {
+        flushed++
+      },
+      clientWaitSync(sync, flags, time) {
+        assert.equal(sync, token)
+        assert.equal(flags, 0)
+        assert.equal(time, 0)
+        polls++
+        return mode === 'failed' ? 3 : polls < 9 ? 2 : 0
+      },
+      deleteSync(sync) {
+        assert.equal(sync, token)
+        freed++
+      },
+    }
+    await framePresented({ getContext: () => gl })
+    const skipped = mode === 'lost' || mode === 'unsupported'
+    assert.equal(polls, skipped ? 0 : mode === 'normal' ? 9 : mode === 'failed' ? 1 : 2)
+    assert.equal(flushed, +!skipped)
+    assert.equal(freed, +(!skipped && mode !== 'reset'))
+  }
+} finally {
+  if (prev) globalThis.requestAnimationFrame = prev
+  else delete globalThis.requestAnimationFrame
+}
+console.log('First view selection, fence status, unavailable fences and context loss', n)

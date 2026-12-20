@@ -89,7 +89,8 @@ export function localMesh(g, material, tag) {
   }
   return o
 }
-export function placeCity(parts) {
+export async function placeCity(parts, yieldToPage) {
+  await yieldToPage('Building Bellwether')
   const ground = parts.find(([g]) => g.userData.civic)?.[0]
   const mask = ground?.userData.civic
   if (!mask) throw Error('Missing civic ground plan')
@@ -109,6 +110,7 @@ export function placeCity(parts) {
     streets,
   )
   const signs = roadside(plots)
+  await yieldToPage()
   const plate = shadowPlate(renderer, U)
   uni('guildWindow', 0)
   const brick = shader(elevationVertex, elevationSurface, {
@@ -162,22 +164,28 @@ export function placeCity(parts) {
     sphere.radius = 61.32
     if (planes.intersectsSphere(sphere)) outline.layers.enable(0)
   }
+  await yieldToPage()
   const market = fitShops(collection, signs)
   const stores = openBusinesses(market)
   trading().rooms = directoryOfHouses(collection.stock, trading().directory)
   const suiteStep = guildRooms(trading())
   const wires = overhead(signs)
   const lineStep = electric(signs, wires, parts)
+  await yieldToPage()
   const cover = avenueTrees(signs)
   const kit = installStreetKit(signs, cover, plots)
   cover.trees.push(...roofTrees)
   const works = makePlaces(plots, kit, signs.field)
   const dry = surveyRoofs(works, uni, U)
-  const parkStep = installParks(works, signs)
+  await yieldToPage('Planting the public gardens')
+  const parkStep = await installParks(works, signs, yieldToPage)
+  await yieldToPage('Opening the streets')
   publicPlaces(kit)
   registerSurvey(collection.stock, plots, trading(), works.fairfield, stopPins)
   installFootways(signs.field.data, trading().directory, stopPins, carDistrict().walkers, works)
+  await yieldToPage()
   const daybreak = fitDawn(collection, signs, cover)
+  await yieldToPage()
   windowSurvey(uni, mirrors, cover.trees)
   plantStands(cover.trees)
   plantBeds(plots, signs)

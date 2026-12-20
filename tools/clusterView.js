@@ -10,6 +10,9 @@ const [root = 'dist', out = 'qa/clusterView', scale = '.46', turns = '3', count 
   process.argv.slice(2)
 fs.mkdirSync(out, { recursive: true })
 const browser = await chromium.launch(launchOptions())
+const toggle = process.env.MERIDIAN_AB || 'clusterView'
+const selected = process.env.MERIDIAN_SITES?.split(',')
+if (!/^[a-zA-Z]+$/.test(toggle)) throw Error('Choose one uniform switch')
 try {
   const page = await browser.newPage({ viewport: { width: 992, height: 574 } })
   page.setDefaultTimeout(420000)
@@ -22,7 +25,9 @@ try {
   })
   page.on('pageerror', (e) => errors.push(String(e)))
   const ephemeral = await oneFile(page, root + '/index.html')
-  await page.goto(ephemeral.root + '?still&site=22', { waitUntil: 'commit' })
+  await page.goto(ephemeral.root + '?still&site=' + (selected?.[0].split('-')[0] || '22'), {
+    waitUntil: 'commit',
+  })
   await page.waitForFunction(() => window.ready)
   const rows = []
   const sites = [
@@ -69,9 +74,9 @@ try {
     'gallery',
     'forest',
   ]
-  for (const site of sites.slice(0, +count)) {
+  for (const site of (selected || sites).slice(0, +count)) {
     const record = await page.evaluate(
-      ({ site, scale, turns }) => {
+      ({ site, scale, turns, toggle }) => {
         const { p, frame, settings, visit, places, renderer, landAt, U } = check
         const point = {
           barn: [40.49, -25251.84, 3.17, -0.041],
@@ -93,7 +98,7 @@ try {
           initial = p.pitch
         const views = []
         const draw = (value, clock) => {
-          U.clusterView.value = value
+          U[toggle].value = value
           const t = performance.now()
           frame(performance.now(), undefined, clock)
           const w = gl.drawingBufferWidth,
@@ -151,7 +156,7 @@ try {
         }
         return { site, views }
       },
-      { site, scale, turns: +turns },
+      { site, scale, turns: +turns, toggle },
     )
     rows.push(record)
     fs.writeFileSync(out + '/report.json', JSON.stringify(rows))
@@ -177,6 +182,7 @@ try {
       fraction: sum('compact') / sum('original'),
     }),
   )
+  assert.deepEqual(ephemeral.requests, [ephemeral.root])
   assert(delta.every((q) => q.total < 9 || q.total < q.controls))
 } finally {
   await browser.close()

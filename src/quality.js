@@ -1,8 +1,11 @@
 // The first draw may pay for shader translation, texture uploads and
 // changes of scene. Only a run of slow frames should change graphics
 // tier. Never count a skipped idle frame as a fast draw.
-export function adaptation() {
-  let level = 0,
+export function adaptation(constrained = false) {
+  // A known software rasterizer can keep the sharp opening view and
+  // start responding in motion quality without first queuing several
+  // more very expensive full-resolution frames.
+  let level = constrained ? 5 : 0,
     still = 0.7,
     bad = 0,
     pressure = 0,
@@ -12,11 +15,11 @@ export function adaptation() {
     good = 0,
     hold = 0,
     probe = 0,
-    underLoad = false
+    underLoad = constrained
   let heavy = 0,
     overrun = 0,
     normal = 0,
-    interval = 2400,
+    interval = constrained ? 4200 : 2400,
     resting = true
   return (dt, moving, pixels, held = false) => {
     const levels = [1, 0.85, 0.7, 0.55, 0.44, Math.min(0.4, Math.sqrt(110000 / Math.max(1, pixels)))]

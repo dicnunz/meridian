@@ -48,9 +48,36 @@ export function library([encoded, length, layout]) {
 // number of complete rows is kept so that the seam stays exact.
 export function reliefMap([encoded, w, h, glow]) {
   const n = w * h
+  return unfold(w, h, restore(encoded, n * 3), glow ? restore(glow, n) : null)
+}
+
+// Reading a full relief and lighting layer blocks a busy main thread for a
+// noticeable stretch on smaller devices. Prefer the browser's streaming
+// decoder. The asset format and the byte-exact JS fallback stay identical.
+async function streamMap(encoded, n) {
+  const bytes = new Blob([fromText(encoded)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))
+  const data = new Uint8Array(await new Response(bytes).arrayBuffer())
+  if (data.length !== n) throw Error('Incomplete survey')
+  return data
+}
+export async function readRelief(packet) {
+  if (typeof DecompressionStream === 'function' && typeof Blob === 'function') {
+    const [source, w, h, glow] = packet
+    try {
+      const [elevation, light] = await Promise.all([
+        streamMap(source, w * h * 3),
+        glow ? streamMap(glow, w * h) : null,
+      ])
+      return unfold(w, h, elevation, light)
+    } catch {
+      // Some browsers implement deflate, but not raw deflate.
+    }
+  }
+  return reliefMap(packet)
+}
+function unfold(w, h, data, alpha) {
+  const n = w * h
   const pixels = new Uint8Array(n * 4)
-  const data = restore(encoded, n * 3)
-  const alpha = glow ? restore(glow, n) : null
   const prior = new Uint16Array(w),
     shade = new Uint8Array(w)
   let i = 0

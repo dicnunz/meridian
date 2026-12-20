@@ -1,3 +1,6 @@
+import { texturePlan, decodeMaps, fitMap } from './texturePlan.js'
+import { shaderLibrary } from './shaderLibrary.js'
+import { visiblePrograms, preflight } from './firstLight.js'
 import { dippedLights } from './dipped.js'
 import { illuminated } from './counties/light.js'
 import { landscapeShadow } from './parkway/shade.js'
@@ -7,7 +10,7 @@ import { softLight } from './penumbra.js'
 import { viewInstances } from './viewInstances.js'
 import { depthBuffer, sunCache } from './sunCache.js'
 import { heightLimits, lattice, fieldSelection } from './lattice.js'
-import { reliefMap, library } from './archive.js'
+import { readRelief, library } from './archive.js'
 import { forView, shadowBounds } from './cluster.js'
 import { staticLighting, shadowMotion } from './rollingShade.js'
 import { architecturalGlass, architecturalSkin, stencil, windowHaze } from './pressure.js'
@@ -134,104 +137,106 @@ uni('storm', 0)
 uni('stormPulse', new T.Vector4(0, 1, 0, 0))
 uni('voltage', 0)
 uni('sun', new T.Vector3(0.69, 0.55, -0.48).normalize())
+// The streets and contour survey only need the height field. Decode
+// it first and allow their workers to build while the other images load.
+export function landscape() {
+  return loadTexture(['height.png', files['height.png']])
+}
+const materials = texturePlan(
+  new URLSearchParams(location.search).get('textures'),
+  navigator.deviceMemory,
+  window.matchMedia('(pointer: coarse)').matches,
+)
+async function loadTexture([n, url]) {
+  if (n === 'height.png' && Array.isArray(url)) {
+    const bytes = await readRelief(url)
+    setHeightMap(bytes)
+    if (url[4]) {
+      const glow = new T.DataTexture(library(url[4]), 256, 256, T.RedFormat)
+      glow.magFilter = glow.minFilter = T.LinearFilter
+      glow.wrapT = T.ClampToEdgeWrapping
+      glow.wrapS = T.RepeatWrapping
+      glow.needsUpdate = true
+      U.uplight.value = glow
+    }
+    const tx = new T.DataTexture(bytes, url[1], url[2])
+    tx.magFilter = tx.minFilter = T.LinearFilter
+    tx.wrapT = T.ClampToEdgeWrapping
+    tx.wrapS = T.RepeatWrapping
+    tx.needsUpdate = true
+    uni('height', tx)
+    return
+  }
+  let im = new Image()
+  im.src = url
+  await im.decode()
+  if (n === 'hallField.webp') {
+    uni('hallField', lightVolume(im))
+    return
+  }
+  let tx = new T.Texture(fitMap(im, n, materials))
+  if (n === 'cumulus.png') {
+    const canvas = document.createElement('canvas')
+    canvas.width = 2048
+    canvas.height = 1024
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })
+    ctx.drawImage(im, 0, 0)
+    const pixels = ctx.getImageData(0, 0, 2048, 1024).data
+    const field = new Uint8Array(128 * 128 * 128)
+    for (let i = 0; i < field.length; i++) field[i] = pixels[i * 4]
+    const cloud = new T.Data3DTexture(field, 128, 128, 128)
+    cloud.format = T.RedFormat
+    cloud.magFilter = cloud.minFilter = T.LinearFilter
+    cloud.wrapS = cloud.wrapT = cloud.wrapR = T.RepeatWrapping
+    cloud.needsUpdate = true
+    U.cloudNoise.value = cloud
+    return
+  }
+  if (n === 'height.png') {
+    let cvs = document.createElement('canvas')
+    cvs.width = cvs.height = 2048
+    let c = cvs.getContext('2d', { willReadFrequently: true })
+    c.drawImage(im, 0, 0)
+    let ar = c.getImageData(0, 0, 2048, 2048).data
+    setHeightMap(ar)
+    tx = new T.DataTexture(new Uint8Array(ar.buffer), 2048, 2048)
+    tx.magFilter = tx.minFilter = T.LinearFilter
+    tx.wrapT = T.ClampToEdgeWrapping
+  } else {
+    tx.wrapT = T.RepeatWrapping
+    tx.anisotropy =
+      n.endsWith('.png') ||
+      n === 'vapour.jpg' ||
+      n === 'biomes.jpg' ||
+      n === 'canopy.jpg' ||
+      n === 'stand.webp' ||
+      n === 'overstory.webp'
+        ? 1
+        : Math.min(renderer.capabilities.getMaxAnisotropy(), 4)
+  }
+  if (n === 'lintel.webp' || n === 'shophands.webp') {
+    tx.anisotropy = 1
+    tx.format = T.RedFormat
+  }
+  if (n === 'biomes.jpg') tx.wrapT = T.ClampToEdgeWrapping
+  // Average colour and coverage together. Without this, fully
+  // transparent texels create a black edge around each tiny leaf.
+  if (n === 'boughs.webp' || n === 'stand.webp' || n === 'overstory.webp') tx.premultiplyAlpha = true
+  if (n === 'prairie.webp' || n === 'hothouse.webp' || n === 'flats.webp') {
+    tx.anisotropy = 1
+    tx.premultiplyAlpha = true
+  }
+  if (n === 'hangar.webp' || n === 'indirect.webp' || n === 'atrium.webp' || n === 'hollis.webp') {
+    tx.anisotropy = 1
+    tx.generateMipmaps = false
+    tx.minFilter = T.LinearFilter
+  }
+  tx.wrapS = T.RepeatWrapping
+  tx.needsUpdate = true
+  uni(n.split('.')[0], tx)
+}
 export async function textures() {
-  await Promise.all(
-    Object.entries(files).map(async ([n, url]) => {
-      if (n === 'height.png' && Array.isArray(url)) {
-        const bytes = reliefMap(url)
-        setHeightMap(bytes)
-        if (url[4]) {
-          const glow = new T.DataTexture(library(url[4]), 256, 256, T.RedFormat)
-          glow.magFilter = glow.minFilter = T.LinearFilter
-          glow.wrapT = T.ClampToEdgeWrapping
-          glow.wrapS = T.RepeatWrapping
-          glow.needsUpdate = true
-          U.uplight.value = glow
-        }
-        const tx = new T.DataTexture(bytes, url[1], url[2])
-        tx.magFilter = tx.minFilter = T.LinearFilter
-        tx.wrapT = T.ClampToEdgeWrapping
-        tx.wrapS = T.RepeatWrapping
-        tx.needsUpdate = true
-        uni('height', tx)
-        return
-      }
-      if (
-        n === 'suite.webp' ||
-        n === 'suiteField.webp' ||
-        n === 'roomCards.webp' ||
-        n === 'outingCards.webp'
-      )
-        return
-      let im = new Image()
-      im.src = url
-      await im.decode()
-      if (n === 'hallField.webp') {
-        uni('hallField', lightVolume(im))
-        return
-      }
-      let tx = new T.Texture(im)
-      if (n === 'cumulus.png') {
-        const canvas = document.createElement('canvas')
-        canvas.width = 2048
-        canvas.height = 1024
-        const ctx = canvas.getContext('2d', { willReadFrequently: true })
-        ctx.drawImage(im, 0, 0)
-        const pixels = ctx.getImageData(0, 0, 2048, 1024).data
-        const field = new Uint8Array(128 * 128 * 128)
-        for (let i = 0; i < field.length; i++) field[i] = pixels[i * 4]
-        const cloud = new T.Data3DTexture(field, 128, 128, 128)
-        cloud.format = T.RedFormat
-        cloud.magFilter = cloud.minFilter = T.LinearFilter
-        cloud.wrapS = cloud.wrapT = cloud.wrapR = T.RepeatWrapping
-        cloud.needsUpdate = true
-        U.cloudNoise.value = cloud
-        return
-      }
-      if (n === 'height.png') {
-        let cvs = document.createElement('canvas')
-        cvs.width = cvs.height = 2048
-        let c = cvs.getContext('2d', { willReadFrequently: true })
-        c.drawImage(im, 0, 0)
-        let ar = c.getImageData(0, 0, 2048, 2048).data
-        setHeightMap(ar)
-        tx = new T.DataTexture(new Uint8Array(ar.buffer), 2048, 2048)
-        tx.magFilter = tx.minFilter = T.LinearFilter
-        tx.wrapT = T.ClampToEdgeWrapping
-      } else {
-        tx.wrapT = T.RepeatWrapping
-        tx.anisotropy =
-          n.endsWith('.png') ||
-          n === 'vapour.jpg' ||
-          n === 'biomes.jpg' ||
-          n === 'canopy.jpg' ||
-          n === 'stand.webp' ||
-          n === 'overstory.webp'
-            ? 1
-            : Math.min(renderer.capabilities.getMaxAnisotropy(), 4)
-      }
-      if (n === 'lintel.webp' || n === 'shophands.webp') {
-        tx.anisotropy = 1
-        tx.format = T.RedFormat
-      }
-      if (n === 'biomes.jpg') tx.wrapT = T.ClampToEdgeWrapping
-      // Average colour and coverage together. Without this, fully
-      // transparent texels create a black edge around each tiny leaf.
-      if (n === 'boughs.webp' || n === 'stand.webp' || n === 'overstory.webp') tx.premultiplyAlpha = true
-      if (n === 'prairie.webp' || n === 'hothouse.webp' || n === 'flats.webp') {
-        tx.anisotropy = 1
-        tx.premultiplyAlpha = true
-      }
-      if (n === 'hangar.webp' || n === 'indirect.webp' || n === 'atrium.webp' || n === 'hollis.webp') {
-        tx.anisotropy = 1
-        tx.generateMipmaps = false
-        tx.minFilter = T.LinearFilter
-      }
-      tx.wrapS = T.RepeatWrapping
-      tx.needsUpdate = true
-      uni(n.split('.')[0], tx)
-    }),
-  )
+  await decodeMaps(files, materials, loadTexture)
   // The field ripple needs one channel. Preserve its full resolution
   // in the unused grass alpha to keep terrain below sixteen fragment
   // textures with all three shadow ranges enabled.
@@ -300,7 +305,24 @@ float tractorAO(vec2 point){
  float tire=smoothstep(.021,.394,min(length(rear),length(front)));
  return (.51+.49*hull)*(.17+.83*tire);
 }
-uniform bool casting,fast,mirroring;
+// Specialise code already separated by pass. A coverage mask is the
+// only program used by that material when rendering from the sun.
+#if defined(ECONOMY)
+ const bool casting=false,fast=true;
+ uniform bool mirroring;
+#elif defined(SUN_PASS)
+ const bool casting=true,mirroring=false;
+ uniform bool fast;
+#elif defined(DETAIL_PASS)
+ const bool fast=false,mirroring=false;
+ #ifdef SEPARATE_MASK
+  const bool casting=false;
+ #else
+  uniform bool casting;
+ #endif
+#else
+ uniform bool casting,fast,mirroring;
+#endif
 uniform float wetMirror,pondMirror;
 vec3 sunSpace(vec3 p){
  vec3 right=normalize(cross(sun,vec3(0,1,0)));
@@ -483,6 +505,28 @@ function visibility(fast) {
 }
 const movingShadows = staticLighting(renderer, scene, camera, U)
 const polish = streetReflections(U, camera, scene, renderer, visibility)
+export function firstView(fast) {
+  fine.visible = !fast
+  coarse.visible = fast
+  U.fast.value = fast
+  U.hasDetail.value = U.closeShadows.value && !fast
+  if (!fast) alignLight()
+  camera.layers.set(0)
+  visibility(fast)
+  if (U.instanceCull.value) instanceView.select(frustum, U.eye.value, 0)
+  try {
+    scene.onBeforeRender(renderer, scene, camera, null)
+    return { ...visiblePrograms(scene, fast), fast }
+  } finally {
+    scene.onAfterRender(renderer, scene, camera)
+    instanceView.restore()
+  }
+}
+export function primeViews(lists) {
+  const volume = U.volume.value > 0
+  const jobs = lists.concat(lists.map(({ fast }) => lens.firstExposure(fast, volume)))
+  return preflight(renderer, camera, jobs, inverseZ, volume)
+}
 export function draw(fast = false, balanced = false, driver = null) {
   movingShadows.clear()
   scene.userData.valley?.draw(fast)
@@ -816,18 +860,25 @@ void finish(vec3 rgb,float a){
  gl_FragColor=vec4(rgb,a);
 }
 `
+const vertexProgram = shaderLibrary(vert)
+const fragmentProgram = shaderLibrary(frag)
+const maskProgram = shaderLibrary(base)
 export function shader(v, f, opts = {}) {
+  const vertexShader = vertexProgram(v)
   const { simple = f, mask = null, ...params } = opts
   const make = (source, defines) =>
     new T.ShaderMaterial({
       uniforms: U,
-      vertexShader: vert + v,
-      fragmentShader: frag + source,
+      vertexShader,
+      fragmentShader: fragmentProgram(source),
       side: T.DoubleSide,
       defines,
       ...params,
     })
-  const full = make(f, inverseZ ? { INVERSE_Z: 1 } : {})
+  const flags = { DETAIL_PASS: 1 }
+  if (inverseZ) flags.INVERSE_Z = 1
+  if (mask) flags.SEPARATE_MASK = 1
+  const full = make(f, flags)
   full.economy = make(simple, { ECONOMY: 1 })
   full.economy.alphaToCoverage = false
   // From the light only the silhouette matters. Specialised materials
@@ -835,8 +886,9 @@ export function shader(v, f, opts = {}) {
   if (mask)
     full.caster = new T.ShaderMaterial({
       uniforms: U,
-      vertexShader: vert + v,
-      fragmentShader: base + mask,
+      vertexShader,
+      fragmentShader: maskProgram(mask),
+      defines: { SUN_PASS: 1 },
       side: T.DoubleSide,
       depthWrite: true,
       colorWrite: false,

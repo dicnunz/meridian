@@ -84,6 +84,10 @@ export function instrument() {
                 ? s.replace(call, timeCall(call))
                 : s,
             )
+            .replace(
+              'await placeCity(baseCity, showStage)',
+              'await ' + timeCall('placeCity(baseCity, showStage)'),
+            )
             .replace('    construct(),', '    ' + timeCall('construct()') + ',')
             .replace('    fittingRoom(),', '    ' + timeCall('fittingRoom()') + ',')
             .replace(

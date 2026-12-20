@@ -1,12 +1,28 @@
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import { archive, survey, surveyImage } from './encode.js'
-import { library, fromText, reliefMap } from '../src/archive.js'
+import { library, fromText, reliefMap, readRelief } from '../src/archive.js'
 
 const grid = survey()
 const original = surveyImage().rgba
 if (process.argv[2]) assert(fs.readFileSync(process.argv[2]).equals(original))
 assert(Buffer.from(original).equals(reliefMap(grid)))
+assert(Buffer.from(original).equals(await readRelief(grid)))
+const illuminated = survey(undefined, true)
+assert.deepEqual(await readRelief(illuminated), reliefMap(illuminated))
+const Stream = globalThis.DecompressionStream
+try {
+  globalThis.DecompressionStream = class {
+    constructor() {
+      throw Error('This format is not supported')
+    }
+  }
+  assert.deepEqual(await readRelief(illuminated), reliefMap(illuminated))
+  globalThis.DecompressionStream = undefined
+  assert.deepEqual(await readRelief(grid), reliefMap(grid))
+} finally {
+  globalThis.DecompressionStream = Stream
+}
 let meshes = 0,
   bytes = 0,
   archived = 0
