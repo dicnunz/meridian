@@ -1,3 +1,4 @@
+import { movementInput } from './movementInput.js'
 import { fairBlock, fairFloor } from './peach/concourse.js'
 import { controls, releaseView, stepView, stepAmount } from './controls.js'
 import { joinLocal, engageLocal, roundTrip } from './counties/rounds.js'
@@ -80,6 +81,7 @@ import {
 import { sail } from './sailing.js'
 export const keys = new Set(),
   touch = { x: 0, y: 0 }
+export const playerInput = movementInput(keys, touch)
 export const p = {
   x: 6.1,
   z: homeZ,

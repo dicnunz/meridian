@@ -113,6 +113,7 @@ import {
   motorwayTrip,
   cruise,
   keys,
+  playerInput,
   blocked,
   touch,
   landAt,
@@ -191,17 +192,11 @@ export function say(str) {
   clearTimeout(toastTimer)
   toastTimer = setTimeout(() => $('toast').classList.remove('show'), 3300)
 }
-const tapped = new Set()
-export function bufferedKeys() {
-  const released = [...tapped].filter((code) => !keys.has(code))
-  tapped.clear()
-  return released
-}
 export function resetInputs() {
   releaseView()
   clearSticks()
   clearHandles(p)
-  tapped.clear()
+  playerInput.clear()
   keys.clear()
   touch.x = touch.y = 0
   $('nub').style.transform = ''
@@ -1269,22 +1264,7 @@ export function input() {
       swing(p)
       return
     }
-    if (
-      [
-        'KeyW',
-        'KeyA',
-        'KeyS',
-        'KeyD',
-        'KeyQ',
-        'KeyE',
-        'Space',
-        'ArrowUp',
-        'ArrowDown',
-        'ArrowLeft',
-        'ArrowRight',
-      ].includes(e.code)
-    )
-      tapped.add(e.code)
+    playerInput.press(e.code, e.timeStamp)
     switch (e.code) {
       case 'Digit8':
         navigatorControl.toggle(roadBook.cue.visible())
@@ -1379,7 +1359,7 @@ export function input() {
   })
   window.addEventListener('keyup', (e) => {
     if (e.code === 'KeyE') greetingPress = false
-    keys.delete(e.code)
+    playerInput.lift(e.code, e.timeStamp)
   })
   window.addEventListener('blur', resetInputs)
   document.addEventListener('visibilitychange', () => {
@@ -1403,8 +1383,7 @@ export function input() {
       dx = e.clientX - b.left - b.width / 2,
       dy = e.clientY - b.top - b.height / 2
     let d = Math.max(32, Math.hypot(dx, dy))
-    touch.x = dx / d
-    touch.y = dy / d
+    playerInput.point(dx / d, dy / d, e.timeStamp)
     $('nub').style.transform = 'translate(' + touch.x * 29 + 'px,' + touch.y * 29 + 'px)'
   }
   stick.onpointerdown = (e) => {
@@ -1414,8 +1393,8 @@ export function input() {
   stick.onpointermove = (e) => {
     if (stick.hasPointerCapture(e.pointerId)) push(e)
   }
-  stick.onlostpointercapture = () => {
-    touch.x = touch.y = 0
+  stick.onlostpointercapture = (e) => {
+    playerInput.point(0, 0, e.timeStamp)
     $('nub').style.transform = ''
   }
   for (let [i, k] of [
@@ -1426,8 +1405,9 @@ export function input() {
     $(i).onpointerdown = (e) => {
       $(i).setPointerCapture(e.pointerId)
       keys.add(k)
+      playerInput.press(k, e.timeStamp)
     }
-    $(i).onlostpointercapture = () => keys.delete(k)
+    $(i).onlostpointercapture = (e) => playerInput.lift(k, e.timeStamp)
   }
 }
 function reset() {

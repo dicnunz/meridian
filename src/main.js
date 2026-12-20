@@ -1,3 +1,4 @@
+import { frameQueue } from './frameQueue.js'
 import { countyFair } from './peach/exhibit.js'
 import { walkingDog } from './hounds/stroll.js'
 import { workingDogs } from './hounds/pack.js'
@@ -80,6 +81,7 @@ import {
   landAt,
   start,
   keys,
+  playerInput,
   touch,
   settle,
 } from './motion.js'
@@ -88,7 +90,6 @@ import {
   savePrint,
   resetInputs,
   pollPad,
-  bufferedKeys,
   hud,
   roadBook,
   input,
@@ -215,6 +216,10 @@ async function init() {
   }
   const test = params.has('still')
   const motion = !test && settings.scale === 'auto' && softwareGraphics()
+  const queue =
+    test || params.get('queue') === 'full'
+      ? null
+      : frameQueue(renderer.getContext(), motion, params.get('queue') === 'one')
   const adapt = adaptation(motion),
     playerInterval = movementClock()
   document.addEventListener('visibilitychange', () => {
@@ -418,7 +423,7 @@ async function init() {
     touring = true
     keys.clear()
     touch.x = touch.y = 0
-    bufferedKeys()
+    playerInput.clear()
     pauseTour(false)
     pre = { ...settings, driveCam: p.driveCam }
     // Return a borrowed car and release shop, deck and game controls
@@ -469,9 +474,13 @@ async function init() {
       if (!test) requestAnimationFrame(frame)
       return
     }
+    if (!arrival) pollPad(t, touring, finishTour, reel)
+    if (queue && !queue.ready(t)) {
+      requestAnimationFrame(frame)
+      return
+    }
     let dt = last ? Math.max(0.0001, (t - last) / 1000) : 0.016
     last = t
-    if (!arrival) pollPad(t, touring, finishTour, reel)
     if (!holding) avg = 0.86 * avg + 0.14 * dt
     if (paused() && !test) {
       const id = [
@@ -514,14 +523,7 @@ async function init() {
     }
     p.storm = stormLevel(settings.weather)
     if (elapsed) {
-      const released = bufferedKeys()
-      const n = Math.ceil(elapsed / 0.015)
-      // Keep short presses usable when one render takes longer than a tap.
-      for (let code of released) keys.add(code)
-      for (let i = 0; i < n; i++) {
-        move(elapsed / n)
-        if (i === Math.min(7, n - 1)) for (let code of released) keys.delete(code)
-      }
+      playerInput.advance(t, elapsed, move)
       roadBook?.travel(elapsed)
       clock += elapsed
       if (!advanceSun(p, settings, elapsed))
@@ -647,7 +649,10 @@ async function init() {
       }
       reveal()
     }
-    if (!test) requestAnimationFrame(frame)
+    if (!test) {
+      queue?.sent(t, dt, moving && !paused())
+      requestAnimationFrame(frame)
+    }
   }
   function world(manual, aim, collect = false) {
     if (aim) openStream(p, true)
