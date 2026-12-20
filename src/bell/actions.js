@@ -40,12 +40,15 @@ export function localName(p) {
 }
 export function action(p, settings) {
   if (p.tasting) return sample(p) || null
-  if (!inBorough(p.x, p.z)) return rideAction(p) || portAction(p,settings)
+  if (!inBorough(p.x, p.z)) return rideAction(p) || portAction(p, settings)
   if (p.deck?.suite) return suiteAction(p, settings) || null
   if (p.deck?.observatory) return sunReader(p, settings) || springAction(p)
+  // The ticket punch is inside the boarding zone. On an active
+  // delivery, let the guard take the parcel before offering a ride.
+  const sending = dispatch(p)
+  if (sending && p.courier) return sending
   const line = lineAction(p)
   if (line) return line
-  const sending = dispatch(p)
   if (sending) return sending
   if (byWheel(p)) {
     const open = actuation(p.now).active
