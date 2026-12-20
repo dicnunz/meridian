@@ -206,7 +206,10 @@ async function init() {
     holding = false
   let params = new URLSearchParams(location.search),
     test = params.has('still')
-  if (test && params.has('site')) visit(places[+params.get('site')])
+  // The numbered map links also work in a live, playable session.
+  const requested = params.get('site')
+  const destination = /^\d{1,3}$/.test(requested || '') ? places[Number(requested)] : null
+  if (destination) visit(destination)
   function resize() {
     camera.aspect = Math.max(1, innerWidth) / Math.max(1, innerHeight)
     camera.fov = p.match
@@ -759,7 +762,7 @@ async function init() {
     resize()
     world()
     scale = 1
-    await showStage('Lighting Haven Ridge')
+    await showStage('Lighting ' + (destination?.name || places[0].name))
   }
   requestAnimationFrame(frame)
 }

@@ -198,3 +198,22 @@ Optional tools for creating source assets may fetch external data and require ad
 ## Interpreting results
 
 `verification.json` records which version each set of checks covered. A geometry test can sample every shop door along a prescribed route without exhausting every possible approach, player action or animation state. A browser pass confirms its scripted interactions under the recorded conditions. It does not establish performance, visual fidelity or compatibility on a different machine. For a final manual check, try a long walk across an intersection, look both ways on a moving train, turn on rain, open the map, land near a shoreline and take a photo. Try Low and High on the same route.
+
+## Measuring travel in the Glass Quarter
+
+Run these on an otherwise idle test machine. Each command starts its own local HTTP server and closes it with the page. The one-file server accepts only the game HTML. Set `MERIDIAN_MESA=1` on the Linux software test machine.
+
+```sh
+npm run build
+MERIDIAN_OPEN_AT='?site=34' node tools/startup.js dist qa/cold
+PERF_HTML=dist/index.html PERF_WIDTH=960 PERF_HEIGHT=540 PERF_PASSES=1 \
+  node tools/perf/traverse.mjs 'http://127.0.0.1/?site=34'
+node tools/perf/materials.js dist qa/materials '34@.4,34@1' 5
+MERIDIAN_PROFILE=1 MERIDIAN_BUILD=qa/cpu npm run build
+MERIDIAN_SITE=34 node tools/pacing.js qa/cpu qa/cpuReport 6 concourse,street,walk,drive,air .4
+```
+
+* `startup.js` records startup stages, JS long tasks, graphics calls and the first walk on a live clock. The WebGL counters add a measurement cost. A synchronous call can include time for earlier queued commands.
+* `traverse.mjs` waits for actual readiness and sends keyboard events to a live page. Its report includes screenshots and frame intervals for each segment. Each mark starts a new interval. The first interval after a mark is discarded, so very short samples on slow devices need longer sections. Paused or stationary scenes can hold an image while still receiving animation callbacks. Use moving segments and inspect the screenshots. Repeat separately with `PERF_GL=1` to count active submissions and triangles.
+* `materials.js` freezes the simulation and reads one pixel after each frame to include completion. The JSON records submitted triangles, material, render target, view and pass for each draw. An optional fifth argument lists comma-separated mesh-name patterns to withhold during additional diagnostic samples. Changes in other surfaces' occlusion and overdraw affect these differences.
+* `pacing.js` uses a separate instrumented build. It advances simulation in 1/60-second steps with scene submission disabled. Its output includes CPU costs for startup, streaming, simulation and view culling. Nested costs overlap. This test cannot measure graphics performance.

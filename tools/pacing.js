@@ -21,6 +21,7 @@ try {
   page.setDefaultTimeout(420000)
   page.on('pageerror', (e) => {
     errors.push(String(e))
+    if (!page.isClosed()) page.close().catch(() => {})
     console.error(e)
   })
   page.on('console', (m) => {
@@ -30,14 +31,18 @@ try {
     }
   })
   const ephemeral = await oneFile(page, build + '/index.html')
-  await page.goto(ephemeral.root + '?still&calc', { waitUntil: 'commit' })
+  await page.goto(ephemeral.root + '?still&calc&site=' + (process.env.MERIDIAN_SITE || '0'), {
+    waitUntil: 'commit',
+  })
   await page.waitForFunction(() => window.ready)
   await page.evaluate(() => {
     const r = check.renderer
-    r.render = () => {}
+    r.initRenderTarget = r.copyTextureToTexture = r.render = () => {}
     r.setRenderTarget = () => {}
   })
-  let data = { name: 'cpu-only', seconds: +seconds, tier, runs: {} }
+  let boot = await page.evaluate(() => window.bootCosts)
+  console.log('Initialization measurements in ms', boot)
+  let data = { name: 'cpu-only', seconds: +seconds, tier, boot, runs: {} }
   for (const code of select.split(',')) {
     const res = await page.evaluate(
       async ({ seconds, code, tier }) => {

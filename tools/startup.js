@@ -28,7 +28,14 @@ try {
     let stamp = 0,
       draws = 0,
       submits = 0
-    let stats = (window.timings = { frames: [], stages: [], api: {} })
+    let stats = (window.timings = { frames: [], stages: [], api: {}, tasks: [], gaps: [] })
+    if (PerformanceObserver.supportedEntryTypes.includes('longtask')) {
+      new PerformanceObserver((events) => {
+        for (const { startTime, duration } of events.getEntries()) {
+          if (stats.tasks.length < 1200) stats.tasks.push([Math.round(startTime), Math.round(duration)])
+        }
+      }).observe({ type: 'longtask' })
+    }
     const gl = WebGL2RenderingContext.prototype
     for (const m of [
       'compileShader',
@@ -80,7 +87,10 @@ try {
       }
     })
     observer.observe(document, { childList: true, attributes: true, subtree: true })
+    let prev = 0
     function tick(t) {
+      if (!window.ready && t - prev > 80) stats.gaps.push([Math.round(t), Math.round(t - prev)])
+      prev = t
       if (window.ready) {
         const c = document.getElementById('game')
         const step = { draws, t: ms(), dt: ms() - stamp, w: c.width, h: c.height }
@@ -96,7 +106,7 @@ try {
   })
   const isolation = await oneFile(page, root + '/index.html')
   const start = Date.now()
-  await page.goto(isolation.root, { waitUntil: 'commit' })
+  await page.goto(isolation.root + (process.env.MERIDIAN_OPEN_AT || ''), { waitUntil: 'commit' })
   await page.waitForFunction(() => window.ready)
   console.log('ready', Date.now() - start)
   await page.waitForFunction(() => timings.frames.length >= 8)
@@ -115,6 +125,15 @@ try {
     Math.round(sum),
     Math.round(peak),
   ])
+  const startTasks = times.tasks.filter(([t]) => t < times.stages.at(-1)[1])
+  const waits = startTasks.map(([, length]) => length).sort((a, b) => a - b)
+  console.log(
+    'Startup long tasks count/p95/peak ms',
+    waits.length,
+    waits[Math.floor(waits.length * 0.95)] || 0,
+    waits.at(-1) || 0,
+  )
+  console.log('Longest startup rAF gap (ms)', Math.max(0, ...times.gaps.map(([, gap]) => gap)))
   console.log('WebGL API first frame (calls, total ms, max ms)', log)
   console.log(
     'navigation ms',
