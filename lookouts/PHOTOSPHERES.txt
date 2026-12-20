@@ -1,0 +1,38 @@
+MERIDIAN    /    The Glass Quarter
+Twenty places on the inside of a cylinder
+
+Unzip the folder. Open any JPEG in your favourite 360° photo viewer.
+Choose a full sphere, aspect ratio 2:1 and mono if the program asks.
+These are 8192 by 4096 equirectangular photographs with GPano metadata.
+They show one scene to both eyes. Some viewers reduce the resolution
+or ignore the initial heading. A normal image app displays a flat,
+stretched rectangle.
+
+01   Palm Court            Stand under the iron arches and station clock.
+02   Market Street         Look down the brass rails of the Lakeside Line.
+03   Glass Market          Follow the window frames up to the glass roof.
+04   Above Bellwether      Trace the railway between the blocks.
+05   Victory Lawn          Find the whale among the lights above the arch.
+
+06   Firecrest             Watch for the red waterbus at Citrine landing.
+07   Bunting day           Follow the lines of flags across the canals.
+08   Citrine Market        Count the flowers beneath the coloured roof.
+09   Watch Light           Look down into the water beneath the footbridge.
+10   Garden of moons       See the miniature planets above the fountain.
+
+11   Haven Ridge           Find the farms on the far side of the sky.
+12   Alder Trail           Look through the trees for the rest of the herd.
+13   Haven Air Dock        Find the yellow floatplane at the end of the pier.
+14   Peach Oaks            Look up at the grain elevator from the street.
+15   Peach Oaks Fair       Turn from the wheel to the games on the midway.
+
+16   Glasswater            Follow the cables to the red suspension towers.
+17   Port Aurora           Find the shop lights in the rain on the road.
+18   Zenith Tram           Look through the window in the cabin floor.
+19   Above Haven           Look down from nearly nine kilometres up.
+20   North Aperture        Turn from Saturn to the length of the station.
+
+Each picture holds a fixed point in time. You can look around in every
+direction. For directional sound, open the separate Meridian-360.html.
+For free movement, use Meridian.html in the game package. The pictures
+come from that world. See CREDITS.md for asset credits.

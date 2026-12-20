@@ -3,6 +3,7 @@
 import { chromium } from 'playwright'
 import { launchOptions } from '../chromium.js'
 import { oneFile } from '../isolated.js'
+import { requestedCard, travelLink } from '../../src/weekend/pass.js'
 import { cards, count, sections } from '../../src/weekend/stops.js'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
@@ -72,7 +73,10 @@ try {
     }
   })
   const site = await oneFile(page, root + '/index.html')
-  await page.goto(site.root + '?still&site=34' + (probe ? '&calc' : ''), { waitUntil: 'commit' })
+  const direct = args.includes('links')
+  await page.goto(site.root + '?still&site=34' + (direct ? '&visit=fluke' : '') + (probe ? '&calc' : ''), {
+    waitUntil: 'commit',
+  })
   await page.waitForFunction(() => window.ready)
   console.log('ready', probe, coarse)
   const shot = async (name) => {
@@ -147,6 +151,14 @@ try {
       await tap('#wkTopics button:nth-child(' + (1 + pageIndex) + ')')
     await tap('#wkPlaces [data-way="' + c.key + '"]')
     assert.equal((await state()).key, c.key)
+  }
+  if (direct) {
+    const start = await render()
+    assert.match(start.label, expect.fluke)
+    assert.equal(start.weather, 0)
+    assert.equal(start.light, cards.find((x) => x.key === 'fluke').hour)
+    assert.equal(await page.evaluate(() => localStorage.getItem('meridian-weekend-v1')), null)
+    await shot('entrance')
   }
   await page.evaluate((probe) => {
     document.getElementById('hud').hidden = false
@@ -225,11 +237,24 @@ try {
     .split(',')
   for (const c of cards) {
     if (requested && !requested.includes(c.key)) continue
-    await enter(c.id)
-    await pick(c)
-    if (c.id % 6 === 0) await shot('chapter' + c.id)
-    if (coarse || c.id % 2) await tap('#wkGo')
-    else await key('Enter')
+    const link = new URL(travelLink(c), site.root)
+    const choice = requestedCard(link.searchParams)
+    assert.equal(choice, c)
+    if (direct) {
+      await page.evaluate((c) => check.landAtActivity(c), choice)
+      if (c.id % 6 === 0) {
+        await enter(c.id)
+        assert.equal((await state()).key, c.key)
+        await shot('chapter' + c.id)
+        await key('Escape')
+      }
+    } else {
+      await enter(c.id)
+      await pick(c)
+      if (c.id % 6 === 0) await shot('chapter' + c.id)
+      if (coarse || c.id % 2) await tap('#wkGo')
+      else await key('Enter')
+    }
     const a = await render()
     visited.push({ key: c.key, ...a })
     console.log(c.id, c.key, a.kind, a.place, a.label, a.wall ? 'blocked' : '', a.draws)

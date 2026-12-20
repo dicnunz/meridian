@@ -10,7 +10,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 const [
   root = 'qa/cpuBuild',
   out = 'qa/linked',
-  sites = '34,0,1,2,4,7,8,9,10,12,18,23,24,31,36,38',
+  sites = '34,0,1,2,4,7,8,9,10,12,18,23,24,31,36,38,39,40',
   mode = '',
 ] = process.argv.slice(2)
 const browser = await chromium.launch(launchOptions())

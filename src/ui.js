@@ -1,4 +1,5 @@
 import { highlights } from './weekend/desk.js'
+import { ticket as liveTicket } from './weekend/stops.js'
 import { pin as portAurora, local as inPort } from './cays/book.js'
 import { landmark as countyFair } from './peach/bearings.js'
 import { villageOf } from './mill/plan.js'
@@ -204,6 +205,30 @@ export function resetInputs() {
   $('nub').style.transform = ''
 }
 export let roadBook
+// Announce an activity after the loading curtain has actually lifted.
+// Do not alter the saved trip just because a link was opened.
+let arrivalCard
+export function landAtActivity(card) {
+  arrivalCard = card
+  const dest = liveTicket(card, places)
+  if (!dest) return
+  enterActivity(dest, card, !dest.pod, true)
+}
+export function introduceActivity(card) {
+  say(card.button + '  ·  ' + card.action + '     /     9  ·  Highlights')
+}
+function enterActivity(dest, c, light, quiet = false) {
+  target = null
+  if (light) {
+    settings.hour = c.hour
+    settings.weather = 0
+    $('weather').selectedIndex = 0
+    $('tod').value = c.hour
+  }
+  if (dest.express) return roadBook.fast(dest)
+  visit(dest)
+  if (!quiet) introduceActivity(c)
+}
 let showHelp,
   showWeekend,
   showGarage,
@@ -230,7 +255,10 @@ function show(id, local = null) {
   if (id === 'atlas') openMap(local)
   if (id === 'settings') $('tod').value = settings.hour
   menu.showModal()
-  if (id === 'weekend') showWeekend()
+  if (id === 'weekend') {
+    showWeekend(arrivalCard)
+    arrivalCard = undefined
+  }
   if (id === 'garage') showGarage()
   if (id === 'album') showPhotos(local)
   if (id === 'club') photoClub.show()
@@ -601,18 +629,7 @@ export function input() {
     places,
     plates: files['weekend.webp'],
     close: () => menu.close(),
-    go: (dest, c, light) => {
-      target = null
-      if (light) {
-        settings.hour = c.hour
-        settings.weather = 0
-        $('weather').selectedIndex = 0
-        $('tod').value = c.hour
-      }
-      if (dest.express) return roadBook.fast(dest)
-      visit(dest)
-      say(c.button + '  ·  ' + c.action + '     /     9  ·  Highlights')
-    },
+    go: enterActivity,
     bearing: (dest, c) => {
       if (p.cruise?.guide) p.cruise = null
       if (p.pod) visit(p.pod.home || places[10])

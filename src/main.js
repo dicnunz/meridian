@@ -1,3 +1,5 @@
+import { requestedCard } from './weekend/pass.js'
+import { matchingView, stationView } from '../lookouts/locations.js'
 import { underCover as dryBoat } from './cays/commute.js'
 import { quayCars } from './cays/avenues.js'
 import { inArcade } from './cays/voices.js'
@@ -93,6 +95,8 @@ import {
 import { photoStudio } from './studio.js'
 import {
   savePrint,
+  landAtActivity,
+  introduceActivity,
   resetInputs,
   pollPad,
   hud,
@@ -248,7 +252,15 @@ async function init() {
     holding = false
   // The numbered map links also work in a live, playable session.
   const requested = params.get('site')
-  const destination = /^\d{1,3}$/.test(requested || '') ? places[Number(requested)] : null
+  const stop = matchingView(params)
+  const card = !stop && requestedCard(params)
+  const destination = stop
+    ? { name: stop.name, kind: stop.type }
+    : card
+      ? { name: card.title, kind: card.area }
+      : /^\d{1,3}$/.test(requested || '')
+        ? places[Number(requested)]
+        : null
   const initial = { ...settings }
   let entrance
   arrival.direct(destination)
@@ -256,6 +268,12 @@ async function init() {
   // draw is in flight. Only show a frame for the last requested view.
   function arriving() {
     return destination ? 'link' : test && !params.has('start') ? 'proof' : arrival.route.id
+  }
+  function stand(s) {
+    clock = p.now = s.time
+    stationView(s, { places, visit, landAt, p, settings })
+    $('weather').selectedIndex = settings.weather
+    $('tod').value = settings.hour
   }
   function prepareEntry() {
     const next = arriving()
@@ -268,7 +286,9 @@ async function init() {
     scale = 1
     rapid = false
     resetInputs()
-    if (destination) visit(destination)
+    if (stop) stand(stop)
+    else if (card) landAtActivity(card)
+    else if (destination) visit(destination)
     else if (next === 'tour') tour()
     else if (next !== 'proof') {
       const route = arrival.route
@@ -291,6 +311,7 @@ async function init() {
       }
     }
     if (touring) reel.wake()
+    else if (card) introduceActivity(card)
     window.ready = true
   }
   function travelling(res) {
@@ -910,6 +931,8 @@ async function init() {
   }
   if (test)
     window.check = {
+      stand,
+      landAtActivity,
       roadBook,
       trading,
       castReady: cast.has('traveller') ? cast.size : 0,

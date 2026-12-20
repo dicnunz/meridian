@@ -287,7 +287,8 @@ export function highlights({ places, go, bearing, close, plates }) {
     e.stopPropagation()
   })
   let loaded = false
-  return function open() {
+  return function open(firstStop) {
+    if (firstStop) journal.pick(firstStop)
     if (!loaded) {
       // Keep the inherited CSS value short even with a 36-image sheet.
       // Creating a blob once also lets printing reuse the decoded bitmap.
