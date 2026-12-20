@@ -1,0 +1,186 @@
+{
+  "fixture": false,
+  "audible": 20,
+  "views": [
+    {
+      "name": "Palm Court",
+      "ms": 3038,
+      "hash": 1671016745,
+      "black": 0,
+      "peaks": 0,
+      "mean": 108.9769345238094
+    },
+    {
+      "name": "Market Street",
+      "ms": 4218,
+      "hash": 3209682451,
+      "black": 0,
+      "peaks": 0,
+      "mean": 87.53831845238116
+    },
+    {
+      "name": "Glass Market",
+      "ms": 4556,
+      "hash": 757587739,
+      "black": 0,
+      "peaks": 0,
+      "mean": 75.2957589285713
+    },
+    {
+      "name": "Above Bellwether",
+      "ms": 4762,
+      "hash": 979681618,
+      "black": 0,
+      "peaks": 0,
+      "mean": 121.92503720238092
+    },
+    {
+      "name": "Victory Lawn",
+      "ms": 4720,
+      "hash": 3514547677,
+      "black": 0,
+      "peaks": 0,
+      "mean": 51.635416666666735
+    },
+    {
+      "name": "Firecrest",
+      "ms": 2671,
+      "hash": 120556395,
+      "black": 0,
+      "peaks": 0,
+      "mean": 104.274925595238
+    },
+    {
+      "name": "Bunting day",
+      "ms": 2573,
+      "hash": 12443138,
+      "black": 0,
+      "peaks": 0,
+      "mean": 81.88634672619037
+    },
+    {
+      "name": "Citrine Market",
+      "ms": 2723,
+      "hash": 4113898872,
+      "black": 0,
+      "peaks": 0,
+      "mean": 85.12853422619028
+    },
+    {
+      "name": "Watch Light",
+      "ms": 2695,
+      "hash": 2879978093,
+      "black": 0,
+      "peaks": 0,
+      "mean": 44.54315476190472
+    },
+    {
+      "name": "Garden of moons",
+      "ms": 2690,
+      "hash": 1878966870,
+      "black": 0,
+      "peaks": 5,
+      "mean": 61.18768601190479
+    },
+    {
+      "name": "Haven Ridge",
+      "ms": 3780,
+      "hash": 2818849303,
+      "black": 0,
+      "peaks": 0,
+      "mean": 123.94977678571419
+    },
+    {
+      "name": "Alder Trail",
+      "ms": 4073,
+      "hash": 3664975334,
+      "black": 0,
+      "peaks": 0,
+      "mean": 76.54185267857133
+    },
+    {
+      "name": "Haven Air Dock",
+      "ms": 2590,
+      "hash": 3286205560,
+      "black": 0,
+      "peaks": 0,
+      "mean": 140.79520089285688
+    },
+    {
+      "name": "Peach Oaks",
+      "ms": 2364,
+      "hash": 326555110,
+      "black": 0,
+      "peaks": 0,
+      "mean": 127.65494791666684
+    },
+    {
+      "name": "Peach Oaks Fair",
+      "ms": 2824,
+      "hash": 2797719348,
+      "black": 0,
+      "peaks": 4,
+      "mean": 78.63969494047623
+    },
+    {
+      "name": "Glasswater",
+      "ms": 3885,
+      "hash": 1701609266,
+      "black": 0,
+      "peaks": 0,
+      "mean": 139.538132440476
+    },
+    {
+      "name": "Port Aurora",
+      "ms": 2178,
+      "hash": 2806659011,
+      "black": 0,
+      "peaks": 0,
+      "mean": 49.184151785714285
+    },
+    {
+      "name": "Zenith Tram",
+      "ms": 3209,
+      "hash": 1615900691,
+      "black": 0,
+      "peaks": 0,
+      "mean": 113.0680803571429
+    },
+    {
+      "name": "Above Haven",
+      "ms": 3000,
+      "hash": 3545984309,
+      "black": 0,
+      "peaks": 0,
+      "mean": 154.77083333333323
+    },
+    {
+      "name": "North Aperture",
+      "ms": 2153,
+      "hash": 2133238724,
+      "black": 0,
+      "peaks": 0,
+      "mean": 35.9224330357142
+    }
+  ],
+  "errors": [],
+  "sha256": "04ca757557c07b90f90c8f99b94ad1991ef147140256e2f679ebdd49551555f7",
+  "viewports": 50,
+  "bounds": 15000,
+  "downloads": [
+    {
+      "name": "Meridian-sunwheel.jpg",
+      "w": 1508,
+      "h": 3264,
+      "bytes": 1011235,
+      "sha256": "da679e01e64086e1dc854d0cf44928f12bb51bcbfb9d17c221c8e0fb7b4eca8e"
+    },
+    {
+      "name": "Meridian-north.jpg",
+      "w": 3072,
+      "h": 1728,
+      "bytes": 1285753,
+      "sha256": "ba9db0fdab78487f8126cfeb19e043cf1f69c9986824a5e2552572e1dd2c0c97"
+    }
+  ]
+}

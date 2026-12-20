@@ -1,0 +1,16 @@
+{
+  "game": "0de1a6b94d409240104cbf824698af464cec9f6788a28647496da0325dec8990",
+  "script": "verify.js",
+  "traversalScenarios": 18,
+  "groups": {
+    "Motion checks": 17,
+    "Train, glass lifts, skywalk, café, weather and sound checks": 15,
+    "Skiff, steering, swimming and pier checks": 5,
+    "Helios circuit, jumping, edges, landing and return point checks": 12,
+    "Observatory deck, scopes and radial lift": 18,
+    "Farm, throttle, reverse, dismount and recovery": 11,
+    "Ladder, hayloft, safety railing and pasture": 8
+  },
+  "passed": 86,
+  "errors": []
+}

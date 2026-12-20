@@ -1,0 +1,320 @@
+{
+  "game": "0de1a6b94d409240104cbf824698af464cec9f6788a28647496da0325dec8990",
+  "renderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2)",
+  "viewport": [
+    1280,
+    720
+  ],
+  "startupMs": 139395,
+  "errors": [],
+  "returned": true,
+  "requests": 1,
+  "note": "Intervals between browser animation callbacks with at least one indexed draw on the game canvas. Includes CPU and software GPU work. No physical display or graphics card was tested.",
+  "results": [
+    {
+      "label": "01-court-adaptive",
+      "mode": "walk",
+      "place": "Palm Court",
+      "keys": [
+        "w"
+      ],
+      "quality": "auto",
+      "weather": "Fair",
+      "hour": "15:30",
+      "drawCount": 10,
+      "widths": [
+        884
+      ],
+      "observedHz": 1.43,
+      "p90Ms": 1494.4,
+      "slowestMs": 1494.4,
+      "medianIntervalMs": 487.1,
+      "measuredMs": 6300.5,
+      "samplesAbove50ms": 9,
+      "medianDrawElements": 67.0
+    },
+    {
+      "label": "01b-farm-ultra",
+      "mode": "walk",
+      "place": "Haven Ridge",
+      "keys": [
+        "w"
+      ],
+      "quality": "1.5",
+      "weather": "Fair",
+      "hour": "15:30",
+      "drawCount": 10,
+      "widths": [
+        1920
+      ],
+      "observedHz": 0.36,
+      "p90Ms": 3304.4,
+      "slowestMs": 3304.4,
+      "medianIntervalMs": 2971.5,
+      "measuredMs": 24807.7,
+      "samplesAbove50ms": 9,
+      "medianDrawElements": 230.0
+    },
+    {
+      "label": "01c-farm-high",
+      "mode": "walk",
+      "place": "Haven Ridge",
+      "keys": [
+        "w"
+      ],
+      "quality": "1",
+      "weather": "Fair",
+      "hour": "15:30",
+      "drawCount": 10,
+      "widths": [
+        1280
+      ],
+      "observedHz": 0.49,
+      "p90Ms": 3069.9,
+      "slowestMs": 3069.9,
+      "medianIntervalMs": 1904.8,
+      "measuredMs": 18358.3,
+      "samplesAbove50ms": 9,
+      "medianDrawElements": 230.5
+    },
+    {
+      "label": "01d-farm-balanced",
+      "mode": "walk",
+      "place": "Haven Ridge",
+      "keys": [
+        "w"
+      ],
+      "quality": ".75",
+      "weather": "Fair",
+      "hour": "15:30",
+      "drawCount": 10,
+      "widths": [
+        960
+      ],
+      "observedHz": 0.33,
+      "p90Ms": 21486.7,
+      "slowestMs": 21486.7,
+      "medianIntervalMs": 710.8,
+      "measuredMs": 27550.2,
+      "samplesAbove50ms": 9,
+      "medianDrawElements": 200.0
+    },
+    {
+      "label": "01e-farm-smooth",
+      "mode": "walk",
+      "place": "Haven Ridge",
+      "keys": [
+        "w"
+      ],
+      "quality": ".55",
+      "weather": "Fair",
+      "hour": "15:30",
+      "drawCount": 18,
+      "widths": [
+        1280
+      ],
+      "observedHz": 3.46,
+      "p90Ms": 428.5,
+      "slowestMs": 594.8,
+      "medianIntervalMs": 246.0,
+      "measuredMs": 4912.4,
+      "samplesAbove50ms": 17,
+      "medianDrawElements": 65.0
+    },
+    {
+      "label": "02-farm-low",
+      "mode": "walk",
+      "place": "Haven Ridge",
+      "keys": [
+        "w"
+      ],
+      "quality": ".4",
+      "weather": "Fair",
+      "hour": "15:30",
+      "drawCount": 12,
+      "widths": [
+        1024
+      ],
+      "observedHz": 2.29,
+      "p90Ms": 628,
+      "slowestMs": 2175,
+      "medianIntervalMs": 198.4,
+      "measuredMs": 4801.5,
+      "samplesAbove50ms": 11,
+      "medianDrawElements": 65.0
+    },
+    {
+      "label": "03-climb",
+      "mode": "fly",
+      "place": "Haven Ridge",
+      "keys": [
+        "Shift",
+        "e"
+      ],
+      "quality": ".4",
+      "weather": "Fair",
+      "hour": "15:30",
+      "drawCount": 43,
+      "widths": [
+        1024
+      ],
+      "observedHz": 8.24,
+      "p90Ms": 154.2,
+      "slowestMs": 399.8,
+      "medianIntervalMs": 106.7,
+      "measuredMs": 5095.2,
+      "samplesAbove50ms": 42,
+      "medianDrawElements": 16
+    },
+    {
+      "label": "04-over-the-lake",
+      "mode": "fly",
+      "place": "Vista Valley",
+      "keys": [
+        "d"
+      ],
+      "quality": ".4",
+      "weather": "Fair",
+      "hour": "15:30",
+      "drawCount": 50,
+      "widths": [
+        1024
+      ],
+      "observedHz": 9.2,
+      "p90Ms": 134.8,
+      "slowestMs": 199.9,
+      "medianIntervalMs": 101.9,
+      "measuredMs": 5324.5,
+      "samplesAbove50ms": 49,
+      "medianDrawElements": 10.0
+    },
+    {
+      "label": "05-drive",
+      "mode": "drive",
+      "place": "Glasswater",
+      "keys": [],
+      "quality": ".4",
+      "weather": "Fair",
+      "hour": "15:30",
+      "drawCount": 36,
+      "widths": [
+        1024
+      ],
+      "observedHz": 6.97,
+      "p90Ms": 182.7,
+      "slowestMs": 279.8,
+      "medianIntervalMs": 134.0,
+      "measuredMs": 5024.9,
+      "samplesAbove50ms": 35,
+      "medianDrawElements": 94.0
+    },
+    {
+      "label": "06-express",
+      "mode": "rail",
+      "place": "Boreal Line",
+      "keys": [
+        "ArrowRight"
+      ],
+      "quality": ".4",
+      "weather": "Fair",
+      "hour": "15:30",
+      "drawCount": 31,
+      "widths": [
+        1024
+      ],
+      "observedHz": 6.04,
+      "p90Ms": 244.2,
+      "slowestMs": 404.4,
+      "medianIntervalMs": 143.0,
+      "measuredMs": 4962.9,
+      "samplesAbove50ms": 30,
+      "medianDrawElements": 19
+    },
+    {
+      "label": "07-rain",
+      "mode": "walk",
+      "place": "Port Aurora",
+      "keys": [
+        "ArrowLeft"
+      ],
+      "quality": ".4",
+      "weather": "Rain",
+      "hour": "21:28",
+      "drawCount": 25,
+      "widths": [
+        1024
+      ],
+      "observedHz": 4.91,
+      "p90Ms": 290.9,
+      "slowestMs": 424,
+      "medianIntervalMs": 187.55,
+      "measuredMs": 4886.8,
+      "samplesAbove50ms": 24,
+      "medianDrawElements": 68
+    },
+    {
+      "label": "07b-fair",
+      "mode": "walk",
+      "place": "Peach Oaks Fair",
+      "keys": [
+        "ArrowRight"
+      ],
+      "quality": ".55",
+      "weather": "Clear",
+      "hour": "19:03",
+      "drawCount": 17,
+      "widths": [
+        1280
+      ],
+      "observedHz": 3.55,
+      "p90Ms": 527.5,
+      "slowestMs": 550.9,
+      "medianIntervalMs": 224.5,
+      "measuredMs": 4512.2,
+      "samplesAbove50ms": 16,
+      "medianDrawElements": 49
+    },
+    {
+      "label": "07c-harbour",
+      "mode": "walk",
+      "place": "Citrine",
+      "keys": [
+        "ArrowLeft"
+      ],
+      "quality": "auto",
+      "weather": "Clear",
+      "hour": "09:30",
+      "drawCount": 18,
+      "widths": [
+        884
+      ],
+      "observedHz": 3.72,
+      "p90Ms": 361,
+      "slowestMs": 1240.5,
+      "medianIntervalMs": 191.3,
+      "measuredMs": 4572.8,
+      "samplesAbove50ms": 17,
+      "medianDrawElements": 44.0
+    },
+    {
+      "label": "08-balloon",
+      "mode": "balloon",
+      "place": "Observation balloon",
+      "keys": [],
+      "quality": "auto",
+      "weather": "Fair",
+      "hour": "15:30",
+      "drawCount": 31,
+      "widths": [
+        884
+      ],
+      "observedHz": 5.86,
+      "p90Ms": 253.9,
+      "slowestMs": 316.4,
+      "medianIntervalMs": 152.7,
+      "measuredMs": 5122.4,
+      "samplesAbove50ms": 30,
+      "medianDrawElements": 43
+    }
+  ]
+}

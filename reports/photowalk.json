@@ -1,0 +1,78 @@
+{
+  "build": "0de1a6b94d409240104cbf824698af464cec9f6788a28647496da0325dec8990",
+  "errors": [],
+  "photographs": [
+    {
+      "view": "dawn",
+      "name": "Above Bellwether",
+      "lens": "16 mm",
+      "expected": "3840 × 2160 px",
+      "bytes": 3770272,
+      "sha256": "0d2804c24c36736a80ebce63518cfd404016366d597a48ea3920ce341e20975f",
+      "ms": 60259
+    },
+    {
+      "view": "court",
+      "name": "Palm Court",
+      "lens": "18 mm",
+      "expected": "3840 × 2160 px",
+      "bytes": 4114986,
+      "sha256": "6815d430195464719ee27d9b51a333dc7c08dfb59e6f75af10c6e65a336239e5",
+      "ms": 40650
+    },
+    {
+      "view": "ridge",
+      "name": "Haven Ridge",
+      "lens": "16 mm",
+      "expected": "3840 × 2160 px",
+      "bytes": 3363021,
+      "sha256": "98857d4d86a2173c7c8975ef44003c0fd4d4385b7d65337da653e4484189d27d",
+      "ms": 48449
+    },
+    {
+      "view": "parade",
+      "name": "Bunting day",
+      "lens": "22 mm",
+      "expected": "3840 × 2160 px",
+      "bytes": 3565040,
+      "sha256": "877aaa3ac423bc52084f4738c444fff385eff983d6c1d6087bdf864da292dc1a",
+      "ms": 20527
+    },
+    {
+      "view": "sunwheel",
+      "name": "Peach Oaks Fair",
+      "lens": "17 mm",
+      "expected": "3840 × 2160 px",
+      "bytes": 3350973,
+      "sha256": "2e3fd7768015a63c4e3a9f0de5acf962e4a5676017027b0ecb8072c46dca9147",
+      "ms": 18954
+    },
+    {
+      "view": "watch",
+      "name": "Watch Light",
+      "lens": "16 mm",
+      "expected": "3840 × 2160 px",
+      "bytes": 2508102,
+      "sha256": "e6c3c76e4542acf2ccba36eb33f14117a9c7b3383b398b688852fd2bfc172adf",
+      "ms": 10936
+    },
+    {
+      "view": "citrine",
+      "name": "Citrine Market",
+      "lens": "18 mm",
+      "expected": "3840 × 2160 px",
+      "bytes": 3626166,
+      "sha256": "5958105911367c5fa1918cdfcbf87c941339a30d55658e2aec46699dbfcc1539",
+      "ms": 13897
+    },
+    {
+      "view": "flight",
+      "name": "Above Haven",
+      "lens": "15 mm",
+      "expected": "3840 × 2160 px",
+      "bytes": 3042336,
+      "sha256": "d5ef8eba98db274fd0a6a4e0e2158ce4e4749995b13e7c2fa1e3e87a8e4eae15",
+      "ms": 4386
+    }
+  ]
+}

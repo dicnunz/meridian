@@ -1,0 +1,47 @@
+{
+  "guide": "a47df17c4940f2a1e5ec0bcbd5683d9d55b516bf58125523b4720b56b07a0de1",
+  "game": "0de1a6b94d409240104cbf824698af464cec9f6788a28647496da0325dec8990",
+  "viewer": "04ca757557c07b90f90c8f99b94ad1991ef147140256e2f679ebdd49551555f7",
+  "travelLinks": 147,
+  "unique": 99,
+  "searches": [
+    "the hours between",
+    "citrine market 360",
+    "first crossing"
+  ],
+  "location": "Victory Lawn",
+  "keys": [
+    1,
+    4,
+    6,
+    8,
+    3,
+    6,
+    4,
+    1
+  ],
+  "export": {
+    "rateHz": 44100,
+    "frames": 661500,
+    "channels": 2,
+    "seconds": 15.0,
+    "peakL": 0.9225,
+    "peakR": 0.9413,
+    "correlation": 0.8984
+  },
+  "albumOpened": true,
+  "requests": [
+    "/",
+    "Meridian-360.html?look=citrine",
+    "/",
+    "Meridian.html?site=34&visit=fluke"
+  ],
+  "errors": [],
+  "viewerDuringPerformance": "6456cfb867b64750ea3677f2c2016c49ac6155c9fa9f337851ee00cc6e0d0626",
+  "note": "After correcting an arrow-key issue in the standalone viewer, the extracted guide and all links were checked again through the launcher, through the Citrine panorama and back. The game, WAV session and guide use the same playable and guide bytes.",
+  "latestBookRequests": [
+    "/",
+    "Meridian-360.html?look=citrine",
+    "/"
+  ]
+}

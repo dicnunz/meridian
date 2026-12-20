@@ -1,0 +1,41 @@
+{
+  "file": "Meridian-Travel.mp4",
+  "sha256": "5109a206976c437c7baa1d25d1828f8781773107d2c26f8bc68e5dd8d9a74ef0",
+  "width": 1920,
+  "height": 1080,
+  "seconds": 125,
+  "fps": 30,
+  "decodedFrames": 3750,
+  "codec": "h264",
+  "range": "tv",
+  "matrix": "bt709",
+  "primaries": "bt709",
+  "transfer": "iec61966-2-1",
+  "audio": "aac",
+  "channels": 2,
+  "sampleRate": 48000,
+  "integratedLUFS": -16.8,
+  "peakDbTP": -2.5,
+  "chapterCount": 25,
+  "captionCount": 25,
+  "captionsInitiallyEnabled": false,
+  "measurement": "Whole decoded frames reduced to 160 by 90 luminance samples. Adjacent-frame differences exclude known edits in the tour.",
+  "meanBrightnessRange": [
+    1.0097,
+    145.0774
+  ],
+  "contrastSDRange": [
+    0.1433,
+    71.4199
+  ],
+  "largestAdjacentDifference": {
+    "i": 2361,
+    "time": 78.7,
+    "mean": 92.165,
+    "sd": 60.4595,
+    "delta": 20.5798,
+    "cut": false
+  },
+  "framesWithConstantLuminance": 0,
+  "identicalAdjacentLuminanceSamples": 0
+}

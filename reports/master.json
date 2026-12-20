@@ -1,0 +1,41 @@
+{
+  "file": "Meridian-The-Hours-Between.mp4",
+  "sha256": "fa4479d70e2861c6ceecd86512019dafef0669e4a46d38099925eca1265008c2",
+  "width": 1920,
+  "height": 1080,
+  "seconds": 125,
+  "fps": 30,
+  "decodedFrames": 3750,
+  "codec": "h264",
+  "range": "tv",
+  "matrix": "bt709",
+  "primaries": "bt709",
+  "transfer": "iec61966-2-1",
+  "audio": "aac",
+  "channels": 2,
+  "sampleRate": 48000,
+  "integratedLUFS": -16.8,
+  "peakDbTP": -2.5,
+  "chapterCount": 25,
+  "captionCount": 25,
+  "captionsInitiallyEnabled": false,
+  "measurement": "Whole decoded frames reduced to 160 by 90 luminance samples. Adjacent-frame differences exclude known edits in the tour.",
+  "meanBrightnessRange": [
+    1.0042,
+    145.1563
+  ],
+  "contrastSDRange": [
+    0.1369,
+    71.6027
+  ],
+  "largestAdjacentDifference": {
+    "i": 2361,
+    "time": 78.7,
+    "mean": 91.9265,
+    "sd": 60.4309,
+    "delta": 20.6187,
+    "cut": false
+  },
+  "framesWithConstantLuminance": 0,
+  "identicalAdjacentLuminanceSamples": 0
+}

@@ -1,0 +1,205 @@
+{
+  "game": "0de1a6b94d409240104cbf824698af464cec9f6788a28647496da0325dec8990",
+  "viewer": "04ca757557c07b90f90c8f99b94ad1991ef147140256e2f679ebdd49551555f7",
+  "requests": [
+    "Meridian-360.html",
+    "Playable viewpoint",
+    "Meridian.html"
+  ],
+  "errors": [],
+  "stages": [
+    {
+      "name": "01-panorama",
+      "seconds": 7.733,
+      "place": "Palm Court",
+      "viewport": [
+        1112,
+        668
+      ],
+      "mean": 108.9927734375,
+      "spread": 47.49451496418344,
+      "production": true,
+      "resources": 0
+    },
+    {
+      "name": "02-overhead",
+      "seconds": 13.538,
+      "place": "Above Haven",
+      "viewport": [
+        1112,
+        668
+      ],
+      "mean": 116.267578125,
+      "spread": 34.072056193824686,
+      "production": true,
+      "resources": 0
+    },
+    {
+      "name": "02b-market",
+      "seconds": 16.541,
+      "place": "Citrine Market",
+      "viewport": [
+        875,
+        526
+      ],
+      "mean": 84.1859375,
+      "spread": 47.65767976851129,
+      "production": true,
+      "resources": 0
+    },
+    {
+      "name": "02c-market-live",
+      "seconds": 118.037,
+      "place": "Citrine Market",
+      "action": "Lift",
+      "height": "5 m",
+      "viewport": [
+        1112,
+        668
+      ],
+      "mean": 81.835546875,
+      "spread": 48.00154931270112,
+      "lost": false,
+      "error": 0,
+      "production": true,
+      "resources": 0
+    },
+    {
+      "name": "02d-highlights",
+      "seconds": 119.711,
+      "place": "Citrine Market",
+      "action": "Lift",
+      "height": "5 m",
+      "viewport": [
+        1112,
+        668
+      ],
+      "mean": 81.835546875,
+      "spread": 48.00154931270112,
+      "lost": false,
+      "error": 0,
+      "production": true,
+      "resources": 0
+    },
+    {
+      "name": "03-court",
+      "seconds": 127.748,
+      "place": "Palm Court",
+      "action": "Lift",
+      "height": "45 m",
+      "viewport": [
+        1112,
+        668
+      ],
+      "mean": 103.9107421875,
+      "spread": 46.7157188798886,
+      "lost": false,
+      "error": 0,
+      "production": true,
+      "resources": 0
+    },
+    {
+      "name": "04-controls",
+      "seconds": 128.16,
+      "place": "Palm Court",
+      "action": "Lift",
+      "height": "45 m",
+      "viewport": [
+        1112,
+        668
+      ],
+      "mean": 103.9107421875,
+      "spread": 46.7157188798886,
+      "lost": false,
+      "error": 0,
+      "production": true,
+      "resources": 0
+    },
+    {
+      "name": "05-balloon",
+      "seconds": 139.855,
+      "place": "Observation balloon",
+      "action": "Return",
+      "height": "0 m up",
+      "viewport": [
+        890,
+        534
+      ],
+      "mean": 107.49580078125,
+      "spread": 57.081170847963286,
+      "lost": false,
+      "error": 0,
+      "production": true,
+      "resources": 0
+    },
+    {
+      "name": "06-lake",
+      "seconds": 143.61,
+      "place": "Glasswater",
+      "action": "Balloon",
+      "height": "5 m",
+      "viewport": [
+        890,
+        534
+      ],
+      "mean": 129.96943359375,
+      "spread": 51.150874682001955,
+      "lost": false,
+      "error": 0,
+      "production": true,
+      "resources": 0
+    },
+    {
+      "name": "07-album",
+      "seconds": 145.381,
+      "place": "Glasswater",
+      "action": "Balloon",
+      "height": "5 m",
+      "viewport": [
+        890,
+        534
+      ],
+      "mean": 129.34970703125,
+      "spread": 52.96480299556943,
+      "lost": false,
+      "error": 0,
+      "production": true,
+      "resources": 0
+    },
+    {
+      "name": "08-tour",
+      "seconds": 148.307,
+      "place": "Glasswater",
+      "action": "Balloon",
+      "height": "5 m",
+      "viewport": [
+        890,
+        534
+      ],
+      "mean": 99.84169921875,
+      "spread": 43.97217264622986,
+      "lost": false,
+      "error": 0,
+      "production": true,
+      "resources": 0
+    },
+    {
+      "name": "09-recall",
+      "seconds": 154.018,
+      "place": "Observation balloon",
+      "action": "Return",
+      "height": "0 m up",
+      "viewport": [
+        890,
+        534
+      ],
+      "mean": 114.04755859375,
+      "spread": 45.2757092980107,
+      "lost": false,
+      "error": 0,
+      "production": true,
+      "resources": 0
+    }
+  ],
+  "note": "Combined launcher results. The gallery-to-game path was repeated from the re-extracted package after a keyboard focus fix to the viewer. Direct launch was tested separately with the same game, guide and launcher bytes."
+}
