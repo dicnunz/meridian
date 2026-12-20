@@ -80,7 +80,7 @@ function closeMaterial() {
       }else{
         c=texture2D(bark_brown_02,st*.57).rgb*scatter;
       }
-      if(fast||!coverage){
+      if(!coverage){
         if(opacity<.39)discard;
         opacity=1.;
       }

@@ -25,7 +25,7 @@ export function visiblePrograms(scene, fast) {
 // Keep the real world attached to its scene. Compile a one-object sample
 // for each material, using the same output colour space and depth scheme as
 // the upcoming pass. The scratch target contains no city or shadow data.
-export async function preflight(renderer, camera, lists, inverse, volume) {
+export async function preflight(renderer, camera, lists, inverse, motionTarget) {
   const before = renderer.getRenderTarget()
   const depth = renderer.state.buffers.depth
   const reversed = depth.getReversed()
@@ -45,7 +45,7 @@ export async function preflight(renderer, camera, lists, inverse, volume) {
   try {
     for (const { view, sun, fast, display } of lists) {
       request(sun, true)
-      request(view, !display && (!fast || volume), !display && !fast && inverse)
+      request(view, !display && (!fast || motionTarget), !display && !fast && inverse)
     }
   } finally {
     if (inverse) depth.setReversed(reversed)

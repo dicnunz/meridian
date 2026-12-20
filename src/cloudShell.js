@@ -1,15 +1,23 @@
+import { resolveHistory } from './travelLens.js'
+import { reconstruction } from './reconstruction.js'
 // Reproject a reduced grid of volume rays onto the moving image. Keep
 // nearby subjects clear. A sample in a distant patch of fog must never
 // spill over a fence, windscreen or the silhouette of a nearby tree.
 export const mobileClouds = `
 varying vec2 st;
 uniform sampler2D colour,depthMap,volumeColor;
-uniform vec2 volumeTexel;
-uniform float day,storm;
+uniform vec2 volumeTexel,texel;
+uniform float day,storm,volume;
+uniform bool motionFilter;
+uniform vec4 motionTuning;
+${reconstruction}
+${resolveHistory}
 void main(){
- vec3 c=texture2D(colour,st).rgb;
- float z=decodeZ(texture2D(depthMap,st).r);
- if(z>3.){
+ vec2 src=st+motionPhase;
+ vec3 sampled=motionFilter?enlarge(src,motionTuning):texture2D(colour,src).rgb;
+ vec3 c=sampled;
+ float z=decodeZ(texture2D(depthMap,src).r);
+ if(volume>0.&&z>3.){
    vec2 u=.498*volumeTexel;
    vec4 fog=.25*(texture2D(volumeColor,st+u)+texture2D(volumeColor,st-u)+
             texture2D(volumeColor,st+vec2(u.x,-u.y))+texture2D(volumeColor,st+vec2(-u.x,u.y)));
@@ -20,6 +28,7 @@ void main(){
  c+=c*(1.-c)*(c-.405)*.17*(1.-.54*storm);
  vec2 q=st*(1.-st);
  c*=1.-.048*(1.-smoothstep(.01,.0625,q.x*q.y));
- gl_FragColor=vec4(c,1.);
+ if(motionFilter)c=stableMotion(c,c-sampled,z);
+ gl_FragColor=vec4(c,writeHistory?packDistance(z):1.);
 }
 `

@@ -1,3 +1,4 @@
+import { travelHistory, travelPrint } from './travelLens.js'
 import { closeFocus } from './macroLens.js'
 import { gatherLight, printResponse, indirectResolve, opticalResolve } from './photometry.js'
 import { homeZ, smooth } from './land.js'
@@ -150,6 +151,8 @@ export function optics(renderer, U, floatDepth = false) {
     sun: U.sun,
     cloudNoise: U.cloudNoise,
     volume: U.volume,
+    motionFilter: U.motionResolve,
+    motionTuning: { value: new T.Vector4(0.838, 0.31, 1, 0.39) },
     uplight: U.uplight,
     viewToWorld: { value: new T.Matrix3() },
     volumeTexel: { value: new T.Vector2() },
@@ -187,7 +190,9 @@ export function optics(renderer, U, floatDepth = false) {
     })
   }
   let proof, adapter
-  const mobile = material(mobileClouds)
+  const history = travelHistory(uniforms, U)
+  const mobile = material(mobileClouds),
+    present = material(travelPrint)
   const expose = exposureMeter(uniforms, material)
   const shade = material(gatherLight),
     display = material(displayPass),
@@ -204,7 +209,11 @@ export function optics(renderer, U, floatDepth = false) {
         sun = new Map()
       if (volume) sun.set(atmosphere, screen.geometry)
       if (fast) {
-        if (volume) view.set(mobile, screen.geometry)
+        if (volume || U.motionResolve.value) view.set(mobile, screen.geometry)
+        if (U.motionHistory.value && U.motionResolve.value) {
+          sun.set(mobile, screen.geometry)
+          view.set(present, screen.geometry)
+        }
       } else {
         sun.set(shade, screen.geometry)
         sun.set(expose.pass, screen.geometry)
@@ -215,8 +224,15 @@ export function optics(renderer, U, floatDepth = false) {
       return { view, sun, display: true }
     },
     captureMotion(cam) {
-      const { width, height } = renderer.domElement
+      const { x: width, y: height } = U.pixels.value
+      const samples =
+        U.motionResolve.value && U.motionSamples.value ? Math.min(4, renderer.capabilities.maxSamples) : 0
+      if (moving.samples !== samples) {
+        moving.dispose()
+        moving.samples = samples
+      }
       moving.setSize(width, height)
+      uniforms.texel.value.set(1 / width, 1 / height)
       uniforms.compactDepth.value = true
       uniforms.inverseZ.value = false
       uniforms.colour.value = moving.texture
@@ -227,17 +243,26 @@ export function optics(renderer, U, floatDepth = false) {
       volume.setSize(Math.ceil(width * k), Math.ceil(height * k))
       uniforms.volumeTexel.value.set(1 / volume.width, 1 / volume.height)
       uniforms.strata.value = 0.47
-      U.coverage.value = false
+      U.coverage.value = !!samples
+      history.prepare(cam, renderer.domElement.width, renderer.domElement.height, samples)
       renderer.setRenderTarget(moving)
     },
     finishMotion() {
+      history.restore()
       renderer.info.autoReset = false
-      screen.material = atmosphere
-      renderer.setRenderTarget(volume)
-      renderer.render(film, camera)
+      if (U.volume.value) {
+        screen.material = atmosphere
+        renderer.setRenderTarget(volume)
+        renderer.render(film, camera)
+      }
       screen.material = mobile
-      renderer.setRenderTarget(null)
+      renderer.setRenderTarget(history.target())
       renderer.render(film, camera)
+      if (history.swap()) {
+        screen.material = present
+        renderer.setRenderTarget(null)
+        renderer.render(film, camera)
+      }
       renderer.info.autoReset = true
       uniforms.compactDepth.value = false
       uniforms.colour.value = buffer.texture
@@ -246,6 +271,7 @@ export function optics(renderer, U, floatDepth = false) {
     floatColour,
     exposure: () => expose.meter(),
     capture(cam, balanced, inverse = false, habitat = true) {
+      history.reset()
       uniforms.viewToWorld.value.setFromMatrix4(cam.matrixWorld)
       uniforms.reduced.value = !!balanced
       uniforms.habitat.value = habitat ? 1 : 0

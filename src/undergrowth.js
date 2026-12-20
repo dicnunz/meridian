@@ -61,7 +61,7 @@ function flora() {
     void main(){
       vec4 tex=texture2D(bracken,st);
       float a=strength*smoothstep(.157,.598,tex.a);
-      if(!coverage||fast){
+      if(!coverage){
         if(a<.35)discard;
         a=1.;
       }else if(a<.071)discard;

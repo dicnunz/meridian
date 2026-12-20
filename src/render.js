@@ -1,3 +1,4 @@
+import { deckBottom, trimMirror } from './mirrorGate.js'
 import { texturePlan, decodeMaps, fitMap } from './texturePlan.js'
 import { shaderLibrary } from './shaderLibrary.js'
 import { visiblePrograms, preflight } from './firstLight.js'
@@ -84,10 +85,16 @@ uni('skiff', new T.Vector4())
 uni('mirroring', false)
 uni('deckMirror', false)
 uni('mirrorMap', null)
+uni('mirrorCrop', true)
 uni('reflectance', 0)
 uni('wetMirror', 0)
 uni('pondMirror', 0)
 uni('pixels', new T.Vector2())
+uni('motionResolve', !new URLSearchParams(location.search).has('rawmotion'))
+uni('motionSize', new T.Vector2(1, 1))
+uni('motionSamples', new URLSearchParams(location.search).has('msaamotion'))
+uni('motionHistory', !new URLSearchParams(location.search).has('nohistory'))
+const leafMasks = []
 uni('aboard', 0)
 uni('eye', new T.Vector3())
 uni('landfall', new T.Vector4())
@@ -434,10 +441,11 @@ function closeCaster(ob) {
   if (Math.abs(rightLight.dot(sphere.center)) <= edge && Math.abs(upLight.dot(sphere.center)) <= edge)
     ob.layers.enable(2)
 }
-function visibility(fast) {
+function visibility(fast, strip = 0) {
   surfaceOrder(fast)
   camera.updateMatrixWorld()
   frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+  if (strip > 0) trimMirror(frustum, vp, strip)
   let eye = U.eye.value
   for (let ob of scene.children) {
     ob.material = fast ? ob.userData.reduced : ob.userData.complete
@@ -525,10 +533,11 @@ export function firstView(fast) {
 export function primeViews(lists) {
   const volume = U.volume.value > 0
   const jobs = lists.concat(lists.map(({ fast }) => lens.firstExposure(fast, volume)))
-  return preflight(renderer, camera, jobs, inverseZ, volume)
+  return preflight(renderer, camera, jobs, inverseZ, volume || U.motionResolve.value)
 }
 export function draw(fast = false, balanced = false, driver = null) {
   movingShadows.clear()
+  U.coverage.value = false
   scene.userData.valley?.draw(fast)
   fine.visible = !fast
   coarse.visible = fast
@@ -538,7 +547,8 @@ export function draw(fast = false, balanced = false, driver = null) {
   U.wetMirror.value = 0
   U.pondMirror.value = 0
   U.mirrorMap.value = null
-  U.pixels.value.set(renderer.domElement.width, renderer.domElement.height)
+  if (fast && U.motionResolve.value) U.pixels.value.copy(U.motionSize.value)
+  else U.pixels.value.set(renderer.domElement.width, renderer.domElement.height)
   // The mirror follows the car's heading, independently of free look.
   const hiding = []
   const hideCabin = () => {
@@ -642,7 +652,7 @@ export function draw(fast = false, balanced = false, driver = null) {
       Math.max(1, Math.round(U.pixels.value.x * ratio)),
       Math.max(1, Math.round(U.pixels.value.y * ratio)),
     )
-    renderer.setRenderTarget(mirror)
+    const crop = atrium && !pond && eye.y > bell.top + 0.94 && U.mirrorCrop.value
     hideCabin()
     U.mirroring.value = true
     U.fast.value = true
@@ -656,33 +666,45 @@ export function draw(fast = false, balanced = false, driver = null) {
     )
     fine.visible = false
     coarse.visible = true
-    visibility(true)
-    // From below a lake the tangent-plane view can miss the curved
-    // shoreline altogether. Preserve coverage, including fine silhouettes
-    // and the filtered edge of the horizon, for the water shader.
-    const clearAlpha = renderer.getClearAlpha()
-    if (!pond && !terminal && !wetRoad && !atrium) renderer.setClearAlpha(0)
-    if (atrium && U.instanceCull.value) instanceView.select(frustum, U.eye.value, 0)
-    renderer.render(scene, camera)
-    instanceView.restore()
+    let bottom = 0
+    if (crop) {
+      camera.updateMatrixWorld()
+      bottom = deckBottom(camera, mirror.height)
+    }
+    mirror.scissorTest = bottom > 0
+    mirror.scissor.set(0, bottom, mirror.width, mirror.height - bottom)
+    if (bottom < mirror.height) {
+      renderer.setRenderTarget(mirror)
+      visibility(true, bottom / mirror.height)
+      // From below a lake the tangent-plane view can miss the curved
+      // shoreline altogether. Preserve coverage, including fine silhouettes
+      // and the filtered edge of the horizon, for the water shader.
+      const clearAlpha = renderer.getClearAlpha()
+      if (!pond && !terminal && !wetRoad && !atrium) renderer.setClearAlpha(0)
+      if (atrium && U.instanceCull.value) instanceView.select(frustum, U.eye.value, 0)
+      renderer.render(scene, camera)
+      instanceView.restore()
+      renderer.setClearAlpha(clearAlpha)
+    }
     if (atrium) U.wetMirror.value = 0
-    renderer.setClearAlpha(clearAlpha)
     restoreScene(eye, camera)
     showCabin()
     U.mirroring.value = false
     U.fast.value = false
     fine.visible = true
     coarse.visible = false
-    U.mirrorMap.value = mirror.texture
-    U.deckMirror.value = terminal || atrium
+    U.mirrorMap.value = bottom < mirror.height ? mirror.texture : null
+    U.deckMirror.value = bottom < mirror.height && (terminal || atrium)
     if (!pond && !wetRoad && !terminal && !atrium) U.reflectance.value = Math.min(1, (13 - eye.y) / 5)
     visibility(false)
   }
   if (fast) U.shade.value = movingShadows.draw() || shadow.depthTexture
   if (U.guildWindow?.value > 0) scene.userData.guildMirror?.(frustum, inverseZ && !fast, fast)
-  const compactClouds = fast && U.volume.value > 0
-  if (compactClouds) lens.captureMotion(camera)
-  else if (fast) renderer.setRenderTarget(null)
+  const motionPass = fast && (U.volume.value > 0 || U.motionResolve.value)
+  if (motionPass) {
+    lens.captureMotion(camera)
+    if (U.coverage.value) for (const material of leafMasks) material.alphaToCoverage = true
+  } else if (fast) renderer.setRenderTarget(null)
   else lens.capture(camera, balanced, inverseZ)
   if (U.instanceCull.value) instanceView.select(frustum, U.eye.value, 0)
   if (!fast && inverseZ) {
@@ -692,8 +714,11 @@ export function draw(fast = false, balanced = false, driver = null) {
     renderer.state.buffers.depth.setReversed(false)
   } else renderer.render(scene, camera)
   instanceView.restore()
-  if (compactClouds) lens.finishMotion()
-  else if (!fast) lens.resolve()
+  if (motionPass) {
+    if (U.coverage.value) for (const material of leafMasks) material.alphaToCoverage = false
+    lens.finishMotion()
+    U.coverage.value = false
+  } else if (!fast) lens.resolve()
 }
 const vert =
   base +
@@ -880,6 +905,7 @@ export function shader(v, f, opts = {}) {
   if (mask) flags.SEPARATE_MASK = 1
   const full = make(f, flags)
   full.economy = make(simple, { ECONOMY: 1 })
+  if (full.economy.alphaToCoverage) leafMasks.push(full.economy)
   full.economy.alphaToCoverage = false
   // From the light only the silhouette matters. Specialised materials
   // still test cutout alpha for tree crowns, leaves and grain.

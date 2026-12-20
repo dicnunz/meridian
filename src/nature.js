@@ -156,7 +156,7 @@ function spritemat() {
  vec4 c=canopySample();
  if(c.a<.221)discard;
  float opacity=smoothstep(.229,.486,c.a);
- if(fast||!coverage){
+ if(!coverage){
    if(c.a<.36)discard;
    opacity=1.;
  }

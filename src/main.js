@@ -109,7 +109,7 @@ import { harbour } from './harbour.js'
 import { takeLift } from './decks.js'
 import { framePresented } from './firstLight.js'
 import { omitEmpty } from './emptyBatches.js'
-import { adaptation, movementClock } from './quality.js'
+import { adaptation, movementClock, presentationScale } from './quality.js'
 import { airCamera } from './winch.js'
 import { aerostat } from './aerostat.js'
 import { aircraft } from './lark.js'
@@ -247,6 +247,12 @@ async function init() {
     res = Math.min(res, Math.sqrt(10485760 / (innerWidth * innerHeight)))
     let w = Math.max(1, Math.round(innerWidth * res)),
       h = Math.max(1, Math.round(innerHeight * res))
+    U.motionSize.value.set(w, h)
+    if (U.motionResolve.value && res < 0.6 && !p.pod && !p.dive && !p.pastime?.optical) {
+      const scale = presentationScale(innerWidth, innerHeight, res)
+      w = Math.max(1, Math.round(innerWidth * scale))
+      h = Math.max(1, Math.round(innerHeight * scale))
+    }
     if (renderer.domElement.width !== w || renderer.domElement.height !== h) renderer.setSize(w, h, false)
   }
   const studio = photoStudio(

@@ -1,4 +1,4 @@
-import { adaptation, movementClock } from '../src/quality.js'
+import { adaptation, movementClock, presentationScale } from '../src/quality.js'
 import assert from 'node:assert/strict'
 const q = adaptation()
 let r
@@ -107,3 +107,26 @@ for (const px of [960 * 540, 1920 * 1080, 3840 * 2160]) {
   assert(!next.slow && next.scale === 1)
 }
 console.log('Software entry starts sharp, moves immediately in budget, returns to native on recovery.')
+
+{
+  const raw = [0.13, 0.28, 0.4, 0.44, 0.55, 0.599, 0.6, 0.7, 0.85, 1, 1.5]
+  for (const [w, h] of [
+    [360, 768],
+    [932, 430],
+    [960, 540],
+    [1365, 768],
+    [2560, 1600],
+    [2160, 3840],
+    [5120, 2160],
+  ]) {
+    for (const resolution of raw) {
+      const output = presentationScale(w, h, resolution)
+      if (resolution >= 0.6) assert.equal(output, resolution)
+      else {
+        assert(output >= resolution && output <= Math.min(1, resolution * 2))
+        assert(output === resolution || w * h * output * output <= 1560000.01)
+      }
+    }
+  }
+  console.log('Bounded presentation footprint in portrait, landscape, wide and high-DPI windows.')
+}

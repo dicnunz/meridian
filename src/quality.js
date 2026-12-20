@@ -106,3 +106,12 @@ export function movementClock() {
     return dt
   }
 }
+
+// Keep source pixel cost in the existing movement budget. Only the
+// reconstruction pass sees this larger target. Cap both its linear ratio
+// and its area on wide displays. Stills and optical instruments stay native.
+export function presentationScale(width, height, resolution) {
+  if (resolution >= 0.6) return resolution
+  const cap = Math.sqrt(1560000 / Math.max(1, width * height))
+  return Math.max(resolution, Math.min(1, resolution * 2, cap))
+}

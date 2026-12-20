@@ -34,6 +34,12 @@ const car = survey
     ]
   : []
 const trials = [
+  ['deck', 'mirrorCrop', 0.75, 34],
+  ['rock', 'mirrorCrop', 0.75, 34, -0.39, 0.49, 0.19],
+  ['floor', 'mirrorCrop', 0.75, 34, 0.362, -0.413],
+  ['roof', 'mirrorCrop', 0.75, 34, 0.74, 1.11],
+  ['plinth', 'mirrorCrop', 0.75, [bell.x + 2.1, bell.top + 1.78, bell.z + 7.12, 0.341, -0.123]],
+  ['tiled', 'mirrorCrop', 1, 34, 2.822, 0.129],
   ['court', 'actorShadowCull', 1, 34],
   ['aisle', 'actorShadowCull', 1, 34, 1.1],
   ['masks', 'skipEmpty', 1, 34],
@@ -66,7 +72,7 @@ try {
   for (let row of group) {
     const sample = await page.evaluate(
       ({ row, clock }) => {
-        const [name, flag, tier, at, turn = 0] = row
+        const [name, flag, tier, at, turn = 0, pitch, roll = 0] = row
         const { renderer: r, settings, landAt, frame, p, visit, places, U } = check
         if (typeof U[flag]?.value !== 'boolean') throw Error('Missing switch ' + flag)
         if (Array.isArray(at)) {
@@ -74,6 +80,8 @@ try {
           p.y = at[1]
         } else visit(places[at])
         p.yaw += turn
+        if (pitch !== undefined) p.pitch = pitch
+        p.roll = roll
         Object.assign(settings, { scale: String(tier), weather: 0, hour: 15.5, fov: 65 })
         const gl = r.getContext()
         const direct = r.renderBufferDirect

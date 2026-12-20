@@ -111,7 +111,7 @@ void main(){
  vec3 c;
  if(kind>=0.){
    vec4 tex=foliageSample();
-   if(fast||!coverage){
+   if(!coverage){
       if(tex.a<.364)discard;
    }else a=smoothstep(.225,.52,tex.a);
    c=foliage(tex.rgb*spray/max(.473,tex.a),eye+vPos);
@@ -182,7 +182,7 @@ void main(){
  vec4 c=canopySample();
  if(c.a<.218)discard;
  float a=1.;
- if(fast||!coverage){
+ if(!coverage){
    if(c.a<.36)discard;
  }else a=smoothstep(.227,.513,c.a);
  finish(cityCanopy(pigment(c),twig),a);
