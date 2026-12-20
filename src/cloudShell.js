@@ -12,7 +12,7 @@ varying vec2 st;
 uniform sampler2D colour,depthMap,volumeColor;
 uniform vec2 volumeTexel,texel;
 uniform float day,storm,volume;
-uniform bool motionFilter,motionClouds;
+uniform bool motionFilter,motionClouds,underLights;
 uniform vec3 eye;
 uniform vec4 motionTuning;
 ${reconstruction}
@@ -33,6 +33,7 @@ void main(){
    vec4 fog=.25*(texture2D(volumeColor,st+u)+texture2D(volumeColor,st-u)+
             texture2D(volumeColor,st+vec2(u.x,-u.y))+texture2D(volumeColor,st+vec2(-u.x,u.y)));
    float mask=smoothstep(3.,92.,z);
+   if(underLights&&z>412.)mask*=clamp(texture2D(colour,src).a,.0,1.);
    if(motionClouds){
      fog=mix(fog,texture2D(volumeColor,st),.38);
      vec2 slope=(2.*st-1.)*tanHalf;

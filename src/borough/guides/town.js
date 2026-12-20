@@ -271,16 +271,16 @@ export function surveyDays({ service, stops, courts }) {
     'Victory Arch',
     'Victory Lawn',
     terraces[0].here,
-    'Walk through the arch',
-    'Read the two inscriptions at the foot of the piers. Look up as you walk between them to see the gold ribs of the vault.',
+    'X   Play the sky organ',
+    'A whale and calf swim over the gold vault after dusk. Play eight notes to send waves of colour through 3,490 lights.',
     4.5,
   )
   place(
     'The moon dial',
     'Selene Steps',
     terraces[1].here,
-    'Climb the marble steps',
-    'Climb eleven steps to the brass ring. Return after dusk to see the dark plains of the Moon lit from within.',
+    'X   Play the sky organ',
+    'Five moon jellies pulse above the marble steps. Record a tune, then look for your colours in the night sky over the dial.',
     4.123,
   )
   index = book

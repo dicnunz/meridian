@@ -44,6 +44,8 @@ assert.deepEqual(stopsHere, [
   [25, 'Fetch'],
   [26, 'Fetch'],
   [27, 'Ghost Signs'],
+  [28, 'Sky organ'],
+  [29, 'Sky organ'],
 ])
 assert.deepEqual(passport(days, disk).dates, book.dates)
 const oldEdition = book.dates.slice(0, 24)

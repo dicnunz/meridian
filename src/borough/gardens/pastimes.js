@@ -156,7 +156,7 @@ export function controls(panel) {
   }
   return input
 }
-export function galleryGames(p, reset, savePrint) {
+export function galleryGames(p, reset, savePrint, extra) {
   const root = $('pastime'),
     input = controls(root)
   let earlier
@@ -193,6 +193,7 @@ export function galleryGames(p, reset, savePrint) {
     root.setAttribute('aria-label', spot.name)
     document.body.classList.add('inPastime')
     const env = {
+      ...extra,
       p,
       spot,
       $,

@@ -1,0 +1,624 @@
+/* The score lives below the silhouettes. Leave enough clear glass for
+   a portrait view, and keep all eight notes available at phone width. */
+#pastime.skies {
+  --aqua: #bcecf9;
+  --glass: #0b1425ce;
+  --gold: #ece6d6;
+  --rim: 1px solid #bad5f04d;
+  --edge: clamp(14px, 2.35vw, 38px);
+  --top: max(var(--edge), env(safe-area-inset-top));
+  --bottom: max(var(--edge), env(safe-area-inset-bottom));
+  --left: max(var(--edge), env(safe-area-inset-left));
+  --right: max(var(--edge), env(safe-area-inset-right));
+  --key: clamp(47px, 5.06vw, 78px);
+  --unit: clamp(55px, 8vh, 82px);
+  background: linear-gradient(180deg, #02091a75, transparent 20%, transparent 67%, #02091a6b);
+  color: var(--gold);
+  font-weight: 500;
+  cursor: grab;
+  user-select: none;
+}
+#pastime.skies.selene {
+  --aqua: #f6d1f8;
+}
+#pastime.skies.clean {
+  background: none;
+  cursor: default;
+}
+.skies.clean .ot-head,
+.skies.clean .ot-desk {
+  display: none;
+}
+.skies .ot-head {
+  display: flex;
+  position: absolute;
+  top: var(--top);
+  left: var(--left);
+  right: var(--right);
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 6px;
+  pointer-events: none;
+}
+.ot-brand {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  text-shadow: 0 2px 6px #010410e8;
+}
+.ot-brand .ot-orbit {
+  color: var(--aqua);
+  width: 52px;
+  height: 52px;
+  filter: drop-shadow(0 1px 6px #0f1c36ee);
+}
+.ot-brand strong {
+  display: block;
+  font:
+    normal clamp(23px, 2.38vw, 39px)/1.13 Georgia,
+    'Times New Roman',
+    serif;
+  letter-spacing: -0.029em;
+}
+.ot-brand small {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--aqua);
+  font-size: clamp(9px, 0.712vw, 12px);
+  letter-spacing: 0.173em;
+  font-weight: 600;
+  margin: 0 0 4px 1px;
+  text-transform: uppercase;
+}
+.ot-brand i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.ot-view,
+.ot-bank,
+.ot-player,
+#otKeys {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ot-view {
+  gap: 6px;
+  pointer-events: auto;
+}
+#pastime .ot-view button,
+#pastime #otShow {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 43px;
+  width: 43px;
+  border: var(--rim);
+  border-radius: 24px;
+  background: var(--glass);
+  padding: 0;
+  box-shadow: 0 2px 8px #00020c29;
+  color: var(--aqua);
+  gap: 8px;
+}
+#pastime #otShow {
+  position: absolute;
+  top: var(--top);
+  right: var(--right);
+  opacity: 0.39;
+  background: #07102144;
+}
+#pastime #otShow:focus-visible,
+#pastime #otShow:hover {
+  opacity: 1;
+}
+#pastime #otLens {
+  width: auto;
+  min-width: 98px;
+  padding: 0 14px;
+  font-size: 14px;
+  letter-spacing: 0.004em;
+}
+#pastime #otLeave {
+  margin-left: 6px;
+  color: #fff6f0;
+}
+.ot-desk {
+  position: absolute;
+  left: var(--left);
+  right: var(--right);
+  bottom: var(--bottom);
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  pointer-events: none;
+  gap: 11px;
+}
+.ot-cue {
+  position: relative;
+  font-size: 14px;
+  line-height: 1.14;
+  text-align: center;
+  font-weight: 500;
+  display: grid;
+  place-items: center;
+}
+#otMessage {
+  display: block;
+  color: #f7fbff;
+  letter-spacing: 0.013em;
+  padding: 7px 16px;
+  background: linear-gradient(#081325de, #071224d1);
+  border: 1px solid #b9d3f530;
+  border-radius: 28px;
+  max-width: 100%;
+  text-shadow: 0 1px 3px #0c1128;
+}
+#otMessage:empty {
+  display: none;
+}
+.ot-player {
+  gap: 17px;
+  pointer-events: auto;
+  background: linear-gradient(109deg, #101f32f7 0%, #0d1422fa 64%, #16212dee);
+  border: var(--rim);
+  border-color: #bed3e76b;
+  padding: 10px 14px 9px;
+  border-radius: 21px;
+  box-shadow:
+    0 9px 34px #0308167a,
+    inset 0 1px 1px #c0dbe830;
+  cursor: auto;
+}
+.ot-bank {
+  gap: 3px;
+}
+#pastime .ot-bank button {
+  place-content: center;
+  gap: 7px;
+  width: 68px;
+  height: var(--unit);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 0 2px;
+  font-size: 13px;
+  color: #f7fbff;
+  font-weight: 500;
+}
+.ot-bank svg {
+  width: 23px;
+  height: 23px;
+}
+#pastime #otTheme[aria-pressed='true'] {
+  border-color: #a7eaff45;
+  background: #528bb125;
+  color: var(--aqua);
+}
+#pastime #otRecord[aria-pressed='true'] {
+  border-color: #f7a38a7a;
+  color: #ffddce;
+  background: #a43f444f;
+}
+#pastime #otRecord svg {
+  color: #fd846d;
+}
+#pastime .ot-bank button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+#pastime .ot-view button:enabled:hover,
+#pastime .ot-bank button:enabled:hover,
+#pastime #otLens:hover,
+#pastime #otShow:hover {
+  background: #2b4359f5;
+  border-color: #acddf09c;
+}
+.ot-console {
+  flex: 0 0 auto;
+  position: relative;
+  padding-top: 1px;
+}
+#otKeys {
+  gap: 5px;
+  cursor: pointer;
+  touch-action: none;
+}
+#pastime #otKeys .ot-voice {
+  display: grid;
+  position: relative;
+  width: var(--key);
+  height: var(--unit);
+  gap: 1px;
+  align-content: center;
+  padding: 3px 1px 5px;
+  border: 1px solid rgba(var(--bulb), 0.56);
+  border-radius: 7px 7px 12px 12px;
+  background: linear-gradient(
+    180deg,
+    rgba(var(--bulb), 0.296),
+    rgba(var(--bulb), 0.091) 12%,
+    rgba(var(--bulb), 0.17) 70%,
+    rgba(var(--bulb), 0.31)
+  );
+  box-shadow:
+    inset 0 -2px 1px #050e1d87,
+    0 3px 5px #00081069;
+  color: #fff;
+  transition:
+    background 0.22s,
+    color 0.18s;
+}
+#otKeys .ot-voice::before {
+  content: '';
+  height: 2px;
+  border-radius: 3px;
+  background: rgb(var(--bulb));
+  position: absolute;
+  top: 1px;
+  width: 49%;
+  box-shadow: 0 0 8px rgba(var(--bulb), 0.31);
+}
+.ot-voice b {
+  font:
+    normal 21px/1.25 Georgia,
+    'Times New Roman',
+    serif;
+}
+.ot-voice small {
+  color: #e6ebff;
+  color: color-mix(in srgb, rgb(var(--bulb)), white 57%);
+  font:
+    500 11px/1.15 'Helvetica Neue',
+    Arial,
+    sans-serif;
+  letter-spacing: 0.018em;
+}
+#pastime #otKeys .ot-voice.chosen {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+#pastime #otKeys .ot-voice:hover {
+  background-color: rgba(var(--bulb), 0.17);
+}
+#pastime #otKeys .ot-voice.lit {
+  background-color: rgb(var(--bulb));
+  background-color: color-mix(in srgb, rgb(var(--bulb)), white 27%);
+  color: #01091c;
+  transform: translateY(1px);
+  box-shadow:
+    0 0 13px rgba(var(--bulb), 0.32),
+    inset 0 0 9px #ffffff7d;
+  transition: none;
+}
+.ot-voice.lit small {
+  color: #01091c;
+}
+.ot-track {
+  position: relative;
+  width: 100%;
+  height: 6px;
+  margin-top: 6px;
+}
+#otBeat {
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  height: 100%;
+  gap: 3px;
+  align-items: center;
+}
+#otBeat i {
+  height: 2px;
+  background: #b3d6fb3b;
+  border-radius: 3px;
+}
+#otBeat i:nth-child(4n + 1) {
+  background: #b3d6fb73;
+}
+#otBeat i.now {
+  height: 3px;
+  background: var(--aqua);
+}
+#otNeedle {
+  position: absolute;
+  width: 5px;
+  height: 6px;
+  top: 0;
+  left: 0;
+  margin-left: -2px;
+  border-radius: 6px;
+  background: var(--aqua);
+  box-shadow: 0 0 8px var(--aqua);
+}
+#pastime.recording .ot-track {
+  --aqua: #ff927b;
+}
+@media (max-width: 880px) {
+  #pastime.skies {
+    --key: min(6.4vw, 56px);
+    --edge: 12px;
+  }
+  .ot-brand .ot-orbit {
+    width: 38px;
+    height: 38px;
+  }
+  .ot-brand {
+    gap: 9px;
+  }
+  .ot-player {
+    padding: 7px;
+    gap: 8px;
+  }
+  #pastime .ot-bank button {
+    width: 56px;
+    font-size: 12px;
+  }
+  .ot-bank {
+    gap: 1px;
+  }
+  #otKeys {
+    gap: 4px;
+  }
+  .ot-view {
+    gap: 4px;
+  }
+}
+@media (max-width: 659px) {
+  #pastime.skies {
+    --key: min(calc((100vw - var(--left) - var(--right) - 44px) / 8), 61px);
+    --unit: clamp(49px, 7.2vh, 65px);
+  }
+  .ot-head {
+    flex-wrap: wrap;
+  }
+  .ot-brand strong {
+    font-size: 20px;
+  }
+  .ot-brand small {
+    font-size: 8px;
+    letter-spacing: 0.13em;
+    gap: 5px;
+  }
+  .ot-brand .ot-orbit {
+    display: none;
+  }
+  #pastime .ot-view button,
+  #pastime #otShow {
+    width: 37px;
+    height: 37px;
+  }
+  #pastime #otLeave {
+    margin-left: 0;
+  }
+  #pastime #otLens {
+    width: 37px;
+    min-width: 0;
+    padding: 0;
+  }
+  #otLens span {
+    display: none;
+  }
+  .ot-player {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    column-gap: 2px;
+    row-gap: 2px;
+    border-radius: 16px;
+    padding: 7px 7px 4px;
+  }
+  .ot-console {
+    grid-column: 1/-1;
+    grid-row: 1;
+  }
+  .ot-desk {
+    gap: 7px;
+  }
+  .ot-before {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .ot-after {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .ot-bank {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  #pastime .ot-bank button {
+    height: 40px;
+    width: 100%;
+    padding: 0;
+    font-size: 11px;
+    display: flex;
+    gap: 4px;
+  }
+  .ot-bank svg {
+    width: 17px;
+    height: 17px;
+  }
+  .ot-cue {
+    font-size: 12px;
+  }
+  #otMessage {
+    padding: 6px 11px;
+  }
+}
+@media (max-width: 439px) {
+  #pastime.skies {
+    --edge: 10px;
+  }
+  .ot-view {
+    gap: 3px;
+  }
+  #pastime .ot-view button,
+  #pastime #otLens {
+    width: 34px;
+    height: 35px;
+  }
+  .ot-brand strong {
+    font-size: 17px;
+  }
+  .ot-brand small {
+    font-size: 7px;
+    letter-spacing: 0.07em;
+  }
+  .ot-view svg {
+    width: 17px;
+    height: 17px;
+  }
+  #pastime .ot-bank button {
+    gap: 2px;
+  }
+  .ot-voice b {
+    font-size: 18px;
+  }
+  .ot-voice small {
+    font-size: 10px;
+  }
+  #otBeat {
+    gap: 2px;
+  }
+}
+@media (max-width: 352px) and (min-height: 471px) {
+  .ot-head {
+    row-gap: 8px;
+  }
+  .ot-view {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+@media (max-height: 540px) {
+  #pastime.skies {
+    --edge: 10px;
+    --unit: 43px;
+  }
+  .ot-brand strong {
+    font-size: 19px;
+  }
+  .ot-brand small {
+    font-size: 7px;
+  }
+  .ot-brand .ot-orbit {
+    width: 34px;
+    height: 34px;
+  }
+  .ot-view {
+    gap: 4px;
+  }
+  #pastime .ot-view button,
+  #pastime #otShow {
+    width: 36px;
+    height: 36px;
+  }
+  #pastime #otLens {
+    min-width: 0;
+    padding: 0;
+    width: 36px;
+  }
+  #otLens span {
+    display: none;
+  }
+  .ot-player {
+    row-gap: 1px;
+    column-gap: 5px;
+    padding: 4px 6px;
+    border-radius: 13px;
+  }
+  .ot-console {
+    padding: 0;
+  }
+  .ot-desk {
+    gap: 4px;
+  }
+  .ot-cue {
+    font-size: 11px;
+  }
+  #otMessage {
+    padding: 5px 11px;
+  }
+  .ot-track {
+    height: 4px;
+    margin-top: 3px;
+  }
+  #otNeedle {
+    height: 4px;
+  }
+  #pastime .ot-bank button {
+    font-size: 10px;
+    gap: 3px;
+  }
+  .ot-bank svg {
+    height: 19px;
+    width: 19px;
+  }
+  .ot-voice b {
+    font-size: 18px;
+  }
+  .ot-voice small {
+    font-size: 9px;
+  }
+}
+@media (max-width: 659px) and (max-height: 540px) {
+  #pastime.skies {
+    --unit: 42px;
+    --key: calc((100vw - var(--left) - var(--right) - 225px) / 8);
+  }
+  .ot-player {
+    display: flex;
+  }
+  #otKeys {
+    gap: 3px;
+  }
+  #pastime .ot-bank button {
+    width: 43px;
+    gap: 2px;
+    display: grid;
+  }
+  .ot-bank svg {
+    height: 16px;
+    width: 16px;
+  }
+}
+@media (max-width: 495px) and (max-height: 540px) {
+  #pastime.skies {
+    --key: calc((100vw - var(--left) - var(--right) - 172px) / 8);
+  }
+  #pastime .ot-bank button {
+    width: 30px;
+  }
+  .ot-bank button span,
+  .ot-voice small {
+    display: none;
+  }
+}
+@media (max-width: 389px) and (max-height: 540px) {
+  .ot-brand small {
+    display: none;
+  }
+  .ot-brand strong {
+    font-size: 15px;
+  }
+  #pastime .ot-view button,
+  #pastime #otLens {
+    width: 30px;
+    height: 30px;
+  }
+}
+@media (max-width: 760px) and (min-height: 380px) and (max-height: 465px) {
+  #pastime.skies {
+    --key: min(6.4vw, calc((100vw - var(--left) - var(--right) - 220px) / 8));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #pastime #otKeys .ot-voice,
+  #pastime.skies button {
+    transition: none;
+  }
+  #pastime #otKeys .ot-voice.lit {
+    transform: none;
+  }
+}

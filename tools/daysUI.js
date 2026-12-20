@@ -90,7 +90,8 @@ await excursion('days', async ({ page, key, shot, click, out, options }) => {
     console.log(i, name, JSON.stringify(status), count)
     if (!loose) {
       assert.equal(count, i + 1 + ' / 30')
-      if (i !== 23 && i < 28) assert(status[3], name)
+      if (i !== 23) assert(status[3], name)
+      if (i >= 28) assert.equal(status[3], 'Play the sky organ')
       if (i >= 24 && i < 27) assert.equal(status[3], name)
       if (i === 27) assert.equal(status[3], 'Restore Meadowgold')
       if (i === 4) assert.equal(status[3], 'Dawn express')

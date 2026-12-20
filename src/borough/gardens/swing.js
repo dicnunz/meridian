@@ -207,7 +207,7 @@ export function gardenJazz(ctx, master) {
     until = end
   }
 }
-function riff(l, r, hz) {
+export function riff(l, r, hz) {
   const bytes = new ArrayBuffer(44 + l.length * 4)
   const d = new DataView(bytes)
   const label = (s, i) => {

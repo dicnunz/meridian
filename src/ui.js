@@ -118,7 +118,7 @@ import {
 } from './motion.js'
 import { camera, U } from './render.js'
 import { setMusic } from './score.js'
-import { audio, bell, snapSwitch, toggle, handleParcel } from './sound.js'
+import { audio, bell, snapSwitch, toggle, handleParcel, lightOrgan } from './sound.js'
 import { available } from './commute.js'
 import { board, seat, sitAboard, lines } from './transit.js'
 import {
@@ -255,7 +255,8 @@ function soundBtn(event, context) {
   $('sound').checked = audio.on
 }
 export function savePrint(source, angles, subject) {
-  const climate = $('climate').textContent || $('weather').options[settings.weather].text
+  const climate =
+    subject?.weatherName || $('climate').textContent || $('weather').options[settings.weather].text
   const spot = bookmark()
   if (subject?.name) spot.name = subject.name
   if (angles && (p.mode === 'walk' || p.mode === 'fly') && !p.scope && !p.pod && !p.cafeSeat && !p.deck) {
@@ -566,7 +567,7 @@ export function input() {
     menu.close()
     show('found', 'guide')
   }
-  outings = galleryGames(p, resetInputs, savePrint)
+  outings = galleryGames(p, resetInputs, savePrint, { settings, lightOrgan })
   tabletop = switches(p, camera, U, resetInputs)
   musical = duet(p, resetInputs)
   pollPad = gamepad({ p, open: show, toast: say, swing, musical, tabletop })

@@ -1,3 +1,5 @@
+import { performanceAudio } from './nocturne/voices.js'
+let concertSound
 import { pitBells } from './parkway/club/bell.js'
 let timingBell
 import { infrastructure } from './parkway/rightOfWay.js'
@@ -339,7 +341,12 @@ function derbySound(t, e) {
 }
 import { playfield } from './hounds/foley.js'
 let jazzPlayer, canines, canineBus
+export function lightOrgan(session) {
+  if (session && audio.on && !concertSound) concertSound = performanceAudio(ctx, master)
+  concertSound?.(audio.on ? session : null)
+}
 export function ambience(time, weather, day, ear = p) {
+  if (concertSound || p.pastime?.concert) lightOrgan(p.pastime?.concert)
   if (!audio.on) {
     p.resultBell = null
     jazzPlayer?.(null, time)
@@ -384,7 +391,7 @@ export function ambience(time, weather, day, ear = p) {
   timingBell?.(p, t)
   if (!winchNoise && p.aerostat) winchNoise = balloonAudio(ctx, master, noise, oscillator)
   if (winchNoise) winchNoise(p, t)
-  const concert = nearStage(p, ear)
+  const concert = !p.pastime?.concert && nearStage(p, ear)
   if (concert && !jazzPlayer) jazzPlayer = gardenJazz(ctx, master)
   jazzPlayer?.(concert, time)
   const club = closeToClub(p, ear)

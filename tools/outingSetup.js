@@ -1,3 +1,4 @@
+import { admission } from '../src/nocturne/promenade.js'
 import { gatherIn } from '../src/borough/guides/gardens.js'
 import { installYards } from '../src/hounds/yards.js'
 import { restorationSpots } from '../src/borough/signshop/bench.js'
@@ -40,6 +41,7 @@ export function surveyWorld(file, cache, commissions = { stamps: [] }) {
   registerGround(raisedGround(places))
   installYards(places, playStation, () => {})
   gatherIn(places)
+  admission(() => {})
   const paintings = []
   for (const b of stock)
     for (const face of b.shape) {
