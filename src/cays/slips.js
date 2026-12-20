@@ -123,9 +123,20 @@ function group(name, draw, actors, ranges, quick, settings, materials, all) {
       mask = 0,
       prefix = 0
     const casters = []
+    // Buildings and street furniture change the size of a draw list,
+    // not their transform or tint. Keep identical prefixes in place.
+    // Mobile actors and any mutable slots always stream their poses.
+    const retained = settings.active ? null : []
+    let dirty = false,
+      resident = 0
     function append(o) {
       const k = count++,
         c = o.ink
+      if (retained) {
+        if (retained[k] === o) return
+        retained[k] = o
+      }
+      dirty = true
       root.setXYZW(k, o.x, o.y, o.z, o.code)
       axis.setXYZW(k, o.c, o.s, o.sx, o.sz)
       clay.setXYZW(k, ((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255, o.sy)
@@ -168,13 +179,18 @@ function group(name, draw, actors, ranges, quick, settings, materials, all) {
         mask |= bits
       },
       finish() {
+        if (!mask) return
         prefix = count
         for (let j = 0; j < casters.length; j++) append(casters[j])
-        if (!count || !mask) return
-        for (const a of attrs) {
-          a.clearUpdateRanges()
-          a.addUpdateRange(0, count * 4)
-          a.needsUpdate = true
+        if (!count) return
+        if (dirty || count > resident) {
+          for (const a of attrs) {
+            a.clearUpdateRanges()
+            a.addUpdateRange(0, count * 4)
+            a.needsUpdate = true
+          }
+          resident = count
+          dirty = false
         }
         if (walls) {
           walls.geometry.instanceCount = count
@@ -209,11 +225,22 @@ function group(name, draw, actors, ranges, quick, settings, materials, all) {
   }
 
   const far = max(ranges.at(-1), quick.at(-1))
+  let lowX = Infinity,
+    highX = -Infinity,
+    lowZ = Infinity,
+    highZ = -Infinity,
+    highY = -Infinity
   const poses = settings.active
     ? null
     : actors.map((o) => {
         const [x, y, z] = centre(centre0, o)
-        return { x, y, z, r: extent * max(o.sx, o.sy, o.sz) + 0.412, o }
+        const r = extent * max(o.sx, o.sy, o.sz) + 0.412
+        lowX = min(lowX, x - 1.11 * r)
+        highX = max(highX, x + 1.11 * r)
+        lowZ = min(lowZ, z - r)
+        highZ = max(highZ, z + r)
+        highY = max(highY, y + r)
+        return { x, y, z, r }
       })
   const radius = extent + 0.412
   return (eye, fast, view, sphere, screen) => {
@@ -225,6 +252,17 @@ function group(name, draw, actors, ranges, quick, settings, materials, all) {
     const x0 = eye.x - harbour.x,
       z0 = eye.z - harbour.z
     if (abs(z0) > 848 + far / optic || abs(x0) > 656 + far / optic || eye.y > 250 + far / optic) return
+    const limit = range[range.length - 1]
+    const reach = optic < 1 && limit < 905 ? min(905, limit / optic) : limit
+    if (
+      poses &&
+      (x0 < lowX - 1.11 * reach ||
+        x0 > highX + 1.11 * reach ||
+        z0 < lowZ - reach ||
+        z0 > highZ + reach ||
+        eye.y > highY + reach)
+    )
+      return
     const cast = !settings.noCast && eye.y < 341 && !U.mirroring.value
     const n = settings.used ?? actors.length
     for (let j = 0; j < n; j++) {
@@ -241,8 +279,7 @@ function group(name, draw, actors, ranges, quick, settings, materials, all) {
         ;[x, y, z] = centre(centre0, actor)
         r = radius * max(actor.sx, actor.sy, actor.sz)
       }
-      const limit = range.at(-1)
-      const maxDist = (optic < 1 && limit < 905 ? min(905, limit / optic) : limit) + r
+      const maxDist = reach + r
       if (abs(z - z0) > maxDist || abs(y - eye.y) > maxDist || abs(x - x0) > 1.11 * maxDist) continue
       const a = (x - x0) / R
       const cx = (R - y) * sin(a),

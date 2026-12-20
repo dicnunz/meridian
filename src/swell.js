@@ -4,7 +4,7 @@
 import { R, smooth, clamp, mix } from './land.js'
 export const stormLevel = (weather) => [0, 0, 0.46, 0.8, 1, 0.862][weather] ?? 0
 const g = 9.18
-const waves = [
+export const waves = [
   [-0.0314, 2364, -0.23791, 0.732],
   [0.02218, 5657, -0.19431, 1.931],
   [0.01669, -6347, -0.41833, 3.471],

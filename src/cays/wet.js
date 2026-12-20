@@ -18,5 +18,5 @@ export function wet(add) {
     else
       add(m.name, (f) => makers[j](f, m), groups[j], [8, 42, 154, 761], [0, 19, 83, 477], { active: true })
   }
-  return (eye, t, storm) => current(boats, eye, t, storm)
+  return current(boats)
 }
