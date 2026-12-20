@@ -1344,6 +1344,23 @@
       .line select {
         margin: 7px 0;
       }
+      #viewOptions {
+        margin: 2px 0 0;
+        border-top: 1px solid #ffffff19;
+        border-bottom: 1px solid #ffffff19;
+      }
+      #viewOptions summary {
+        color: #ffe5ad;
+        padding: 13px 0;
+        cursor: pointer;
+      }
+      #viewOptions[open] { padding-bottom: 13px; }
+      #viewOptions .line small { min-width: 34px; text-align: right; }
+      #viewOptions .line input[type='range'] { width: 37%; }
+      #viewOptions .minor { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+      #viewOptions .minor small { color: #b8c8cc; }
+      #viewOptions .minor .action { margin:0; padding:9px 15px; width:auto; }
+      #viewOptions #turnNote { margin:1px 0 10px; font-size:12px; }
       .panel h3 {
         margin: 18px 0 12px;
         color: var(--amber);
@@ -3610,6 +3627,31 @@
           </select></label
         >
         <label class="line">Flashlight on foot<input type="checkbox" id="torch" /></label>
+        <details id="viewOptions">
+          <summary>Camera controls</summary>
+          <label class="line">Look speed<small id="lookValue"></small>
+            <input type="range" min="25" max="220" step="5" value="100" id="lookRate" />
+          </label>
+          <label class="line">Keys &amp; zoom<select id="turnFeel" aria-describedby="turnNote">
+            <option value="direct">Direct</option>
+            <option value="ease">Smooth</option>
+            <option value="pan">Cinematic</option>
+          </select></label>
+          <p id="turnNote"></p>
+          <label class="line">Head bob<select id="headStep">
+            <option value="full">Natural</option>
+            <option value="light">Reduced</option>
+            <option value="quiet">Off</option>
+          </select></label>
+          <label class="line">Invert vertical look<input type="checkbox" id="invertView" /></label>
+          <label class="line" title="Ignore slight movements on the right controller stick">Stick dead zone<small id="stickValue"></small>
+            <input type="range" min="4" max="36" step="1" value="13" id="stickFloor" />
+          </label>
+          <div class="minor">
+            <small id="viewMemory">Saved on this device</small>
+            <button type="button" class="action" id="restoreView">Reset camera</button>
+          </div>
+        </details>
         <h3 class="eyebrow">Sound</h3>
         <label class="line">Enable audio<input type="checkbox" id="sound" /></label>
         <label class="line"

@@ -1,3 +1,4 @@
+import { controls, fitControls, releaseView, wheelView } from './controls.js'
 import { walkAction } from './hounds/stroll.js'
 import { highWalks } from './downtown/atlas.js'
 import { over } from './downtown/link.js'
@@ -193,6 +194,7 @@ export function bufferedKeys() {
   return released
 }
 export function resetInputs() {
+  releaseView()
   clearSticks()
   clearHandles(p)
   tapped.clear()
@@ -361,6 +363,8 @@ const bindings = [
 ]
 export let pollPad
 export function input() {
+  const preview = new URLSearchParams(location.search).has('still')
+  fitControls(document, !preview, !preview && matchMedia('(prefers-reduced-motion: reduce)').matches, say)
   if (!places.some((q) => q.plot))
     places.push(
       ...landmarks(),
@@ -1180,7 +1184,7 @@ export function input() {
       dist += Math.abs(dx) + Math.abs(dy)
       if (p.match) changeAim(p.match, p.match.aim + dx * 0.009, p.match.intent - dy * 0.008)
       else if (p.derby) aim(p.derby, dx, dy)
-      else look(dx, dy)
+      else look((dx * controls.look) / 100, (dy * controls.look) / (controls.inverted ? -100 : 100))
     }
   }
   game.onpointerup = (e) => {
@@ -1204,7 +1208,7 @@ export function input() {
   game.onpointercancel = () => (drag = null)
   game.onwheel = (e) => {
     if (p.derby || p.match) return
-    p.zoom = clamp(p.zoom * Math.exp(-e.deltaY * 0.0013), 1, p.scope ? 16 : 4)
+    wheelView(p, e.deltaY, e.deltaMode, innerHeight)
   }
   document.onpointerlockchange = () => {
     drag = null

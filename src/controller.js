@@ -1,3 +1,4 @@
+import { controls } from './controls.js'
 import { clamp } from './land.js'
 
 // Poll the first standard-mapped pad. Keep physical keyboard and touch
@@ -53,7 +54,16 @@ function adjust(e, dir) {
     e.selectedIndex = (e.selectedIndex + e.options.length + dir) % e.options.length
     e.dispatchEvent(new Event('change'))
   } else if (e.type === 'range') {
-    const step = e.id === 'tod' ? 0.25 : e.id === 'flySpeed' ? 10 : 2
+    const step =
+      e.id === 'tod'
+        ? 0.25
+        : e.id === 'flySpeed'
+          ? 10
+          : e.id === 'lookRate'
+            ? 5
+            : e.id === 'stickFloor'
+              ? 1
+              : 2
     e.value = clamp(+e.value + step * dir, +e.min, +e.max)
     e.dispatchEvent(new Event('input'))
   } else if (e.type === 'checkbox') e.click()
@@ -258,7 +268,7 @@ export function gamepad({ p, open, toast, swing, musical, tabletop }) {
       if (!menu.open) toast('Controller · View for map · Menu for environment')
     }
     const [lx, ly] = radial(pad.axes[0], pad.axes[1])
-    const [rx, ry] = radial(pad.axes[2], pad.axes[3], 0.129, 1.642)
+    const [rx, ry] = radial(pad.axes[2], pad.axes[3], controls.drift / 100, 1.642)
     const lt = clamp(((pad.buttons[6]?.value || 0) - 0.052) / 0.948)
     const rt = clamp(((pad.buttons[7]?.value || 0) - 0.052) / 0.948)
     let mask = 0

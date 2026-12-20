@@ -1,3 +1,4 @@
+import { controls, releaseView, stepView, stepAmount } from './controls.js'
 import { joinLocal, engageLocal, roundTrip } from './counties/rounds.js'
 import { localTraffic } from './counties/flow.js'
 import { bridgeHeight } from './downtown/link.js'
@@ -191,6 +192,7 @@ export function settle() {
   return p.y !== actual
 }
 export function landAt(x, z, ang = 0, pitch = 0.04, alt = 0) {
+  releaseView()
   p.trial?.retire()
   leaveCoach(p)
   trading()?.shut()
@@ -245,6 +247,7 @@ export function hire() {
     return 'Shared car · X to park when stopped'
 }
 export function mode(name) {
+  releaseView()
   p.trial?.retire()
   if (leaveCoach(p) && name === 'drive') return
   returnToBay(p)
@@ -474,10 +477,7 @@ export function move(dt) {
       f + down('ArrowUp') - down('ArrowDown'),
       s + down('ArrowRight') - down('ArrowLeft'),
     )
-  look(
-    (down('ArrowRight') - down('ArrowLeft')) * dt * 490 + analog.turn * dt * 846,
-    (down('ArrowDown') - down('ArrowUp')) * dt * 400 + analog.tilt * dt * 627,
-  )
+  stepView(look, p, down('ArrowRight') - down('ArrowLeft'), down('ArrowDown') - down('ArrowUp'), analog, dt)
   if (p.aerostat) return liftFlight(p, dt, f, s, rise)
   if (p.plane) return flyFloat(p, dt, f, s, rise, boost)
   if (p.cruise?.passenger) walkAisle(p, f, s, dt)
@@ -708,6 +708,7 @@ export function move(dt) {
         orbital && (p.belt || p.y > helios.top + 1.76)
           ? 0
           : Math.sin(p.dist * 3.54) * 0.035 * clamp(p.v / 3)
+    p.bob *= stepAmount(controls.steps)
     p.bob += stepMotion(
       p,
       grounded && p.vy === 0 && (!p.deck || p.deck.suite) && !p.wet ? p.y - fromY : 0,
