@@ -157,6 +157,13 @@ export function cueTour(time = null, held = false) {
   score.held = held
   cue(true)
 }
+// While watching an optional local MP4 the hardware decoder sets the
+// tempo. Only restart a stem on a real pause, seek or sustained drift.
+export function onScreen(time, held) {
+  if (held !== score.held || (voice?.tour && !held && Math.abs(position() - time) > 0.14))
+    cueTour(time, held)
+  else score.time = time
+}
 export function scoreClock(time, elapsed) {
   if (score.tour && !score.held) {
     const clock = position()

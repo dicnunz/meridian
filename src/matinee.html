@@ -6,6 +6,7 @@
       <span id="filmLength"></span>
       <h2 id="filmTitle"></h2>
     </div>
+    <button id="pictureSwitch" aria-label="Link an MP4 film" aria-pressed="false" aria-haspopup="dialog" aria-controls="pictureOptions" hidden>MP4</button>
     <button id="chapterSub" title="Sound captions (C)" aria-label="Sound captions" aria-pressed="false">
       <svg viewBox="0 0 24 24">
         <rect x="1.5" y="4.5" width="21" height="15" rx="3" />
@@ -23,5 +24,25 @@
   <div class="filmBottom">
     <span>Choose a scene. Select <b>Take control</b> to explore from there.</span>
     <span><kbd>H</kbd> Hide controls</span>
+  </div>
+</dialog>
+
+<dialog id="pictureOptions" aria-labelledby="pictureTitle">
+  <div class="printPanel">
+    <div class="printIntro">
+      <span>The Hours Between</span>
+      <button id="pictureClose" aria-label="Back to scenes" title="Back to scenes (Esc)">
+        <svg viewBox="0 0 24 24"><path d="m6 6 12 12m-12 0L18 6"/></svg>
+      </button>
+    </div>
+    <h2 id="pictureTitle">Watch in 1080p</h2>
+    <p>Choose <b>Meridian-Travel.mp4</b> from the download or the full print of the film. Your browser plays it locally at 30 frames per second.</p>
+    <p>Jump to any scene, then choose <b>Take control</b> to step into the live world.</p>
+    <p id="pictureStatus" role="status"></p>
+    <input id="pictureFile" type="file" accept=".mp4,video/mp4" hidden>
+    <div class="pickActions">
+      <button id="pickPrint">Choose MP4</button>
+      <button id="useEngine" hidden>Use live 3D</button>
+    </div>
   </div>
 </dialog>

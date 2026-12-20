@@ -37,7 +37,8 @@ import { seaWalls } from './catwalks.js'
 import { resetFocus } from './neighbours.js'
 import { orderDestination } from './errand.js'
 import { updateChannel, tv } from './television.js'
-import { cueTour, scoreClock, score, firstTour } from './score.js'
+import { cueTour, scoreClock, score, firstTour, onScreen } from './score.js'
+import { projector } from './projector.js'
 import { railTerraces } from './timetable.js'
 import { liveLine } from './boardwalk.js'
 import { inLab, radio } from './receiver.js'
@@ -378,9 +379,20 @@ async function init() {
     held: () => tourHold,
     here: () => sequence,
   })
+  const projection = projector({
+    scenes,
+    duration,
+    first: firstTour,
+    here: () => sequence,
+    held: () => tourHold,
+    pause: pauseTour,
+    seek: seekTour,
+    exitSheet: () => reel.navigate('Escape'),
+  })
   scrub.max = String(duration - 0.01)
   function pauseTour(hold) {
     tourHold = hold
+    projection.hold(hold)
     reel.wake()
     if (touring && score.tour) cueTour(sequence, hold)
     tourPlay.classList.toggle('hold', hold)
@@ -405,7 +417,8 @@ async function init() {
     sequence = clamp(next, 0, duration - 0.01)
     progress(compose(sequence, settings, p, innerWidth / Math.max(1, innerHeight)))
     clock = p.now = p.takeTime ?? sequence + 4
-    cueTour(sequence, tourHold)
+    projection.seek(sequence)
+    cueTour(sequence, tourHold || projection.active)
     stillFrame = ''
   }
   $('tourPrev').onclick = () => seekTour(mod(Math.floor(sequence / span) - 1, scenes.length) * span)
@@ -417,6 +430,16 @@ async function init() {
   }
   function finishTour() {
     if (!touring) return
+    const at = projection.leave()
+    if (at != null) {
+      // Reconstruct only the visible frame before returning control.
+      // The movie never drives physics, scores, purchases or progress.
+      sequence = at
+      compose(sequence, settings, p, innerWidth / Math.max(1, innerHeight))
+      clock = p.now = p.takeTime ?? sequence + 4
+      stillId = lastPanel = ''
+      last = 0
+    }
     touring = false
     reel.leave()
     cueTour()
@@ -465,6 +488,7 @@ async function init() {
     $('hud').hidden = true
     $('tourbar').hidden = false
     reel.enter()
+    projection.begin()
   }
   $('take').onclick = finishTour
   $('tour').onclick = tour
@@ -480,7 +504,7 @@ async function init() {
       }
       if (touring) {
         e.stopImmediatePropagation()
-        if (reel.key(e) || e.code === 'Tab') return
+        if (projection.option.open || reel.key(e) || e.code === 'Tab') return
         if (e.code === 'Enter' && e.target.closest?.('#tourbar button')) return
         e.preventDefault()
         if (e.repeat) return
@@ -509,7 +533,22 @@ async function init() {
       if (!test) requestAnimationFrame(frame)
       return
     }
-    if (!arrival) pollPad(t, touring, finishTour, reel)
+    if (!arrival && !projection.option.open) pollPad(t, touring, finishTour, reel)
+    if (touring && projection.active && !arrival) {
+      const state = projection.clock()
+      if (state.ended) finishTour()
+      else {
+        // No hidden WebGL workload behind a running video. The live
+        // sound mixer follows the picture and cue sheet at video time.
+        meter.hide()
+        last = t
+        sequence = state.time
+        onScreen(sequence, tourHold || state.stalled)
+        progress(Math.min(scenes.length - 1, Math.floor(sequence / span)))
+        if (!test) requestAnimationFrame(frame)
+        return
+      }
+    }
     if (queue && !queue.ready(t)) {
       requestAnimationFrame(frame)
       return

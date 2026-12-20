@@ -77,6 +77,7 @@ try {
       (info) => {
         const $ = (id) => document.getElementById(id)
         $('tourbar').hidden = false
+        $('pictureSwitch').hidden = info.first
         window.place = 0
         window.held = true
         window.seek = (i) => {
@@ -142,6 +143,7 @@ try {
           const sheet = test($('chapters'), 'sheet', full)
           for (let id of ['filmTitle', 'filmLength', 'chapterReturn', 'chapterList']) test($(id), id, sheet)
           if (!$('chapterSub').hidden) test($('chapterSub'), 'captions', sheet)
+          if (!$('pictureSwitch').hidden) test($('pictureSwitch'), 'picture track', sheet)
           const list = $('chapterList'),
             bounds = list.getBoundingClientRect()
           if (innerHeight >= 730 && innerWidth >= 841 && list.scrollHeight > list.clientHeight + 1)
@@ -150,7 +152,7 @@ try {
           const bot = $('chapters').querySelector('.filmBottom').getBoundingClientRect()
           if (bounds.top < top.bottom - 1 || (bot.height && bot.top < bounds.bottom - 1))
             issues.push(['occluded', top.bottom, bounds.top, bounds.bottom, bot.top])
-          for (let current of ['chapterReturn', 'chapterSub']) {
+          for (let current of ['chapterReturn', 'chapterSub', 'pictureSwitch']) {
             const button = $(current)
             if (!button.hidden) {
               const r = button.getBoundingClientRect()
