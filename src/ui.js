@@ -1,3 +1,4 @@
+import { landmark as countyFair } from './peach/bearings.js'
 import { villageOf } from './mill/plan.js'
 import { townName } from './mill/works.js'
 import { signature } from './signature.js'
@@ -365,6 +366,8 @@ const bindings = [
   ['Save photograph', 'P'],
   ['Photo mode', 'Shift + P'],
   ['Lightwell Gallery', 'I'],
+  ['Fair rides & games · Choose 40 on the map', 'M'],
+  ['At an attraction · Play or ride', 'X'],
   ['Guided tour', 'J'],
   ['Controls', '?'],
 ]
@@ -383,6 +386,7 @@ export function input() {
       balloonPin,
       exchange,
       ...highWalks(),
+      countyFair(),
     )
   photoClub = society({
     p,
@@ -1694,6 +1698,7 @@ function openMap(local = null) {
     if (v.hike) level = 'Woodland · 2.12 km circuit'
     if (v.shopWindow) level = 'Shop window · Street view'
     if (v.hamlet) level = v.kind + ' · Street view'
+    if (v.fair) level = v.local ? 'X at the attraction' : 'Fair entrance · Select a ride on the map'
     if (v.granary) level = v.kind + ' · ' + v.town
     if (v.plot) level = v.roof ? 'Entrance + roof garden' : 'Street entrance'
     if (v.skywalk) level = 'Roof walk · ' + Math.round(v.spanLength) + ' m · X for lobby'

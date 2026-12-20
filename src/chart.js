@@ -1,3 +1,4 @@
+import { fairPlan, planCenter, planScale, commonPlan, fairNames } from './peach/survey.js'
 import { renderWards, shopWindow, villageMarkers } from './counties/atlas.js'
 import { drawSkywalks, pickSpan } from './downtown/atlas.js'
 import { motorwayLayer, atlasStops, expressPoint } from './parkway/mapInk.js'
@@ -197,7 +198,7 @@ export function chart({ U, p, places, initial, selected, local }) {
   }
   onFoot.onclick = () => frameTrip(true)
   byRoad.onclick = () => frameTrip(false)
-  const limit = () => (inBorough(centerX, centerZ, 146) ? 1024 : 128)
+  const limit = () => (inBorough(centerX, centerZ, 146) || fairPlan(centerX, centerZ) ? 1024 : 128)
   const cityOverview = () => center({ x: bell.x - 185, z: bell.z }, 37.35)
   const lineOverview = () => center({ x: bell.x - 484, z: bell.z }, 57.3)
   const rescale = () => (map.clientWidth ? clamp(586 / map.clientWidth, 1, 2.09) : 1)
@@ -209,7 +210,10 @@ export function chart({ U, p, places, initial, selected, local }) {
         if (map.getClientRects().length) draw()
       })
   }
-  const locateHere = () => center(p, inBorough(p.x, p.z) ? Math.max(zoom, 108) : clamp(zoom, 16, 128))
+  const locateHere = () =>
+    fairPlan(p.x, p.z)
+      ? center(planCenter, planScale)
+      : center(p, inBorough(p.x, p.z) ? Math.max(zoom, 108) : clamp(zoom, 16, 128))
   let choice = initial,
     targets = [],
     trip
@@ -219,7 +223,7 @@ export function chart({ U, p, places, initial, selected, local }) {
   const wz = (y) => clamp(centerZ + ((y - cy) * L) / (h * zoom), -49980, 49980)
   function bounded() {
     centerX = wrap(centerX)
-    if (zoom > 128 && !inBorough(centerX, centerZ, 350)) zoom = 128
+    if (zoom > 128 && !inBorough(centerX, centerZ, 350) && !fairPlan(centerX, centerZ, 88)) zoom = 128
     centerZ = clamp(centerZ, -L * 0.5 * (1 - 1 / zoom), L * 0.5 * (1 - 1 / zoom))
   }
   function line(x, y, a, b) {
@@ -714,21 +718,24 @@ export function chart({ U, p, places, initial, selected, local }) {
         const value = String(layer === b.dataset.layer)
         if (b.getAttribute('aria-pressed') !== value) b.setAttribute('aria-pressed', value)
       }
-    const hint = showLayers
-      ? districtLabels[layer]
-      : choice.deck === 'south'
-        ? 'Use X at the rail to launch the survey craft. R skips the guided flight. X in orbit guides you back to the terminal.'
-        : choice.hike
-          ? circuitHint
-          : choice.air != null && p.plane?.port === choice.air
-            ? 'The dashed line shows the sightseeing circuit. Green shows your progress. X returns to the dock.'
-            : choice.air != null
-              ? 'Board the floatplane with X, then press R for the sightseeing circuit. Steer to take over.'
-              : choice.zenith != null
-                ? 'Zenith Tram · 34.5 km across the cylinder. Travel to the platform, then choose Board tram.'
-                : zoom >= 91
-                  ? 'G gallery · B books · W garden · M market · P car. Gold marks a roof. Teal paths are skywalks.'
-                  : 'Colored lines mark motorways. Zoom in to visit bridges, exits, shops and parked cars.'
+    const fair = zoom >= 175 && fairPlan(centerX, centerZ, 56)
+    const hint = fair
+      ? 'Select an attraction, then travel there or set a bearing. Use X to join.'
+      : showLayers
+        ? districtLabels[layer]
+        : choice.deck === 'south'
+          ? 'Use X at the rail to launch the survey craft. R skips the guided flight. X in orbit guides you back to the terminal.'
+          : choice.hike
+            ? circuitHint
+            : choice.air != null && p.plane?.port === choice.air
+              ? 'The dashed line shows the sightseeing circuit. Green shows your progress. X returns to the dock.'
+              : choice.air != null
+                ? 'Board the floatplane with X, then press R for the sightseeing circuit. Steer to take over.'
+                : choice.zenith != null
+                  ? 'Zenith Tram · 34.5 km across the cylinder. Travel to the platform, then choose Board tram.'
+                  : zoom >= 91
+                    ? 'G gallery · B books · W garden · M market · P car. Gold marks a roof. Teal paths are skywalks.'
+                    : 'Colored lines mark motorways. Zoom in to visit bridges, exits, shops and parked cars.'
     if ($('mapHint').textContent !== hint) $('mapHint').textContent = hint
     const sx = cx - (centerX * w * zoom) / C,
       sy = cy - (centerZ * h * zoom) / L
@@ -750,6 +757,7 @@ export function chart({ U, p, places, initial, selected, local }) {
       }
       path('#d0e2cc48', 1.45)
     }
+    commonPlan(ctx, px, py, zoom)
     engraving(ctx, city, layer, choice)
     transit()
     const motorwayView = motorwayLayer(ctx, p, centerX, centerZ, zoom, w, h)
@@ -759,7 +767,7 @@ export function chart({ U, p, places, initial, selected, local }) {
     natureTrail()
     trailPaths()
     route()
-    const fontScale = city?.active ? rescale() : 1
+    const fontScale = city?.active || fair ? rescale() : 1
     const size = city?.active
       ? 26 * Math.sqrt(fontScale)
       : matchMedia('(max-width:680px)').matches
@@ -815,6 +823,7 @@ export function chart({ U, p, places, initial, selected, local }) {
         labels.push({ x, y: y + size + 32, w: 212, h: 40 })
       }
     }
+    if (fair) fairNames({ ctx, px, py, zoom, choice, targets, labels, disk, tag, scale: fontScale })
     if (zoom > 7.9) {
       for (const q of locals) {
         let x = px(q.x),
@@ -970,7 +979,8 @@ export function chart({ U, p, places, initial, selected, local }) {
     if (v === exchange && focus) {
       layer = 'outings'
       cityOverview()
-    } else if (v.skywalk && focus) center(v, 115)
+    } else if (v.fair && (focus || (v === initial && !local))) center(planCenter, planScale)
+    else if (v.skywalk && focus) center(v, 115)
     else if (v.hike && v.local !== true && (focus || (v === initial && !local))) frameWood()
     else if (v.air != null && (focus || (v === initial && !local && p.plane))) frameAirway(v.air)
     else if (focus && zoom > 1) center(v, zoom)
@@ -1020,7 +1030,10 @@ export function chart({ U, p, places, initial, selected, local }) {
   }
   function select(x, y) {
     const entry = hit(x, y)
-    choose(entry || { x: wx(x), z: wz(y), yaw: 0, pitch: -0.35, alt: 140 }, entry === exchange && zoom < 26)
+    choose(
+      entry || { x: wx(x), z: wz(y), yaw: 0, pitch: -0.35, alt: 140 },
+      (entry === exchange && zoom < 26) || (entry?.fair && zoom < 300),
+    )
   }
   function locate(e) {
     const b = map.getBoundingClientRect()
@@ -1118,33 +1131,35 @@ export function chart({ U, p, places, initial, selected, local }) {
       else draw()
     }
   $('findChoice').onclick = () =>
-    choice.hike && !choice.local
-      ? frameWood()
-      : choice.air != null
-        ? frameAirway(choice.air)
-        : inBorough(choice.x, choice.z)
-          ? center(
-              choice,
-              Math.max(
-                zoom,
-                choice.shopId != null || choice.guildId != null || choice.outing != null ? 318 : 157,
-              ),
-            )
-          : center(
-              choice,
-              clamp(
-                zoom,
-                choice.plot ||
-                  choice.shopWindow ||
-                  choice.hamlet ||
-                  choice.granary ||
-                  choice.skywalk ||
-                  choice.vehicle != null
-                  ? 128
-                  : 16,
-                128,
-              ),
-            )
+    choice.fair
+      ? center(planCenter, planScale)
+      : choice.hike && !choice.local
+        ? frameWood()
+        : choice.air != null
+          ? frameAirway(choice.air)
+          : inBorough(choice.x, choice.z)
+            ? center(
+                choice,
+                Math.max(
+                  zoom,
+                  choice.shopId != null || choice.guildId != null || choice.outing != null ? 318 : 157,
+                ),
+              )
+            : center(
+                choice,
+                clamp(
+                  zoom,
+                  choice.plot ||
+                    choice.shopWindow ||
+                    choice.hamlet ||
+                    choice.granary ||
+                    choice.skywalk ||
+                    choice.vehicle != null
+                    ? 128
+                    : 16,
+                  128,
+                ),
+              )
   choose(initial)
   return { choose }
 }

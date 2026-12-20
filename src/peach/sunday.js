@@ -31,7 +31,16 @@ export const invitations = [
   ['Lucky Star', -9.363, 20.242, PI * 0.5, 0.121],
   ['The Sun Wheel', -14, -11.318, 0, 0.279],
   ['Flying Mares', 10.815, -0.217, 1.907, 0.215],
-].map(([name, x, z, yaw, pitch]) => ({ name, kind: 'Fair', x: x + common.x, z: z + common.z, yaw, pitch }))
+].map(([name, x, z, yaw, pitch]) => ({
+  name,
+  kind: 'Fair',
+  fair: true,
+  local: true,
+  x: x + common.x,
+  z: z + common.z,
+  yaw,
+  pitch,
+}))
 export function boothCrews() {
   const people = []
   const outfits = [0, 22, 13, 16, 7, 3, 11, 20, 18, 4, 12, 8, 5, 19, 9, 10]

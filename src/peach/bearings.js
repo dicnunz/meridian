@@ -16,6 +16,15 @@ export const wheel = {
 }
 export const platform = wheel.y - wheel.radius - wheel.shoe - 0.036
 export const roundabout = { x: 21.345, z: 3.49, y: 111.247, period: 22, span: 7.628 }
+export const tent = {
+  x: -44.679,
+  z: 23.854,
+  y: 110.411,
+  radius: 12.655,
+  entry: 15.989,
+  wall: 5.768,
+  peak: 16.856,
+}
 export const gate = { x: -14, z: 34 }
 export const tau = 2 * Math.PI
 const { cos, sin, abs, round } = Math
@@ -67,12 +76,13 @@ export function dressing(x, y, z, a = 0, ink = 0, index = 0) {
 }
 export function landmark() {
   return {
-    x: common.x + gate.x + 8.632,
-    z: common.z + 46.126,
-    yaw: -0.148,
-    pitch: 0.337,
+    x: common.x + gate.x,
+    z: common.z + 46.82,
+    yaw: 0,
+    pitch: 0.347,
     name: 'Peach Oaks Fair',
     kind: 'Midway',
-    hour: 17.55,
+    fair: true,
+    hour: 20.87,
   }
 }
