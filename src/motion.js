@@ -1,3 +1,4 @@
+import { quayCars } from './cays/avenues.js'
 import { wallAt } from './cays/lots.js'
 import { movementInput } from './movementInput.js'
 import { fairBlock, fairFloor } from './peach/concourse.js'
@@ -138,7 +139,8 @@ export function blocked(x, y, z, r = 0.29, skipTool = false) {
   if (rack(x, y, z, r) || frontWall(x, y, z, r)) return true
   if (gardenBlocked(x, y, z, r) || streetBlocked(x, y, z, r)) return true
   if (wallAt(x, y, z, r) || fairBlock(x, y, z, r) || balloonFence(x, y, z, r)) return true
-  if (carBlocks(x, y, z, r) || localTraffic.barrier(x, y, z, r)) return true
+  if (carBlocks(x, y, z, r) || localTraffic.barrier(x, y, z, r) || quayCars.occupied(x, y, z, r))
+    return true
   if (pillar(x, z, r) || atEntrance(x, z, r)) return true
   if (roadsideBarrier(x, y, z, r)) return true
   for (const b of retailShapes.select(x, z, r)) {
@@ -206,6 +208,7 @@ export function landAt(x, z, ang = 0, pitch = 0.04, alt = 0) {
   p.warnUntil = 0
   infrastructure()?.traffic?.reset()
   localTraffic.reset()
+  quayCars.reset()
   returnToBay(p)
   endMatch(p)
   leaveScope(p)
@@ -319,7 +322,7 @@ export function mode(name) {
   if (p.mode === 'rail' && name === 'fly') return trackTrain(p)
   p.rail = null
   if (name === 'drive') {
-    if (!findLane(p) && !pullUp(p) && !joinLocal(p)) {
+    if (!quayCars.join(p) && !findLane(p) && !pullUp(p) && !joinLocal(p)) {
       let a = lane(p.x, p.z),
         b = p.z - Z * Math.round(p.z / Z)
       if (Math.abs(a) < Math.abs(b) || Math.abs(p.z) > 49000) {
@@ -412,6 +415,8 @@ export function cruise() {
     p.cruise = { angle: p.yaw }
     return
   }
+  const quay = quayCars.engage(p)
+  if (quay) return quay
   const joined = engage(p)
   if (joined) return joined
   const local = engageLocal(p)
@@ -460,6 +465,7 @@ export function look(dx, dy) {
 export function move(dt) {
   p.now += dt
   localTraffic.observe(p)
+  quayCars.observe(p)
   if (p.trial && (p.trial.status === 'done' || p.trial.status === 'out')) return
   if (p.pastime) return p.pastime.step(dt)
   if (p.chimes || p.yard) return
@@ -524,16 +530,18 @@ export function move(dt) {
     const profile = chassis[p.model]
     let steer = 0
     const city = p.cruise?.urban
-    const guided = city || p.cruise?.guide || p.cruise?.motorway || p.cruise?.local
+    const guided = city || p.cruise?.guide || p.cruise?.motorway || p.cruise?.local || p.cruise?.canal
     if (guided) {
       p.assist = null
-      const next = p.cruise.local
-        ? roundTrip(p, dt, boost)
-        : p.cruise.motorway
-          ? highwayDrive(p, dt, boost && !p.cruise.passenger)
-          : city
-            ? roadTrip(p, dt)
-            : driveTrip(p, boost, dt)
+      const next = p.cruise.canal
+        ? quayCars.drive(p, dt, boost)
+        : p.cruise.local
+          ? roundTrip(p, dt, boost)
+          : p.cruise.motorway
+            ? highwayDrive(p, dt, boost && !p.cruise.passenger)
+            : city
+              ? roadTrip(p, dt)
+              : driveTrip(p, boost, dt)
       const turn = Math.atan2(Math.sin(next.heading - before), Math.cos(next.heading - before))
       p.heading += turn
       p.yaw += turn
@@ -549,6 +557,7 @@ export function move(dt) {
       if (!p.cruise) {
         infrastructure()?.traffic?.safeguard(p, dt, speed)
         localTraffic.limit(p, dt)
+        quayCars.guard(p, dt)
       }
       vx = Math.sin(p.heading) * p.v
       vz = -Math.cos(p.heading) * p.v

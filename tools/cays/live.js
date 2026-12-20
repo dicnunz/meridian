@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict'
+import { canalVisit } from './walk.js'
+import { streets, offset } from '../../src/cays/lots.js'
+import { global } from '../../src/cays/book.js'
+import { pickupSpot } from '../../src/carshare.js'
+const H = streets()
+function spot(o, a, b, yaw = -o.a, pitch = -0.136) {
+  const q = offset(o, a, b)
+  return { ...global(q.x, q.z), yaw, pitch }
+}
+const diff = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
+await canalVisit('cays-live', async ({ snap, tap, use, land, step, hold, config }) => {
+  const bike = H.fittings.racks.find((x) => x.id === 9600096)
+  await land(spot(bike, 0, 1.49, -bike.a, -0.43))
+  const rack = await snap('cycle', 5)
+  assert.match(rack.prompt, /bicycle/i)
+  await use()
+  const moving = await snap('mount', 7)
+  assert.equal(moving.mode, 'bike')
+  await hold('w', 110)
+  const ride = await snap('handlebars', 8)
+  assert(diff(moving, ride) > 0.51)
+  await use()
+  assert.equal((await snap('return', 11)).mode, 'walk')
+  const chair = H.gardens.seats.find((o) => o.order > 0.531)
+  await land(spot(chair, 1.18, -0.06, -chair.a - 1.52, -0.48))
+  const table = await snap('garden', 21)
+  assert.match(table.prompt, /table/i)
+  await use()
+  const sit = await snap('coffee', 43)
+  assert(sit.seat)
+  await use()
+  assert(!(await step(9, false)).seat)
+  const r = H.mercato.stands[4]
+  await land(spot(r, 0.015, 2.497, -r.a, -0.13))
+  const stand = await snap('counter', 9)
+  assert.match(stand.greet, /hello/i)
+  assert.equal(stand.place, 'Citrine Market')
+  await tap('hello', 'e')
+  const talk = await snap('vendor', 42)
+  assert(talk.reply && talk.speaker)
+  await tap('hello', 'e')
+  assert.match((await snap('pinned', 5)).greet, /Pinned/i)
+  const car = H.bays.find((c) => c.id === 8100155)
+  await land(pickupSpot(car))
+  const parked = await snap('kerb', 26)
+  assert.equal(parked.prompt, 'Get in')
+  await use()
+  const hire = await snap('rent', 8)
+  assert.equal(hire.mode, 'drive')
+  await use()
+  assert.equal((await snap('repark', 18)).mode, 'walk')
+  await use()
+  assert.equal((await snap('borrow', 18)).mode, 'drive')
+  await tap('cruise', 'r')
+  const start = await snap('street', 67)
+  assert.equal(typeof start.road, 'number')
+  assert(start.cars >= 165 && start.cars <= 200)
+  assert(start.d > 0.25)
+  let m = start
+  for (let i = 0; i < 9; i++) {
+    if (i === 4) await config({ hour: 20.14 })
+    if (i === 6) await config({ weather: 2 })
+    const q = await snap('circuit' + i, i === 0 ? 270 : 427)
+    assert.equal(q.road, start.road)
+    assert(q.d > m.d + 7 && !q.wall)
+    assert.equal(q.mode, 'drive')
+    m = q
+  }
+  await hold('a', 9)
+  assert.equal((await snap('take', 8)).road, undefined)
+  await hold(' ', 140)
+  await snap('brake', 22)
+  await use()
+  assert.equal((await snap('clearance', 8)).mode, 'drive')
+  await tap('walk', 'g')
+  assert.equal((await snap('out', 22)).mode, 'walk')
+})

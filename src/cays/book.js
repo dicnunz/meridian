@@ -216,7 +216,7 @@ export function harbourFloor(x, z) {
   if (!local(x, z)) return
   x -= harbour.x
   z -= harbour.z
-  const o = shore(x, z, 0.007)
+  const o = shore(x, z, 0.00001)
   if (o) return isleLevel(abs(x - o.x), abs(z - o.z))
   const b = span(x, z, 0.023)
   if (b) return deckAt(b, b.along ? x : z) + bridgeEdge(abs(b.along ? z - b.z : x - b.x))

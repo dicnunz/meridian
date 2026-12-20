@@ -1,3 +1,4 @@
+import { quayCars } from './cays/avenues.js'
 import { inArcade } from './cays/voices.js'
 import { islands as lightShips } from './cays/display.js'
 import { meterPanel } from './frameMeter.js'
@@ -900,6 +901,7 @@ async function init() {
       motorway,
       fleetStock,
       localTraffic,
+      quayCars,
       motoring,
       motorwayTrip,
       pose,

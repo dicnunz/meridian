@@ -1,3 +1,4 @@
+import { convoy } from './cays/convoy.js'
 import { portCompany } from './cays/voices.js'
 import { fairCompany } from './peach/ridership.js'
 import { streetEdge } from './counties/form.js'
@@ -245,7 +246,7 @@ export function life(cast) {
       if (rider) coach = body
       body.userData.inCoach = rider && p.driveCam === 2
       body.userData.indicator =
-        p.cruise?.urban || p.cruise?.motorway
+        p.cruise?.urban || p.cruise?.motorway || p.cruise?.canal
           ? p.cruise.direction
           : (p.assist?.direction ?? blink(p.cruise?.guide, t))
       lights.vehicle(focus, body, angle, rider ? 8 : p.model, d, p.braking)
@@ -253,6 +254,7 @@ export function life(cast) {
       spray.vehicle(p.x, surface, p.z, angle, p.v, d, paved ? -body.rotation.x : null)
     }
     sideStreets(p, t)
+    convoy(p, t, cars, lights, spray, U)
     if (p.y - ground(p.x, p.z) < 500) {
       visitors(p, t, people)
       bridgeCompany(p, t, people, U.fast.value)
