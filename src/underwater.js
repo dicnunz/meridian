@@ -1,3 +1,4 @@
+import { keels } from './cays/soundings.js'
 import * as T from 'three'
 import { renderer, U, lens, camera } from './render.js'
 import { openVertex, openWater } from './lakeLight.js'
@@ -84,6 +85,7 @@ function construct() {
   }
   const relief = benthos(mesh, group, offset)
   const shoal = fish(group)
+  const hulls = keels(group)
   const particles = suspended(scene, uniforms)
   const back = mesh(new T.PlaneGeometry(2, 2), openVertex, openWater, false)
   back.renderOrder = 5
@@ -97,6 +99,7 @@ function construct() {
     camera.getWorldDirection(aim)
     uniforms.lamp.value = Number(beamOn(p, U.day.value))
     relief(p, fast)
+    hulls(p, time, U.storm.value)
     shoal(p, time, fast)
     if (fast) renderer.setRenderTarget(null)
     else {

@@ -1,3 +1,4 @@
+import { anchored } from './moorings.js'
 import {
   compass,
   links,
@@ -351,6 +352,7 @@ export function wallAt(x, y, z, r = 0.28) {
   if (!local(x, z, 4) || y > 260) return false
   const a = x - harbour.x,
     b = z - harbour.z
+  if (y < 4.4 && anchored(x, z, r)) return true
   for (const o of streets().walls.at(a, b)) {
     if (y < o.y || y > o.y + o.h + 1.97) continue
     const dx = abs(a - o.x),

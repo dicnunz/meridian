@@ -1,3 +1,4 @@
+import { anchored } from './cays/moorings.js'
 import { overhead as pierRoof, quayWall, pier } from './cays/book.js'
 // The submerged bathymetry uses the same height samples as the lake
 // surface. Add shallow sandbars, scattered stones and a few large ledges.
@@ -126,7 +127,7 @@ export function nearby(x, z, range, callback) {
     for (let j = b - range; j <= b + range; j++) callback(tile(i, j), i, j)
 }
 export function overhead(x, z) {
-  if (pierRoof(x, z)) return true
+  if (pierRoof(x, z) || anchored(x, z, 0.771)) return true
   return Math.min(Math.abs(lane(x, z)), Math.abs(z - Z * Math.round(z / Z))) < 6.52
 }
 export function submergedGround(x, z) {

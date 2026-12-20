@@ -1,3 +1,4 @@
+import { anchored } from './moorings.js'
 import { compass, global, harbour, islands, local, pier, quayWall, shore } from './book.js'
 import { wallAt } from './lots.js'
 const { max, min, abs, sin, cos, PI } = Math
@@ -33,12 +34,18 @@ function find(p, which) {
         if (d >= score) continue
         const deck = global(o.x + u * (side - 3.524) + v * s, o.z + v * (side - 3.524) - u * s)
         if (wallAt(deck.x, 4.92, deck.z, 0.336)) continue
-        const off = side + 6.137
-        const bay = global(o.x + u * off + v * s, o.z + v * off - u * s)
-        if (!channelClear(bay.x, bay.z, 3.35)) continue
         const sign = sin(p.yaw) * v + cos(p.yaw) * u < 0 ? -1 : 1
         const yaw = Math.atan2(sign * v + 0.349 * u, sign * u - 0.349 * v)
-        if (!skiffHull(bay.x, bay.z, yaw)) continue
+        let bay
+        for (const offset of [6.137, 10.95, 14.703, 24.839, 29.411]) {
+          const off = side + offset
+          const b = global(o.x + u * off + v * s, o.z + v * off - u * s)
+          if (channelClear(b.x, b.z, 3.35) && skiffHull(b.x, b.z, yaw)) {
+            bay = b
+            break
+          }
+        }
+        if (!bay) continue
         score = d
         finish = {
           bay,
@@ -58,7 +65,7 @@ function find(p, which) {
 export const berth = (p) => (launchable(p) ? find(p, true) : null)
 export const tieUp = (p) => find(p, false)?.deck
 function channelClear(x, z, r) {
-  return !quayWall(x, z, r) && !pier(x, z, r)
+  return !quayWall(x, z, r) && !pier(x, z, r) && !anchored(x, z, r)
 }
 export function skiffHull(x, z, yaw) {
   if (!local(x, z, 6)) return true

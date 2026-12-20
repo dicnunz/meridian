@@ -75,7 +75,7 @@ async function revise() {
       scene.remove(ob)
     }
     for (const m of used) m.dispose()
-    for (const k of ['lanterns', 'caysType', 'windowStock']) U[k]?.value?.dispose?.()
+    for (const k of ['lanterns', 'caysType', 'windowStock', 'enamelStock']) U[k]?.value?.dispose?.()
   })
   await page.addScriptTag({ content: code })
   await page.evaluate(() => {

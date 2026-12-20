@@ -54,6 +54,9 @@ void main(){
       float hue=fract(name*.44923);
       surface*=hue<.29?vec3(.737,.193,.118):hue<.49?vec3(.864,.551,.137):hue<.765?vec3(.091,.396,.418):vec3(.113,.241,.332);
     }
+    else if(k==56.){
+      tex=vec2(mod(name,4.)*512.+5.+tex.x*502.,2048.-96.-floor(name/4.)*96.+5.+tex.y*86.)/2048.;
+    }
     else if(k==16.){
       float card=mod(name,64.);
       tex=vec2(mod(card,4.)*512.+5.+tex.x*502.,2048.-128.-floor(card/4.)*128.+5.+tex.y*118.)/2048.;
@@ -66,6 +69,12 @@ void main(){
     point.y+=.051*wind*uv.x;
   }
   wallPoint=marks(point);
+  if(k>=52.&&k<=53.){
+    vec3 a=point*vec3(axis.z,clay.w,axis.w);
+    vec3 fixedEnd=vec3(berth.x+a.x*axis.x+a.z*axis.y,a.y,berth.z+a.z*axis.x-a.x*axis.y);
+    wallPoint=mix(wallPoint,fixedEnd,k-52.);
+    k=2.;
+  }
   paint=vec4(surface,k);
   join=vec4(facet.xy/1024.,facet.z/4096.,facet.w);
   id=vec3(name,trim.zw);
@@ -78,7 +87,7 @@ export const fragment =
   sash +
   paving +
   `
-uniform sampler2D asphalt_02,lanterns,caysType;
+uniform sampler2D asphalt_02,lanterns,caysType,enamelStock;
 vec2 positionUV(vec2 p){return p/vec2(1024.,1664.)+.5;}
 float castShadow(vec3 q,vec3 n,float d){
  float scatter=1.;
@@ -178,10 +187,32 @@ void main(){
  }else if(k==5.){
    rgb=pantiles(uv,rgb,g,d);
    shine=.218;rough=.427;
+ }else if(k==50.||k==54.){
+   float speck=noise(uv*vec2(38.71,155.42));
+   if(k==54.){
+     float knots=noise(uv*vec2(1.871,48.416)+vec2(.0,.347*noise(uv*6.1)));
+     rgb*=.781+.379*knots;
+   }
+   rgb*=.951+.093*speck;
+   float wetLine=smoothstep(-.046,.326,q.y);
+   rgb*=.778+.222*wetLine;
+   shine=k==54.?.654:.48;
+   rough=.048+.042*speck;
+   rgb+=env*(.047+.19*fresnel);
+   if(k==50.)ao*=.718+.281*wetLine;
  }else if(k==15.||k==16.){
    rgb*=texture2D(caysType,uv).rgb;
    emissive=k==16.?.826:.249;
    shine=.27;
+ }else if(k==56.||k==57.||k==58.){
+   vec4 dye=texture2D(enamelStock,uv);
+   if(k==57.&&dye.a<.41)discard;
+   rgb*=dye.rgb;
+   shine=.329;rough=.161;
+   emissive=k==56.?.307:k==57.?.038:.821;
+ }else if(k==55.){
+   rgb=mix(rgb*.671,env,.339+.286*fresnel);
+   shine=.98;rough=.038;
  }else if(k==10.){
     rgb=mix(rgb,env,.271+.327*fresnel);
     glow+=vec3(.842,.528,.257)*night*.523;

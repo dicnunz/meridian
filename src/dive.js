@@ -1,3 +1,5 @@
+import { quayWall, pier } from './cays/book.js'
+import { limitAt } from './cays/moorings.js'
 import { submergedGround, overhead } from './seabed.js'
 import { clamp, wrap, ground, mix, jetty } from './land.js'
 import { pillar } from './viaduct.js'
@@ -7,7 +9,13 @@ export function nearLake(p) {
   return !p.deck && !p.pod && (p.mode === 'boat' || (p.mode === 'walk' && p.wet && p.y < 1.4))
 }
 function here(x, z) {
-  return Math.abs(z) < 49982 && !pillar(x, z, 0.56) && channel(x, z)
+  return (
+    Math.abs(z) < 49982 &&
+    !pillar(x, z, 0.56) &&
+    !quayWall(x, z, 0.561) &&
+    !pier(x, z, 0.533) &&
+    channel(x, z)
+  )
 }
 export function entryAt(p, resume = false) {
   const limit = resume ? 44 : 136
@@ -19,13 +27,13 @@ export function entryAt(p, resume = false) {
     if (!here(x, z) || (!resume && (overhead(x, z) || jetty(x, z, 0.51)))) continue
     if (ground(x, z) > -1.26) continue
     const h = submergedGround(x, z)
-    if (h < -1.581) return { x, z, h }
+    if (h < -1.581 && h + 1 < limitAt(x, z)) return { x, z, h }
   }
   return null
 }
 export function dive(p, at, depth = 1.21) {
   const { x, z, h } = at
-  const y = clamp(-depth, h + 0.655, -0.278)
+  const y = clamp(-depth, h + 0.655, limitAt(x, z))
   Object.assign(p, {
     x,
     z,
@@ -108,7 +116,12 @@ export function swim(p, dt, f, s, rise, boost) {
   const x = wrap(x0 + p.vx * dt),
     z = z0 + p.vz * dt
   let floor = submergedGround(x, z)
-  const pass = (x, z, h) => h < -1.187 && h <= p.y - 0.569 && here(x, z)
+  const pass = (x, z, h) =>
+    h < -1.187 &&
+    h <= p.y - 0.569 &&
+    limitAt(x, z) >= p.y - 0.062 &&
+    h + 0.736 < limitAt(x, z) &&
+    here(x, z)
   if (pass(x, z, floor)) {
     p.x = x
     p.z = z
@@ -129,7 +142,7 @@ export function swim(p, dt, f, s, rise, boost) {
   }
   const underwater = p.y + p.vy * dt
   if (underwater > -0.263 && rise > 0.19 && !overhead(p.x, p.z) && !jetty(p.x, p.z, 0.36)) return true
-  const y = clamp(underwater, floor + 0.655, -0.278)
+  const y = clamp(underwater, floor + 0.655, limitAt(p.x, p.z))
   if (Math.abs(y - underwater) > 0.0001) p.vy = 0
   p.y = y
   p.v = Math.hypot(p.vx, p.vy, p.vz)

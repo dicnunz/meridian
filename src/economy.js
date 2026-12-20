@@ -197,6 +197,7 @@ void main(){
      c+=foam*(1.-skiff.z*smoothstep(1.3,9.,trail))*vec3(.38,.39,.35)*smoothstep(.8,10.,abs(boat.z));
    }
    float attenuation=0.;
+   quayWater(p,d,ripple,swell.z,c,attenuation);
    impact(p,c,attenuation);
    if(motionWater&&h> -1.426&&d<158.&&dist>4.62){
      vec3 bed=vec3(.63,.57,.4);

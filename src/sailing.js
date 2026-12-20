@@ -1,5 +1,6 @@
+import { anchored } from './cays/moorings.js'
 import { berth, tieUp, skiffHull, launchable } from './cays/skiff.js'
-import { pier, quayWall } from './cays/book.js'
+import { pier, quayWall, local as inlet } from './cays/book.js'
 import { onOverlook, woodSites } from './alder.js'
 import { waterContact } from './contactTrail.js'
 import { floatHull } from './swell.js'
@@ -31,6 +32,7 @@ export function openWater(x, z) {
     pillar(x, z, 2.5) ||
     pier(x, z, 1.38) ||
     quayWall(x, z, 1.33) ||
+    anchored(x, z, 1.33) ||
     ground(x, z) > -0.43 ||
     jetty(x, z, 1.59) ||
     !channel(x, z)
@@ -127,6 +129,12 @@ export function sail(p, dt, f, s, boost, brake) {
     1 - Math.exp(-dt * (brake ? 1.95 : goal === 0 ? 0.54 : goal * p.v < 0 ? 1.12 : 0.44)),
   )
   let steer = s * clamp(p.v / 3.2, -1, 1) * (0.88 - 0.47 * clamp(Math.abs(p.v) / 24))
+  // Use the bow thruster at walking pace in the small basins. It is
+  // possible to turn around between the packet and the end of a pier.
+  if (s && !f && !brake && Math.abs(p.v) < 2.1 && inlet(p.x, p.z, 8)) {
+    steer = mix(s * 0.697, steer, Math.abs(p.v) / 2.1)
+  }
+  const before = p.heading
   p.yaw += steer * dt
   p.heading += steer * dt
   const x = wrap(p.x + Math.sin(p.heading) * p.v * dt)
@@ -138,8 +146,15 @@ export function sail(p, dt, f, s, boost, brake) {
     p.cruise = null
     p.v *= -0.19
     // Let the rudder turn the bow even with very little forward motion.
-    p.heading += s * dt * 0.79
-    p.yaw += s * dt * 0.79
+    const turn = steer * dt + s * dt * 0.79
+    if (skiffHull(p.x, p.z, before + turn)) {
+      p.heading = before + turn
+      p.yaw += turn - steer * dt
+    } else if (!skiffHull(p.x, p.z, p.heading)) {
+      p.heading = before
+      p.yaw -= steer * dt
+      steer = 0
+    }
   }
   p.boat.started += dt
   p.boat.throttle = mix(

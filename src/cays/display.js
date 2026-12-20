@@ -1,3 +1,6 @@
+import { waterlineChart } from './edgewater.js'
+import { addresses, enamel } from './placards.js'
+import { wet } from './wet.js'
 import { vespers } from './vespers.js'
 import { towers } from './towers.js'
 import { displays } from './showcase.js'
@@ -12,16 +15,20 @@ import { warehouses } from './masonry.js'
 import { lamplight } from './lamps.js'
 export function islands() {
   uni('lanterns', null)
+  uni('enamelStock', null)
   uni('caysType', null)
   uni('windowStock', null)
+  const lines = U.canalBoxes && waterlineChart(U)
   let active = false,
     set,
+    fleet,
     tick
   function start() {
     const port = slips()
     set = port.set
     const add = port.add
     U.lanterns.value = lanternChart()
+    U.enamelStock.value = enamel()
     U.caysType.value = caysType()
     U.windowStock.value = displays()
     quays(add)
@@ -30,6 +37,8 @@ export function islands() {
     lamplight(add)
     tick = towers(add)
     vespers(add)
+    fleet = wet(add)
+    addresses(add)
     port.link()
   }
   return (p, time) => {
@@ -41,6 +50,10 @@ export function islands() {
       active = near
       set(near)
     }
-    if (near) tick(U.civicHour.value)
+    if (lines) lines(U.eye.value)
+    if (near) {
+      tick(U.civicHour.value)
+      fleet(U.eye.value, time, U.storm.value)
+    }
   }
 }

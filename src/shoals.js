@@ -1,3 +1,5 @@
+import { limitAt } from './cays/moorings.js'
+import { quayWall, pier } from './cays/book.js'
 import { wrap, rng, hash, clamp, mod, smooth, mix } from './land.js'
 import { tileWidth, tau, bed, submergedGround } from './seabed.js'
 import { pillar } from './viaduct.js'
@@ -110,7 +112,14 @@ function circle(s, p, t, range, send) {
     } else f.hx = f.hz = 0
     xx = wrap(xx + 1.587 * f.hx)
     zz += 1.587 * f.hz
-    if (!channel(xx, zz) || pillar(xx, zz, 0.36)) continue
+    if (
+      !channel(xx, zz) ||
+      pillar(xx, zz, 0.36) ||
+      quayWall(xx, zz, 0.31) ||
+      pier(xx, zz, 0.243) ||
+      limitAt(xx, zz) < y
+    )
+      continue
     let h = bed(xx, zz)
     if (h > -0.82) continue
     if (h > y - 5.648) h = submergedGround(xx, zz)

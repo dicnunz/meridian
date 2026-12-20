@@ -1,3 +1,4 @@
+import { sheet as canalSheet, canalWater } from './cays/edgewater.js'
 import { groundCharts } from './surveyPaper.js'
 import { railLight } from './railLight.js'
 import { dishShade } from './dishShade.js'
@@ -72,6 +73,7 @@ renderer.domElement.id = 'game'
 export function uni(name, value) {
   U[name] = { value }
 }
+canalSheet(uni, T.Vector4)
 uni('reflectedOrigin', new T.Vector3())
 uni('silverLight', new T.Vector4())
 uni('leatherBall', new T.Vector3(120, 4, -15))
@@ -1120,6 +1122,7 @@ function makeGrid(n, min, levels, compact = false) {
       vertex,
       landCover +
         waterSurface +
+        canalWater +
         (compact
           ? quickTerrain
           : surfaces +
@@ -1280,6 +1283,7 @@ function makeGrid(n, min, levels, compact = false) {
      realReflection*=1.-foamLight;
    }
  }
+ quayWater(p,d,f1,swell.z,c,realReflection);
  impact(p,c,realReflection);
  // Small wavelets advance a little way up the wet beach. The shallows
  // retain a view of sand below the water, even at the edge of reflections.

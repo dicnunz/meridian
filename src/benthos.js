@@ -1,3 +1,4 @@
+import { retainingWalls } from './cays/soundings.js'
 import * as T from 'three'
 import { tileWidth, tileDepth, bed, nearby, tau } from './seabed.js'
 import { C, X, wrap, rng, mod } from './land.js'
@@ -182,7 +183,9 @@ void main(){
   vec3 n=normalize(N);
   vec3 w=point+eye;
   vec2 p=vec2(dot(w.xz,abs(n.zx)),w.y);
-  bool timber=material.x>3.5;
+  bool timber=material.x>3.5&&material.x<4.5;
+  bool masonry=material.x>4.5;
+  if(masonry)p=vec2(dot(w.xz,vec2(n.z,-n.x)),w.y);
   vec2 q=p*(timber?vec2(1.378,.531):vec2(.33,.22));
   vec2 tile=timber?vec2(3.,0.):vec2(2.,1.);
   vec3 c=textureGrad(soil,(tile+.025+.95*fract(q))*.25,dFdx(q)*.2375,dFdy(q)*.2375).rgb;
@@ -191,6 +194,16 @@ void main(){
   else{
     float seam=smoothstep(.479,.494,abs(fract(p.y*.25)-.5));
     c*=vec3(1.167,1.17,1.07)*(1.-seam*.57);
+  }
+  if(masonry){
+    vec2 line=p*vec2(.841,1.749);
+    line.x+=mod(floor(line.y),2.)*.5;
+    vec2 seams=abs(fract(line)-.5);
+    float mortar=smoothstep(.427,.495,max(seams.x,seams.y));
+    vec3 stone=material.x>5.5?vec3(.626,.622,.594):vec3(.914,.706,.486);
+    c=(c+stone*.376)*(.977-.424*mortar);
+    float mark=smoothstep(.324,.725,mixture+.119*cos(p.x*17.71+p.y*6.28));
+    c*=mix(vec3(1.),vec3(.396,.574,.248),mark);
   }
   c*=mix(vec3(1.),vec3(.417,.589,.307),mixture*.82);
   submerged(c,n,.046,.0,vec3(.0));
@@ -294,7 +307,7 @@ export function benthos(mesh, group, offset) {
     'void main(){',
     'attribute vec4 motion; varying vec4 material; void main(){material=motion;',
   )
-  const posts = group(new T.BoxGeometry(2, 1, 2).translate(0, 0.5, 0), bridgeVertex, columnLight, 46)
+  const posts = group(new T.BoxGeometry(2, 1, 2).translate(0, 0.5, 0), bridgeVertex, columnLight, 234)
   let previous = [Infinity, Infinity, null]
   return (p, fast) => {
     const x = wrap(Math.round((p.x * 2) / tileWidth) * tileWidth * 0.5)
@@ -303,6 +316,7 @@ export function benthos(mesh, group, offset) {
     if (previous[0] === x && previous[1] === z && previous[2] === fast) return
     previous = [x, z, fast]
     ground.update(x, z)
+    retainingWalls(x, z, posts)
     nearby(x, z, 4, (bank) => {
       for (const v of bank.rocks) {
         let a = wrap(v.x - x),

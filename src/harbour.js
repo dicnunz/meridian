@@ -1,3 +1,4 @@
+import { local as lanternIslands } from './cays/book.js'
 import { skipperView } from './helm.js'
 import { support } from './swell.js'
 import { landingPier } from './floatPier.js'
@@ -294,7 +295,8 @@ export function harbour() {
               h = t * (0.017 + n * 0.011) + 6.28 * hash(i & 63, k, j)
             let x = (i + 0.21 + 0.57 * n) * X + Math.sin(h) * 137
             let z = (j + 0.18 + 0.67 * hash(j, k, i & 63)) * Z + Math.cos(h) * 119
-            if (ground(x, z) > -1.1 || Math.hypot(x - p.x, z - p.z) > 1950) continue
+            if (lanternIslands(x, z, 26) || ground(x, z) > -1.1 || Math.hypot(x - p.x, z - p.z) > 1950)
+              continue
             place(x, z, Math.atan2(Math.cos(h) * 137, Math.sin(h) * 119), k, t)
           }
         }

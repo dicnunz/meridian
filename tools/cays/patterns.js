@@ -1,3 +1,5 @@
+import { addresses } from '../../src/cays/placards.js'
+import { wet } from '../../src/cays/wet.js'
 import { vespers } from '../../src/cays/vespers.js'
 import { towers, clockFaces } from '../../src/cays/towers.js'
 import assert from 'node:assert/strict'
@@ -90,7 +92,7 @@ function add(name, draw, pop, range, quick = range) {
   }
   if (!/^wall|^link/.test(name)) cut.push({ name, count: pop.length, group, radius: +reach.toFixed(2) })
 }
-for (const fn of [vespers, quays, crossings, warehouses, lamplight, towers]) fn(add)
+for (const fn of [addresses, wet, vespers, quays, crossings, warehouses, lamplight, towers]) fn(add)
 console.log({ draws, bytes: geometry, elements: count, fullPopulation: triangles, lights: lumens })
 console.table(cut)
 for (const q of estimates) {
