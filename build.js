@@ -1,6 +1,28 @@
+import { signature } from './src/signature.js'
 import { survey, archive } from './tools/encode.js'
 import { build } from 'esbuild'
 import fs from 'node:fs'
+const entry = await build({
+  entryPoints: ['src/arrival.js'],
+  bundle: true,
+  write: false,
+  minify: true,
+  target: 'es2020',
+})
+const arrival = fs
+  .readFileSync('src/arrival.html', 'utf8')
+  .replace('/*ARRIVAL_CODE*/', () => entry.outputFiles[0].text.replace(/<\/script/gi, '<\\/script'))
+  .replace('ENTRY_LOGO', () => signature)
+  .replace(
+    /ENTRY_(GARDEN|FARM|FLIGHT)/g,
+    (_, file) =>
+      'data:image/webp;base64,' +
+      fs.readFileSync('assets/entry/' + file.toLowerCase() + '.webp').toString('base64'),
+  )
+  .replace(
+    'APPROACH_IMAGE',
+    () => 'data:image/jpeg;base64,' + fs.readFileSync('assets/approach.jpg').toString('base64'),
+  )
 const workshop = await build({
   entryPoints: ['src/workshop.js'],
   bundle: true,
@@ -80,7 +102,8 @@ for (const token of [
   '/*HANDBOOK*/',
   '/*POSTCARD*/',
   '/*VIEWFINDER*/',
-  'APPROACH_IMAGE',
+  '<!--ARRIVAL-->',
+  '/*ARRIVAL*/',
 ]) {
   if (template.split(token).length !== 2) throw Error('Expected one template marker ' + token)
 }
@@ -132,10 +155,8 @@ const shell = template
   .replace('/*POSTCARD*/', () => fs.readFileSync('src/postcard.css', 'utf8'))
   .replace('<!--STUDIO-->', () => fs.readFileSync('src/studio.html', 'utf8'))
   .replace('/*VIEWFINDER*/', () => fs.readFileSync('src/viewfinder.css', 'utf8'))
-  .replace(
-    'APPROACH_IMAGE',
-    () => 'data:image/jpeg;base64,' + fs.readFileSync('assets/approach.jpg').toString('base64'),
-  )
+  .replace('/*ARRIVAL*/', () => fs.readFileSync('src/arrival.css', 'utf8'))
+  .replace('<!--ARRIVAL-->', () => arrival)
 const mainBundle = (
   symbols ? res.outputFiles.find((f) => f.path.endsWith('.js')) : res.outputFiles[0]
 ).text.replace(/<\/script/gi, '<\\/script')

@@ -1,3 +1,4 @@
+import { signature } from './signature.js'
 import { controls, fitControls, releaseView, wheelView } from './controls.js'
 import { walkAction } from './hounds/stroll.js'
 import { highWalks } from './downtown/atlas.js'
@@ -143,7 +144,7 @@ const icons = {
   fork: '<path d="M5 21V4m0 14L18 5M11 5h7v7"/>',
   book: '<path d="M3 5q5-2 9 2 4-4 9-2v14q-5-2-9 1-4-3-9-1zM12 7v13M6 9l3 1m-3 3 3 1m9-5-3 1m3 3-3 1"/>',
   map: '<path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15m6-12v15"/>',
-  logo: '<circle cx="20" cy="20" r="16"/><ellipse cx="20" cy="20" rx="9" ry="16" transform="rotate(37 20 20)"/><path d="M4 26C-6 39 21 24 33 15Q43 7 35 9M9 20Q22 20 31 8"/><circle cx="34" cy="14" r="2.4" fill="currentColor"/>',
+  logo: signature,
   sun: '<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>',
   mute: '<path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m-5 0 5-5"/>',
   sound: '<path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/>',
@@ -242,8 +243,11 @@ function show(id, local = null) {
   if (id === 'atlas') $('destinations').querySelector('.chosen')?.scrollIntoView({ block: 'nearest' })
 }
 const formatTime = (h) => pad(Math.floor(h)) + ':' + pad(Math.floor(h * 60) % 60)
-function soundBtn() {
-  toggle()
+export function enableSound(context) {
+  if (!audio.on) soundBtn(undefined, context)
+}
+function soundBtn(event, context) {
+  toggle(context)
   $('audio').innerHTML = icon(audio.on ? 'sound' : 'mute')
   $('audio').setAttribute('aria-pressed', String(audio.on))
   $('tourAudio').innerHTML = icon(audio.on ? 'sound' : 'mute')
@@ -1380,7 +1384,7 @@ export function input() {
     $('loadmsg').textContent = 'Reconnecting graphics…'
   })
   game.addEventListener('webglcontextrestored', () => {
-    $('loading').hidden = true
+    if (window.ready) $('loading').hidden = true
   })
   document.addEventListener('fullscreenchange', () => {
     $('full').title = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen'

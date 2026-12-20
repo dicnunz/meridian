@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Meridian · Orbital Habitat</title>
+    <title>Meridian · The Glass Quarter</title>
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <link rel="icon" href="data:," />
     <style>
@@ -783,129 +783,7 @@
           gap: 5px;
         }
       }
-      #loading {
-        position: fixed;
-        inset: 0;
-        overflow: hidden;
-        background: #03060b;
-        z-index: 5;
-        --inset: clamp(24px, 5vw, 96px);
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        padding: clamp(24px, 6vh, 76px) var(--inset);
-      }
-      #approach {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        object-position: 48% 53%;
-        z-index: -2;
-        pointer-events: none;
-      }
-      #loading:before {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(to top, #02050cee, transparent 22%, transparent 80%, #02040b59);
-        z-index: -1;
-      }
-      .approachInfo {
-        display: flex;
-        align-items: center;
-        gap: 24px;
-      }
-      #loading .loadLogo {
-        display: flex;
-        align-items: center;
-        gap: 15px;
-        letter-spacing: 0.325em;
-        font-size: clamp(17px, 1.65vw, 32px);
-        font-weight: 500;
-      }
-      #loading .loadLogo svg {
-        width: 2.16em;
-        height: 2.16em;
-        color: #f7e3bb;
-      }
-      #loading .mission {
-        font-size: 10px;
-        letter-spacing: 3px;
-        color: #b6c4d3;
-        border-left: 1px solid #dceafa4f;
-        padding: 6px 0 6px 22px;
-      }
-      .loadingStrip,
-      .statusLine {
-        display: flex;
-        gap: 14px;
-        align-items: center;
-      }
-      .loadingStrip {
-        justify-content: space-between;
-      }
-      .statusLine {
-        color: #efebe1;
-        font-size: 14px;
-        letter-spacing: 0.035em;
-        text-shadow: 0 1px 3px #000;
-      }
-      .beacon {
-        border: 2px solid #ffffff38;
-        border-top-color: #ffda96;
-        width: 17px;
-        height: 17px;
-        border-radius: 50%;
-        flex-shrink: 0;
-        animation: loadOrbit 1.41s linear infinite;
-      }
-      #loadmsg {
-        font-size: inherit;
-      }
-      .welcome {
-        font-size: 13px;
-        color: #b3c2d1;
-      }
-      @keyframes loadOrbit {
-        to {
-          transform: rotate(360deg);
-        }
-      }
-      @media (max-aspect-ratio: 1/1) {
-        #approach {
-          object-fit: contain;
-          object-position: 50% 49%;
-          transform: scale(1.15);
-          mask-image: linear-gradient(transparent, black 18%, black 72%, transparent);
-        }
-        .approachInfo,
-        .loadingStrip {
-          flex-direction: column;
-          align-items: flex-start;
-          gap: 12px;
-        }
-        #loading .mission {
-          border: none;
-          padding: 0 0 0 53px;
-        }
-      }
-      @media (pointer: coarse), (max-width: 699px) {
-        #loading .welcome {
-          display: none;
-        }
-      }
-      @media (max-height: 410px) {
-        #loading .mission {
-          display: none;
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .beacon {
-          animation: none;
-        }
-      }
+      /*ARRIVAL*/
       dialog {
         padding: 0;
         touch-action: pan-y;
@@ -3838,30 +3716,7 @@
       </div>
       <input id="scrub" type="range" min="0" step=".01" value="0" aria-label="Tour timeline" />
     </div>
-    <div id="loading">
-      <img alt="" id="approach" src="APPROACH_IMAGE" fetchpriority="high" />
-      <div class="approachInfo">
-        <span class="loadLogo"><i data-i="logo"></i> MERIDIAN</span>
-        <span class="mission">ORBITAL HABITAT</span>
-      </div>
-      <div class="loadingStrip">
-        <div class="statusLine">
-          <span class="beacon"></span><small id="loadmsg" role="status">Reading terrain and textures</small>
-        </div>
-        <span class="welcome">Drag to look around &nbsp; · &nbsp; Press J for the guided tour</span>
-      </div>
-    </div>
-    <script>
-      window.addEventListener('error', (e) => {
-        const message = document.getElementById('loadmsg')
-        if (!window.ready && message) {
-          message.style.cssText = 'max-width:330px;text-align:center;line-height:1.7;letter-spacing:.4px'
-          message.textContent = /webgl|context/i.test(e.message)
-            ? 'Meridian needs WebGL 2. Turn on hardware acceleration or use a browser with 3D graphics enabled.'
-            : 'The habitat could not load. Reload the page to try again.'
-        }
-      })
-    </script>
+    <!--ARRIVAL-->
     <!--STUDIO-->
     <!--GAME-->
   </body>

@@ -96,7 +96,11 @@ try {
           detail[name] = (detail[name] || 0) + tri
         }
         const image =
-          opts.hud || v.hud ? null : renderer.domElement.toDataURL('image/jpeg', 0.956).split(',')[1]
+          opts.hud || v.hud
+            ? null
+            : renderer.domElement
+                .toDataURL(opts.webp ? 'image/webp' : 'image/jpeg', opts.webp || 0.956)
+                .split(',')[1]
         let meter = null
         if (lens.exposure && settings.scale >= 0.6 && lens.uniforms.eyeAdapt.value > 0) {
           const reading = new Uint8Array(4)
@@ -131,7 +135,7 @@ try {
     if (v.shop && v.openness !== 0)
       assert.ok(res.stats.draws['shop-shop'] > 1000, v.name + ' interior culled unexpectedly')
     assert(!res.stats.error && !res.stats.lost, JSON.stringify(res.stats))
-    const file = out + '/' + v.name + '.jpg'
+    const file = out + '/' + v.name + (opts.webp && res.image ? '.webp' : '.jpg')
     if (res.image) writeFileSync(file, Buffer.from(res.image, 'base64'))
     else await page.screenshot({ path: file, quality: 95, timeout: 90000 })
     res.stats.ms = Date.now() - t

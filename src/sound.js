@@ -119,9 +119,9 @@ export function holdAudio(hold) {
   if (hold) ctx.suspend().catch(() => {})
   else ctx.resume().catch(() => {})
 }
-export function toggle() {
+export function toggle(unlocked) {
   if (!ctx) {
-    ctx = new AudioContext()
+    ctx = unlocked || new AudioContext()
     master = ctx.createGain()
     master.gain.value = 0
     master.connect(ctx.destination)

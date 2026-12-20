@@ -89,6 +89,7 @@ import {
   hud,
   roadBook,
   input,
+  enableSound,
   paused,
   settings,
   places,
@@ -121,10 +122,11 @@ import { aerialTram } from './tram.js'
 import { solarAxis } from './axis.js'
 const $ = (id) => document.getElementById(id)
 async function init() {
+  let arrival = window.meridianArrival
   let lastYield = performance.now()
-  const showStage = async (label) => {
+  const showStage = async (label, stage) => {
     if (!label && performance.now() - lastYield < 38) return
-    if (label) $('loadmsg').textContent = label
+    if (label) arrival.stage(label, stage)
     // Give the browser a paint and input opportunity while we assemble
     // geometry. A second callback is necessary when already in a rAF.
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
@@ -226,11 +228,48 @@ async function init() {
   // The numbered map links also work in a live, playable session.
   const requested = params.get('site')
   const destination = /^\d{1,3}$/.test(requested || '') ? places[Number(requested)] : null
-  if (destination) {
-    visit(destination)
+  const initial = { ...settings }
+  let entrance
+  arrival.direct(destination)
+  // A selection stays live during GPU compilation and even as the first
+  // draw is in flight. Only show a frame for the last requested view.
+  function arriving() {
+    return destination ? 'link' : test && !params.has('start') ? 'proof' : arrival.route.id
+  }
+  function prepareEntry() {
+    const next = arriving()
+    if (entrance === next) return
+    if (touring) finishTour()
+    Object.assign(settings, initial)
+    entrance = next
+    last = lastDraw = clock = p.now = 0
+    stillId = lastPanel = ''
+    scale = 1
+    rapid = false
+    resetInputs()
+    if (destination) visit(destination)
+    else if (next === 'tour') tour()
+    else if (next !== 'proof') {
+      const route = arrival.route
+      visit(route.start || places[route.site])
+      settings.hour = route.hour
+    }
     lastYaw = p.yaw
     lastPitch = p.pitch
     lastZoom = p.zoom
+  }
+  function reveal() {
+    const sound = arrival.end()
+    arrival = null
+    if (sound) {
+      try {
+        enableSound(sound)
+      } catch (e) {
+        sound.close().catch(() => {})
+        console.warn('Audio unavailable', e)
+      }
+    }
+    window.ready = true
   }
   function travelling(res) {
     return (
@@ -385,6 +424,7 @@ async function init() {
   )
   let stroll
   function frame(t, manual, freeze) {
+    if (arrival) prepareEntry()
     if (studio.active) {
       last = t
       if (!test) requestAnimationFrame(frame)
@@ -392,7 +432,7 @@ async function init() {
     }
     let dt = last ? Math.max(0.0001, (t - last) / 1000) : 0.016
     last = t
-    pollPad(t, touring, finishTour)
+    if (!arrival) pollPad(t, touring, finishTour)
     if (!holding) avg = 0.86 * avg + 0.14 * dt
     if (paused() && !test) {
       const id = [
@@ -559,14 +599,13 @@ async function init() {
         framePresented(renderer).then(() => {
           last = lastDraw = 0
           if (stillId) nextStill = performance.now() + budget.interval
-          $('loading').hidden = true
-          window.ready = true
+          if (entrance === arriving()) reveal()
+          else frames = 0
           requestAnimationFrame(frame)
         })
         return
       }
-      $('loading').hidden = true
-      window.ready = true
+      reveal()
     }
     if (!test) requestAnimationFrame(frame)
   }
@@ -798,6 +837,7 @@ async function init() {
       takeLift,
       keys,
     }
+  prepareEntry()
   const parallel =
     (!test || params.has('prime')) &&
     !params.has('sync') &&
@@ -806,7 +846,8 @@ async function init() {
     renderer.extensions.has('KHR_parallel_shader_compile')
   const movingScale = Math.min(0.4, Math.sqrt(110000 / Math.max(1, innerWidth * innerHeight)))
   if (parallel) {
-    await showStage('Preparing light and materials')
+    await showStage('Preparing light and materials', 7)
+    prepareEntry()
     const passes = []
     if (motion) {
       scale = movingScale
@@ -821,14 +862,15 @@ async function init() {
   // On software WebGL the first actual upload and movement draw can
   // still be costly even if linking has already completed.
   if (motion) {
-    await showStage('Preparing movement')
+    await showStage('Preparing movement', 8)
+    prepareEntry()
     scale = movingScale
     resize()
     world()
     await framePresented(renderer)
     scale = 1
   }
-  if (parallel || motion) await showStage('Lighting ' + (destination?.name || places[0].name))
+  if (!test || parallel) await showStage('Lighting the first view', 9)
   requestAnimationFrame(frame)
 }
 function softwareGraphics() {
@@ -841,5 +883,5 @@ function softwareGraphics() {
 }
 init().catch((err) => {
   console.error(err)
-  $('loadmsg').textContent = 'Could not load habitat · ' + err.message
+  window.meridianArrival?.error(err.message)
 })

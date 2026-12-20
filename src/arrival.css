@@ -1,0 +1,520 @@
+#loading {
+  --side: clamp(24px, 4.55vw, 120px);
+  --foot: clamp(23px, 4.68vh, 76px);
+  --gap: clamp(18px, 3.9vh, 68px);
+  --brass: #ffda98;
+  position: fixed;
+  inset: 0;
+  z-index: 42;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #071018;
+  color: #fffbf2;
+  padding: max(var(--foot), env(safe-area-inset-top)) max(var(--side), env(safe-area-inset-right))
+    max(var(--foot), env(safe-area-inset-bottom)) max(var(--side), env(safe-area-inset-left));
+  text-shadow: 0 1px 7px #0007;
+}
+#loading::before,
+.arrivalScenes,
+.arrivalScenes img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.arrivalScenes {
+  z-index: -2;
+}
+.arrivalScenes img {
+  object-fit: cover;
+  object-position: 50% 43%;
+  opacity: 0;
+  transition: opacity 0.44s ease-in;
+}
+.arrivalScenes img.current {
+  opacity: 1;
+  transition-timing-function: ease-out;
+}
+#loading::before {
+  z-index: -1;
+  content: '';
+  background:
+    linear-gradient(180deg, #07121bb0, #07121b33 14%, transparent 27%),
+    linear-gradient(0deg, #060c11f7, #091116c9 16%, #09111662 33%, transparent 53%);
+}
+.arrivalHead,
+#loading .loadLogo,
+.arrivalPanel,
+.loadingStrip,
+.statusLine {
+  display: flex;
+  align-items: center;
+}
+.arrivalHead,
+.arrivalPanel,
+.loadingStrip {
+  justify-content: space-between;
+}
+#loading .loadLogo {
+  gap: 0.65em;
+  font-size: clamp(18px, 1.72vw, 36px);
+  font-weight: 600;
+  letter-spacing: 0.31em;
+}
+#loading .loadLogo svg {
+  width: 2.17em;
+  height: 2.17em;
+  color: #ffe1a7;
+  filter: drop-shadow(0 1px 4px #0006);
+}
+#arrivalSound {
+  padding: 0.65em 1.12em;
+  border: 1px solid #f4f4f464;
+  height: clamp(39px, 3vw, 54px);
+  border-radius: 48px;
+  font-size: clamp(13px, 0.95vw, 21px);
+  background: #0c161e64;
+  box-shadow: 0 3px 12px #0001;
+  -webkit-backdrop-filter: blur(13px);
+  backdrop-filter: blur(13px);
+  font-weight: 500;
+  letter-spacing: 0.022em;
+}
+#arrivalSound:hover {
+  background: #213546bd;
+}
+#loading #arrivalSound svg {
+  width: 1.42em;
+  height: 1.42em;
+  stroke-width: 1.66;
+}
+#arrivalSound[aria-pressed='false'] .arrivalListen,
+#arrivalSound[aria-pressed='true'] .arrivalMute {
+  display: none;
+}
+#arrivalSound[aria-pressed='true'] svg {
+  color: var(--brass);
+}
+.arrivalPanel {
+  align-items: flex-end;
+  margin-top: auto;
+  gap: 2.8%;
+  margin-bottom: var(--gap);
+}
+.arrivalCaption {
+  max-width: 52%;
+}
+#arrivalMeta {
+  display: flex;
+  align-items: center;
+  gap: 1.07em;
+  color: var(--brass);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  font-weight: 600;
+  font-size: clamp(11px, 0.868vw, 21px);
+}
+#arrivalMeta::before {
+  content: '';
+  width: 2.9em;
+  height: 1px;
+  background: currentColor;
+}
+#loading #arrivalTitle {
+  font:
+    normal clamp(38px, 5.13vw, 147px)/1.03 Georgia,
+    'Times New Roman',
+    serif;
+  margin: 0.17em 0 0.208em -0.035em;
+  letter-spacing: -0.044em;
+  text-shadow: 0 1px 15px #050a0f54;
+  text-wrap: balance;
+}
+#arrivalNote {
+  font-size: clamp(14px, 1.144vw, 28px);
+  line-height: 1.48;
+  color: #faf7f1;
+  font-weight: 400;
+}
+#arrivalOptions {
+  width: min(41.33vw, 1200px);
+}
+#arrivalOptions > p {
+  color: #f5f3ee;
+  margin-bottom: clamp(13px, 1.15vw, 24px);
+  font-size: clamp(11px, 0.812vw, 18px);
+  font-weight: 600;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+}
+#arrivalList {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(10px, 1.02vw, 27px);
+}
+#arrivalList button {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.78em;
+  justify-content: stretch;
+  justify-items: stretch;
+  position: relative;
+  font-size: clamp(12px, 0.98vw, 22px);
+  font-weight: 500;
+  color: #e6ebed;
+  border-radius: 3px;
+  text-shadow: inherit;
+  letter-spacing: 0.025em;
+  outline-offset: 5px;
+}
+#arrivalList button:hover {
+  background: none;
+}
+#arrivalList button:focus-visible,
+#arrivalSound:focus-visible {
+  outline: 2px solid #fff;
+}
+#arrivalList img {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 1.68;
+  object-fit: cover;
+  border-radius: 4px;
+  outline: 1px solid #ecece970;
+  outline-offset: -1px;
+  box-shadow: 0 2px 9px #0003;
+  filter: brightness(0.76) saturate(0.82);
+  transition: filter 0.22s;
+}
+#arrivalList button[aria-pressed='true'] {
+  color: var(--brass);
+  font-weight: 600;
+}
+#arrivalList button:hover img,
+#arrivalList button:focus-visible img,
+#arrivalList button[aria-pressed='true'] img {
+  filter: none;
+}
+#arrivalList button[aria-pressed='true'] img {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+#arrivalList kbd {
+  display: block;
+  position: absolute;
+  left: 0.48em;
+  top: 0.48em;
+  min-width: 0;
+  font:
+    600 0.86em/1.45 Arial,
+    sans-serif;
+  width: 1.45em;
+  padding: 0;
+  background: #091118a8;
+  color: #fffdfa;
+  border-radius: 3px;
+  border: 0;
+  text-shadow: none;
+}
+#arrivalList button[aria-pressed='true'] kbd {
+  background: var(--brass);
+  color: #162025;
+}
+#loading .loadingStrip {
+  position: relative;
+  gap: 18px;
+  border-top: 1px solid transparent;
+  padding-top: clamp(17px, 2.93vh, 46px);
+  font-size: clamp(13px, 1vw, 22px);
+  color: #eceeea;
+  letter-spacing: 0.025em;
+}
+#loading .loadingStrip:before,
+#loading .loadingStrip:after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    #f3eeea45 0 calc(10% - 4px),
+    transparent calc(10% - 4px) 10%
+  );
+}
+#loading:not([data-failed]) .loadingStrip:after {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--brass) 0 calc(10% - 4px),
+    transparent calc(10% - 4px) 10%
+  );
+  clip-path: inset(0 calc(100% - var(--stages, 0) * 10%) 0 0);
+  transition: clip-path 0.35s ease;
+}
+#loading .statusLine {
+  gap: 0.85em;
+}
+#loading .welcome {
+  color: #c5ced1;
+  flex: none;
+}
+#loadmsg {
+  font-size: inherit;
+  line-height: 1.43;
+}
+.beacon {
+  flex-shrink: 0;
+  width: 1.26em;
+  height: 1.26em;
+  border: 1.88px solid #ffffff42;
+  border-top-color: var(--brass);
+  border-right-color: var(--brass);
+  border-radius: 50%;
+  animation: loadOrbit 1.32s linear infinite;
+}
+@keyframes loadOrbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+#loading[data-failed] .welcome,
+#loading[data-failed] .beacon,
+#loading[data-failed] #arrivalSound,
+#loading[data-failed] #arrivalOptions {
+  display: none;
+}
+#loading[data-failed] .loadingStrip {
+  font-size: clamp(15px, 1.3vw, 23px);
+  line-height: 1.42;
+  color: #ffdfac;
+}
+@media (pointer: coarse) {
+  #arrivalList kbd {
+    display: none;
+  }
+}
+@media (min-aspect-ratio: 2/1) {
+  #arrivalOptions {
+    width: min(39vw, 90vh);
+  }
+  #loading #arrivalTitle {
+    font-size: min(5vw, 10vh);
+  }
+}
+@media (max-width: 900px) and (min-aspect-ratio: 5/4), (max-height: 540px) {
+  #loading {
+    --side: 3.6vw;
+    --foot: 4.5vh;
+    --gap: 4.75vh;
+  }
+  #loading::before {
+    background:
+      linear-gradient(180deg, #07121bb0, transparent 28%),
+      linear-gradient(0deg, #060c11fa, #091116b8 28%, transparent 65%);
+  }
+  #arrivalNote {
+    font-size: 13px;
+  }
+  #arrivalMeta {
+    font-size: 10px;
+  }
+  #arrivalList {
+    gap: 9px;
+  }
+  #arrivalList button {
+    font-size: 12px;
+    gap: 0.68em;
+  }
+  #arrivalOptions > p {
+    margin-bottom: 11px;
+    font-size: 10px;
+  }
+  #loading .loadingStrip {
+    padding-top: 3.33vh;
+    font-size: 12px;
+  }
+}
+@media (max-aspect-ratio: 5/4) and (min-height: 450px), (max-width: 627px) and (min-height: 400px) {
+  #loading {
+    --side: 6vw;
+    --gap: 3.39vh;
+    --foot: 3.93vh;
+  }
+  .arrivalPanel {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--gap);
+  }
+  .arrivalCaption {
+    max-width: none;
+  }
+  #loading::before {
+    background:
+      linear-gradient(180deg, #07121b9c, transparent 20%),
+      linear-gradient(0deg, #060c11, #071017ec 18%, #091116bb 34%, transparent 63%);
+  }
+  #loading #arrivalTitle {
+    font-size: clamp(32px, min(9.04vw, 8.07vh), 110px);
+  }
+  #arrivalOptions {
+    width: min(100%, 78vh);
+  }
+  #arrivalNote {
+    font-size: clamp(13px, 2.94vw, 19px);
+  }
+  #arrivalMeta {
+    font-size: clamp(10px, 1.98vw, 14px);
+  }
+  #arrivalList {
+    gap: clamp(10px, 2.74vw, 20px);
+  }
+  #arrivalList button {
+    font-size: clamp(12px, 2.95vw, 19px);
+  }
+  #arrivalList img {
+    aspect-ratio: 1.56;
+  }
+  #arrivalOptions > p {
+    font-size: clamp(10px, 1.88vw, 15px);
+  }
+  .arrivalScenes .approachOrbit {
+    top: 32%;
+    bottom: auto;
+    left: 50%;
+    width: min(124vw, 112vh);
+    height: auto;
+    transform: translate(-50%, -50%);
+    mask-image: linear-gradient(transparent, black 18%, black 76%, transparent);
+  }
+  .arrivalScenes img:nth-child(2) {
+    object-position: 74% center;
+  }
+}
+@media (max-width: 549px) {
+  #loading .welcome,
+  #arrivalList kbd {
+    display: none;
+  }
+  #loading .loadLogo {
+    font-size: 16px;
+    letter-spacing: 0.23em;
+    gap: 0.56em;
+  }
+  #arrivalSound {
+    font-size: 12px;
+    padding: 0.55em 0.88em;
+    gap: 0.5em;
+  }
+  #arrivalList button {
+    font-size: 12px;
+  }
+  #loading .loadingStrip {
+    padding-top: 2.73vh;
+    font-size: 12px;
+  }
+}
+@media (max-height: 449px) and (min-aspect-ratio: 5/4) and (min-width: 628px) {
+  #arrivalNote {
+    display: none;
+  }
+  #loading .loadLogo {
+    font-size: 15px;
+  }
+  #loading #arrivalTitle {
+    font-size: min(5.3vw, 11vh);
+    margin-bottom: -0.05em;
+  }
+  #arrivalOptions {
+    width: 43vw;
+  }
+  #arrivalList kbd {
+    display: none;
+  }
+  #arrivalList img {
+    aspect-ratio: 1.7;
+  }
+  #arrivalSound {
+    height: 34px;
+    font-size: 12px;
+  }
+}
+@media (max-height: 399px) and (max-width: 627px), (max-height: 374px) {
+  #loading .welcome,
+  #arrivalNote,
+  #arrivalList kbd,
+  #arrivalOptions > p {
+    display: none;
+  }
+  #arrivalOptions {
+    width: 45vw;
+  }
+  #arrivalList {
+    gap: 7px;
+  }
+  #arrivalList button {
+    font-size: 10px;
+  }
+  #arrivalMeta {
+    font-size: 9px;
+  }
+  #loading #arrivalTitle {
+    font-size: 5.1vw;
+  }
+}
+@media (max-width: 475px) and (max-height: 439px) {
+  #loading .arrivalPanel {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6vh;
+  }
+  #loading .arrivalCaption {
+    max-width: none;
+  }
+  #loading #arrivalTitle {
+    font-size: 9vw;
+  }
+  #arrivalOptions {
+    width: 100%;
+  }
+  #arrivalList img {
+    aspect-ratio: 2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .beacon {
+    animation: none;
+  }
+  #loading:not([data-failed]) .loadingStrip:after,
+  #arrivalList button,
+  #arrivalSound,
+  #arrivalList img,
+  .arrivalScenes img {
+    transition: none;
+  }
+}
+@media (max-width: 310px) {
+  #arrivalSound span {
+    display: none;
+  }
+  #arrivalSound {
+    width: 39px;
+    padding: 0;
+  }
+  #arrivalList button {
+    font-size: 11px;
+  }
+}
+@media (min-width: 476px) and (max-width: 627px) and (min-height: 400px) and (max-height: 499px) {
+  #arrivalList {
+    gap: 10px;
+  }
+  #arrivalList button {
+    font-size: 13px;
+  }
+}

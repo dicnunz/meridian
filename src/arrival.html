@@ -1,0 +1,41 @@
+<div id="loading">
+  <div class="arrivalScenes" aria-hidden="true">
+    <img id="approach" class="current" alt="" fetchpriority="high" src="ENTRY_GARDEN" />
+    <img alt="" src="ENTRY_FARM" />
+    <img alt="" src="ENTRY_FLIGHT" />
+    <img alt="" class="approachOrbit" src="APPROACH_IMAGE" />
+  </div>
+  <div class="arrivalHead">
+    <span class="loadLogo"><svg aria-hidden="true" viewBox="0 0 40 40">ENTRY_LOGO</svg> MERIDIAN</span>
+    <button id="arrivalSound" aria-pressed="false" aria-label="Sound" type="button" title="Sound (B)">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 9h4l5-4v14l-5-4H3z" />
+        <path class="arrivalMute" d="m16 10 5 5m0-5-5 5" />
+        <path class="arrivalListen" d="M16 8q4 4 0 8m3-11q7 7 0 14" />
+      </svg>
+      <span>Sound off</span>
+    </button>
+  </div>
+  <div class="arrivalPanel">
+    <div class="arrivalCaption" aria-live="polite" aria-atomic="true">
+      <span id="arrivalMeta">Bellwether · 15:30</span>
+      <h2 id="arrivalTitle">The Glass Quarter</h2>
+      <p id="arrivalNote">Start beneath the clock in Palm Court.</p>
+    </div>
+    <div id="arrivalOptions" role="group" aria-label="Choose where to start">
+      <p>Choose where to start</p>
+      <div id="arrivalList"></div>
+    </div>
+  </div>
+  <div class="loadingStrip">
+    <div class="statusLine" role="status">
+      <span class="beacon" aria-hidden="true"></span>
+      <small id="loadmsg">Reading terrain and textures</small>
+    </div>
+    <span class="welcome">Opens automatically</span>
+  </div>
+  <noscript>Enable JavaScript to explore Meridian.</noscript>
+</div>
+<script>
+  /*ARRIVAL_CODE*/
+</script>
