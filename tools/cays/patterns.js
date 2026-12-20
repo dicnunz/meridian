@@ -1,3 +1,9 @@
+import { bloom } from '../../src/cays/bloom.js'
+import { bakeryRows } from '../../src/cays/bread.js'
+import { pantry } from '../../src/cays/pantry.js'
+import { barrows } from '../../src/cays/barrows.js'
+import { awning } from '../../src/cays/awning.js'
+import { oranges } from '../../src/cays/mercato.js'
 import { drays } from '../../src/cays/dray.js'
 import { stowage } from '../../src/cays/stowage.js'
 import { hoists } from '../../src/cays/hoists.js'
@@ -96,6 +102,12 @@ function add(name, draw, pop, range, quick = range) {
   if (!/^wall|^link/.test(name)) cut.push({ name, count: pop.length, group, radius: +reach.toFixed(2) })
 }
 for (const fn of [
+  bloom,
+  bakeryRows,
+  pantry,
+  barrows,
+  awning,
+  oranges,
   drays,
   stowage,
   hoists,

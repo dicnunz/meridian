@@ -1,3 +1,4 @@
+import { inArcade } from './cays/voices.js'
 import { islands as lightShips } from './cays/display.js'
 import { meterPanel } from './frameMeter.js'
 import { frameQueue } from './frameQueue.js'
@@ -801,7 +802,7 @@ async function init() {
         )
         U.torchRay.value.set(Math.cos(pitch) * sin, Math.sin(pitch), -Math.cos(pitch) * cos)
       }
-      p.sheltered = insideLaunch(p) || sheltered(p)
+      p.sheltered = insideLaunch(p) || inArcade(p) || sheltered(p)
       fieldwork(p, clock, fast)
       mill(p, clock, fast, settings.weather)
       fair(p, clock)

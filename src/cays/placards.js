@@ -1,3 +1,4 @@
+import { tickets } from './receipts.js'
 import { CanvasTexture } from 'three'
 import { islands, toss } from './book.js'
 import { pose, streets } from './lots.js'
@@ -7,7 +8,8 @@ import { iron, slate, gilt } from './joiner.js'
 export const postcodes = new Map(islands.map((o, i) => [o.id, i]))
 const w = 512,
   h = 96,
-  size = 2048
+  size = 2048,
+  sheetHeight = 2560
 export const portName = (i) => islands[i]?.name ?? ''
 const freight = [
   ['LANTERN LINE', ''],
@@ -82,7 +84,8 @@ const compact = 'bold 76px Arial, sans-serif',
   plain = 'bold 67px monospace'
 export function enamel() {
   const c = document.createElement('canvas')
-  c.width = c.height = size
+  c.width = size
+  c.height = sheetHeight
   const g = c.getContext('2d')
   function line(text, x, y, width, height, col, font = compact) {
     g.fillStyle = col
@@ -165,6 +168,7 @@ export function enamel() {
     }
     g.restore()
   }
+  tickets(g)
   const t = new CanvasTexture(c)
   t.anisotropy = 4
   return t
@@ -176,7 +180,8 @@ export function printQuad(f, idx, a, b, c, d, paint = 0xffffff, mat = 56, u = 0,
   for (let i = 0; i < 8; i += 2) {
     const x = u + f.st[start + i] * (v - u)
     f.st[start + i] = ((idx % 4) * w + 5 + x * (w - 10)) / size
-    f.st[start + i + 1] = 1 - (Math.floor(idx / 4) * h + h - 5 - f.st[start + i + 1] * (h - 10)) / size
+    f.st[start + i + 1] =
+      1 - (Math.floor(idx / 4) * h + h - 5 - f.st[start + i + 1] * (h - 10)) / sheetHeight
   }
 }
 export function panel(f, idx, x, y, z, w, h, col = 0xffffff, mat = 56) {

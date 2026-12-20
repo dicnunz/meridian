@@ -55,7 +55,12 @@ void main(){
       surface*=hue<.29?vec3(.737,.193,.118):hue<.49?vec3(.864,.551,.137):hue<.765?vec3(.091,.396,.418):vec3(.113,.241,.332);
     }
     else if(k==56.){
-      tex=vec2(mod(name,4.)*512.+5.+tex.x*502.,2048.-96.-floor(name/4.)*96.+5.+tex.y*86.)/2048.;
+      tex=vec2(mod(name,4.)*512.+5.+tex.x*502.,2560.-96.-floor(name/4.)*96.+5.+tex.y*86.)/vec2(2048.,2560.);
+    }
+    else if(k==65.||k==68.){
+      float y=k==68.?28.+tex.y*31.:3.+tex.y*58.;
+      tex=vec2(mod(name,16.)*128.+3.+tex.x*122.,448.-floor(name/16.)*64.+y)/vec2(2048.,2560.);
+      k=56.;
     }
     else if(k==16.){
       float card=mod(name,64.);
@@ -166,10 +171,31 @@ void main(){
    rgb*=.932+(.097*damp+.19*(g-.48))*salt;
    ao*=.741+.259*smoothstep(.167,4.37,h);
    if(k>=40.)glow+=rgb*night*warm*.44;
- }else if(k==8.||k==9.||k==19.||k==59.||k==60.){
+ }else if(k==8.||k==9.||k==19.||k==59.||k==60.||k==62.){
    if(k==8.){
      rgb=cobbles(rgb,q.xz,d,g);
      rain=.63;
+   }else if(k==62.){
+     vec2 rhombus=vec2(q.x+7.,q.z+49.5);
+     vec2 t=vec2(rhombus.x+rhombus.y,rhombus.y-rhombus.x)*.86383;
+     float alternating=mod(floor(t.x)+floor(t.y),2.);
+     vec2 a=abs(fract(t)-.5);
+     float grout=.5-max(a.x,a.y);
+     float pixel=min(.21,max(fwidth(t.y),fwidth(t.x)));
+     float banding=1.-smoothstep(.21,.773,pixel);
+     rgb*=mix(.926,1.-.158*alternating,banding);
+     float chip=step(.353,min(a.x,a.y));
+     rgb=mix(rgb,vec3(.262,.301,.254),chip*(1.-smoothstep(.071,.204,pixel)));
+     rgb*=1.-.389*(1.-smoothstep(.0,.011+pixel*.57,grout))*(1.-smoothstep(.066,.29,pixel));
+     float line=abs(abs(rhombus.x)-3.086);
+     float cartouche=1.-smoothstep(.24,.254+pixel,line);
+     vec3 detail=vec3(.112,.261,.239);
+     float leaf=1.-smoothstep(.076,.113+pixel,abs(line-.126));
+     detail=mix(detail,vec3(.824,.486,.198),leaf*.847*banding);
+     rgb=mix(rgb,detail,cartouche);
+     float paint=noise(q.xz*.39);
+     rgb*=.876+.223*paint;
+     rain=.195;
    }else if(k==59.){
      vec2 cuts=q.xz;
      float stain=noise(cuts*.478)+.6*noise(cuts*2.73);
@@ -190,7 +216,7 @@ void main(){
    ao*=.25+.75*groundLight.g;
    float foliate=groundLight.a;
    ao*=1.-.13*foliate;
-   glow+=warm*(.841*groundLight.b+.043)*night*rgb;
+   glow+=warm*((k==62.?.388:.841)*groundLight.b+.043)*night*rgb;
    rain*=wet;
    rgb*=1.-rain*.29;
    rough=.58-rain*.42;
@@ -225,6 +251,39 @@ void main(){
    rgb*=dye.rgb;
    shine=.329;rough=.161;
    emissive=k==56.?.307:k==57.?.038:.821;
+ }else if(k==67.){
+   float stripe=.5+.5*sin(uv.x*13.8+uv.y*7.);
+   rgb*=.891+.153*stripe+.116*g;
+   glow+=rgb*(.142+.164*day);
+   shine=.161;rough=.513;
+ }else if(k==66.){
+   float glaze=smoothstep(.351,.644,noise(uv*vec2(19.,.611)+id.x*.61));
+   shine=.711;rough=.14;
+   rgb*=.921+.139*glaze;
+   rgb+=env*(.032+.239*fresnel);
+   glow+=.078*sky*pow(sight,4.)*salt;
+ }else if(k==63.||k==64.){
+   // Bloom, freckles and a waxy highlight, from 0.5 to 6 millimetres.
+   float rind=texture2D(asphalt_02,samplePos*5.364).r;
+   float spot=1.-smoothstep(.21,.319,rind);
+   rgb*=.876+.324*g-.19*spot+(.127-.074*spot)*up;
+   shine=k==63.?.318:.126;rough=k==63.?.177:.67;
+   glow+=rgb*.044*night;
+ }else if(k==61.){
+   // Fluted, opalescent glazing. The ridge itself is a clear opening.
+   vec2 square=uv*vec2(.773,1.683);
+   vec2 raw=abs(fract(square)-.5);
+   float gap=.5-max(raw.x,raw.y);
+   float size=max(fwidth(square.x),fwidth(square.y));
+   float lead=(1.-smoothstep(.008,.02+size*.537,gap))*(1.-smoothstep(.12,.51,size));
+   float milk=.876+.188*noise(floor(square)+.541);
+   float ribbon=.48+.43*sin(91.*uv.x+2.*sin(11.*uv.y));
+   rgb=mix(rgb,env,.16+fresnel*.43);
+   rgb=(rgb+sky*(.022+.093*ribbon*salt))*milk;
+   rgb=mix(rgb,vec3(.164,.225,.201),lead);
+   float power=smoothstep(-.076,.141,n.y);
+   glow+=rgb*(.368*day+.385*night)*(1.-power*.742)*(1.-lead*.956);
+   shine=.749;rough=.19;
  }else if(k==55.){
    rgb=mix(rgb*.671,env,.339+.286*fresnel);
    shine=.98;rough=.038;

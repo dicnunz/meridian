@@ -1,3 +1,4 @@
+import { arcadeLight } from './cays/crosshall.js'
 import { common as peach, tent } from './peach/bearings.js'
 import { shadowBounds } from './cluster.js'
 import { leadHand } from './hounds/grip.js'
@@ -303,6 +304,7 @@ export function articulated() {
         float overhead=.817+.219*front;
         colour=c*vec3(1.079,1.031,.953)*overhead+spec*.381+.074*sheen;
       }
+      ${arcadeLight}
       if(aboard>.5)colour+=vec3(.851,.691,.422)*c*(.157+.652*(1.-day))*(.84+.231*n.y);
       colour+=localSpill(local,n,c,view,d);
       colour=portraitLight(local-gardenOrigin,c,n,colour,directLight,initialKey,sheen);
@@ -698,7 +700,7 @@ export function residents(forms = new Map()) {
   let index = 0
   function place(p, x, z, seconds, number, angle, speed = 1.25, pose) {
     const id = mod(number, 24)
-    const listener = pose?.coach || pose?.fair ? U.eye.value : p
+    const listener = pose?.coach || pose?.fair || pose?.cays ? U.eye.value : p
     const elevated = pose?.aboard === 'tram' || pose?.terminal
     let dx = (x - listener.x) * (elevated ? (15000 - listener.y) / 15000 : 1),
       dz = z - listener.z

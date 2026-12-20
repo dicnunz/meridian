@@ -1,3 +1,9 @@
+import { bloom } from './bloom.js'
+import { bakeryRows } from './bread.js'
+import { pantry } from './pantry.js'
+import { barrows } from './barrows.js'
+import { awning } from './awning.js'
+import { oranges } from './mercato.js'
 import { drays } from './dray.js'
 import { stowage } from './stowage.js'
 import { hoists } from './hoists.js'
@@ -46,6 +52,12 @@ export function islands() {
     lift = hoists(add)
     stowage(add)
     drays(add)
+    oranges(add)
+    awning(add)
+    barrows(add)
+    pantry(add)
+    bakeryRows(add)
+    bloom(add)
     port.link()
   }
   return (p, time) => {

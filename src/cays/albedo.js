@@ -42,6 +42,13 @@ export function lanternChart() {
       place(o.x, o.z, 8, 8, 56)
     } else place(o.x, o.z, 8.14, 8.14, o.o.id === 12 ? 49 : 43)
   }
+  const hall = streets().mercato
+  for (const o of hall.stands) {
+    place(o.x, o.z, 1.744, 3.388, quay + 3.377)
+    place(o.x + o.s * 1.987, o.z, 0, 1.25, 0, 1)
+  }
+  for (const o of hall.posts) place(o.x, o.z, 0.363, 0.363, quay + 5.36)
+  for (const o of hall.strings) place(o.x, o.z, 2, 0.137, 0, 1)
   const stock = streets().freight
   for (const o of stock.stacks)
     if (o.top) {
