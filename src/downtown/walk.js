@@ -1,3 +1,4 @@
+import { onLead, advance } from '../hounds/neighbours.js'
 import { guests } from './verge.js'
 // Travel on both sides of the same curved kerb. Distances are chart
 // metres and the pitches of the long and short streets differ. The
@@ -219,6 +220,10 @@ export function streetCrowd(p, range, t, day, lag, pass) {
         }
       }
       const speed = q.speed * (freeze?.speed ?? 1) * factor
+      if (!q.prop && ds < 74*74 && onLead(q.actor)) {
+        const u = chartPosition(block, q.along + (q.speed*h + advance(t,q.actor))*q.s, q.s)
+        spot.dog = step(block,u,q.s)
+      }
       pass(town, q, spot, speed, ds, false, block)
     }
     for (let q of rest) {

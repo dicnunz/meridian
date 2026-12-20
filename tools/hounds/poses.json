@@ -1,0 +1,155 @@
+[
+  {
+    "name": "rest",
+    "seed": 0.617,
+    "az": 1.57
+  },
+  {
+    "name": "sit",
+    "seed": 0.617,
+    "az": 1.34,
+    "sit": 1
+  },
+  {
+    "name": "side",
+    "shape": 1,
+    "seed": 0.413,
+    "az": 1.19
+  },
+  {
+    "name": "shep",
+    "shape": 2,
+    "seed": 0.467,
+    "az": 0.76
+  },
+  {
+    "name": "retr",
+    "shape": 0,
+    "seed": 0.611,
+    "az": 0.463,
+    "el": 0.095,
+    "focus": [
+      0,
+      0.667,
+      0.435
+    ],
+    "range": 0.631,
+    "perk": 0.67
+  },
+  {
+    "name": "lass",
+    "shape": 1,
+    "seed": 0.419,
+    "az": -0.247,
+    "el": 0.101,
+    "focus": [
+      0,
+      0.667,
+      0.435
+    ],
+    "range": 0.654
+  },
+  {
+    "name": "alert",
+    "shape": 2,
+    "seed": 0.77,
+    "az": 0.258,
+    "el": 0.106,
+    "focus": [
+      0,
+      0.687,
+      0.416
+    ],
+    "range": 0.871
+  },
+  {
+    "name": "nose",
+    "shape": 0,
+    "seed": 0.711,
+    "az": 1.363,
+    "el": 0.109,
+    "focus": [
+      0,
+      0.665,
+      0.4
+    ],
+    "range": 0.711
+  },
+  {
+    "name": "happy",
+    "shape": 1,
+    "seed": 0.593,
+    "az": -0.177,
+    "el": 0.729,
+    "perk": 1,
+    "sit": 1,
+    "paw": 1,
+    "tilt": -0.547,
+    "gape": 0.834,
+    "range": 1.464,
+    "focus": [
+      0,
+      0.434,
+      0.036
+    ]
+  },
+  {
+    "name": "treat",
+    "shape": 2,
+    "seed": 0.246,
+    "az": 0.457,
+    "el": 0.217,
+    "perk": 0.711,
+    "hold": 1,
+    "ball": 1,
+    "range": 0.829,
+    "focus": [
+      0,
+      0.68,
+      0.501
+    ]
+  },
+  {
+    "name": "ready",
+    "shape": 0,
+    "play": 1,
+    "az": 1.33
+  },
+  {
+    "name": "sniff",
+    "shape": 2,
+    "lower": 1,
+    "az": 1.271
+  },
+  {
+    "name": "trot",
+    "shape": 0,
+    "speed": 2.33,
+    "phase": 0.13,
+    "az": 1.32
+  },
+  {
+    "name": "run",
+    "shape": 2,
+    "speed": 5.836,
+    "phase": 0.74,
+    "az": 1.437
+  },
+  {
+    "name": "jump",
+    "shape": 1,
+    "speed": 5.832,
+    "phase": 0.24,
+    "az": 1.14
+  },
+  {
+    "name": "paw",
+    "shape": 0,
+    "seed": 0.728,
+    "az": 0.39,
+    "el": 0.111,
+    "perk": 1,
+    "sit": 1,
+    "paw": 1
+  }
+]

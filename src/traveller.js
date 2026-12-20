@@ -41,6 +41,7 @@ export function traveller(bodyShape) {
     arm,
     body,
     hands,
+    dogArm,
     garb = bodyShape
   // Replace geometry only on an actual fitting. Keep the poses and
   // the meshes. The copies show the first-person subset of the rig.
@@ -50,7 +51,7 @@ export function traveller(bodyShape) {
     if (garb && garb !== bodyShape) garb.dispose()
     garb = next.top || next.hat ? tailored(next) : (bodyShape ??= garment('traveller'))
     if (actor) actor.geometry = garb
-    for (const part of [hands, arm, body]) {
+    for (const part of [hands, arm, body, dogArm]) {
       if (!part) continue
       const label = part.userData.kind
       part.geometry.dispose()
@@ -64,13 +65,24 @@ export function traveller(bodyShape) {
       keep = []
     for (let t = 0; t < index.length; t += 3) {
       const node = j.getX(index[t])
-      if (label === 'serving' ? node >= 9 : label === 'basket arm' ? node >= 13 : node !== 2)
+      if (label === 'handler' ? node >= 9 && node <= 11 : label === 'serving' ? node >= 9 : label === 'basket arm' ? node >= 13 : node !== 2)
         keep.push(index[t], index[t + 1], index[t + 2])
     }
     g.setIndex(keep)
     return g
   }
   return (p, time, manual) => {
+    if (dogArm) dogArm.visible = false
+    if (p.pastime?.fetch) {
+      if (revision !== locker.revision) change()
+      if (!dogArm) {
+        dogArm = jointObject(visiblePart('handler'), articulated(), 'handler')
+        dogArm.userData.noCast = true
+        dogArm.userData.rigidRadius = 2.37
+        dogArm.visible = false
+      }
+      p.pastime.fetch.arm=dogArm
+    }
     if (actor) actor.visible = false
     if (arm) arm.visible = false
     if (body) body.visible = false

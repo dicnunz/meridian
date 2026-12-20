@@ -1,3 +1,4 @@
+import { wardrobe as canines } from './hounds/packing.js'
 import { dressTile } from './counties/dress.js'
 import { vehicleParts } from './parkway/depot.js'
 import { recordCar } from './borough/lakeside/resonance.js'
@@ -61,6 +62,11 @@ self.onmessage = ({ data }) => {
     if (notation) for (let a of notation.values()) transfer.push(a.buffer)
     self.postMessage({ id, shipment, bytes, notation, elapsed: performance.now() - t }, transfer)
     if (tailoring && data.fleet) {
+      if (data.houndData) {
+        globalThis.houndData = data.houndData
+        const coats = loadCargo(canines())
+        self.postMessage({ canines: coats.shipment }, coats.transfer)
+      }
       for (let fleet of vehicleParts()) {
         const cargo = loadCargo(fleet)
         self.postMessage({ vehicles: cargo.shipment }, cargo.transfer)

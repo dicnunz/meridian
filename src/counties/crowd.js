@@ -1,3 +1,4 @@
+import { heel, resident } from '../hounds/neighbours.js'
 import { streetCrowd } from '../downtown/walk.js'
 import { tradingTips } from '../downtown/gossip.js'
 import { aroundAvenues, residentsHere } from './errands.js'
@@ -41,6 +42,7 @@ export function afternoon(p, t, people, U) {
     if (ds < 219 && (!seated || reading)) {
       hearOutside(pose, time, x, z, speed, who, false, reading)
     }
+    pose.dog = walk.dog ? heel((actor.dog ??= resident(actor.actor)),time,walk.dog,speed) : null
     const body = people.place(p, x, z, time, who, angle, speed, pose)
     if (seated || !wet || hash(actor.actor, 621, 308) < 0.156)
       equip(body, actor.prop, time, speed, 1, seated, false, p, fast)

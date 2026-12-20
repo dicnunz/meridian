@@ -1,3 +1,4 @@
+import { onLead, advance } from '../../hounds/neighbours.js'
 import visits from './visitors.json' with { type: 'json' }
 import { hash, smooth, clamp } from '../../land.js'
 import { frameHz, unpackPath, sample } from './promenade.js'
@@ -120,6 +121,10 @@ export function visitorCircuit(plan) {
               stall: check,
               indoors,
               garden: q.id,
+            }
+            if(!pair && !g.customer && q.id!==50 && m.speed>.08 && onLead(g.id,true)) {
+              const next = sample(path,when+advance(t,g.id)/m.speed)
+              item.dog = {x:q.x+next.x,z:q.z+next.z,angle:next.a}
             }
             take(item)
             if (check && m.shop > 0.06) {

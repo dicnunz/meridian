@@ -1,3 +1,4 @@
+import { leadHand } from './hounds/grip.js'
 import { stride } from './borough/footways/gait.js'
 export { stride }
 import { dressFor, pieces, blendSkin } from './borough/footways/wardrobes.js'
@@ -762,6 +763,7 @@ export function residents(forms = new Map()) {
       obj.userData.face.set(0, 0, 0, 0)
       obj.userData.look.set(0, 0, 0, 0)
     }
+    if (pose?.dog) leadHand(obj, pose.dog, seconds)
     if (!pose?.terminal && !pose?.indoors) canopies.dress(obj, pose, id, identity, seconds, dist, lod)
     if (busy && (pose.indoors || pose.borough)) contact.take(obj, dist, pose.borough, pose.grade)
     if (members && busy && lod < 2 && !apron && members.assign(pattern, lod, obj, body !== g ? g : null))

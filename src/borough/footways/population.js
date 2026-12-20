@@ -1,3 +1,4 @@
+import { heel, resident } from '../../hounds/neighbours.js'
 import { passing } from '../gardens/pigeons.js'
 import { visitorCircuit, suggestion } from '../gardens/visitors.js'
 import { browsing } from '../../bell/handwork.js'
@@ -47,6 +48,7 @@ const handProps = [
   null,
 ]
 const surface = (x, z) => districts(x + bell.x, z + bell.z, grade(x, z))
+const grass = (x,z) => surface(x-bell.x,z-bell.z)
 function nearby(p, x, y, z) {
   // Do not have a conversation through a shop window or the back
   // of a stair. At this distance the ray takes at most six samples.
@@ -132,8 +134,13 @@ export function installFootways(data, directory, pins, crossings, works) {
       if (!pose.quiet) pose.local ??= (group.customer ? suggestion(actor, p) : null) || story(actor, x, z)
       pose.grade = distance < (fast ? 13 * 13 : 28 * 28) ? gradient(x, z, d.a, surface) : null
       if (distance < 225) hear(pose, time, x, z, speed, id, group.actors.length > 1 || !!d.stall, false)
+      if(d.dog) {
+        d.dog.x+=bell.x
+        d.dog.z+=bell.z
+        pose.dog=heel((group.dog??=resident(actor)),time,d.dog,speed,grass)
+      }else pose.dog=null
       const person = people.place(p, bell.x + x, bell.z + z, time, id, d.a, speed, pose)
-      if (!wet || pose.indoors || pose.hood || hash(actor, 621, 308) < 0.156) {
+      if (!d.dog && (!wet || pose.indoors || pose.hood || hash(actor, 621, 308) < 0.156)) {
         equip(person, pose.item, time, speed, d.shop, false, false, p, fast)
         if (d.stall && distance < 380) browsing(person, pose.item, time, d.shop, d.stall.side)
       }

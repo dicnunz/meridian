@@ -1,3 +1,4 @@
+import { receiveHounds } from './hounds/packing.js'
 import { receiveVehicles } from './parkway/depot.js'
 import { keepVoices } from './borough/lakeside/resonance.js'
 // Build the street wardrobe once beside the loading screen. The player
@@ -83,6 +84,10 @@ export function fittingRoom() {
       worker = new Worker(url, { name: 'Meridian wardrobe' })
       worker.onmessage = ({ data }) => {
         if (data.ready || data.error) return finish()
+        if (data.canines) {
+          receiveHounds(unloadCargo(data.canines))
+          return
+        }
         if (data.vehicles) {
           try {
             receiveVehicles(unloadCargo(data.vehicles))
@@ -99,7 +104,7 @@ export function fittingRoom() {
         finish()
       }
       timer = setTimeout(() => finish(), 47100)
-      worker.postMessage({ landmark: 'residents', headData, wardrobeData, fleet: true })
+      worker.postMessage({ landmark: 'residents', headData, wardrobeData, houndData, fleet: true })
     } catch {
       finish()
     }

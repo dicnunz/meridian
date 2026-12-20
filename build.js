@@ -89,7 +89,7 @@ const shell = template
   .replace('/*HANDBOOK*/', () => fs.readFileSync('src/handbook.css', 'utf8'))
   .replace('<!--YARD-->', () => fs.readFileSync('src/bell/yard/panel.html', 'utf8'))
   .replace('/*PASTIME*/', () =>
-    ['pastime', 'regatta', 'relay', 'shootout', 'warwick', 'set', 'botanical']
+    ['pastime', 'regatta', 'relay', 'shootout', 'warwick', 'set', 'botanical', '../../hounds/play']
       .map((key) => fs.readFileSync('src/borough/gardens/' + key + '.css', 'utf8'))
       .join('\n'),
   )
@@ -149,6 +149,8 @@ const html = shell.replace(
     JSON.stringify(broadcast) +
     ';const furnitureData=' +
     JSON.stringify(upholstered) +
+    ';const houndData=' +
+    JSON.stringify(archive('hounds')) +
     ';const hideData=' +
     JSON.stringify(hides) +
     ';const forestData=' +

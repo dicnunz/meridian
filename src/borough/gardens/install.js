@@ -1,3 +1,4 @@
+import { playFetch } from '../../hounds/join.js'
 import { naturalists } from './macro.js'
 import { butterflies } from './papillon.js'
 import { lilyDraw } from './rainLily.js'
@@ -65,6 +66,7 @@ export function installParks(plan, signs) {
   }
   civicDraw(draw, plan, signs, repeat)
   townBills(uni)
+  playFetch(plan)
   pavilionsDraw(draw)
   backlineDraw(draw)
   const stageStep = summerPlayers(plan, draw)

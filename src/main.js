@@ -1,3 +1,4 @@
+import { workingDogs } from './hounds/pack.js'
 import { localTraffic } from './counties/flow.js'
 import { paintLanding } from './parkway/landfalls.js'
 import { raceDay } from './parkway/club/glow.js'
@@ -159,6 +160,7 @@ async function init() {
     fibres = suspendedDust(),
     cattle = stock(),
     deer = woodlandDeer(),
+    dogs = workingDogs(),
     game = batting(),
     cabin = elevator(),
     ships = harbour(),
@@ -672,6 +674,7 @@ async function init() {
       wheat(p, fast)
       raceDay(motorway, p)
       actors(p, clock)
+      dogs(p,clock,fast)
       matches(p, clock, fast)
       steam(p)
       fibres(fast, underGlass(U.eye.value, 0.75) ? hallAir : null)

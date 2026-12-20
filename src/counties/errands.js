@@ -1,3 +1,4 @@
+import { onLead, advance } from '../hounds/neighbours.js'
 // People circulate between the actual junctions of a street. Keeping
 // distance in chart metres lets two pedestrians pass each other at the
 // tight apex of a crescent without stepping off the kerb. The two halves
@@ -194,6 +195,8 @@ export function residentsHere(plan, x, z, range, t, day, delay, pass) {
       // Reconsider attendance once per outing, outside the near area.
       if (ds > 55 * 55 || member.visible == null) member.visible = member.range <= share
       if (!member.visible && !pause) continue
+      if (!member.prop && ds < 74*74 && onLead(member.actor))
+        step.dog = stride(plan, path, s + advance(t,member.actor))
       pass(member, step, pace * (pause?.speed ?? 1), ds, false)
     }
   }
