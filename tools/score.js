@@ -10,6 +10,18 @@ try {
   const page = await browser.newPage({ viewport: { width: 592, height: 388 }, hasTouch: true })
   page.setDefaultTimeout(420000)
   const errors = []
+  // Observe the actual scheduled Web Audio starts. A shared epoch is
+  // required even when the soundscape is the only stem in the mix.
+  await page.addInitScript(() => {
+    window.starts = []
+    const start = AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (this.buffer?.duration > 100) {
+        starts.push({ duration: this.buffer.duration, loop: this.loop, at: args[0], offset: args[1] })
+      }
+      return start.apply(this, args)
+    }
+  })
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text())
   })
@@ -42,6 +54,21 @@ try {
   await wait()
   assert.equal((await score()).playing, true)
   assert.equal((await score()).failed, false)
+  assert.equal((await score()).duration, span * 25)
+  assert.equal((await score()).soundscape, !classic)
+  assert.equal((await score()).mixed, !classic)
+  const musicStarts = () => page.evaluate(() => window.starts)
+  const pair = await musicStarts()
+  assert.equal(pair.length, classic ? 1 : 2)
+  assert(
+    pair.every(
+      (row) =>
+        row.at === pair[0].at &&
+        row.offset === 0 &&
+        !row.loop &&
+        Math.abs(row.duration - span * 25) < 0.126,
+    ),
+  )
   await go()
   await page.waitForTimeout(350)
   await go()
@@ -60,6 +87,8 @@ try {
   assert.equal((await score()).playing, true)
   await page.tap('#tourNext')
   assert.equal((await score()).time, span * 2)
+  assert.equal((await score()).soundscape, !classic)
+  assert.equal((await musicStarts()).at(-1).offset, span * 2)
   await page.tap('#tourPlay')
   await page.evaluate(() => check.seekTour(94.5))
   await go()
@@ -103,6 +132,8 @@ try {
   }
   await page.tap('#take')
   assert.equal((await score()).playing, false)
+  assert.equal((await score()).soundscape, false)
+  assert.equal((await score()).mixed, false)
   await fire('t')
   await choose('music', 2)
   assert.equal((await score()).playing, true)
@@ -124,6 +155,9 @@ try {
   await fire('End')
   await go()
   assert((await score()).time >= span * 24)
+  // The first view over the whole cylinder can outlast the automatic
+  // cinema fade on a software rasterizer. Restore the controls by touch.
+  if (await page.evaluate(() => document.body.classList.contains('watch'))) await page.tap('#game')
   await page.tap('#take')
   assert.equal((await score()).playing, true)
   await fire('t')
@@ -131,6 +165,22 @@ try {
   assert.equal((await score()).playing, false)
   assert.equal((await score()).mode, 'off')
   console.log('Free exploration', await score())
+  await fire('Escape')
+  await page.waitForFunction(() => !document.getElementById('menu').open)
+  assert.equal((await musicStarts()).at(-1).loop, true)
+  await fire('j')
+  assert.equal((await score()).playing, false)
+  assert.equal((await score()).soundscape, !classic)
+  await fire('ArrowRight')
+  await fire('ArrowRight')
+  if (!classic) {
+    assert.equal((await musicStarts()).at(-1).offset, 2 * span)
+    assert.equal((await musicStarts()).at(-1).loop, false)
+  }
+  await fire('Space')
+  assert.equal((await score()).soundscape, false)
+  await fire('j')
+  assert.equal((await score()).mixed, false)
   assert.deepEqual(errors, [])
   console.log('Passed', sizes.length, 'viewports')
 } finally {

@@ -1,0 +1,417 @@
+body.inTour #game {
+  cursor: pointer;
+}
+body.inTour.watch #game {
+  cursor: none;
+}
+body.inTour #tourbar {
+  transition: opacity 0.35s;
+}
+body.inTour.watch #tourbar {
+  opacity: 0;
+  pointer-events: none;
+}
+body.inTour.watch #tourbar:focus-within:has(:focus-visible) {
+  opacity: 1;
+  pointer-events: auto;
+}
+#tourbar #tourbox {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  text-align: left;
+  justify-self: start;
+  gap: clamp(10px, 1vw, 16px);
+  padding: 4px 8px 4px 0;
+  border-radius: 7px;
+  margin: 0;
+  background: transparent;
+  text-shadow: inherit;
+}
+#tourbox > svg {
+  flex: 0 0 auto;
+  width: 21px;
+  height: 21px;
+}
+#tourbox:hover > svg {
+  color: var(--amber);
+}
+#tourbox > span {
+  display: grid;
+  gap: 3px;
+  line-height: 1.22;
+}
+#tourbox #shot {
+  letter-spacing: -0.025em;
+}
+#tourbox #tourCount {
+  font-size: 10px;
+}
+#scrub::-webkit-slider-runnable-track {
+  background:
+    repeating-linear-gradient(to right, transparent 0 calc(4% - 2px), #06111bbf calc(4% - 2px) 4%),
+    linear-gradient(to right, var(--amber) var(--progress), #ffffff5c var(--progress));
+  height: 4px;
+  border-radius: 2px;
+}
+#scrub:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+#chapters {
+  width: min(1090px, 94vw);
+  overflow: hidden;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #12252bf7, #09141cfa 70%);
+  border: 1px solid #f6f1e23d;
+  color: #fff9ec;
+  box-shadow: 0 22px 80px #01070b70;
+  --inset: clamp(13px, 2.4vw, 29px);
+}
+#chapters[open] {
+  display: flex;
+  flex-direction: column;
+}
+#chapters::backdrop {
+  background: #06101899;
+  backdrop-filter: blur(8px);
+}
+#chapters .filmTop,
+#chapters .filmBottom {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+}
+#chapters .filmTop {
+  gap: clamp(8px, 1vw, 15px);
+  padding: clamp(13px, 2.5vh, 25px) var(--inset) clamp(13px, 2.4vh, 23px);
+}
+#filmLength {
+  display: block;
+  color: var(--amber);
+  font:
+    600 clamp(9px, 1vw, 11px) Arial,
+    sans-serif;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 5px;
+}
+#filmTitle {
+  margin: 0;
+  font:
+    400 clamp(21px, 3vw, 36px)/1.02 Georgia,
+    serif;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+#chapters .filmTop button {
+  background: #ffffff08;
+  height: 40px;
+  border: 1px solid #f6f1e242;
+  border-radius: 21px;
+  flex-shrink: 0;
+}
+#chapterSub {
+  margin-left: auto;
+  font-size: 13px;
+  padding: 0 15px;
+  gap: 8px;
+}
+#chapterReturn {
+  width: 40px;
+}
+#chapters .filmTop button:hover {
+  background: #effffd21;
+}
+#chapters .filmTop [aria-pressed='true'] {
+  color: var(--amber);
+  background: #d9953524;
+  border-color: #ffcf8499;
+}
+#chapterList {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 5px var(--inset) 9px;
+  scroll-padding: 8px;
+  scrollbar-color: #efc88799 transparent;
+  scrollbar-width: thin;
+  display: grid;
+  gap: clamp(11px, 1.8vh, 21px) clamp(10px, 1.5vw, 20px);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+#chapterList button {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  justify-content: stretch;
+  justify-items: start;
+  gap: 7px;
+  text-align: left;
+  border: none;
+  padding: 0 0 2px;
+  border-radius: 7px;
+  font:
+    400 clamp(12px, 1.36vw, 15px)/1.22 Arial,
+    sans-serif;
+  color: #f8f6ed;
+  outline-offset: 3px;
+}
+#chapterList button[aria-current] {
+  color: var(--amber);
+}
+#chapterList button:hover {
+  background: none;
+  color: var(--amber);
+}
+#chapterList small {
+  font-size: 0.8em;
+  letter-spacing: 0.04em;
+  color: #a4b1b4;
+  font-variant-numeric: tabular-nums;
+}
+#chapterList .clipName {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.02em;
+}
+.exposure {
+  display: block;
+  grid-column: 1/-1;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16/9;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px #fffbf233;
+  background-repeat: no-repeat;
+  background-color: #182932;
+  background-image: var(--frames);
+  background-size: 500% 500%;
+  background-position: var(--at);
+}
+#chapterList button:hover .exposure {
+  filter: brightness(1.16);
+}
+#chapterList button[aria-current] .exposure {
+  outline: 2px solid var(--amber);
+  outline-offset: 1px;
+}
+#chapterList .exposure::after {
+  content: attr(data-time);
+  position: absolute;
+  bottom: 6px;
+  right: 6px;
+  font:
+    11px/1.1 Arial,
+    sans-serif;
+  color: #fffff8;
+  border-radius: 4px;
+  background: #050c10bd;
+  padding: 3px 5px;
+  font-variant-numeric: tabular-nums;
+}
+#chapterList.classic {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#chapterList.classic button {
+  background: #ffffff08;
+  padding: 13px;
+  align-items: center;
+  grid-template-columns: 3em 1fr;
+}
+#chapterList.classic button[aria-current] {
+  background: #d9953524;
+}
+#chapters .filmBottom {
+  font-size: clamp(11px, 1.4vw, 14px);
+  color: #bfd1d3;
+  padding: clamp(11px, 2vh, 20px) var(--inset);
+  line-height: 1.4;
+  border-top: 1px solid #fff5e423;
+  justify-content: space-between;
+}
+#chapters .filmBottom b {
+  font-weight: 500;
+  color: #fff9ec;
+}
+#chapters kbd {
+  border: 1px solid #d3ded64d;
+  margin-right: 0.3em;
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+#filmFrame,
+#intertitle {
+  position: fixed;
+  pointer-events: none;
+  user-select: none;
+}
+#filmFrame {
+  bottom: calc(52px + env(safe-area-inset-bottom));
+  width: clamp(144px, min(20vw, 33vh), 225px);
+  max-width: 82vw;
+  border-radius: 11px;
+  padding: 5px;
+  background: #07151dfc;
+  border: 1px solid #fff2c863;
+  box-shadow: 0 7px 34px #080d11bb;
+  text-align: center;
+}
+#filmFrame span:last-child {
+  display: block;
+  font:
+    13px/1.3 Arial,
+    sans-serif;
+  padding: 7px 2px 3px;
+  color: #fff9ec;
+}
+#intertitle {
+  bottom: max(122px, calc(117px + env(safe-area-inset-bottom)));
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 4px;
+  padding: 7px 13px;
+  width: max-content;
+  max-width: 85vw;
+  color: #fff;
+  background: #000c;
+  text-align: center;
+  font-size: clamp(14px, min(2.1vw, 3.3vh), 24px);
+  line-height: 1.34;
+  text-wrap: balance;
+}
+body.watch #intertitle {
+  bottom: max(8%, calc(12px + env(safe-area-inset-bottom)));
+}
+@media (max-width: 840px) {
+  #chapterList {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #tourbox #shot {
+    font-size: 16px;
+  }
+}
+@media (max-width: 660px) {
+  #chapterList {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #chapterList.classic {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #tourbar #tourbox {
+    margin-bottom: 5px;
+    padding: 4px 0;
+    gap: 8px;
+  }
+  #tourbox > span {
+    display: flex;
+    gap: 11px;
+    align-items: center;
+  }
+  #tourbox > svg {
+    width: 17px;
+    height: 17px;
+  }
+  #chapters {
+    border-radius: 16px;
+  }
+  #chapters .filmBottom span:nth-child(2) {
+    display: none;
+  }
+  #intertitle {
+    bottom: calc(127px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 520px) {
+  #chapterList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #chapterList button {
+    font-size: 13px;
+    gap: 6px;
+  }
+  #chapterSub span {
+    display: none;
+  }
+  #chapters .filmTop button {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+  }
+  #chapters .filmTop button svg {
+    width: 19px;
+  }
+}
+@media (max-width: 360px) {
+  #filmTitle {
+    font-size: 19px;
+  }
+  #chapterList button {
+    font-size: 12px;
+  }
+  #chapterList.classic {
+    grid-template-columns: 1fr;
+  }
+  #tourbox #shot {
+    font-size: 15px;
+  }
+}
+@media (max-height: 420px) {
+  #chapters .filmTop {
+    padding: 9px var(--inset);
+  }
+  #chapters .filmBottom {
+    display: none;
+  }
+  #filmTitle {
+    font-size: 19px;
+  }
+  #filmLength {
+    font-size: 9px;
+  }
+  #chapterList button {
+    font-size: 12px;
+    gap: 5px;
+  }
+  #filmFrame {
+    bottom: 38px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.inTour #tourbar {
+    transition: none;
+  }
+}
+
+@media (pointer: coarse) {
+  #chapters .filmBottom span:nth-child(2) {
+    display: none;
+  }
+}
+@media (min-width: 841px) and (min-height: 730px) {
+  /* On a laptop, reduce the sheet to keep all five rows together. */
+  #chapters {
+    width: min(94vw, 1090px, calc(143dvh - 278px));
+    --inset: clamp(16px, 2.52vh, 26px);
+  }
+  #chapters .filmTop {
+    padding-block: 1.66vh;
+  }
+  #filmTitle {
+    font-size: clamp(26px, 3.53vh, 36px);
+  }
+  #chapterList {
+    gap: clamp(10px, 1.46vh, 16px);
+    padding-block: 4px 12px;
+  }
+  #chapterList button {
+    font-size: clamp(12px, 1.61vh, 15px);
+    gap: 6px;
+  }
+  #chapters .filmBottom {
+    padding-block: 1.38vh;
+    font-size: 13px;
+  }
+}

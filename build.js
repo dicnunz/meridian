@@ -102,6 +102,8 @@ for (const token of [
   '/*HANDBOOK*/',
   '/*POSTCARD*/',
   '/*VIEWFINDER*/',
+  '<!--MATINEE-->',
+  '/*MATINEE*/',
   '<!--ARRIVAL-->',
   '/*ARRIVAL*/',
 ]) {
@@ -168,6 +170,8 @@ const shell = template
   .replace('<!--STUDIO-->', () => fs.readFileSync('src/studio.html', 'utf8'))
   .replace('/*VIEWFINDER*/', () => fs.readFileSync('src/viewfinder.css', 'utf8'))
   .replace('/*ARRIVAL*/', () => fs.readFileSync('src/arrival.css', 'utf8'))
+  .replace('<!--MATINEE-->', () => fs.readFileSync('src/matinee.html', 'utf8'))
+  .replace('/*MATINEE*/', () => fs.readFileSync('src/matinee.css', 'utf8'))
   .replace('<!--ARRIVAL-->', () => arrival)
 const mainBundle = (
   symbols ? res.outputFiles.find((f) => f.path.endsWith('.js')) : res.outputFiles[0]
@@ -211,8 +215,14 @@ const html = shell.replace(
     JSON.stringify(fs.readFileSync('assets/turntable.mp3').toString('base64')) +
     ';const harpData=' +
     JSON.stringify(fs.readFileSync('assets/harp.mp3').toString('base64')) +
-    ';const scoreData=' +
+    ';const reelData=' +
+    JSON.stringify(fs.readFileSync('assets/entry/reel.webp').toString('base64')) +
+    ';const classicScoreData=' +
     JSON.stringify(score) +
+    ';const scoreData=' +
+    JSON.stringify(fs.readFileSync('assets/hours.mp3').toString('base64')) +
+    ';const ambienceData=' +
+    JSON.stringify(fs.readFileSync('assets/air.mp3').toString('base64')) +
     ';' +
     mainBundle +
     '</script>',

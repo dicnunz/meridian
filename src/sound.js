@@ -40,7 +40,7 @@ import { connectReceiver } from './television.js'
 import { addressAt } from './residence.js'
 import { breathing } from './respiration.js'
 import { blink } from './directions.js'
-import { allowScore, listening } from './score.js'
+import { allowScore, listening, score } from './score.js'
 import { roomTone } from './borough/suites/roomTone.js'
 let apartment, spouts
 import { labAudio } from './radioSound.js'
@@ -72,6 +72,7 @@ let winchNoise,
   rapids,
   mill,
   master,
+  speakers,
   wind,
   engine,
   rain,
@@ -127,8 +128,9 @@ export function toggle(unlocked) {
   if (!ctx) {
     ctx = unlocked || new AudioContext()
     master = ctx.createGain()
-    master.gain.value = 0
-    master.connect(ctx.destination)
+    speakers = ctx.createGain()
+    speakers.gain.value = 0
+    master.connect(speakers).connect(ctx.destination)
     connectReceiver(ctx, master)
     bursts = ctx.createBuffer(2, ctx.sampleRate * 6, ctx.sampleRate)
     for (let i = 0; i < 2; i++) {
@@ -166,8 +168,8 @@ export function toggle(unlocked) {
   }
   ctx.resume()
   audio.on = !audio.on
-  allowScore(ctx, master, audio.on)
-  master.gain.setTargetAtTime(audio.on ? 0.56 : 0, ctx.currentTime, 0.14)
+  allowScore(ctx, speakers, audio.on, master)
+  speakers.gain.setTargetAtTime(audio.on ? 0.56 : 0, ctx.currentTime, 0.14)
 }
 // A pitched glottal pulse through three moving vocal resonances. Pan toward
 // the nearest animal and leave room between calls for the grass and birds.
@@ -349,7 +351,7 @@ export function lightOrgan(session) {
 }
 export function ambience(time, weather, day, ear = p) {
   if (concertSound || p.pastime?.concert) lightOrgan(p.pastime?.concert)
-  if (!audio.on) {
+  if (!audio.on || score.mixed) {
     if (p.pastime?.throwing) p.pastime.sounds.length = 0
     atFair?.(null, p)
     p.resultBell = null

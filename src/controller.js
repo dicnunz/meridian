@@ -239,7 +239,7 @@ export function gamepad({ p, open, toast, swing, musical, tabletop }) {
       else active.click()
     }
   }
-  return (now, touring, finish) => {
+  return (now, touring, finish, reel) => {
     clearSticks()
     let pad
     if (!document.hidden)
@@ -281,7 +281,19 @@ export function gamepad({ p, open, toast, swing, musical, tabletop }) {
     const hold = (k) => !!(mask & (1 << k))
     const moved = Math.hypot(lx, ly, rx, ry, lt, rt) > 0.016
     if (touring) {
-      if (hit(4) || hit(14)) click('tourPrev')
+      if (reel?.sheet.open) {
+        if (hit(8) || hit(9) || hit(1)) reel.navigate('Escape')
+        else if (hit(0)) reel.navigate('Enter')
+        else if (hit(3)) reel.navigate('KeyC')
+        else if (hit(4) || hit(14)) reel.navigate('ArrowLeft')
+        else if (hit(5) || hit(15)) reel.navigate('ArrowRight')
+        else if (hit(12)) reel.navigate('ArrowUp')
+        else if (hit(13)) reel.navigate('ArrowDown')
+        return
+      }
+      if (hit(8) && reel) reel.open()
+      else if (hit(2) && reel) reel.toggle()
+      else if (hit(4) || hit(14)) click('tourPrev')
       else if (hit(5) || hit(15)) click('tourNext')
       else if (hit(9)) click('tourPlay')
       else if (hit(3)) click('tourAudio')

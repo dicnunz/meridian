@@ -3241,6 +3241,7 @@
       /*PASS*/
       /*HANDBOOK*/
       /*CIVICMAP*/
+      /*MATINEE*/
     </style>
   </head>
   <body>
@@ -3693,7 +3694,15 @@
       "
     ></div>
     <div id="tourbar" hidden>
-      <div id="tourbox" aria-live="polite"><span id="tourCount"></span><span id="shot"></span></div>
+      <button id="tourbox" aria-live="polite" aria-haspopup="dialog" aria-controls="chapters" title="Choose scene (G)">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+        </svg>
+        <span><span id="tourCount"></span><span id="shot"></span></span>
+      </button>
       <div id="tourButtons">
         <button id="tourPrev" aria-label="Previous stop" title="Previous stop (←)">
           <svg viewBox="0 0 24 24"><path d="M5 5v14M18 5l-10 7 10 7z" /></svg>
@@ -3716,6 +3725,7 @@
       </div>
       <input id="scrub" type="range" min="0" step=".01" value="0" aria-label="Tour timeline" />
     </div>
+    <!--MATINEE-->
     <!--ARRIVAL-->
     <!--STUDIO-->
     <!--GAME-->

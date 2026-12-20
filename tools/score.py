@@ -30,7 +30,8 @@ def loudness(a):
 def master(a, target):
     # Soft downward compression and slow, linked volume riding. Use the
     # identical gain on both channels so passing sounds retain their position.
-    t = ticket(SEC)
+    seconds = len(a) / RATE
+    t = ticket(seconds)
     size = RATE//100
     y = band(a, 26, 17600)
     energy = np.mean(y.reshape(-1,size*2)**2,axis=1)
@@ -38,7 +39,7 @@ def master(a, target):
     hit = np.sqrt(ndimage.gaussian_filter1d(energy, sigma=9))
     gain *= np.maximum(1.,hit/.049)**(-.24)
     y *= np.interp(t,np.arange(gain.size)*.01+.005,gain)[:,None]
-    y *= ramp(t,0,SEC,1.68,3.95)[:,None]
+    y *= ramp(t,0,seconds,1.68,3.95)[:,None]
     y *= 10**((target-loudness(y))/20)
     for i in range(2):
         # A short look-ahead and release reserve headroom for AAC conversion.
@@ -51,8 +52,8 @@ def master(a, target):
     return y
 
 
-def write(name,a):
-    assert len(a)==SEC*RATE and np.isfinite(a).all()
+def write(name,a,seconds=SEC):
+    assert len(a)==seconds*RATE and np.isfinite(a).all()
     print(name,'LUFS',round(loudness(a),2),'peak',np.amax(np.abs(a)),
           'RMS',rms(a),'correlation',round(np.corrcoef(a.T)[0,1],3),flush=True)
     samples = a.reshape(25, -1)

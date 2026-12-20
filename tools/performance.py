@@ -1,4 +1,4 @@
-"""Instrument performance and mixing for 'An Acre of Sky'.
+"""The Meridian chamber ensemble for both guided films.
 
 Uses the fixed CC0 sample list in chamber.json. Tune the instruments, find
 each bow onset and align the gestures, then mix inside a synthetic hall.
@@ -174,8 +174,8 @@ def perform(key, midi, take=0):
 
 
 class Ensemble:
-    def __init__(self):
-        self.bus = empty()
+    def __init__(self, seconds=SEC):
+        self.bus = empty(seconds)
         self.count = 0
         self.rng = np.random.default_rng(728396)
 

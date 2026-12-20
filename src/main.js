@@ -29,7 +29,7 @@ import { seaWalls } from './catwalks.js'
 import { resetFocus } from './neighbours.js'
 import { orderDestination } from './errand.js'
 import { updateChannel, tv } from './television.js'
-import { cueTour, scoreClock, score } from './score.js'
+import { cueTour, scoreClock, score, firstTour } from './score.js'
 import { railTerraces } from './timetable.js'
 import { liveLine } from './boardwalk.js'
 import { inLab, radio } from './receiver.js'
@@ -59,6 +59,7 @@ import { southTerminal } from './terminal.js'
 import { insideLaunch } from './south.js'
 import { observatory } from './gallery.js'
 import * as THREE from 'three'
+import { matinee } from './matinee.js'
 import * as classic from './tour.js'
 import * as hours from './hours.js'
 import { structure } from './structure.js'
@@ -207,7 +208,11 @@ async function init() {
     rapid = false,
     avg = 0.03
   const params = new URLSearchParams(location.search)
-  const { compose, duration, scenes, span } = params.get('tour') === 'first' ? classic : hours
+  const { compose, duration, scenes, span } = firstTour ? classic : hours
+  if (firstTour) {
+    $('featureTitle').textContent = 'An Acre of Sky'
+    $('captionTip').hidden = true
+  }
   const test = params.has('still')
   const motion = !test && settings.scale === 'auto' && softwareGraphics()
   const adapt = adaptation(motion),
@@ -273,6 +278,7 @@ async function init() {
         console.warn('Audio unavailable', e)
       }
     }
+    if (touring) reel.wake()
     window.ready = true
   }
   function travelling(res) {
@@ -325,9 +331,20 @@ async function init() {
     pre
   const scrub = $('scrub'),
     tourPlay = $('tourPlay')
+  const reel = matinee({
+    scenes,
+    span,
+    duration,
+    first: firstTour,
+    pause: pauseTour,
+    seek: seekTour,
+    held: () => tourHold,
+    here: () => sequence,
+  })
   scrub.max = String(duration - 0.01)
   function pauseTour(hold) {
     tourHold = hold
+    reel.wake()
     if (touring && score.tour) cueTour(sequence, hold)
     tourPlay.classList.toggle('hold', hold)
     const label = hold ? 'Play' : 'Pause'
@@ -340,11 +357,13 @@ async function init() {
       $('shot').textContent = scenes[index]
       $('tourCount').textContent = String(index + 1).padStart(2, '0') + ' / ' + scenes.length
     }
+    reel.subtitle()
     scrub.value = sequence.toFixed(2)
     scrub.style.setProperty('--progress', (100 * sequence) / duration + '%')
     scrub.setAttribute('aria-valuetext', scenes[index] + ' · ' + Math.round(sequence) + ' s')
   }
   function seekTour(next) {
+    reel.wake()
     seekStamp = performance.now()
     sequence = clamp(next, 0, duration - 0.01)
     progress(compose(sequence, settings, p, innerWidth / Math.max(1, innerHeight)))
@@ -362,6 +381,7 @@ async function init() {
   function finishTour() {
     if (!touring) return
     touring = false
+    reel.leave()
     cueTour()
     if (p.alightAt) {
       if (p.alightAt === 'porch') hours.porch(p)
@@ -407,6 +427,7 @@ async function init() {
     seekTour(0)
     $('hud').hidden = true
     $('tourbar').hidden = false
+    reel.enter()
   }
   $('take').onclick = finishTour
   $('tour').onclick = tour
@@ -422,7 +443,7 @@ async function init() {
       }
       if (touring) {
         e.stopImmediatePropagation()
-        if (e.code === 'Tab') return
+        if (reel.key(e) || e.code === 'Tab') return
         if (e.code === 'Enter' && e.target.closest?.('#tourbar button')) return
         e.preventDefault()
         if (e.repeat) return
@@ -450,7 +471,7 @@ async function init() {
     }
     let dt = last ? Math.max(0.0001, (t - last) / 1000) : 0.016
     last = t
-    if (!arrival) pollPad(t, touring, finishTour)
+    if (!arrival) pollPad(t, touring, finishTour, reel)
     if (!holding) avg = 0.86 * avg + 0.14 * dt
     if (paused() && !test) {
       const id = [

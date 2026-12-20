@@ -167,7 +167,7 @@ The packed models and texture atlas were made with `tools/market.py`.
 
 ## Music
 
-*An Acre of Sky* is an original composition for Meridian. The acoustic
+*An Acre of Sky* and *The Hours Between* are original compositions for Meridian. The acoustic
 instruments use [VS Chamber Orchestra, Community Edition](https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e)
 by Versilian Studios under [CC0](https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE).
 Sam Gossner and Simon Dalzell recorded the samples. Elan Hickler of
@@ -175,6 +175,13 @@ Soundemote edited the samples. The handwritten performance, tuning, synthesised
 layers, reverb and mix are in `tools/acre.py`, `tools/performance.py` and
 `tools/score.py`. The film's environmental effects were synthesised
 separately using `tools/place.py`. In-game sounds respond to the player.
+
+For *The Hours Between*, `tools/halfLight.py` arranges fifty bars around
+passages of *One Bell*, *Along the High Wire* and *Basin Window*.
+`tools/cues.js` takes notes, timings and positions from the world simulation.
+`tools/solos.py`, `tools/foley.py` and `tools/evening.py` render the instruments,
+environment and separate film and game mixes. The contact sheet in the player
+uses frames from the same in-engine tour.
 
 
 ## Forest floor

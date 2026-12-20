@@ -64,6 +64,58 @@ try {
   })
   assert.equal(await read('shot'), scenes[23])
   assert.equal(await page.getAttribute('#tourPlay', 'aria-label'), 'Play')
+  await tap('tourbox')
+  assert(await page.isVisible('#chapters'))
+  assert.equal(await page.locator('#chapterList button').count(), 25)
+  assert.equal(await page.textContent('#chapterList button[aria-current] .clipName'), scenes[23])
+  assert.equal(await page.getAttribute('#chapterSub', 'aria-pressed'), 'false')
+  await key('c')
+  assert.equal(await page.getAttribute('#chapterSub', 'aria-pressed'), 'true')
+  await key('Home')
+  await key('ArrowDown')
+  await key('ArrowRight')
+  await key('Enter')
+  await at(6)
+  assert.equal(await page.evaluate(() => check.score.held), true)
+  await key('g')
+  await key('End')
+  await key('Escape')
+  await at(6)
+  assert(!(await page.isVisible('#chapters')))
+  await page.evaluate(() => check.seekTour(41.221))
+  assert.equal(await read('intertitle'), '[The station pianist plays One Bell.]')
+  await next()
+  await key('h')
+  assert(await page.evaluate(() => document.body.classList.contains('watch')))
+  await snap('caption')
+  await page.touchscreen.tap(494, 213)
+  assert(!(await page.evaluate(() => document.body.classList.contains('watch'))))
+  await page.mouse.click(428, 172)
+  assert(
+    await page.evaluate(() => !document.pointerLockElement && document.body.classList.contains('watch')),
+  )
+  await key('h')
+  await key('c')
+  assert(!(await page.isVisible('#intertitle')))
+  const range = await page.locator('#scrub').boundingBox()
+  await page.mouse.move(range.x + range.width * 0.34, range.y + range.height * 0.5)
+  assert(await page.isVisible('#filmFrame'))
+  assert((await read('filmFrame')).includes(scenes[8]))
+  await snap('hover')
+  await page.mouse.move(411, 164)
+  assert(!(await page.isVisible('#filmFrame')))
+  await key('g')
+  await snap('scenes')
+  await page.locator('#chapterList button').nth(17).tap()
+  await at(17)
+  await key('Space')
+  await key('g')
+  assert(await page.evaluate(() => check.score.held))
+  await key('End')
+  await key('Enter')
+  assert(!(await page.evaluate(() => check.score.held)))
+  await at(24)
+  await key('Space')
   const sizes = [
     [1440, 810],
     [1152, 720],
@@ -90,6 +142,7 @@ try {
           const r = el.getBoundingClientRect()
           const collision = rects.find(
             (a) =>
+              !(a.id === 'tourbox' && el.id === 'shot') &&
               Math.min(r.right, a.right) - Math.max(r.left, a.left) > 3 &&
               Math.min(r.bottom, a.bottom) - Math.max(r.top, a.top) > 3,
           )
@@ -120,6 +173,43 @@ try {
       return bad
     })
     layouts += 25
+    await key('g')
+    const layout = await page.evaluate(() => {
+      const errors = []
+      const sheet = document.querySelector('#chapters')
+      const list = document.querySelector('#chapterList')
+      const bounds = sheet.getBoundingClientRect()
+      if (
+        bounds.left < 0 ||
+        bounds.top < 0 ||
+        bounds.bottom > innerHeight + 0.5 ||
+        bounds.right > innerWidth + 0.5 ||
+        sheet.scrollWidth > sheet.clientWidth + 1 ||
+        list.scrollWidth > list.clientWidth + 1
+      )
+        errors.push(['overflow', sheet.scrollWidth, list.scrollWidth, bounds.toJSON()])
+      let visible = 0
+      for (const tile of list.children) {
+        tile.scrollIntoView({ block: 'nearest' })
+        const r = tile.getBoundingClientRect(),
+          l = list.getBoundingClientRect()
+        if (
+          r.bottom > l.bottom + 1 ||
+          r.top < l.top - 1 ||
+          r.left < l.left ||
+          r.right > l.right ||
+          r.width < 90 ||
+          r.height < 61 ||
+          tile.scrollWidth > tile.clientWidth + 1
+        )
+          errors.push(['unreachable', tile.textContent, r.toJSON(), l.toJSON()])
+        else visible++
+      }
+      return { visible, errors }
+    })
+    if (layout.visible !== 25) problems.push(['sheet', width, layout.errors.slice(0, 2)])
+    if ([1440, 390, 320, 843].includes(width)) await snap('list' + width)
+    await key('Escape')
     if ([1440, 390, 320, 843].includes(width)) {
       await page.evaluate(() => check.seekTour(23 * check.span + 0.25))
       await next()

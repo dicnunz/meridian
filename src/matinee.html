@@ -1,0 +1,27 @@
+<div id="intertitle" aria-live="polite" aria-atomic="true" hidden></div>
+<div id="filmFrame" hidden><span class="exposure"></span><span></span></div>
+<dialog id="chapters" aria-labelledby="filmTitle">
+  <div class="filmTop">
+    <div>
+      <span id="filmLength"></span>
+      <h2 id="filmTitle"></h2>
+    </div>
+    <button id="chapterSub" title="Sound captions (C)" aria-label="Sound captions" aria-pressed="false">
+      <svg viewBox="0 0 24 24">
+        <rect x="1.5" y="4.5" width="21" height="15" rx="3" />
+        <path
+          d="M10 10a2.6 2.6 0 0 0-4.2 2 2.6 2.6 0 0 0 4.2 2M18 10a2.6 2.6 0 0 0-4.2 2 2.6 2.6 0 0 0 4.2 2"
+        />
+      </svg>
+      <span>Captions</span>
+    </button>
+    <button id="chapterReturn" title="Back to film" aria-label="Back to film">
+      <svg viewBox="0 0 24 24"><path d="m6 6 12 12m-12 0L18 6" /></svg>
+    </button>
+  </div>
+  <div id="chapterList"></div>
+  <div class="filmBottom">
+    <span>Choose a scene. Select <b>Take control</b> to explore from there.</span>
+    <span><kbd>H</kbd> Hide controls</span>
+  </div>
+</dialog>
