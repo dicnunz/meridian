@@ -119,7 +119,7 @@ import { harbour } from './harbour.js'
 import { takeLift } from './decks.js'
 import { framePresented } from './firstLight.js'
 import { omitEmpty } from './emptyBatches.js'
-import { adaptation, movementClock, presentationScale } from './quality.js'
+import { adaptation, movementClock, presentationScale, restPreview } from './quality.js'
 import { airCamera } from './winch.js'
 import { aerostat } from './aerostat.js'
 import { aircraft } from './lark.js'
@@ -228,6 +228,8 @@ async function init() {
       ? null
       : frameQueue(renderer.getContext(), motion, params.get('queue') === 'one')
   const adapt = adaptation(motion),
+    previewStop = restPreview(),
+    quickStops = !test && !params.has('instantstop') && !params.has('coldstop'),
     playerInterval = movementClock()
   document.addEventListener('visibilitychange', () => {
     last = 0
@@ -294,7 +296,7 @@ async function init() {
   function travelling(res) {
     return (
       res < 0.6 ||
-      (rapid && settings.scale === 'auto' && res === 0.7 && !p.pod && !p.dive && !p.pastime?.optical)
+      (rapid && settings.scale === 'auto' && res <= 0.7 && !p.pod && !p.dive && !p.pastime?.optical)
     )
   }
   function presentSize(w, h) {
@@ -590,13 +592,22 @@ async function init() {
     // A full-screen optical instrument has a very different draw cost.
     // Keep the street's last performance estimate for the walk back.
     const instrument = p.pastime?.optical
-    const budget = instrument ? { scale } : adapt(dt, moving, innerWidth * innerHeight, holding)
-    scale = touring && tourHold && t - seekStamp > 280 ? 1 : budget.scale
-    rapid = !!budget.travel
+    const pixels = innerWidth * innerHeight
+    const budget = instrument ? { scale } : adapt(dt, moving, pixels, holding)
+    const automatic = !test && !tv.on && !paused() && settings.scale === 'auto'
+    const preview = previewStop(
+      t,
+      pixels,
+      budget,
+      moving,
+      quickStops && automatic && !arrival && !p.pastime && !p.dive && !p.pod && !p.scope && !touring,
+    )
+    scale = touring && tourHold && t - seekStamp > 280 ? 1 : preview || budget.scale
+    rapid = !!budget.travel || !!preview
     // On very slow devices repeatedly queuing several seconds of unchanged
     // scenery blocks input. Hold a settled image briefly and start the
     // motion path as soon as movement, settings or the camera change.
-    if (!test && !tv.on && !paused() && settings.scale === 'auto' && budget.slow && budget.resting) {
+    if (automatic && budget.slow && budget.resting) {
       // A florist's turntable is a moving instrument only while a
       // bloom unfolds or the lens travels. Let it resolve a sharp
       // portrait and redraw for any change made under reduced motion.
@@ -605,6 +616,7 @@ async function init() {
         innerWidth,
         innerHeight,
         p.mode,
+        preview,
         petal?.revision,
         petal?.spin,
         petal?.tilt,
@@ -630,7 +642,10 @@ async function init() {
         Math.floor(settings.hour * 60),
         $('stats').checked,
       ].join()
-      if ((preparingStop || (stillId === id && t < nextStill)) && !renderer.getContext().isContextLost()) {
+      if (
+        (preparingStop || (stillId === id && (preview || t < nextStill))) &&
+        !renderer.getContext().isContextLost()
+      ) {
         holding = true
         meter.hide()
         if (petal) p.pastime.display()
@@ -643,7 +658,9 @@ async function init() {
     holding = false
     // Keep the last submitted view on screen until new programs for
     // a full-detail stop are available. Resizing here would clear it.
-    const fit = resize(!!stillId && fromMotion && parallel && !params.has('coldstop') && !moving)
+    const fit = resize(
+      !preview && !!stillId && fromMotion && parallel && !params.has('coldstop') && !moving,
+    )
     if (!instrument)
       openStream(
         p,

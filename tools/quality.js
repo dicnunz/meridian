@@ -1,4 +1,4 @@
-import { adaptation, movementClock, presentationScale } from '../src/quality.js'
+import { adaptation, movementClock, presentationScale, restPreview } from '../src/quality.js'
 import assert from 'node:assert/strict'
 const q = adaptation()
 let r
@@ -173,5 +173,51 @@ console.log('Software entry starts sharp, moves immediately in budget, returns t
   console.log(
     frames +
       ' display samples including 30 Hz lock, renderer trials, missed refreshes and repeated expensive promotions.',
+  )
+}
+
+{
+  let steps = 0
+  for (const [width, height] of [
+    [320, 560],
+    [982, 540],
+    [1920, 1080],
+    [2560, 1440],
+    [3840, 2160],
+    [5120, 2880],
+  ]) {
+    const pixels = width * height
+    for (const fps of [3, 10, 25, 60, 144]) {
+      const preview = restPreview()
+      const rest = { scale: 1, resting: true, slow: true }
+      const walk = { scale: Math.min(0.4, Math.sqrt(110000 / pixels)), resting: false, slow: true }
+      // No startup delay. Slow but nonmoving frames can never arm one.
+      assert.equal(preview(0, pixels, rest, false, true), 0)
+      assert.equal(preview(100, pixels, walk, false, true), 0)
+      assert.equal(preview(800, pixels, rest, false, true), 0)
+      assert.equal(preview(880, pixels, walk, true, true), 0)
+      assert.equal(preview(960, pixels, walk, false, true), 0)
+      const active = preview(2000, pixels, rest, false, true)
+      assert(active > walk.scale && active <= 0.7 && active * active * pixels < 455001)
+      for (let i = 0; i <= fps * 7; i++) {
+        const t = 2000 + (1000 * i) / fps
+        assert.equal(preview(t, pixels, rest, false, true), t < 6200 ? active : 0)
+        steps++
+      }
+      for (const disabled of ['scope', 'normal', 'strong', 'repeat']) {
+        assert.equal(preview(10000, pixels, walk, true, true), 0)
+        assert.equal(preview(10100, pixels, rest, false, true), active)
+        if (disabled === 'scope') assert.equal(preview(11200, pixels, rest, false, false), 0)
+        if (disabled === 'normal')
+          assert.equal(preview(11200, pixels, { ...rest, slow: false }, false, true), 0)
+        if (disabled === 'strong')
+          assert.equal(preview(11200, pixels, { ...walk, scale: 0.7 }, true, true), 0)
+        if (disabled === 'repeat') assert.equal(preview(11200, pixels, walk, true, true), 0)
+        assert.equal(preview(14900, pixels, rest, false, true), disabled === 'repeat' ? active : 0)
+      }
+    }
+  }
+  console.log(
+    steps + ' preview deadlines across six viewports, with startup, optics, recovery and renewed input.',
   )
 }

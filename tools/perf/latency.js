@@ -208,6 +208,10 @@ try {
   await act('settle', [], 4653)
   await act('resume', ['ArrowLeft'], 3171)
   await act('finish', ['w'], 1402)
+  if (process.env.MERIDIAN_REST) {
+    await act('wait', [], +process.env.MERIDIAN_REST)
+    await act('again', ['ArrowRight'], 3300)
+  }
   await stage('')
   const data = await page.evaluate(() => responseProbe.take())
   data.errors = errors

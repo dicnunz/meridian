@@ -157,3 +157,26 @@ export function presentationScale(width, height, resolution, travel = false) {
   const cap = Math.sqrt(1560000 / Math.max(1, width * height))
   return Math.max(resolution, Math.min(1, resolution * 2, cap))
 }
+
+// On a severely overloaded renderer the detailed stop can take longer
+// than the pause to read a sign. Give the street a single sharper sample
+// from the warm movement programs before paying to switch pipelines.
+// Only a fresh bout of low-resolution movement can arm this delay.
+export function restPreview() {
+  let armed = false,
+    until = 0
+  return (t, pixels, budget, moving, eligible) => {
+    if (!eligible || !budget.slow) {
+      armed = false
+      until = 0
+    } else if (moving) {
+      armed = budget.scale < 0.6
+      until = 0
+    } else if (budget.resting && armed) {
+      if (!until) until = t + 4200
+      if (t < until) return Math.min(0.7, Math.sqrt(455000 / Math.max(1, pixels)))
+      armed = false
+    }
+    return 0
+  }
+}
