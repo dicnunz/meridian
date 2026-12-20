@@ -1,3 +1,4 @@
+import { farmOffset, paper } from './surveyPaper.js'
 import { arable } from './agronomy.js'
 import { railSpan } from './railLight.js'
 import { contactSheet } from './counties/underfoot.js'
@@ -40,7 +41,7 @@ vec4 groundTex(sampler2D tex,vec2 p,float size){
    vec2 block=anchor+round((p-(uvw+eye.xz))/vec2(C,100000.))*vec2(C,100000.);
    return textureGrad(tex,(local+mod(block,size))/size,dFdx(uvw)/size,dFdy(uvw)/size);
 }
-uniform sampler2D biomes,canopy,track,gravel_road;
+uniform sampler2D biomes,canopy,gravel_road;
 ${avenueSurface}
 ${trailSurface}
 ${flightLevel}
@@ -221,7 +222,7 @@ vec3 yardGround(vec2 p,vec3 c,float grain,float distance){
 vec3 driveway(vec2 p,vec3 c,float grain,float distance){
    vec2 yard=vec2(p.x,p.y-home);
    if(distance>380.||abs(yard.x-20.)>31.||abs(yard.y+36.)>39.)return c;
-   vec4 s=texture2D(track,clamp((yard+vec2(12.,76.))*4.,vec2(.5),vec2(255.5,319.5))/vec2(1024.,768.));
+   vec4 s=texture2D(track,(${farmOffset}+clamp((yard+vec2(12.,76.))*4.,vec2(.5),vec2(255.5,319.5)))/${paper});
    float lane=s.r*8.;
    if(lane>3.8)return c;
    vec3 gravel=groundTex(gravel_road,p,3.76).rgb;

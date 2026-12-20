@@ -1,3 +1,4 @@
+import { groundCharts } from './surveyPaper.js'
 import { railLight } from './railLight.js'
 import { dishShade } from './dishShade.js'
 import { poseVisible } from './poseBounds.js'
@@ -997,14 +998,7 @@ export function terrain() {
   // Quarter-metre distance field preserves both tyre ruts as the view
   // moves between the fine and compact surface meshes.
   const atlas = pathAtlas(ruts())
-  const path = new T.DataTexture(atlas.bytes, atlas.width, atlas.height, T.RGBAFormat)
-  path.magFilter = path.minFilter = T.LinearFilter
-  path.needsUpdate = true
-  uni('track', path)
-  const reserve = new T.DataTexture(ravineTile().slice(), 385, 385, T.RGBAFormat)
-  reserve.magFilter = reserve.minFilter = T.LinearFilter
-  reserve.needsUpdate = true
-  uni('reserveTile', reserve)
+  uni('track', groundCharts(atlas, ravineTile(), renderer))
   const levels = heightLimits(U.height.value.image.data)
   fine = makeGrid(50, 2, levels)
   // Keep a two-metre first ring on compact renderers so that the

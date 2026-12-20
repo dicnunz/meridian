@@ -1,3 +1,4 @@
+import { alderOffset, paper } from './surveyPaper.js'
 // The main loop, creek-side spur and ridge shortcut share a single set
 // of chainages for the ground, signs, atlas and distance calculations.
 export const alder = { x: -17646.041126302178, z: -39062.5, name: 'Alder Trail' }
@@ -304,7 +305,7 @@ vec2 trailCoord(vec2 p){return p-vec2(${offsetX.toFixed(6)},${offsetZ.toFixed(2)
 vec3 alderWay(vec3 c,vec2 p,float h,float d,float grit){
   vec2 q=trailCoord(p);
   if(h<.0||d>1403.||min(q.x,q.y)<.501||max(q.x,q.y)>767.)return c;
-  vec3 map=texture2D(track,(q+vec2(256.,0.))/vec2(1024.,768.)).rgb;
+  vec3 map=texture2D(track,(q+${alderOffset})/${paper}).rgb;
   if(map.r>.797&&map.b<.002)return c;
   float n=noise(p*.673);
   float a=noise(p*2.96);

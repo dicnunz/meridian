@@ -1,3 +1,4 @@
+import { alderOffset, paper } from './surveyPaper.js'
 // Survey-scale colour stays in landcover. Only the top layer of the
 // landscape uses wrapped close-up albedo and normal maps. Derivatives are
 // evaluated on unwrapped coordinates before choosing the tile.
@@ -75,7 +76,7 @@ void erodedVerge(inout vec3 c,vec2 p,float d,float h,vec3 normal){
   if(d>115.||h<.062)return;
   vec2 q=trailCoord(p);
   if(min(q.x,q.y)<.501||max(q.x,q.y)>767.)return;
-  float edge=texture2D(track,(q+vec2(256.,0.))/vec2(1024.,768.)).r*10.-4.;
+  float edge=texture2D(track,(q+${alderOffset})/${paper}).r*10.-4.;
   if(edge>2.67)return;
   float fade=1.-smoothstep(33.,113.,d);
   vec2 dx=dFdx(uvw),dy=dFdy(uvw);

@@ -1,3 +1,4 @@
+import { juniper, paper } from './surveyPaper.js'
 // Local coordinates run east along the footbridge and south up the stream.
 // A 1 m survey is compiled into a small RGBA height and vegetation tile.
 // The GPU and collision solver interpolate the same four samples.
@@ -253,13 +254,13 @@ export function followCurrent(p, dt) {
   return true
 }
 export const shapeTile = `
- uniform sampler2D reserveTile;
+ uniform sampler2D track;
  void canyon(vec2 p,inout vec2 terr){
    vec2 q=p-vec2(${falls.x}.,${falls.z}.);
    if(abs(q.y)>=192.)return;
    q.x=mod(q.x+C*.5,C)-C*.5;
    if(abs(q.x)>=192.)return;
-   vec3 surface=texture2D(reserveTile,(q+192.5)/385.).rgb;
+   vec3 surface=texture2D(track,(q+${juniper})/${paper}).rgb;
    terr.x=dot(surface.rg,vec2(255.,.99609375))-80.;
    terr.y=max(terr.y,surface.b);
  }`

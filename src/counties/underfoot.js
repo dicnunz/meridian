@@ -1,3 +1,4 @@
+import { juniper, paper } from '../surveyPaper.js'
 // Static contact under sills, hedges, seats and trees is independent
 // of the sun maps. A tile worker bakes a half-metre field with a 26 m
 // border on every side. Compose only the pages within stepping distance.
@@ -92,7 +93,7 @@ export function nearMap(U) {
     const [a, b, h] = key.split(',').map(Number)
     const x = a * 38,
       z = b * 38
-    if (h || !U.reserveTile.value) {
+    if (h || !U.track.value) {
       field.z = 0
       before = ''
       return
@@ -113,18 +114,13 @@ export function nearMap(U) {
       field.z = 0
       return
     }
-    const reserve = U.reserveTile.value
-    const pixels = reserve.image.data
-    // RGB in this texture contains the Juniper valley elevation and
-    // woodland mask. Its unused alpha plane has the same filtering.
     flatten(maps, x, z, display)
-    for (let i = 0; i < display.length; i++) pixels[(i << 2) + 3] = display[i]
-    reserve.needsUpdate = true
+    U.track.value.userData.printContact(display)
     field.set(x, z, 1)
   }
 }
 export const contactSheet = `
-uniform sampler2D reserveTile;
+uniform sampler2D track;
 uniform vec3 wardMap;
 float wardContact(vec2 p){
    if(wardMap.z<.5)return 1.;
@@ -133,6 +129,6 @@ float wardContact(vec2 p){
    float edge=max(abs(q.x),abs(q.y));
    if(edge>=92.)return 1.;
    float view=1.-smoothstep(46.,85.,length(vPos));
-   return mix(1.,texture2D(reserveTile,(2.*q+192.5)/385.).a,view*(1.-smoothstep(80.,92.,edge)));
+   return mix(1.,texture2D(track,(2.*q+${juniper})/${paper}).a,view*(1.-smoothstep(80.,92.,edge)));
 }
 `

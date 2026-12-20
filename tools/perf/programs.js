@@ -129,6 +129,15 @@ try {
     maxSamplers: Math.max(...info.results.map((t) => t.samplers.length)),
     limit: info.limit,
   })
+  // Include shared vertex samplers in the count. Link on the minimum
+  // WebGL 2 implementation even when our local renderer allows more.
+  for (const o of info.results) {
+    assert(
+      o.samplers.length <= 16,
+      o.kind + ' ' + o.variant + ' used ' + o.samplers.length + ' texture units',
+    )
+    assert(o.attributes <= 16, o.kind + ' used ' + o.attributes + ' attributes')
+  }
   assert(info.results.length >= 100)
   assert(!info.error && !info.lost)
   assert.deepEqual(local.requests, [local.root])
