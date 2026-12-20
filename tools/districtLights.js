@@ -57,6 +57,8 @@ for (let j = -31; j <= 31; j++)
       towers++
     }
   }
+assert.equal(counts.wards, 208)
+assert(counts.bulbs > 57000 && counts.avenues > 5600 && counts.streetside > 30000 && counts.civic > 1600)
 assert.equal(sites, counts.homes)
 assert.equal(towers, counts.towers)
 assert(dim < sites * 0.001 && faint === 0)

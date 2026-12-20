@@ -1,3 +1,4 @@
+import { evening } from './counties/lanterns.js'
 import { crests, shadowHeight } from './downtown/capitals.js'
 // Artificial light at landscape scale. A household and a street lamp
 // are smaller than one sample. Preserve their integrated intensity by
@@ -111,6 +112,8 @@ export function lightingField(pixels) {
   for (const x of [-54, 54]) for (const z of [-54, 54]) expose(park.x + x, park.centre + z, 7.92)
   for (let x = 5782.87; x < 6720; x += 24) expose(x, -20312.5, 0.79)
 
+  const additions = evening(expose)
+
   // Two separable passes at one quarter resolution build a soft halo
   // over streets and treetops, including across the circumferential seam.
   for (let z = 0; z < N; z++) {
@@ -139,5 +142,5 @@ export function lightingField(pixels) {
       pixels[4 * k + 3] = 4 * Math.min(63, Math.round(25.25 * Math.sqrt(flux)))
     }
   }
-  return { hits, homes, towers, bridges }
+  return { hits, homes, towers, bridges, ...additions }
 }

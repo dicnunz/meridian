@@ -21,7 +21,7 @@ vec4 boulevards(vec2 cell,vec2 r,float d){
    vec2 q=a-end;
    float ring=length(max(q,0.))+min(max(q.x,q.y),0.)-bend;
    float along=a.y;
-   if(d<260.){
+   if(d<260.||day<.884){
       if(q.x<=0.)along=end.y+bend*1.570796+end.x-a.x;
       else if(q.y>0.)along=end.y+bend*atan(q.y,q.x);
    }
@@ -230,7 +230,31 @@ vec3 boulevardFar(vec3 c,vec4 way,vec2 p,vec2 r,float d,inout vec3 lights){
    float light=spots*far*step(.2,hash(floor(p/22.)));
    float asphalt=1.-smoothstep(-1.42,3.294,nearest);
    c=mix(c,vec3(.316,.319,.306)*(.92+.13*grain),asphalt*fade);
-   lights+=vec3(.996,.657,.335)*(.317*light+.045*asphalt*fade)*(1.-day)*(1.-smoothstep(14100.,26600.,d));
+   float energy=(1.-smoothstep(.023,.879,day))*(1.-smoothstep(14100.,26600.,d));
+   if(energy>.001){
+      // At altitude the staggered lamps on both kerbs integrate into
+      // a line. Widen the diffusion cone with range and conserve the
+      // bright points. Keep the same chainage as the walkable path.
+      bool rim=abs(way.x)-4.35<way.y-way.w;
+      float route=rim?way.z:abs(way.x);
+      float chainage=mod(route+5.613,25.471)-12.7355;
+      float width=clamp(.000936*d,1.67,13.89);
+      float junction=1.-smoothstep(4.,15.,max(abs(way.x),way.y));
+      float shoulder=rim?.302:.206;
+      float stripe=exp(-nearest*nearest/(width*width*.883+13.41));
+      float filament=exp(-chainage*chainage/(width*width*.63+6.81));
+      float direct=(.286+1.579*filament)*stripe*shoulder/(1.+.043*width);
+      float adjacent=exp(-.00713*nearest*nearest);
+      float halo=(adjacent+.451*filament*stripe)*(.067+.112*junction);
+      vec3 gas=vec3(1.,.516,.173);
+      vec3 modern=vec3(.699,.843,1.);
+      float temp=noise(p*.00411);
+      vec3 cityLight=mix(gas,modern,smoothstep(.359,.917,temp+grain*.083));
+      float buildings=noise(p*.0093);
+      float supply=smoothstep(.072,.77,.37*temp+.413*buildings+.217*grain);
+      float edgePower=.193+.763*supply;
+      lights+=cityLight*((direct+halo)*fade*edgePower+.23*light)*energy;
+   }
    return c;
 }
 `

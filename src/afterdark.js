@@ -213,7 +213,7 @@ vec3 windowLight(vec2 p,vec2 r,float h,float d){
   vec3 ambience=mix(vec3(1.,.421,.153),vec3(.794,.697,.56),hue);
   vec3 tint=mix(vec3(1.,.641,.242),vec3(.659,.841,1.),smoothstep(.532,.919,seed+.109*hue));
   vec3 light=ambience*glow+tint*direct;
-  if(urban>.001&&h>1.&&max(abs(r.x),abs(r.y))<464.){
+  if(urban>.001&&h>1.&&max(abs(r.x),abs(r.y))<464.&&textureLod(towns,(district+.5)/64.+.5,.0).r>.5){
     vec2 road=abs(r);
     float edge=min(road.x,road.y);
     float radius=max(road.x,road.y);
@@ -223,9 +223,14 @@ vec3 windowLight(vec2 p,vec2 r,float h,float d){
     float street=min(side.x,side.y);
     float lanes=exp(-street*street/(width*width*.47+7.));
     float blocks=exp(-dot(side,side)/(width*width+29.));
-    float centre=urban*(1.-smoothstep(259.,462.,radius));
+    // Milder illuminance between the arterial crossings. A tall
+    // district should have a characteristic colour at night without
+    // becoming one large uniformly white rectangle in the distance.
+    float variation=.533+.694*noise(p*.0067)+.291*noise(p*.0023);
+    float centre=urban*(1.-smoothstep(239.,448.,radius))*variation;
     float power=(.598*avenue+.191*lanes+.376*blocks)*(.628+.513*k);
-    vec3 sodium=mix(vec3(1.,.596,.197),vec3(.794,.858,1.),smoothstep(.384,.9,hue));
+    float temp=hue*.694+.532*(noise(p*.00291)-.211);
+    vec3 sodium=mix(vec3(1.,.558,.182),vec3(.777,.854,1.),smoothstep(.337,.926,temp));
     light+=sodium*centre*power*mix(1.,.629,far);
   }
   // Aid to navigation. The bridges are lined with much smaller
