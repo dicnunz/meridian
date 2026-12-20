@@ -1,3 +1,4 @@
+import { shipAt } from './passage.js'
 // Dockmaster's book. All craft use local +Z for the prow and +X for
 // the side tied to the quay. The collision outline is independent of
 // which hull LOD is on screen. Beam and length here are half sizes.
@@ -202,6 +203,8 @@ export function anchored(x, z, r = 0.59) {
   if (!local(x, z, r + 9)) return false
   x -= harbour.x
   z -= harbour.z
+  const service = shipAt(x, z, r)
+  if (service) return service
   for (const b of marina().holds.at(x, z)) {
     if (abs(x - b.x) < b.w + r && abs(z - b.z) < b.d + r) return b
   }

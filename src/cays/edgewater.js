@@ -13,6 +13,7 @@ export function sheet(uni, Vector4) {
   )
   uni('quayCount', 0)
   uni('draftCount', 0)
+  uni('packetWake', [new Vector4(2e4, 2e4, 0, 0), new Vector4(2e4, 2e4, 0, 0)])
 }
 export function waterlineChart(U) {
   const data = U.canalBoxes.value
@@ -55,6 +56,7 @@ export function waterlineChart(U) {
 }
 export const canalWater = `
 uniform int draftCount,quayCount;
+uniform vec4 packetWake[2];
 uniform vec4 canalBoxes[${wallLimit + hullLimit}];
 void quayWater(vec2 p,float d,float grain,float crest,inout vec3 c,inout float reflectivity){
  if(d>114.||quayCount==0)return;
@@ -73,6 +75,41 @@ void quayWater(vec2 p,float d,float grain,float crest,inout vec3 c,inout float r
    float radius=min(hull.z,hull.w)*.861;
    vec2 p=max(abs(loc-hull.xy)-hull.zw+radius,.0);
    ship=min(ship,length(p)-radius);
+ }
+ // Twin water jets leave two scalloped cords of foam which spread
+ // and merge into the two diverging arms of the wake. The small pods
+ // disturb a second, shorter band while the boat is crabbing sideways.
+ for(int j=0;j<2;j++){
+   vec4 course=packetWake[j];
+   vec2 p=loc-course.xy;
+   if(max(abs(p.x),abs(p.y))>74.)continue;
+   vec2 q=j==0?p.yx:p;
+   float u=abs(q.x);
+   float v=q.y*sign(course.z);
+   float hull=length(max(abs(q)-vec2(.257,6.05),vec2(.0)))-2.896;
+   ship=min(ship,hull);
+   float amp=min(1.,abs(course.z)*.115);
+   float abeam=min(1.,abs(course.w)*.32);
+   float r=8.56-v,age=max(.0,-v-7.91);
+   float life=1.-smoothstep(14.,62.,age);
+   float ebb=min(.67,.0076*r);
+   float grain2=grain+crest*.391;
+   float remap=.462+grain2*.81+.214*grain;
+   float slip=sin(r*2.087-clock*5.54+grain2*9.7);
+   float arm=abs(u-(2.947+r*.199+slip*ebb+(remap-.49)*(.756+ebb*4.4)));
+   float feather=1.-smoothstep(.0,1.516+.134*max(.0,r),arm);
+   float foam=smoothstep(1.,4.,r)*feather*1.274;
+   float screw=abs(abs(q.x+(grain2-.5)*.295*age)-1.436);
+   float thrust=(1.-smoothstep(.437,1.11+.184*age,screw))*smoothstep(.0,.892,age);
+   float agitation=amp*(foam*.83+thrust*.914)*life;
+   agitation+=abeam*(1.-smoothstep(1.,5.37,hull))*(1.-smoothstep(6.,9.5,abs(q.y)));
+   if(agitation>.009){
+      float n=sin(u*4.38-r*2.812+clock*8.81-grain2*13.6);
+      float cover=smoothstep(.251,.862,remap+.161*n+.15*slip);
+      float white=min(.947,agitation*(.184+.962*cover))*(1.-smoothstep(61.,114.,d));
+      c=mix(c,vec3(.722,.903,.872),white);
+      reflectivity*=1.-white*.706;
+   }
  }
  float dist=max(.0,min(wall,ship));
  if(dist<8.){

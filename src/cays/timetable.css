@@ -1,0 +1,399 @@
+/* The sailing list uses the same flag colours as the slipways. */
+#pastime.peach.ferry {
+  --signal: #af301e;
+  --sea: #103445;
+}
+#pastime.peach.fc-blue {
+  --signal: #10548b;
+}
+#pastime.peach.ferry .pk-seal {
+  overflow: hidden;
+  min-width: 223px;
+  padding-bottom: 14px;
+}
+#pastime.peach.ferry .pk-seal :is(i, svg) {
+  color: var(--signal);
+}
+#pastime.peach.ferry .pk-seal strong {
+  font-size: clamp(18px, 1.77vw, 24px);
+}
+#pastime.peach.ferry .fc-dial {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: #b09d724f;
+}
+#fcDial {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--signal);
+  transform-origin: left;
+}
+#fcBar {
+  position: absolute;
+  top: calc(var(--top) + 81px);
+  left: var(--left);
+  display: flex;
+  gap: 6px;
+}
+#pastime.peach.ferry #fcBar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: var(--line);
+  background: var(--enamel);
+  box-shadow: var(--ornament);
+  gap: 9px;
+  font-size: 14px;
+  height: 43px;
+  min-width: 43px;
+  padding: 0 9px;
+}
+#pastime.peach.ferry #fcBar #pkStops {
+  padding: 0 17px;
+}
+#pastime.peach.ferry #fcBar svg {
+  width: 19px;
+  height: 19px;
+  color: var(--letter);
+}
+#pastime.peach.ferry #fcBar button:hover {
+  background: #1e5267;
+}
+#pastime.peach.ferry #fcBar #pkHorn.pressed {
+  background: #a73820;
+}
+#fcWalk {
+  position: absolute;
+  top: 50%;
+  left: var(--left);
+  transform: translateY(-50%);
+  width: clamp(70px, 18vw, 116px);
+  aspect-ratio: 1;
+  border: 1px solid #fff5c87a;
+  border-radius: 100%;
+  display: grid;
+  place-items: center;
+  background: #0d2f414f;
+  box-shadow: 0 3px 8px #05141821;
+  touch-action: none;
+}
+#fcNub {
+  border: 1px solid #fff5c881;
+  width: 43%;
+  height: 43%;
+  background: #fff7d457;
+  border-radius: 100%;
+}
+#pastime.peach.ferry.fc-sheet > :not(#fcLeaf) {
+  display: none;
+}
+#fcLeaf {
+  pointer-events: auto;
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  padding: var(--top) var(--right) var(--bottom) var(--left);
+  background: #081a24a8;
+  cursor: default;
+}
+#fcCard {
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+  width: min(422px, 100%);
+  max-height: min(709px, calc(100dvh - var(--top) - var(--bottom)));
+  display: flex;
+  flex-direction: column;
+  color: var(--sea);
+  background: #fff4da;
+  border-radius: 16px;
+  border: 1px solid #ded8be;
+  box-shadow:
+    0 16px 68px #0719237e,
+    0 3px 12px #01101c57;
+  text-align: left;
+  overflow: hidden;
+}
+#fcCard .fc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 18px 17px 17px 24px;
+  color: #fff9e9;
+  background: var(--signal);
+}
+#fcHome {
+  font:
+    bold 10px/1.3 Arial,
+    sans-serif;
+  letter-spacing: 1.08px;
+  text-transform: uppercase;
+  display: block;
+}
+#fcTitle {
+  font:
+    bold 31px/1.09 Georgia,
+    serif;
+  letter-spacing: -0.8px;
+  margin: 4px 0 0;
+}
+#pastime.peach.ferry #pkDismiss {
+  flex: none;
+  height: 40px;
+  width: 40px;
+  min-width: 40px;
+  border: 1px solid #fdedd992;
+}
+#pastime.peach.ferry #pkDismiss:hover {
+  background: #fff2da30;
+}
+#fcTimetable {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 0 19px 19px;
+}
+#pastime.peach.ferry #fcTimetable button {
+  touch-action: pan-y;
+}
+#seaStopCall {
+  margin: 0 -19px 8px;
+  padding: 11px 24px;
+  background: #f2deba;
+  color: #78521d;
+  font-size: 13px;
+  font-weight: 700;
+}
+#fcPorts {
+  display: grid;
+  gap: 3px;
+}
+#fcPorts .fc-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+#fcPorts .fc-row::before {
+  position: absolute;
+  left: 16px;
+  top: -6px;
+  bottom: -5px;
+  width: 3px;
+  content: '';
+  background: var(--signal);
+  opacity: 0.84;
+}
+#fcPorts .fc-row:first-child::before {
+  top: 50%;
+}
+#fcPorts .fc-row:last-child::before {
+  bottom: 50%;
+}
+#pastime.peach.ferry #fcPorts button {
+  height: 45px;
+  min-width: 0;
+  border-radius: 8px;
+  color: var(--sea);
+  font-size: 15px;
+  padding: 0 11px;
+}
+#pastime.peach.ferry #fcPorts button:first-child {
+  flex: 1;
+  gap: 14px;
+  justify-content: flex-start;
+  position: relative;
+}
+#pastime.peach.ferry #fcPorts button:first-child i {
+  display: block;
+  width: 13px;
+  height: 13px;
+  border-radius: 100%;
+  border: 3px solid var(--signal);
+  background: #fff4da;
+}
+#pastime.peach.ferry #fcPorts button:first-child b {
+  font:
+    700 16px/1.16 Georgia,
+    serif;
+}
+#pastime.peach.ferry #fcPorts button:first-child small {
+  margin-left: auto;
+  color: #57665f;
+  font:
+    600 13px/1.2 Arial,
+    sans-serif;
+}
+#pastime.peach.ferry #fcPorts .transfer i {
+  box-shadow:
+    0 0 0 2px #fff4da,
+    0 0 0 4px #10548b;
+}
+#pastime.peach.fc-blue #fcPorts .transfer i {
+  box-shadow:
+    0 0 0 2px #fff4da,
+    0 0 0 4px #af301e;
+}
+#pastime.peach.ferry #fcPorts .here button:first-child,
+#pastime.peach.ferry #fcPorts .requested button:first-child {
+  background: #0b3541;
+  color: #fff4da;
+}
+#pastime.peach.ferry #fcPorts :is(.here, .requested) button:first-child small {
+  color: #ffda92;
+}
+#pastime.peach.ferry #fcPorts button:last-child {
+  flex: none;
+  width: 56px;
+  height: 34px;
+  font-size: 12px;
+  background: #f3e1c3;
+  color: #7d471b;
+}
+#pastime.peach.ferry #fcPorts button:is(:hover, :focus-visible) {
+  background: #f1d6a9;
+  outline: 1px solid #cc9657;
+}
+#pastime.peach.ferry #fcPorts button:last-child:hover {
+  background: #efd0a1;
+}
+#pastime.peach.ferry #pkTransfer {
+  width: 100%;
+  height: 49px;
+  border-radius: 8px;
+  margin: 12px 0 10px;
+  color: #fff8e8;
+  background: #135487;
+  gap: 12px;
+  padding: 0 15px;
+  font-size: 13px;
+}
+#pastime.peach.fc-blue #pkTransfer {
+  background: #ad3422;
+}
+#pastime.peach.ferry #pkTransfer:hover {
+  filter: brightness(1.19);
+}
+#pastime.peach.ferry #pkTransfer svg:last-child {
+  margin-left: auto;
+}
+#fcCard .fc-foot p {
+  margin: 7px 4px 0;
+  color: #515f5c;
+  font-size: 13px;
+  line-height: 1.4;
+}
+@media (max-width: 630px), (max-height: 502px) {
+  #pastime.peach.ferry .pk-seal {
+    gap: 7px;
+    min-width: 195px;
+    padding: 9px 13px 11px 11px;
+  }
+  #pastime.peach.ferry .pk-seal svg {
+    width: 31px;
+    height: 31px;
+  }
+  #pastime.peach.ferry .pk-seal strong {
+    font-size: 17px;
+  }
+  #pastime.peach.ferry .pk-seal i {
+    font-size: 8px;
+  }
+  #fcBar {
+    gap: 4px;
+    top: calc(var(--top) + 65px);
+  }
+  #pastime.peach.ferry #fcBar button {
+    font-size: 13px;
+    height: 37px;
+    min-width: 37px;
+    gap: 5px;
+    padding: 0 7px;
+  }
+  #pastime.peach.ferry #fcBar #pkStops {
+    padding: 0 13px;
+  }
+  #fcCard .fc-head {
+    padding: 12px 12px 12px 16px;
+  }
+  #fcTitle {
+    font-size: 24px;
+  }
+  #fcHome {
+    font-size: 9px;
+  }
+  #fcTimetable {
+    padding: 0 11px 14px;
+  }
+  #seaStopCall {
+    margin: 0 -11px 6px;
+    padding: 9px 16px;
+  }
+  #fcCard .fc-foot p {
+    font-size: 12px;
+  }
+  #fcPorts .fc-row {
+    gap: 5px;
+    min-height: 38px;
+  }
+  #pastime.peach.ferry #fcPorts button:first-child {
+    gap: 11px;
+    height: 38px;
+  }
+  #pastime.peach.ferry #fcPorts button:first-child b {
+    font-size: 15px;
+  }
+  #pastime.peach.ferry #fcPorts button:first-child small {
+    font-size: 12px;
+  }
+  #pastime.peach.ferry #fcPorts button:last-child {
+    font-size: 12px;
+    width: 44px;
+    padding: 0;
+    height: 31px;
+  }
+  #pastime.peach.ferry #pkTransfer {
+    gap: 8px;
+    font-size: 12px;
+    height: 44px;
+    padding: 0 12px;
+  }
+}
+@media (max-height: 446px) {
+  #fcWalk {
+    width: 68px;
+    top: 52%;
+  }
+  #fcBar {
+    top: calc(var(--top) + 62px);
+  }
+  #pastime.peach.ferry #fcBar button {
+    height: 34px;
+    min-width: 34px;
+  }
+  #fcCard .fc-head {
+    padding: 8px 15px;
+  }
+  #fcTitle {
+    font-size: 21px;
+    margin-top: 2px;
+  }
+}
+@media (max-height: 373px) and (max-width: 412px) {
+  #fcWalk {
+    width: 49px;
+    top: 46%;
+  }
+  #pastime.peach.ferry:not(.fc-sheet) #pkMessage {
+    display: none;
+  }
+}

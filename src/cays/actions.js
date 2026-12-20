@@ -1,3 +1,5 @@
+import { ferryAction } from './ferryman.js'
+import { stepsNear } from './piers.js'
 import { bellRope } from './sunken.js'
 import { watchAction } from './visitor.js'
 import { local, shore, quay, span, beacon, harbour } from './book.js'
@@ -9,6 +11,10 @@ export function canalName(p) {
   const x = p.x - harbour.x,
     z = p.z - harbour.z
   if (hypot(x - beacon.x, z - beacon.z) < 23 && p.y < 110) return 'Watch Light'
+  if (p.y < 9) {
+    const step = stepsNear(x, z)
+    if (step) return step.title + ' · ' + step.name
+  }
   const lot = shore(x, z)
   if (lot && p.y < 120) {
     if (abs(x - citrine.x) < 22 && abs(z - citrine.z) < 19.688 && p.y < 22) return 'Citrine Market'
@@ -47,6 +53,8 @@ export function portAction(p, settings) {
     return null
   const x = p.x - harbour.x,
     z = p.z - harbour.z
+  const ferry = ferryAction(x, p.y, z)
+  if (ferry) return ferry
   if (abs(p.y - quay - 1.68) > 0.73) return null
   const lighthouse = watchAction(x, z) || bellRope(p, x, z, settings?.hour ?? 12)
   if (lighthouse) return lighthouse

@@ -1,3 +1,7 @@
+import { packets } from './packetBoat.js'
+import { locate, passageTime } from './passage.js'
+import { attitude } from './commute.js'
+import { terminals } from './terminals.js'
 import { admiralty } from './admiralty.js'
 import { lanternRoom } from './fresnel.js'
 import { ironSteps } from './winding.js'
@@ -43,6 +47,8 @@ export function islands() {
     dock,
     planetarium,
     chime,
+    wharves,
+    ferry,
     ray,
     tick,
     lift
@@ -80,6 +86,8 @@ export function islands() {
     ironSteps(add)
     ray = lanternRoom(add)
     chime = admiralty(add)
+    wharves = terminals(add)
+    ferry = packets(add)
     port.link()
   }
   return (p, time) => {
@@ -99,6 +107,14 @@ export function islands() {
       dock(p)
       planetarium(time)
       chime(p, time)
+      const clock = passageTime(p, time),
+        boats = locate(clock)
+      for (let boat of boats) {
+        attitude(boat, time, U.storm.value)
+        U.packetWake?.value[boat.id].set(boat.x, boat.z, boat.sign * boat.speed, boat.cross)
+      }
+      wharves(clock, boats)
+      ferry(boats)
       fleet(U.eye.value, time, U.storm.value)
     }
   }

@@ -1,3 +1,5 @@
+import { packets } from '../../src/cays/packetBoat.js'
+import { terminals } from '../../src/cays/terminals.js'
 import { admiralty } from '../../src/cays/admiralty.js'
 import { lanternRoom } from '../../src/cays/fresnel.js'
 import { ironSteps } from '../../src/cays/winding.js'
@@ -111,6 +113,8 @@ function add(name, draw, pop, range, quick = range) {
   if (!/^wall|^link/.test(name)) cut.push({ name, count: pop.length, group, radius: +reach.toFixed(2) })
 }
 for (const fn of [
+  packets,
+  terminals,
   admiralty,
   lanternRoom,
   ironSteps,

@@ -1,3 +1,4 @@
+import { waterTraffic } from './cays/passage.js'
 import { quayCars } from './cays/avenues.js'
 import { wallAt } from './cays/lots.js'
 import { movementInput } from './movementInput.js'
@@ -466,6 +467,7 @@ export function move(dt) {
   p.now += dt
   localTraffic.observe(p)
   quayCars.observe(p)
+  waterTraffic(p, dt)
   if (p.trial && (p.trial.status === 'done' || p.trial.status === 'out')) return
   if (p.pastime) return p.pastime.step(dt)
   if (p.chimes || p.yard) return

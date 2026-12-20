@@ -117,7 +117,7 @@ export function marine(env, c, options) {
     step,
     camera: options.camera,
     stop() {
-      options.end?.()
+      this.exitShore = options.end?.()
       pan.stop()
       light.restore()
     },

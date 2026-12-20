@@ -1,3 +1,4 @@
+import { fence } from './piers.js'
 import { terraces, watchRail } from './sunken.js'
 import { strips } from './strips.js'
 import { plazas } from './almanac.js'
@@ -369,6 +370,7 @@ export function wallAt(x, y, z, r = 0.28) {
   const a = x - harbour.x,
     b = z - harbour.z
   if (y < 4.4 && anchored(x, z, r)) return true
+  if (fence(a, b, y, r)) return true
   for (const o of streets().walls.at(a, b)) {
     if (y < o.y || y > o.y + o.h + 1.97) continue
     const dx = abs(a - o.x),

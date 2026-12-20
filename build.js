@@ -129,6 +129,7 @@ const shell = template
       '../../peach/ribbons',
       '../../peach/targets',
       '../../cays/marine',
+      '../../cays/timetable',
     ]
       .map((key) => fs.readFileSync('src/borough/gardens/' + key + '.css', 'utf8'))
       .join('\n'),

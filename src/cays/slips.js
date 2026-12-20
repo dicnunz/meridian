@@ -1,3 +1,4 @@
+import { safetyGlass } from './windscreen.js'
 import {
   InstancedBufferGeometry,
   InstancedBufferAttribute,
@@ -105,7 +106,11 @@ function group(name, draw, actors, ranges, quick, settings, materials, all) {
     }
     const walls = instanced(
       solid,
-      settings.fogLight ? materials.fogLight : settings.material || materials.sand,
+      settings.fogLight
+        ? materials.fogLight
+        : settings.window
+          ? materials.glass
+          : settings.material || materials.sand,
       '',
       settings.order || 0.085,
     )
@@ -231,6 +236,7 @@ export function slips() {
     batches = []
   const materials = {
     sand: shader(vertex, fragment, { mask: 'void main(){gl_FragColor=vec4(.0);}' }),
+    glass: shader(vertex, safetyGlass, { transparent: true, forceSinglePass: true, depthWrite: false }),
     fogLight: shader(shaft, mist, {
       blending: AdditiveBlending,
       transparent: true,

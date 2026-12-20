@@ -90,9 +90,11 @@ const U = {
   fast: { value: 0 },
   civicHour: { value: 12 },
   rainLevel: { value: 0 },
+  storm: { value: 0 },
   snowfall: { value: 0 },
 }
 let actors = 0,
+  waterborne = 0,
   meet = 0,
   slopes = 0,
   map = new Set(),
@@ -101,6 +103,14 @@ const cast = {
   place(p, x, z, t, tag, a, rate, pose) {
     for (let v of [x, z, t, a, tag, rate, pose.look, pose.base]) assert(Number.isFinite(v))
     const h = harbourFloor(x, z)
+    if (pose.waterBus) {
+      // Commuters cross the gangway and may be over the open water.
+      // Their clearance and separation are tested by manifest.js.
+      assert(pose.base > 0.91 && pose.base < 2.21)
+      assert(pose.quiet && pose.steered)
+      waterborne++
+      return
+    }
     assert(h, 'missing ground')
     if (pose.walk) {
       assert(abs(pose.base - h) < 0.178)
@@ -136,6 +146,7 @@ for (let track of routes) {
     U.eye.value = p
     U.fast.value = Number(j % 3 === 2)
     U.rainLevel.value = j % 4 === 0 ? 0.28 : 0
+    U.storm.value = j % 4 === 0 ? 0.94 : 0
     clearHearing()
     portCompany(p, t, cast, U)
   }
@@ -156,9 +167,11 @@ console.log({
   pins: pins.size,
   smallest,
   actors,
+  waterborne,
   meet,
   slopes,
   grad,
   seen: map.size,
 })
+assert(waterborne > 500)
 assert(actors > 10000 && meet > 1000 && slopes > 100)

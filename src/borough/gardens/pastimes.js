@@ -1,5 +1,5 @@
 // Outdoor games borrow the camera and controls while the rest of
-// the city keeps running. Exit always restores the exact street view.
+// the city keeps running. A trip can return a new landing on exit.
 import { bell, pin } from '../../bell/survey.js'
 const { max, abs, hypot } = Math
 const stations = []
@@ -168,7 +168,7 @@ export function galleryGames(p, reset, savePrint, extra) {
     const q = p.pastime
     if (!q) return
     q.stop?.()
-    Object.assign(p, earlier)
+    Object.assign(p, earlier, q.exitShore)
     p.pastime = null
     document.body.classList.remove('inPastime')
     root.hidden = true
@@ -223,6 +223,7 @@ export function galleryGames(p, reset, savePrint, extra) {
         input.held = false
         return
       }
+      if (q.padMenu?.(hit, hold, lx, ly)) return
       if (hit(1)) return leave()
       const x = lx + hold(15) - hold(14),
         y = ly + hold(13) - hold(12)
@@ -243,7 +244,7 @@ export function galleryGames(p, reset, savePrint, extra) {
   }
   function type(e) {
     if (!p.pastime) return false
-    if (e.code === 'Tab' || p.pastime.native?.(e)) return true
+    if (p.pastime.native?.(e) || e.code === 'Tab') return true
     if (e.code === 'Enter' && e.target.closest?.('#pastime button') && !e.target.hasAttribute('data-hold'))
       return true
     e.preventDefault()

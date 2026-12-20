@@ -39,6 +39,7 @@ void main(){
   vec3 surface=tint.rgb;
   tex=uv;
   float name=berth.w;
+  if(name==40064.||name==40065.)name-=40000.;
   if(k<.0){
     k=-k;
     if(k==1.){k=.0;surface*=clay.xyz;}
@@ -78,6 +79,39 @@ void main(){
     k=11.;
   }
   if(k==76.)k=14.;
+  if(k==86.){
+    point.z+=sign(point.z)*1.19*trim.w;
+    k=50.;
+  }
+  if(k==87.){
+    point.z+=sign(point.z)*1.19*trim.w;
+    k=1.;
+  }
+  if(k==88.){
+    surface=mix(vec3(.995,.234,.086),vec3(.316,1.,.648),trim.w);
+    k=3.;
+  }
+  if(k==89.){
+    point.x+=trim.w*.432;
+    k=84.;
+  }
+  if(k==90.||k==91.||k==95.){
+    point.z+=sign(point.z)*1.14*trim.w;
+    if(k==90.)k=50.;
+    if(k==95.)k=84.;
+  }
+  if(k==96.){
+    float theta=-sign(point.z)*(2.355-4.71*clamp(trim.z*.09259,0.,1.));
+    float u=cos(theta),v=sin(theta);
+    point.xy=vec2(.0,2.692)+mat2(u,v,-v,u)*(point.xy-vec2(.0,2.692));
+    k=3.;
+  }
+  if(k==94.){
+    float theta=sign(point.z)*mix(-.664,.632*sin(clock*4.711),smoothstep(.642,.869,storm));
+    float u=cos(theta),v=sin(theta);
+    point.xy=vec2(.0,3.854)+mat2(u,v,-v,u)*(point.xy-vec2(.0,3.854));
+    k=1.;
+  }
   if(k==13.){
     float wind=.692*sin(clock*2.637+name+point.x*1.106)+.298*sin(4.732*clock+point.z*5.813+name*.159);
     point.z+=.159*wind*uv.x*uv.x;
@@ -92,7 +126,7 @@ void main(){
   }
   paint=vec4(surface,k);
   join=vec4(facet.xy/1024.,facet.z/4096.,facet.w);
-  id=vec3(name,trim.zw);
+  id=vec3(berth.w,trim.zw);
   smoothNorm=alongBasin(roundNormal/vec3(axis.z,clay.w,axis.w));
   project(originPort+wallPoint);
 }
@@ -103,6 +137,7 @@ export const fragment =
   paving +
   `
 uniform sampler2D asphalt_02,lanterns,caysType,enamelStock;
+uniform vec4 packetWake[2];
 vec2 positionUV(vec2 p){return p/vec2(1024.,1664.)+.5;}
 float castShadow(vec3 q,vec3 n,float d){
  float scatter=1.;
@@ -296,6 +331,18 @@ void main(){
    glow+=vec3(1.,.845,.568)*(lamp*.828+bull*2.224)*(.11+.89*night)*gash;
    shine=1.721+.647*gash;
    rough=.055;
+ }else if(k==85.){
+   float eta=ceil(id.y);
+   float digitPos=floor(min(.9999,uv.x)*5.);
+   float m=floor(eta/60.);
+   float s=eta-60.*m;
+   float count=digitPos<1.?floor(m*.1):digitPos<2.?mod(m,10.):digitPos<3.?10.:digitPos<4.?floor(s*.1):mod(s,10.);
+   vec2 k=vec2(1800.+mod(count,6.)*40.+3.+fract(uv.x*5.)*34.,128.-64.*floor(count/6.)-61.+58.*uv.y);
+   vec3 digit=texture2D(enamelStock,k/vec2(2048.,2560.)).rgb;
+   vec3 paint=mix(vec3(1.,.599,.211),vec3(.294,1.,.566),step(.63,id.z));
+   rgb=paint*digit;
+   glow+=paint*digit*(.488+night*.59);
+   shine=.071;rough=.234;
  }else if(k==84.){
    float spin=fract((q.y+g*.006)*51.);
    float scratch=.528+.491*cos(6.283*spin);
@@ -486,6 +533,27 @@ void main(){
    float a=atan(u.x,u.y);
    float field=smoothstep(.02,1.,.5+.5*cos(2.461*a+1.0472*(q.y-5.46)));
    albedo+=night*rgb*vec3(.441,.279,.122)*(.501+.61*field);
+ }
+ if((id.x==40064.||id.x==40065.)&&q.y>.21&&q.y<4.366){
+    vec2 boat=id.x==40064.?q.zx-packetWake[0].yx:q.xz-packetWake[1].xy;
+    vec2 at=abs(boat);
+    float cabin=(1.-smoothstep(2.496,2.92,at.x))*(1.-smoothstep(6.917,7.216,at.y))*smoothstep(1.026,1.439,q.y);
+    float panel=clamp(floor(boat.y/2.171+.5),-2.,2.)*2.171;
+    float by=4.03-q.y;
+    vec3 bulb=vec3(-boat.x,by,panel-boat.y);
+    float r2=dot(bulb,bulb);
+    float indirect=1./(.67+.266*r2)+.437/(2.+abs(by));
+    float light=(.041+night*.491)*indirect;
+    albedo+=vec3(1.,.687,.391)*rgb*(.065*night+light*cabin);
+    float kick=1.-smoothstep(.087,.436,abs(q.y-1.519));
+    float seat=kick*smoothstep(1.242,2.067,at.x)*smoothstep(1.18,1.413,at.y);
+    albedo*=1.-.41*seat;
+    if(night>.013){
+      float ribbon=smoothstep(.861,.968,cos(boat.y*2.895))*.792;
+      float coat=1./(.93+by*by);
+      albedo+=vec3(1.,.77,.571)*(.031+.071*ribbon)*coat*cabin*night;
+      albedo+=vec3(.12,.046,.007)*night*(1.-smoothstep(.179,.566,abs(q.y-2.396)));
+    }
  }
  float bounce=(.123+.283*groundLight.b)*night*low;
  albedo+=rgb*(bounce+.065*night)*warm;

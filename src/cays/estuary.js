@@ -1,3 +1,4 @@
+import { closestBoat, jetAudio } from './whistles.js'
 import { toss, harbour, beacon, local, quay, shore } from './book.js'
 import { bell } from './sunken.js'
 import { streets } from './lots.js'
@@ -62,6 +63,7 @@ export function chartSound(p, eye, weather = 0, day = 1) {
   const aire = damp * sat(1 - (h / 287) ** 2) * sat((1017 - abs(z)) / 167) * sat((681 - abs(x)) / 179)
   const fog = weather === 2 || weather === 4 || !day
   return {
+    vessel: closestBoat(p, x, z, sound),
     crane,
     cargo,
     lit,
@@ -212,6 +214,7 @@ export function reflections(ctx, master) {
 }
 export function harbourSound(ctx, master) {
   const s = reflections(ctx, master)
+  const waterBus = jetAudio(ctx, s)
   const random = toss(269184)
   let active = false,
     last = 0,
@@ -229,6 +232,7 @@ export function harbourSound(ctx, master) {
     if (!e || e.aire < 0.005) {
       if (active) s.bus.gain.setTargetAtTime(0, t, 0.141)
       active = false
+      waterBus(null, t)
       return
     }
     s.bus.gain.setTargetAtTime(e.aire, t, 0.16)
@@ -242,6 +246,7 @@ export function harbourSound(ctx, master) {
       clink = t + 0.195
     }
     last = t
+    waterBus(e, t)
     const bells = p.signalBell
     if (bells && e.pin.d < 137 && p.now < bells.notes.at(-1) + 0.67) {
       if (started !== bells.start) {

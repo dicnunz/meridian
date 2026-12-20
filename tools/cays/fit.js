@@ -5,7 +5,17 @@ import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
 const [, out = 'qa/marineSizes', ...extra] = process.argv.slice(2)
 mkdirSync(out, { recursive: true })
-const css = ['borough/gardens/pastime.css', 'peach/ribbons.css', 'cays/marine.css']
+const css = [
+  ...['pastime', 'regatta', 'relay', 'shootout', 'warwick', 'set', 'botanical'].map(
+    (k) => 'borough/gardens/' + k + '.css',
+  ),
+  'hounds/play.css',
+  'nocturne/organ.css',
+  'peach/ribbons.css',
+  'peach/targets.css',
+  'cays/marine.css',
+  'cays/timetable.css',
+]
   .map((file) => readFileSync('src/' + file, 'utf8'))
   .join('\n')
 const source = readFileSync('src/index.html', 'utf8').replace('/*PASTIME*/', () => css)
@@ -13,6 +23,8 @@ const browser = await chromium.launch(launchOptions())
 const script = await build({
   stdin: {
     contents: `
+import {openFerry} from './src/cays/ferryman.js'
+import {lines} from './src/cays/piers.js'
 import { openWatch } from './src/cays/visitor.js'
 import { controls } from './src/borough/gardens/pastimes.js'
 const $=id=>document.getElementById(id)
@@ -21,7 +33,7 @@ window.openShow=(id)=>{
  root.hidden=false
  $('hud').hidden=false
  document.body.classList.add('inPastime')
- const q=openWatch({spot:{index:id,name:'Watch Light'},p:{now:0},settings:{hour:19.88},input:controls(root),root,$,
+ const q=(id===0?openWatch:openFerry)({spot:{index:id,name:'Watch Light',port:lines[+(id===2)].stops[0]},p:{now:0},settings:{hour:19.88},input:controls(root),root,$,
  text:(id,word)=>$(id).textContent=word,savePrint:()=>1,leave:()=>q.stop(),reduced:false})
  window.live=q
  q.display()
@@ -74,7 +86,7 @@ try {
     [914, 411],
   ])
     sizes.push(size)
-  for (let i of [0]) {
+  for (let i of [0, 1, 2]) {
     if (extra[i] && !extra[i].startsWith('--'))
       await page.evaluate(
         (url) =>
@@ -90,10 +102,13 @@ try {
         const outside = []
         let tested = 0
         function measure() {
-          const nodes = root.querySelectorAll('button,.pk-seal,#pkMessage,#wlScope div,.pk-position')
+          const nodes = root.querySelectorAll(
+            'button,.pk-seal,#pkMessage,#wlScope div,.pk-position,#fcWalk',
+          )
           const bounds = []
           for (let b of nodes) {
             if (!b.getClientRects().length) continue
+            if (b.closest('#fcTimetable')) b.scrollIntoView({ block: 'nearest' })
             const tag = b.id || b.className || b.innerText
             const r = b.getBoundingClientRect()
             if (r.x < -0.5 || r.right > innerWidth + 0.5 || r.top < -0.5 || r.bottom > innerHeight + 0.5)
@@ -104,6 +119,10 @@ try {
               if (!b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)))
                 outside.push('blocked ' + tag)
               if (r.width < 15 || r.height < 24) outside.push('tiny ' + tag)
+            }
+            if (b.closest('#fcTimetable')) {
+              tested++
+              continue
             }
             for (let [name, t] of bounds) {
               const w = Math.min(t.right, r.right) - Math.max(t.x, r.x)
@@ -124,6 +143,54 @@ try {
           c.elapsed += 3.1
           q.display()
           measure()
+        }
+        if (q.kind === 'ferry') {
+          if (c.table) q.press('KeyG')
+          if (c.id) {
+            c.to(c.line.stops[2])
+            c.seek(c.timecode + 12)
+            c.auto = true
+            state('Digit1')
+          }
+          state('Digit3')
+          state('Space')
+          state('KeyQ')
+          state('KeyE')
+          state('Digit5')
+          state('Digit6')
+          state('KeyH')
+          state('KeyH')
+          state('KeyG')
+          const note = document.getElementById('seaStopCall'),
+            area = document.getElementById('fcPorts')
+          if (!note || note.getBoundingClientRect().bottom > area.getBoundingClientRect().top)
+            outside.push('sailing status overlaps a landing')
+          const hit = (i, j = -1) =>
+            q.padMenu(
+              (n) => n === i,
+              (n) => n === j,
+              0,
+              0,
+            )
+          const next = document.activeElement
+          if (!c.table || !hit(-1, 13) || next === document.activeElement)
+            outside.push('pad did not advance')
+          hit(1)
+          if (c.table) outside.push('pad did not cancel')
+          hit(9)
+          hit(5)
+          const k = document.activeElement.id.match(/[0-9]+/)[0]
+          hit(3)
+          if (c.table || c.auto || c.boat.port.index !== +k)
+            outside.push('did not skip to selected landing')
+          hit(9)
+          const id = c.id
+          hit(2)
+          if (c.id === id || c.table || !c.hasChange) outside.push('pad transfer')
+          hit(9)
+          hit(2)
+          state('Digit3')
+          return { issues: [...new Set(outside)], tested }
         }
         state('Digit1')
         state('Space')
@@ -148,6 +215,18 @@ try {
       if (extra.includes('--shots') && [320, 390, 440, 667, 844, 660, 1024, 1200, 1366].includes(width))
         await page.screenshot({ path: out + '/' + i + '-' + width + 'x' + height + '.jpg', quality: 94 })
     }
+    if (i)
+      for (let [width, height] of [
+        [1360, 774],
+        [390, 844],
+        [568, 320],
+        [320, 480],
+      ]) {
+        await page.setViewportSize({ width, height })
+        await page.evaluate(() => window.live.press('KeyG'))
+        await page.screenshot({ path: out + '/list' + i + '-' + width + '.jpg', quality: 93 })
+        await page.evaluate(() => window.live.press('KeyG'))
+      }
     await page.evaluate(() => window.live.stop())
   }
   writeFileSync(out + '/viewport.json', JSON.stringify({ rows, errors }, null, 2))

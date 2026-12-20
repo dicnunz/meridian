@@ -19,14 +19,20 @@ export function handLens(root, c) {
   }
   root.onpointerup = root.onpointercancel = root.onlostpointercapture = cancel
   root.onpointerdown = (e) => {
-    if (e.button !== 0 || points.size >= 2 || e.target.closest('button,[data-stick]')) return
+    if (
+      c.table ||
+      e.button !== 0 ||
+      points.size >= 2 ||
+      e.target.closest('button,[data-stick],[role="dialog"]')
+    )
+      return
     e.preventDefault()
     root.setPointerCapture(e.pointerId)
     points.set(e.pointerId, { x: e.clientX, y: e.clientY, s: 0 })
     root.classList.add('holding')
   }
   root.onpointermove = (e) => {
-    if (!points.has(e.pointerId)) return
+    if (c.table || !points.has(e.pointerId)) return
     const before = metric()
     points.set(e.pointerId, { x: e.clientX, y: e.clientY, s: 0 })
     const after = metric()
@@ -35,10 +41,12 @@ export function handLens(root, c) {
     c.look((after.x - before.x) * k, (after.y - before.y) * k * (controls.inverted ? 1 : -1))
   }
   root.onwheel = (e) => {
+    if (c.table || e.target.closest?.('[role="dialog"]')) return
     e.preventDefault()
     c.focus(-0.001584 * e.deltaY * (e.deltaMode ? 16 : 1))
   }
   function step(dt, input, u = 0, v = 0) {
+    if (c.table) return
     const x = input.right[0] + u,
       y = input.right[1] + v
     if (x || y) c.look(x * dt * 1.651, (controls.inverted ? y : -y) * dt * 1.319)

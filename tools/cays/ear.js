@@ -14,6 +14,7 @@ try {
  export * from './src/cays/estuary.js'
  export * from './src/cays/sunken.js'
  export * from './src/cays/book.js'
+ export {sailing,seek,programme} from './src/cays/crossing.js'
  export {streets} from './src/cays/lots.js'`,
       resolveDir: process.cwd(),
     },
@@ -28,6 +29,7 @@ try {
     const rate = 44100
     let H = streets()
     const results = []
+    const controls = {}
     async function render(name, duration, x, y, z, conditions = {}) {
       const length = Math.ceil(rate * duration)
       const ctx = new OfflineAudioContext(2, length, rate)
@@ -41,10 +43,21 @@ try {
       for (let j = 0; j <= duration * grid; j++) {
         p.now = j / grid
         if (name === 'climb') p.pastime.sea.s = p.now * 5
+        if (p.pastime?.kind === 'ferry') {
+          const c = p.pastime.sea
+          c.elapsed = p.now
+          c.timecode = c.start + p.now
+          c.whistles = +(p.now > c.lastHorn)
+          c.walk = p.now * 1.143
+          const q = pack.sailing(c.id, c.timecode)
+          Object.assign(p, global(q.x + 0.218, q.z - 0.746))
+        }
         probe = chartSound(p, p, 1, 1)
+        if (p.pastime?.kind === 'ferry' && !probe.vessel?.aboard) throw Error('Passenger lost the vessel')
         audio(probe, p, p.now)
       }
       const o = await ctx.startRendering()
+      let impacts = []
       let peak = 0,
         delta = 0,
         l = 0,
@@ -75,8 +88,20 @@ try {
           }
           beats.push(first / (before + 0.0001))
         }
+      if (name.startsWith('cruise')) controls[name.slice(-1)] = a.slice()
+      if (name.startsWith('aisle')) {
+        const idle = controls[name.slice(-1)]
+        for (let j = 1; j <= 7; j++) {
+          const t = Math.ceil(((0.719 * j) / 1.143) * grid) / grid,
+            k = Math.round(rate * t)
+          let level = 0
+          for (let i = 0; i < rate * 0.111; i++) level = Math.max(level, Math.abs(a[k + i] - idle[k + i]))
+          impacts.push(level)
+        }
+      }
       results.push({
         name,
+        impacts,
         peak,
         delta,
         rms: Math.sqrt(total / (2 * length)),
@@ -103,6 +128,28 @@ try {
     await render('market', 5.6, -4.31, 5.06, -43.1)
     await render('cranes', 11.8, -434.71, 4.9, -534.83)
     await render('open', 6.4, -89.67, 1.71, 11.41)
+    for (let id of [0, 1]) {
+      const start = pack.seek(id, 1)
+      for (let setting of ['still', 'whistle', 'exchange', 'depart', 'cruise', 'aisle']) {
+        const dwell = pack.programme[id].dwell
+        const elapsed = {
+          still: -0.627,
+          whistle: -0.627,
+          exchange: -3.27,
+          depart: dwell - 5.11,
+          aisle: dwell + 18,
+          cruise: dwell + 18,
+        }
+        const c = {
+          id,
+          clockRate: 1,
+          view: setting === 'aisle' ? 2 : 0,
+          start: start + elapsed[setting],
+          lastHorn: setting === 'whistle' ? 0.517 : Infinity,
+        }
+        await render(setting + id, 5.141, 0, 3.347, 0, { pastime: { kind: 'ferry', sea: c } })
+      }
+    }
     const none = chartSound(p, { x: 21, y: 7, z: 0 })
     return { results, l, r, none }
   })
@@ -116,6 +163,15 @@ try {
       assert.equal(q.beats.length, 8)
       assert(q.beats.every((i) => i > 1.29))
     }
+  }
+  const mix = (n) => record.results.find((q) => q.name === n)
+  for (let id of [0, 1]) {
+    const m = (n) => mix(n + id)
+    assert(m('whistle').rms > m('still').rms * 1.72)
+    assert(m('depart').rms > m('still').rms * 1.35)
+    assert(m('exchange').rms > m('still').rms * 1.24)
+    assert.equal(m('aisle').impacts.length, 7)
+    assert(m('aisle').impacts.every((x) => x > 0.00581))
   }
   assert(record.l.pan > 0.51 && record.r.pan < -0.51)
   assert(!record.none)

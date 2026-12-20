@@ -1,3 +1,4 @@
+import { platformAt, wharf } from './piers.js'
 // Survey of the Lantern Islands. Heights are absolute, X points along
 // the hoop, Z down-lake. The origin is 1,340 m east and 800 m north of
 // Aurora Quay. The real bathymetry continues under quays and bridges.
@@ -227,6 +228,7 @@ export function harbourFloor(x, z) {
   )
     return beacon.foot
   if (waterLine(x, z)) return tideHeight(z)
+  return platformAt(x, z)
 }
 // Rectangles of reclaimed ground are solid down to the lake bed.
 // Skiffs and divers can still pass all the way under each bridge.
@@ -234,7 +236,9 @@ export function quayWall(x, z, r = 0) {
   if (!local(x, z, r)) return false
   x -= harbour.x
   z -= harbour.z
-  return !!shore(x, z, r) || (x - beacon.x) ** 2 + (z - beacon.z) ** 2 < (beacon.r + r) ** 2
+  return (
+    !!shore(x, z, r) || !!wharf(x, z, r) || (x - beacon.x) ** 2 + (z - beacon.z) ** 2 < (beacon.r + r) ** 2
+  )
 }
 export function overhead(x, z) {
   return (

@@ -1,3 +1,4 @@
+import { underCover as dryBoat } from './cays/commute.js'
 import { quayCars } from './cays/avenues.js'
 import { inArcade } from './cays/voices.js'
 import { islands as lightShips } from './cays/display.js'
@@ -803,7 +804,7 @@ async function init() {
         )
         U.torchRay.value.set(Math.cos(pitch) * sin, Math.sin(pitch), -Math.cos(pitch) * cos)
       }
-      p.sheltered = insideLaunch(p) || inArcade(p) || sheltered(p)
+      p.sheltered = insideLaunch(p) || inArcade(p) || dryBoat(p) || sheltered(p)
       fieldwork(p, clock, fast)
       mill(p, clock, fast, settings.weather)
       fair(p, clock)

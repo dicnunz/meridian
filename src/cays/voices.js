@@ -1,3 +1,4 @@
+import { waterPassengers } from './commute.js'
 import { strand, travel } from './rambles.js'
 import { invitations, traders } from './calls.js'
 import { streets, offset, wallAt } from './lots.js'
@@ -171,12 +172,13 @@ export function portCompany(p, time, people, U) {
   function show(o, dist, t, speed, seat, paired, base) {
     const pose = o.pose
     pose.base = base
-    pose.quiet = dist > 225 || !!busy || o.away
+    pose.quiet = o.sealed || dist > 225 || !!busy || o.away
     if (!pose.quiet && !pose.local) pose.local = invitations[(pose.actor * 7 + o.tag) % invitations.length]
-    if (dist < 225) hearOutside(pose, t, o.x, o.z, speed, o.tag, paired, seat && !!o.prop)
+    if (!o.sealed && dist < 225) hearOutside(pose, t, o.x, o.z, speed, o.tag, paired, seat && !!o.prop)
     const body = people.place(p, o.x, o.z, t, o.tag, o.a, speed, pose)
     if (o.prop && (pose.indoors || !wet || seat)) equip(body, o.prop, t, speed, 1, seat, false, eye, fast)
   }
+  waterPassengers(p, time, eye, U.storm.value, active, range, show)
   for (let q of company) {
     const pose = q.pose
     const seated = q.kind === 'bench' || q.kind === 'café'

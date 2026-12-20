@@ -1,3 +1,4 @@
+import { waybills } from './diagram.js'
 import { tickets } from './receipts.js'
 import { CanvasTexture } from 'three'
 import { islands, toss } from './book.js'
@@ -169,6 +170,7 @@ export function enamel() {
     g.restore()
   }
   tickets(g)
+  waybills(g)
   const t = new CanvasTexture(c)
   t.anisotropy = 4
   return t
