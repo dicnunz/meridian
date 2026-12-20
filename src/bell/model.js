@@ -18,7 +18,8 @@ export const glassSheet = { x: 0, y: 0, w: 4096, h: 2048 }
 export function building(runtime = false) {
   const rows = []
   const stock = (kind, tag = {}) => {
-    const b = runtime ? new Slab(tag) : new Batch(true)
+    const curves = runtime && !tag.live && !tag.prop && !tag.trainset && !tag.glass && tag.quick !== 0
+    const b = runtime ? new Slab({ ...tag, curves }) : new Batch(true)
     rows.push({ b, tag: { kind, ...tag } })
     return b
   }

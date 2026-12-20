@@ -111,7 +111,13 @@ try {
             throw Error('Incomplete draw sample')
           capture = false
           for (const x of ['', ...(omit ? omit.split(',') : [])]) {
-            hide = x ? new RegExp(x) : null
+            // A leading ! disables a renderer switch for this sample only.
+            const toggle = x.startsWith('!') ? check.U[x.slice(1)] : null
+            if (x.startsWith('!') && typeof toggle?.value !== 'boolean')
+              throw Error('Unknown renderer switch ' + x)
+            const saved = toggle?.value
+            if (toggle) toggle.value = false
+            hide = x && !toggle ? new RegExp(x) : null
             const samples = []
             snap()
             for (let i = 0; i < count; i++) samples.push(snap())
@@ -140,6 +146,10 @@ try {
                 Math.round(med('tris')) +
                 ' tris',
             )
+            if (toggle) {
+              out.measures[name].jpeg = renderer.domElement.toDataURL('image/jpeg', 0.961).split(',')[1]
+              toggle.value = saved
+            }
             await new Promise(requestAnimationFrame)
           }
           out.error = gl.getError()
@@ -160,6 +170,11 @@ try {
       { site, scale, turn, count: +count, omit },
     )
     const key = out + '/' + selector.replace(/[^0-9.-]+/g, '_')
+    for (const [name, m] of Object.entries(data.measures)) {
+      if (!m.jpeg) continue
+      writeFileSync(key + '_' + name.slice(1) + '.jpg', Buffer.from(m.jpeg, 'base64'))
+      delete m.jpeg
+    }
     writeFileSync(key + '.json', JSON.stringify(data, null, 2))
     const parts = {}
     for (const item of data.calls) parts[item.kind] = (parts[item.kind] || 0) + item.tris

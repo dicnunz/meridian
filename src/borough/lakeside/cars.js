@@ -1,6 +1,8 @@
+import { forView, shadowBounds } from '../../cluster.js'
+import { motionSurface } from '../../curveIndex.js'
 import { serviceEvent } from './intervals.js'
 import { Vector2, Vector3, Vector4, Matrix4 } from 'three'
-import { mesh, shader, uni, U, camera } from '../../render.js'
+import { mesh, shader, uni, U, camera, cascadeCache } from '../../render.js'
 import { bell } from '../../bell/survey.js'
 import { streetProjection } from '../bitumen.js'
 import { castSolid } from '../patina.js'
@@ -75,10 +77,20 @@ export function rollingStock(wires, parts) {
   const model = []
   for (let [g, , t] of parts) if (t.surface === 'hollis') model[t.tier] = g
   const panes = model[4]
+  const reduced = model.map(motionSurface)
+  const partsByMesh = new Map()
+  uni('carSections', true)
+  for (const g of new Set(model.concat(reduced))) {
+    if (g.index.count < 15552) continue
+    partsByMesh.set(g, forView(g, 0.714, 0.047, null, g.attributes.wheelhouse.array))
+  }
+  const anchor = new Matrix4().makeTranslation(bell.x, 0, bell.z)
   const rigs = Array.from({ length: fleet }, (_, id) => {
     const value = tramRig()
     const local = value.frames.map(() => new Matrix4())
     const inverse = new Matrix4()
+    const world = value.frames.map(() => new Matrix4())
+    let view
     const base = mesh(model[0], solid, 0.032)
     const glass = mesh(panes, transparent, 2.23)
     const stage = (renderer, scene, camera, geometry, material) => {
@@ -91,6 +103,15 @@ export function rollingStock(wires, parts) {
       U.carTrip.value = value.saloon
       U.wiperPhase.value.fromArray(value.clear)
       material.uniformsNeedUpdate = true
+      const parts = partsByMesh.get(geometry)
+      if (!parts) return
+      if (!U.carSections.value) return parts.restore()
+      const bounds = U.casting.value
+        ? U.detailCast.value
+          ? shadowBounds(U.sun.value, U.lightGrid.value, true, false)
+          : cascadeCache.bounds
+        : view
+      parts.select(eye, bounds, world)
     }
     for (let o of [base, glass]) {
       o.position.set(bell.x, 0, bell.z)
@@ -99,6 +120,7 @@ export function rollingStock(wires, parts) {
       o.onBeforeRender = stage
       o.visible = false
       o.userData.bays = (eye, fast, planes, sphere) => {
+        view = planes
         o.layers.mask = 0
         if (!o.visible) return
         const p = value.pose
@@ -110,9 +132,12 @@ export function rollingStock(wires, parts) {
         const d = hypot(x, y, z)
         const rank = d * max(0.301, min(1, camera.fov / 58))
         if (!panel) {
-          const tier =
-            rank < (fast ? 14 : 35) ? 3 : rank < (fast ? 42 : 83) ? 2 : rank < (fast ? 113 : 229) ? 1 : 0
-          o.geometry = model[tier]
+          // Match carriage detail to the actual pixel footprint. Keep
+          // the highest grade throughout the saloon, even on a phone.
+          const medium =
+            fast && U.motionMesh.value ? min(42, max(20, U.pixels.value.y * 0.078)) : fast ? 42 : 83
+          const tier = rank < (fast ? 14 : 35) ? 3 : rank < medium ? 2 : rank < (fast ? 113 : 229) ? 1 : 0
+          o.geometry = fast && U.motionMesh.value ? reduced[tier] : model[tier]
           if (d < 178 && !fast) {
             o.layers.enable(1)
             if (U.hasDetail.value && d < 24) o.layers.enable(2)
@@ -146,6 +171,7 @@ export function rollingStock(wires, parts) {
           pose.y,
         )
       }
+      for (let i = 0; i < pieces; i++) world[i].multiplyMatrices(anchor, value.frames[i])
       inverse.copy(value.frames[0]).invert()
       for (let i = 1; i < pieces; i++) local[i].multiplyMatrices(inverse, value.frames[i])
     }

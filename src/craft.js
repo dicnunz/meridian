@@ -18,7 +18,7 @@ export function pivot(B, x, y, z, a, build) {
   B.b = t
 }
 
-export function patch(B, n, m, control, tint, material = 0) {
+export function patch(B, n, m, control, tint, material = 0, shape) {
   const rows = []
   for (let j = 0; j <= m; j++) {
     const row = []
@@ -41,6 +41,13 @@ export function patch(B, n, m, control, tint, material = 0) {
         B.st[p++] = v[3]
       }
     }
+  if (
+    B.grids &&
+    shape &&
+    typeof material !== 'function' &&
+    (shape === 'leaf' || typeof tint !== 'function')
+  )
+    B.recordGrid(n, m, shape)
 }
 export function bevel(B, x, y, z, w, h, d, r, tint, material = 0, options = {}) {
   const { plump = 0, tilt = 0, wave = 0, roll = 0, coarse = false } = options
@@ -112,6 +119,7 @@ export function bevel(B, x, y, z, w, h, d, r, tint, material = 0, options = {}) 
         },
         tint,
         material,
+        'bevel',
       )
     }
 }
@@ -145,6 +153,7 @@ export function turned(B, x, y, z, profile, col, mat = 0, segments = 18) {
     },
     col,
     mat,
+    'lathe',
   )
 }
 
@@ -180,6 +189,7 @@ export function pipe(B, points, r, tint, mat = 0, n = 6) {
     },
     tint,
     mat,
+    'pipe',
   )
 }
 export function pathOf(n, fn) {

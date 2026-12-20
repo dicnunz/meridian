@@ -908,6 +908,7 @@ export function mesh(g, m, order = 0) {
 // The wide and fine shadow maps use their own orthographic volumes.
 const visibleParts = new WeakMap()
 uni('clusterView', true)
+uni('motionMesh', true)
 export function trimBatch(ob, span = 14, padding = 1.96, deck = null) {
   ob.onBeforeRender = (renderer, scene, cam, g) => {
     let parts = visibleParts.get(g)

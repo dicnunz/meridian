@@ -221,7 +221,7 @@ export function chorus(capacity = sections) {
     stamp++
     return current
   }
-  function screen(eye, fast, planes, sphere, detail) {
+  function screen(eye, fast, planes, sphere, detail, light = null) {
     let mask = 0
     for (let r of rows) {
       r.mask = 0
@@ -235,7 +235,13 @@ export function chorus(capacity = sections) {
       const d = sphere.center.lengthSq()
       if (!fast && d < 11664) {
         r.mask |= 2
-        if (detail && d < 27 * 27) r.mask |= 4
+        if (detail && d < 27 * 27) {
+          // The fine light covers only an 18 m square. Keep a generous
+          // silhouette including a reaching hand across its boundary.
+          sphere.radius = 1.867
+          if (!light || light.intersectsSphere(sphere)) r.mask |= 4
+          sphere.radius = 1.483
+        }
       }
       if (planes.intersectsSphere(sphere)) r.mask |= 1
       mask |= r.mask

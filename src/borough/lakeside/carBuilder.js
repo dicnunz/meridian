@@ -5,7 +5,7 @@ import { BufferAttribute } from 'three'
 // door leaves can then share a draw with the car and both bogies.
 export class CarBuilder extends Slab {
   constructor(chart = false) {
-    super({ chart })
+    super({ chart, curves: !chart })
     this.sections = []
   }
   group(id, draw) {

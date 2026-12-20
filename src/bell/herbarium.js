@@ -59,6 +59,7 @@ function leaf(B, key, control, colour, strength, rows = 3, cols = 2, curl = 0.24
     },
     (i, j) => hue((j + 0.5) / rows),
     M.leaf,
+    'leaf',
   )
   // Fine differences in age, occlusion at the base, and per-vertex
   // displacement weights. Keep a hard attachment point at each stem.

@@ -1,3 +1,4 @@
+import { motionSurface } from '../curveIndex.js'
 import { placeSetting, tableware } from './market/porcelain.js'
 import { transition } from './veil.js'
 import { cabinet, insideVertex, insideSurface } from './section/material.js'
@@ -42,6 +43,8 @@ export function locate(o, tag) {
   const { cast = true, max = 344, min = 0, quick = max, live = false, kind } = tag
   o.position.set(bell.x, bell.top, bell.z)
   o.userData.kind = 'hall-' + kind
+  const original = o.geometry
+  const reduced = motionSurface(original)
   o.userData.reach = tag.local || 0
   if (!live && cast) o.userData.fixedShade = 'local'
   const r = tag.radius || (kind === 'apron' ? 92.4 : 68.4)
@@ -51,6 +54,7 @@ export function locate(o, tag) {
     ? (o.userData.tiles = { boxes: pattern(o.geometry, o.position), far: max })
     : null
   o.userData.bays = (eye, fast, planes, sphere) => {
+    if (original !== reduced) o.geometry = fast && U.motionMesh.value ? reduced : original
     const at = o.position,
       x = at.x - eye.x,
       y = at.y - eye.y,

@@ -1,3 +1,4 @@
+import { curveGrid, curveIndex } from '../curveIndex.js'
 import { Batch } from '../batch.js'
 import { BufferGeometry, BufferAttribute } from 'three'
 
@@ -17,7 +18,11 @@ export class Slab extends Batch {
     this.tag = tag
     this.normals = null
     this.facets = null
+    this.grids = tag.curves && !tag.chart ? [] : null
     this.i = { length: 0 }
+  }
+  recordGrid(n, m, shape) {
+    curveGrid(this.grids, this.count, n, m, shape)
   }
   reserve() {
     const expand = (type, list, size) => {
@@ -127,6 +132,8 @@ export class Slab extends Batch {
       idx[j++] = i + 3
     }
     g.setIndex(new BufferAttribute(idx, 1))
+    const compact = curveIndex(idx, this.grids)
+    if (compact) g.userData.curveIndex = compact
     attr('position', new Float32Array(this.p), 3)
     attr('uv', new Float32Array(this.st), 2)
     attr('tint', this.tag.leaf ? new Float32Array(this.c) : this.c.slice(), 4)

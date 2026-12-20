@@ -4,11 +4,12 @@ import { R } from './land.js'
 // Retain triangle order, including ties at a shared depth. Consecutive
 // sections of a large settlement can have widely separated positions.
 // Reuse the original index storage when the same sections are visible.
-export function sections(geometry, span) {
+export function sections(geometry, span, joints = null) {
   const index = geometry.index
   const positions = geometry.attributes.position.array
   const faces = index.array
   const groups = []
+  let joint = 0
   let x,
     y,
     z,
@@ -24,6 +25,7 @@ export function sections(geometry, span) {
     if (end <= i) return
     const radius = 0.5 * Math.hypot(a - x, b - y, c - z)
     groups.push({ x: 0.5 * (x + a), y: 0.5 * (y + b), z: 0.5 * (z + c), radius, start: i, end, on: true })
+    if (joints) groups[groups.length - 1].joint = joint
     i = end
     reset()
   }
@@ -31,6 +33,13 @@ export function sections(geometry, span) {
   const step = faces.length % 6 === 0 ? 6 : 3
   const limit = span * 1.691
   for (let j = 0; j < faces.length; j += step) {
+    if (joints) {
+      const id = joints[faces[j]]
+      if (id !== joint) {
+        append(j)
+        joint = id
+      }
+    }
     let u = Infinity,
       v = Infinity,
       w = Infinity,
@@ -96,8 +105,8 @@ export function shadowBounds(sun, snap, near, mobile) {
   return sunFrustum
 }
 const sphere = new T.Sphere()
-export function forView(g, span, padding, deck = null) {
-  const list = sections(g, span)
+export function forView(g, span, padding, deck = null, joints = null) {
+  const list = sections(g, span, joints)
   const index = g.index
   index.setUsage(T.DynamicDrawUsage)
   const target = index.array,
@@ -119,13 +128,16 @@ export function forView(g, span, padding, deck = null) {
     update(all.length)
   }
   function select(eye, frustum, model, reach = 0) {
-    const m = model.elements
+    const shared = model.elements
     const axial = deck === 'axis',
       cs = axial ? Math.cos(eye.x / R) : 0,
       sn = axial ? Math.sin(eye.x / R) : 0
     let changed = false
     for (let h = 0; h < list.length; h++) {
       const group = list[h]
+      // A rigid part of a larger vehicle has its own transform. A
+      // section cannot cross an articulation boundary.
+      const m = joints ? model[group.joint].elements : shared
       const u = group.x,
         v = group.y,
         w = group.z

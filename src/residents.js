@@ -1,3 +1,4 @@
+import { shadowBounds } from './cluster.js'
 import { leadHand } from './hounds/grip.js'
 import { stride } from './borough/footways/gait.js'
 export { stride }
@@ -599,11 +600,18 @@ export function residents(forms = new Map()) {
   let troupe
   if (members) {
     uni('movement', members.palette)
+    uni('actorShadowCull', true)
     troupe = mesh(members.g, ensembleMaterial, 1)
     troupe.visible = false
     troupe.userData.kind = 'ensemble'
     troupe.userData.bays = (eye, fast, planes, sphere) => {
-      troupe.layers.mask = troupe.visible ? members.screen(eye, fast, planes, sphere, U.hasDetail.value) : 0
+      const fineLight =
+        !fast && U.hasDetail.value && U.actorShadowCull.value
+          ? shadowBounds(U.sun.value, U.lightGrid.value, true, false)
+          : null
+      troupe.layers.mask = troupe.visible
+        ? members.screen(eye, fast, planes, sphere, U.hasDetail.value, fineLight)
+        : 0
     }
     troupe.onBeforeRender = () => members.select(U.casting.value ? (U.detailCast.value ? 4 : 2) : 1)
   }

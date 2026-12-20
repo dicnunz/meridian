@@ -15,6 +15,10 @@ export function loadCargo(parts) {
     if (!g) return null
     if (!g.boundingSphere) g.computeBoundingSphere()
     const { center, radius } = g.boundingSphere
+    if (g.userData.curveIndex) {
+      transfer.push(g.userData.curveIndex.buffer)
+      bytes += g.userData.curveIndex.byteLength
+    }
     if (g.userData.lawn) {
       transfer.push(g.userData.lawn.bytes.buffer)
       bytes += g.userData.lawn.bytes.byteLength

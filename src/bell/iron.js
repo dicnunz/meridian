@@ -92,6 +92,11 @@ export function arc(B, x, y, z, a, b, dr, d, start, end, col, mat, n = 18) {
   if (B.macro) n = Math.max(48, 3 * n)
   const at = (s, h, w) => [x + Math.sin(s) * (a + h), y + Math.cos(s) * (b + h), z + w]
   const length = 0.5 * (a + b) * (end - start)
+  // Do not disturb the long ribs of the lantern or the lines of fine
+  // brass that sit on them. The midpoint sagitta of a double span may
+  // not exceed the radial thickness or two centimetres.
+  const sag = Math.max(a, b) * (1 - Math.cos((end - start) / n))
+  const profile = sag < Math.min(0.02, dr * 0.72) ? 'arc' : null
   for (const side of [-1, 1]) {
     patch(
       B,
@@ -104,6 +109,7 @@ export function arc(B, x, y, z, a, b, dr, d, start, end, col, mat, n = 18) {
       },
       col,
       mat,
+      profile,
     )
     patch(
       B,
@@ -120,6 +126,7 @@ export function arc(B, x, y, z, a, b, dr, d, start, end, col, mat, n = 18) {
       },
       col,
       mat,
+      profile,
     )
   }
 }
@@ -186,6 +193,7 @@ export function jewel(B, x, y, z, r, h, col, mat, n = 9, k = 4) {
     },
     col,
     mat,
+    'sphere',
   )
 }
 export function globeLamp(B, x, y, z, r = 0.22) {
