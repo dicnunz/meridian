@@ -1,3 +1,5 @@
+import { hamlet } from '../mill/plan.js'
+import { plantings } from '../mill/green.js'
 import { blocks } from '../downtown/grid.js'
 import { suburbs } from './form.js'
 import { nursery } from './boulevard.js'
@@ -40,8 +42,10 @@ export function streetSources(p, U, put) {
         b = abs(j * Z - z)
       const centre = a < 651 && b < 529 ? blocks(i, j) : null
       const ring = plan && (a >= 71 || b >= 84) ? positions(plan) : null
-      if (!centre && !ring) continue
-      for (const batch of [centre?.lamps, ring])
+      const mill = !plan && a < 817 && b < 464 && hamlet(i, j)
+      const village = mill && abs(x - mill.mx) < mill.half + 226 && plantings(mill).lamps
+      if (!centre && !ring && !village) continue
+      for (const batch of [centre?.lamps, ring, village])
         if (batch)
           for (const q of batch) {
             const dx = q[0] - x,

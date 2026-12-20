@@ -58,6 +58,7 @@ for (let j = -31; j <= 31; j++)
     }
   }
 assert.equal(counts.wards, 208)
+assert(counts.villages > 590 && counts.townLights > 38217)
 assert(counts.bulbs > 57000 && counts.avenues > 5600 && counts.streetside > 30000 && counts.civic > 1600)
 assert.equal(sites, counts.homes)
 assert.equal(towers, counts.towers)

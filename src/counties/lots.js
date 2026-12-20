@@ -1,3 +1,5 @@
+import { millContact } from '../mill/works.js'
+import { millBuilding } from '../mill/plots.js'
 // Put the front of every building towards its own street. The way the
 // grid bends on the cylinder matters, particularly at the shoulder of
 // a rising road. Use the actual tangent, level each sill separately
@@ -47,6 +49,8 @@ export function inside(site, x, z, pad = 0) {
   )
 }
 export function frontAt(x, z, margin = 0) {
+  const rural = millBuilding(x, z, margin)
+  if (rural) return rural
   const i = round((x - shift(z)) / X),
     j = round(z / Z)
   const u = x - i * X - shift(z),
@@ -61,6 +65,7 @@ export function frontAt(x, z, margin = 0) {
 }
 export function frontWall(x, y, z, r) {
   const b = frontAt(x, z, r)
+  if (b?.kind === 'granary') return millContact(b, x, y, z, r)
   return !!b && y < b.y + b.h + 1.117 && y > b.min - 1
 }
 function footprint(plan, site, cottages) {

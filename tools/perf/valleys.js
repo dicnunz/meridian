@@ -5,6 +5,9 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { Sphere, Vector3 } from 'three'
 import { blocksOf, ground, urban, setHeightMap, X, Z, C, mod } from '../../src/land.js'
+import { hamlet } from '../../src/mill/plan.js'
+import { millPlots } from '../../src/mill/plots.js'
+import { lowDistrictRange } from '../../src/counties/outline.js'
 import { settlement } from '../../src/settlement.js'
 import { suburbs } from '../../src/counties/form.js'
 import { lots } from '../../src/counties/lots.js'
@@ -33,7 +36,12 @@ function examine(i, j) {
   const view = parts[0][0]?.userData.district
   const plan = blocksOf(i, j)
   const periphery = suburbs(i, j)
-  const regions = periphery ? lots(periphery).plots : []
+  const mill = hamlet(i, j)
+  const regions = mill
+    ? millPlots(mill).plots.filter((q) => q.kind !== 'granary')
+    : periphery
+      ? lots(periphery).plots
+      : []
   if (!view) {
     assert.equal(regions.length + plan.length, 0)
     return
@@ -104,7 +112,8 @@ function examine(i, j) {
     eye.z = center.z
     for (let k of [10, 378, 1135, 1287, 5000, 12031]) {
       eye.y = ground(center.x, center.z) + k
-      const expected = abs(center.y - eye.y) - radius > nearLimit
+      const distance = abs(center.y - eye.y) - radius
+      const expected = distance > nearLimit && (distance < lowDistrictRange || high > 0)
       const result = select()
       assert.equal(result !== 0, expected)
       assert(result === 0 || result === n || result === high)
@@ -116,7 +125,8 @@ function examine(i, j) {
   districts++
   grid.set(mod(i, 64) + 64 * j, sector)
 }
-for (let j = -31; j <= 31; j++) for (let i = -32; i < 32; i++) if (urban(i, j)) examine(i, j)
+for (let j = -31; j <= 31; j++)
+  for (let i = -32; i < 32; i++) if (urban(i, j) || hamlet(i, j)) examine(i, j)
 let worst = 0,
   maxHigh = 0,
   maxWindow = 0,

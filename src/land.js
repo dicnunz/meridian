@@ -1,3 +1,4 @@
+import { clearSurvey, farmland } from './mill/plan.js'
 import { frontAt } from './counties/lots.js'
 import { resetPlans, nurseryClearance } from './counties/form.js'
 import { setback } from './parkway/rightOfWay.js'
@@ -105,6 +106,7 @@ export function setHeightMap(p) {
   fillRidge(p)
   pixels = p
   resetGlades()
+  clearSurvey()
   resetPlans()
   carve(raw)
   layOut()
@@ -317,10 +319,12 @@ export function developed(x, z, pad = 0, roads = true) {
   let dx = x - shift(z) - X * i,
     dz = z - Z * j
   if (Math.abs(dx) < 385 && Math.abs(dz) < 392 && urban(i, j)) return true
+  if (roads && farmland(x, z, pad)) return true
   if (roads && (nurseryClearance(i, j, dx, dz, pad) || frontAt(x, z, pad + 0.93))) return true
   return Math.abs(dx) < 65 + pad && garden(x, z, pad)
 }
 export function crop(x, z) {
+  if (farmland(x, z, 2.764)) return false
   if (setback(x, z, 0.49, 2.19)) return false
   if (inBorough(x, z)) return false
   const i = Math.round((x - shift(z)) / X),

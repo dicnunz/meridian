@@ -1,3 +1,4 @@
+import { elevator } from '../mill/works.js'
 import { juniper, paper } from '../surveyPaper.js'
 // Static contact under sills, hedges, seats and trees is independent
 // of the sun maps. A tile worker bakes a half-metre field with a 26 m
@@ -39,6 +40,23 @@ export function footprint(x, z) {
     ink++
   }
   function building(b) {
+    if (b.kind === 'granary') {
+      for (const t of elevator(b).parts) {
+        const { x, z } = point(b, t.x, t.z)
+        if (!t.r) stamp(x, z, b.a, b.b, t.w / 2, t.d / 2, 0.563, 3.463)
+        else {
+          // The round apron gets a ring of short, overlapping stamps.
+          stamp(x, z, 1, 0, t.r * 0.695, t.r * 0.695, 0.479, 3.219)
+          for (let j = 0; j < 20; j++) {
+            const a = j * Math.PI * 0.1,
+              u = Math.cos(a),
+              v = Math.sin(a)
+            stamp(x + t.r * 0.917 * u, z + t.r * 0.917 * v, u, -v, t.r * 0.093, t.r * 0.159, 0.534, 2.937)
+          }
+        }
+      }
+      return
+    }
     stamp(b.x, b.z, b.a, b.b, b.w * 0.5 + 0.116, b.d * 0.5 + 0.106, 0.488, min(3.984, 0.979 + b.h * 0.211))
   }
   function tree(p) {

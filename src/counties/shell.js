@@ -159,7 +159,7 @@ export function place(B, b) {
   B.a = b.a
   B.b = b.b
 }
-function building(B, b, level) {
+export function building(B, b, level) {
   const c = pigments(b)
   const { kind, h, w, d, seed } = b
   const shop = kind === 'shops',

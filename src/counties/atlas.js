@@ -1,3 +1,8 @@
+import { hamlet, atLine, streetsOf } from '../mill/plan.js'
+import { millPlots } from '../mill/plots.js'
+import { elevator, townName } from '../mill/works.js'
+import { millDoor } from './wander.js'
+import { X, Z } from '../land.js'
 // A separate line for every arc of the outer road, including the
 // changing shear of the underlying streets. Hold centre lines in survey
 // metres so a gesture only changes the projection, not the survey.
@@ -12,6 +17,20 @@ function lines(plan) {
   let geometry = hold.get(plan)
   if (geometry) return geometry
   geometry = []
+  if (plan.mill) {
+    for (let road of streetsOf(plan)) {
+      const n = ceil(road.length / 4.573),
+        coords = new Float64Array(2 * n + 2)
+      for (let j = 0; j <= n; j++) {
+        const pt = atLine(plan, road, (road.length * j) / n)
+        coords[2 * j] = pt.x
+        coords[2 * j + 1] = pt.z
+      }
+      geometry.push(coords)
+    }
+    hold.set(plan, geometry)
+    return geometry
+  }
   for (let road of carriageways(plan).roads) {
     const n = ceil(road.length / 10.76)
     const coords = new Float64Array(2 * (n + 1))
@@ -34,7 +53,7 @@ export function renderWards(g, a, b, c, d, sx, py, k, zoom, w, h) {
   const plans = []
   for (let i = a; i <= b; i++)
     for (let j = c; j <= d; j++) {
-      const plan = suburbs(i, j)
+      const plan = suburbs(i, j) || hamlet(i, j)
       if (!plan) continue
       const x = sx(plan.x),
         z = py(plan.z)
@@ -61,9 +80,20 @@ export function renderWards(g, a, b, c, d, sx, py, k, zoom, w, h) {
   }
   if (zoom > 33)
     for (let p of plans) {
-      if (sx(p.x) - 396 * k < 0 && sx(p.x) + 396 * k > w && py(p.z) - 362 * k < 0 && py(p.z) + 362 * k > h)
+      if (
+        !p.mill &&
+        sx(p.x) - 396 * k < 0 &&
+        sx(p.x) + 396 * k > w &&
+        py(p.z) - 362 * k < 0 &&
+        py(p.z) + 362 * k > h
+      )
         continue
-      for (let q of lots(p).plots) {
+      if (
+        p.mill &&
+        (sx(p.mx) < -226 * k || sx(p.mx) > w + 226 * k || py(p.z) < -267 * k || py(p.z) > h + 267 * k)
+      )
+        continue
+      for (let q of (p.mill ? millPlots(p) : lots(p)).plots) {
         const x = sx(q.x),
           z = py(q.z)
         if (x < -33 || x > w + 33 || z < -33 || z > h + 33) continue
@@ -74,6 +104,29 @@ export function renderWards(g, a, b, c, d, sx, py, k, zoom, w, h) {
           works = q.kind === 'works'
         g.save()
         g.transform(a, -b, b, a, x, z)
+        if (q.kind === 'granary') {
+          g.scale(k, k)
+          g.fillStyle = '#dcc8a3'
+          g.fillRect(-17.42, -12.44, 34.92, 28.51)
+          const { hall, house, bins } = elevator(q)
+          for (let q of [house, hall]) {
+            g.fillStyle = q === hall ? '#95623c' : '#823728'
+            g.fillRect(q.x - 0.5 * q.w, q.z - 0.5 * q.d, q.w, q.d)
+            g.fillStyle = '#fff5bd'
+            g.fillRect(q.x - 0.51, q.z - 0.5 * q.d, 1.02, q.d)
+          }
+          for (let t of bins) {
+            g.beginPath()
+            g.arc(t.x, t.z, t.r, 0, 2 * Math.PI)
+            g.fillStyle = '#a1b7b5'
+            g.fill()
+            g.strokeStyle = '#374a4e'
+            g.lineWidth = 0.721
+            g.stroke()
+          }
+          g.restore()
+          continue
+        }
         if (k > 0.68) {
           g.fillStyle = '#142a2d72'
           const h = q.h * k * 0.339
@@ -101,9 +154,94 @@ export function renderWards(g, a, b, c, d, sx, py, k, zoom, w, h) {
 }
 export function shopWindow(x, z, pad) {
   const q = frontAt(x, z, pad)
+  if (q?.kind === 'granary') {
+    const town = hamlet(Math.round(q.x / X), Math.round(q.z / Z))
+    const entry = millDoor(town, q)
+    entry.x = wrap(entry.x)
+    entry.granary = true
+    return entry
+  }
   if (q?.kind !== 'shops') return
   const dest = invitation(q)
   dest.shopWindow = true
   dest.x = wrap(dest.x)
   return dest
+}
+
+const address = new WeakMap()
+export function villagePin(p) {
+  if (address.has(p)) return address.get(p)
+  // Arrive on a pavement, well back from the turn into the cut.
+  const { mill } = millPlots(p)
+  const side = mill ? mill.a : p.south.h ? 1 : -1
+  const q = mill ? (mill.x > p.mx ? -1 : 1) : p.turn >= 0 ? -1 : 1
+  const x = p.mx - q * p.half * 0.37
+  const u = mill ? mill.x - x : 37 * q
+  const v = mill ? mill.z - p.z - side * 9.459 : -19 * side
+  const yaw = Math.atan2(u, -v)
+  const pin = {
+    x: wrap(x),
+    z: p.z + side * 9.459,
+    name: townName(p),
+    yaw,
+    pitch: mill ? 0.119 : 0.047,
+    hamlet: true,
+    walkup: 8.7,
+    kind: mill ? 'Grain elevator' : 'High street',
+  }
+  address.set(p, pin)
+  return pin
+}
+export function villageMarkers({
+  zoom,
+  centerX,
+  centerZ,
+  w,
+  h,
+  k,
+  choice,
+  targets,
+  labels,
+  avoid,
+  px,
+  py,
+  disk,
+  tag,
+}) {
+  if (zoom < 7.84) return
+  const r = w / (2 * k),
+    t = h / (2 * k)
+  for (let i = ceil((centerX - r - 560) / X); i * X < centerX + r + 560; i++)
+    for (let j = ceil((centerZ - t - 45) / Z); j * Z < centerZ + t + 45; j++) {
+      const plan = hamlet(i, j)
+      if (!plan || abs(plan.mx - centerX) > r + 265) continue
+      const q = villagePin(plan)
+      if (q === choice) continue
+      const x = px(q.x),
+        y = py(q.z)
+      if (x < 12 || x > w - 12 || y < 12 || y > h - 12) continue
+      if (avoid(x, y, 24, 24)) continue
+      const mark = { x, y, q, size: zoom < 31 ? 22 : 15 }
+      targets.push(mark)
+      const hasMill = q.kind === 'Grain elevator'
+      const ink = hasMill ? '#ffe0a3' : '#d3efba'
+      disk(x, y, 11, '#25383e', ink, 2)
+      disk(x, y, 4.14, ink, null)
+      labels.push({ x, y, w: 24, h: 24 })
+      const width = 47 + 11.6 * q.name.length
+      const shift = q.z < plan.z ? -41 : 41
+      for (let dy of [shift, -shift]) {
+        if (
+          x < width * 0.5 ||
+          x > w - width * 0.5 ||
+          y + dy < 25 ||
+          y + dy > h - 25 ||
+          avoid(x, y + dy, width, 36)
+        )
+          continue
+        mark.rect = tag(q.name, x, y + dy, ink, 0.807)
+        labels.push({ x, y: y + dy, w: width, h: 35 })
+        break
+      }
+    }
 }

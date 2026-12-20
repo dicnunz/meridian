@@ -1,3 +1,5 @@
+import { plantings } from '../mill/green.js'
+import { sidewalks, footpath, nearbyVillage } from '../mill/walking.js'
 import { onLead, advance } from '../hounds/neighbours.js'
 // People circulate between the actual junctions of a street. Keeping
 // distance in chart metres lets two pedestrians pass each other at the
@@ -86,6 +88,7 @@ function walk(plan, line, side, a, b, rand, id) {
   return { a, b, x0: x0 - 7, z0: z0 - 5, x1: x1 + 7, z1: z1 + 5, line, d, length, group, pace }
 }
 export function paths(plan) {
+  if (plan.mill) return sidewalks(plan, ticket(plan), bags)
   let tab = memory.get(plan)
   if (tab) return tab
   const { sides, circuit, junctions, approaches } = carriageways(plan)
@@ -124,7 +127,8 @@ export function readers(plan) {
   if (tab.rest) return tab.rest
   let id = ticket(plan) + 3648
   const list = []
-  for (let bench of nursery(plan).stock) {
+  const seats = plan.mill ? plantings(plan) : nursery(plan)
+  for (let bench of seats.stock) {
     if (bench.kind !== 'bench') continue
     const actor = id++
     if (hash(actor, 3182) > 0.432) continue
@@ -164,12 +168,14 @@ export function progress(path, s) {
   }
 }
 export function stride(plan, path, distance) {
+  if (plan.mill) return footpath(path, distance)
   const { along, offset, dir, across } = progress(path, distance)
   const { x, z, a, b } = bearing(plan, path.line, along, offset)
   const angle = atan2(a * dir + b * across, -b * dir + a * across)
   return { x, z, angle, along, offset }
 }
 export function aroundAvenues(x, z, range, add) {
+  nearbyVillage(x, z, range, add)
   for (let i = ceil((x - range - 798) / X); i * X < x + range + 798; i++)
     for (let j = ceil((z - range - 722) / Z); j * Z < z + range + 722; j++) {
       if (abs(x - i * X - shift(z)) < 305 - range && abs(z - j * Z) < 287 - range) continue
@@ -195,8 +201,8 @@ export function residentsHere(plan, x, z, range, t, day, delay, pass) {
       // Reconsider attendance once per outing, outside the near area.
       if (ds > 55 * 55 || member.visible == null) member.visible = member.range <= share
       if (!member.visible && !pause) continue
-      if (!member.prop && ds < 74*74 && onLead(member.actor))
-        step.dog = stride(plan, path, s + advance(t,member.actor))
+      if (!member.prop && ds < 74 * 74 && onLead(member.actor))
+        step.dog = stride(plan, path, s + advance(t, member.actor))
       pass(member, step, pace * (pause?.speed ?? 1), ds, false)
     }
   }

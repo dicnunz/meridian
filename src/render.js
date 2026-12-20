@@ -1318,6 +1318,8 @@ function makeGrid(n, min, levels, compact = false) {
     float joinPath=dist<5.?1.:smoothstep(4.77,6.211,min(junction.x,junction.y));
     c=streetwear(c,r,p,d,dist,nearCity*joinPath,grain);
  }
+ MillWay village=millSurvey(district,p,r);
+ if(h>1.&&village.edge<46.)c=millPaving(c,village,p,d,length(fwidth(uvw)),grain,junctionTar,nearestStreet,grass_ground);
  if(h>1.&&way.w>0.)c=boulevardGround(c,way,p,r,d,aa,junctionTar,grain,nearestStreet,grass_ground);
  vec2 aurora=p-vec2(-21653.647,29596.5);
  vec2 towers=p-vec2(38216.851,5113.5);
@@ -1336,14 +1338,14 @@ function makeGrid(n, min, levels, compact = false) {
  float wet=smoothstep(.25,.69,noise(p*.41)+grain*.63);
  c=mix(c,c*.53+vec3(.27,.35,.41)*pow(1.-abs(ray.y),6.),wet*.82);
  }
- if((nearCity>.0||dist<9.3||way.w>0.)&&d<73.&&autoCount>0)c*=roadContact(vPos);
+ if((nearCity>.0||dist<9.3||way.w>0.||village.edge<9.)&&d<73.&&autoCount>0)c*=roadContact(vPos);
  c*=tractorAO(p);
  if(d<15.25&&shoeCount>0)c=pressSoles(c,uvw,d,grain);
  vec3 unlit=c;
  float bridgeShade=civilShade(p,mix(h,detail.x,smoothstep(775.,1840.,d)),d);
  c=lit(c)*min(min(receiverShadow(vPos),bridgeShade),min(direct(vPos),linenShade(vPos)));
  if(h>1.&&day<.812)c+=frontYard(p,r,unlit,d);
- if(h>1.&&(dist<19.||way.w>0.)&&day<.9)c+=passingLights(vPos)*(.56+.53*unlit.r);
+ if(h>1.&&(dist<19.||way.w>0.||village.edge<17.)&&day<.9)c+=passingLights(vPos)*(.56+.53*unlit.r);
  if(day<.9&&abs(p.y-home+33.)<52.&&abs(p.x-23.)<43.){
    vec2 gate1=p-vec2(laneShift(home-4.)+9.6,home-4.);
    vec2 gate2=p-vec2(laneShift(home-12.)+9.6,home-12.);
@@ -1386,6 +1388,7 @@ function makeGrid(n, min, levels, compact = false) {
      c+=vec3(.75,.48,.24)*film*twilight*nearCity*exp(-1.82*width-.145*abs(lengthwise))*smoothstep(-2.,.2,lengthwise);
    }
  }
+ if(village.edge<26.&&h>1.)c+=millGlow(village,d,grain);
  if(way.w>0.&&h>1.)c+=pavementSpill(way,p,d,grain,unlit);
  if(nearCity>.0&&h>1.)c+=nearCity*downtownSpill(way,p,r,d,grain,unlit);
  if(wetMirror>.001&&h>2.)c=wetPaving(c,p,ray,normal,nearestStreet,nearCity,d,grain,h);

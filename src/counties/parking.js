@@ -1,3 +1,5 @@
+import { hamlet } from '../mill/plan.js'
+import { villageBays } from '../mill/motor.js'
 // Parallel spaces outside the market. Keep their registry independent
 // of the visual dressing so a map enquiry never builds a neighbourhood.
 import { suburbs } from './form.js'
@@ -71,6 +73,11 @@ export function besideAvenue(x, z, rx, rz, add) {
     const v = abs(z - j * Z)
     for (let i = ceil((x - rx - 737) / X); i * X < x + rx + 737; i++) {
       const u = abs(x - i * X)
+      if (v < rz + 8 && u < rx + 566) {
+        const village = hamlet(i, j)
+        if (village && abs(x - village.mx) < rx + village.half + 5)
+          for (const car of villageBays(village)) add(car)
+      }
       if (!((v < rz + 9 && u + rx > 327) || (u < rx + 89 && v + rz > 407))) continue
       for (let car of approachBays(i, j)) add(car)
     }

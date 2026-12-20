@@ -1,3 +1,4 @@
+import { avenues } from '../mill/green.js'
 import { entrance, garden } from '../parcels.js'
 // Every tree, pole and slatted seat has a reserved position in the
 // curb strip. The walking lane runs behind this strip to the gates.
@@ -230,6 +231,7 @@ export function nursery(plan) {
 // A vegetation chunk need not belong to just one district. Looking on
 // both sides of the survey boundary avoids a hairline clear-cut.
 export function wardTrees(x, z, w, plant) {
+  avenues(x, z, w, plant)
   for (let i = ceil((x - 804) / X); i * X < x + w + 804; i++)
     for (let j = ceil((z - 738) / Z); j * Z < z + w + 738; j++) {
       const p = suburbs(i, j)

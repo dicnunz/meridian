@@ -1,3 +1,5 @@
+import { villageOf } from './mill/plan.js'
+import { townName } from './mill/works.js'
 import { signature } from './signature.js'
 import { controls, fitControls, releaseView, wheelView } from './controls.js'
 import { walkAction } from './hounds/stroll.js'
@@ -1691,6 +1693,8 @@ function openMap(local = null) {
     if (v.outing != null) level = outingsList()[v.outing]?.area || v.kind
     if (v.hike) level = 'Woodland · 2.12 km circuit'
     if (v.shopWindow) level = 'Shop window · Street view'
+    if (v.hamlet) level = v.kind + ' · Street view'
+    if (v.granary) level = v.kind + ' · ' + v.town
     if (v.plot) level = v.roof ? 'Entrance + roof garden' : 'Street entrance'
     if (v.skywalk) level = 'Roof walk · ' + Math.round(v.spanLength) + ' m · X for lobby'
     let alt = v.alt ? ' · Fly +' + v.alt + ' m' : ''
@@ -2090,6 +2094,10 @@ function nearby() {
     if (cafe) return cafe.name
     if (p.mode === 'rail') return lines[p.rail.line]
     if (p.deck === helios || p.deck === gallery || p.deck === south || p.deck?.railside) return p.deck.name
+    if (p.y < h + 519) {
+      const village = villageOf(p.x, p.z)
+      if (village) return townName(village)
+    }
     return p.y > 13200 ? 'Solar spine' : pier?.name || name
   }
   return { i, j, home, airDock, onLawn, label: site(), road }

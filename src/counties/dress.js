@@ -1,3 +1,6 @@
+import { hamlet } from '../mill/plan.js'
+import { millPlots } from '../mill/plots.js'
+import { plantings } from '../mill/green.js'
 import { loadingBays } from '../downtown/depots.js'
 import { receiving } from '../downtown/receiving.js'
 import { blocks as publicSquares, streetStock } from '../downtown/grid.js'
@@ -21,7 +24,9 @@ export function parcels(plan) {
   const ready = address.get(plan)
   if (ready) return ready
   const tiles = new Map()
-  for (let b of [...lots(plan).plots, ...nursery(plan).stock]) {
+  const grounds = plan.mill ? plantings(plan) : nursery(plan)
+  const stock = plan.mill ? millPlots(plan).plots : lots(plan).plots
+  for (let b of [...stock, ...grounds.stock]) {
     const cell = floor((b.x - plan.x) / tileWidth) + 64 * floor((b.z - plan.z) / tileWidth)
     let bucket = tiles.get(cell)
     if (!bucket) {
@@ -30,7 +35,7 @@ export function parcels(plan) {
     }
     bucket.push(b)
   }
-  for (let tree of nursery(plan).forest) {
+  for (let tree of grounds.forest) {
     const cell = floor((tree[0] - plan.x) / tileWidth) + 64 * floor((tree[1] - plan.z) / tileWidth)
     const bucket = tiles.get(cell)
     if (bucket) (bucket.trees ??= []).push(tree)
@@ -39,8 +44,8 @@ export function parcels(plan) {
   return tiles
 }
 export function dressTile(i, j, a, b, detail) {
-  const p = suburbs(i, j)
-  const core = Math.abs(a + 0.5) < 7.5 && Math.abs(b + 0.5) < 5.5 ? center(i, j) : null
+  const p = suburbs(i, j) || hamlet(i, j)
+  const core = !p?.mill && Math.abs(a + 0.5) < 7.5 && Math.abs(b + 0.5) < 5.5 ? center(i, j) : null
   if (!p && !core) return []
   const datum = p || core
   const row = core ? plotsAt(core, tileWidth).get(a + 64 * b) : null
@@ -51,6 +56,7 @@ export function dressTile(i, j, a, b, detail) {
   const plots = p ? parcels(p).get(a + 64 * b) : null
   if (plots)
     for (const site of plots) {
+      if (site.kind === 'granary') continue
       if (site.sector == null) fixture(B, site, detail)
       else {
         facade(B, site, p, detail)

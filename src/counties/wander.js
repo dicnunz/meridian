@@ -1,3 +1,5 @@
+import { millPlots } from '../mill/plots.js'
+import { townName, elevator, labels } from '../mill/works.js'
 // A short local walk is one possible answer to a greeting here.
 // Pins land in front of the actual display the person remembers.
 import { point, lots } from './lots.js'
@@ -58,10 +60,45 @@ export function invitation(b) {
   const yaw = Math.atan2(-b.b, b.a)
   return { x, z, yaw, pitch: -0.07, name, walkup: 3.76, kind: 'Shop window', trade: kind }
 }
+export function millDoor(p, b) {
+  const { brand, hall } = elevator(b)
+  const { x, z } = point(b, hall.x + 5.173, 16.398)
+  const name = labels[brand][0].toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
+  return {
+    x,
+    z,
+    yaw: Math.atan2(-b.b, b.a),
+    pitch: 0.1,
+    name,
+    walkup: 3.92,
+    kind: 'Mill office',
+    town: townName(p),
+  }
+}
 export function tip(plan, x, z, actor) {
   const select = hash(actor, 186)
   if (select < 0.271) return null
-  const plots = lots(plan).plots
+  const district = plan.mill ? millPlots(plan) : lots(plan)
+  if (district.mill && select > 0.672) {
+    const place = millDoor(plan, district.mill)
+    const sayings = [
+      'We painted that sign over at @ one summer. Had to lower our brushes on a bit of string to get them washed.',
+      'Just follow the double yellow lines through %. You’ll see the towers of @ before you hear the fans.',
+      'I had the first shift at @ for eleven years. You could tell what field a load came from by the colour of the dust.',
+      'I’d give you directions, but in % we just say how far things are from the mill.',
+      'Dad used to make a seesaw out of a plank and a sack of flour. He was the man on the scales at @.',
+      'I used to cycle down to @ in the mornings. Forty minutes back up the hill with a sack on the rack.',
+      'We played hide and seek behind the silos at @. Grown-ups always gave us away.',
+      'Take a look at the ladders on those silos. My daughter used to go up there to watch the rains come through.',
+    ]
+    return [
+      place,
+      sayings[Math.floor(hash(actor, 4189) * sayings.length)]
+        .replace('@', place.name)
+        .replace('%', place.town),
+    ]
+  }
+  const plots = district.plots
   let right,
     score = Infinity
   for (let b of plots) {

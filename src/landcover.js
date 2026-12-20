@@ -1,3 +1,4 @@
+import { millSurface } from './mill/brick.js'
 import { farmOffset, paper } from './surveyPaper.js'
 import { arable } from './agronomy.js'
 import { railSpan } from './railLight.js'
@@ -43,6 +44,7 @@ vec4 groundTex(sampler2D tex,vec2 p,float size){
 }
 uniform sampler2D biomes,canopy,gravel_road;
 ${avenueSurface}
+${millSurface}
 ${trailSurface}
 ${flightLevel}
 ${townShadows}
@@ -397,6 +399,9 @@ vec3 distantLand(vec2 p,vec2 relief,vec2 r,vec3 base,vec3 clumps,vec3 normal,vec
    if(habitat>.5&&h>1.){
       vec2 ward=floor((p-r)/vec2(X,Z)+.5);
       c=boulevardFar(c,boulevards(ward,r,d),p,r,d,emission);
+   }else if(h>1.&&abs(r.y)<276.&&d<20000.){
+      vec2 cell=floor((p-vec2(laneShift(p.y),0.))/vec2(X,Z)+.5);
+      c=millLong(c,p,r,cell,d,pixel,emission);
    }
    c*=hillLight(p,up,d,h,clumps.r);
  }

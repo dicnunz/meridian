@@ -292,15 +292,22 @@ void main(){
      float binder=d<160.?groundTex(asphalt_02,p,6.).r*.81+.064:.332;
      c=boulevardGround(c,way,p,r,d,aa,vec3(binder),grain,nearest,grass_ground);
    }
+   MillWay village=millSurvey(cell,p,r);
+   if(h>1.&&village.edge<46.){
+       float nearby=dist;
+       vec3 road=vec3(d<154.?groundTex(asphalt_02,p,6.).r*.81+.064:.332);
+       c=millPaving(c,village,p,d,length(fwidth(uvw)),grain,road,nearby,grass_ground);
+   }
    c=bellMouth(c,vec3(tar)*(1.-.12*storm),p,r,d,aa,grain);
-   if((city>.0||dist<9.3||way.w>0.)&&d<73.&&autoCount>0)c*=roadContact(vPos);
+   if((city>.0||dist<9.3||way.w>0.||village.edge<9.)&&d<73.&&autoCount>0)c*=roadContact(vPos);
    c*=tractorAO(p)*wardContact(p);
    if(d<15.25&&shoeCount>0)c=pressSoles(c,uvw,d,grain);
    c*=clamp(.58+.72*dot(normal,sun),.56,1.12)*(.79+.25*noise(p*.00043));
    c*=min(civilShade(p,h,d),min(receiverShadow(vPos),min(direct(vPos),linenShade(vPos))));
    if(day<.72){
      extra+=frontYard(p,r,c,d);
-     if(dist<19.||way.w>0.)extra+=passingLights(vPos)*.77;
+     if(village.edge<26.&&h>1.)extra+=millGlow(village,d,grain);
+     if(dist<19.||way.w>0.||village.edge<17.)extra+=passingLights(vPos)*.77;
      if(way.w>0.&&h>1.)extra+=pavementSpill(way,p,d,grain,c);
      if(city>.0&&h>1.)extra+=city*downtownSpill(way,p,r,d,grain,c);
      vec2 spot=vec2(abs(r.x)-7.5,mod(p.y+16.,32.)-16.);

@@ -1,3 +1,4 @@
+import { villageOf, byway, millEdge } from '../mill/plan.js'
 // Four quarters meet on the countryside arterials. The bends need not
 // have the same radius, nor the two halves the same depth. Everything
 // uses the same sheared street chart as the established town centre.
@@ -67,6 +68,7 @@ export function spoke(x, z) {
   return min(sqrt(ew * ew + min(0, ex) ** 2), sqrt(ns * ns + min(0, ey) ** 2))
 }
 export function roadEdges(plan, u, v) {
+  if (plan.mill) return byway(plan, u + shift(plan.z + v) - plan.offset, v)
   const q = quarter(plan.q, u, v)
   const x = abs(u),
     z = abs(v)
@@ -82,6 +84,8 @@ export function roadEdges(plan, u, v) {
 // The same distance tells a bicycle, a shoe and a trailing wheel what
 // material is underneath, without loading a render tile.
 export function streetEdge(x, z) {
+  const village = villageOf(x, z)
+  if (village) return millEdge(village, x, z)
   const local = x - shift(z)
   const i = round(local / X),
     j = round(z / Z)

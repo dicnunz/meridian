@@ -1,3 +1,5 @@
+import { apron } from './mill/plots.js'
+import { hamlet, registerMill } from './mill/plan.js'
 import { crests, shadowHeight } from './downtown/capitals.js'
 import { suburbs, filePlan } from './counties/form.js'
 import { greens } from './commons.js'
@@ -19,6 +21,12 @@ export function surveyBlocks() {
       if (town) {
         for (let slot = 0; slot < 256; slot++) table[store(slot)] = 255
         filePlan(suburbs(i, j), table, store)
+      } else {
+        const v = hamlet(i, j)
+        if (v) {
+          registerMill(v, table, store)
+          apron(v, table, store)
+        }
       }
       for (let slot = 0; slot < 64; slot++) {
         const k = 4 * (house + (slot & 7) + (slot >> 3) * 512)

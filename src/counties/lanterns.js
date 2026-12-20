@@ -1,3 +1,4 @@
+import { hamlet, atLine, streetsOf } from '../mill/plan.js'
 // Offline light survey. A sample on this map spans the entire depth
 // of a house and a two-lane street. Distribute traffic, shopfront and
 // lamp energy along actual streets. Small ones can vanish beneath the
@@ -14,11 +15,36 @@ export function evening(expose) {
     avenues = 0,
     bulbs = 0,
     streetside = 0,
-    civic = 0
+    civic = 0,
+    villages = 0,
+    townLights = 0
   for (let j = -31; j <= 31; j++)
     for (let i = -32; i < 32; i++) {
       const plan = suburbs(i, j)
-      if (!plan) continue
+      if (!plan) {
+        const village = hamlet(i, j)
+        if (!village) continue
+        villages++
+        const key = i + 64 * j
+        for (const lane of streetsOf(village)) {
+          const n = Math.ceil(lane.length / (lane.main ? 19.641 : 24.112))
+          for (let k = 0; k < n; k++) {
+            const f = ((k + 0.5) * lane.length) / n
+            const side = (key + k) & 1 ? 1 : -1
+            const parcel = atLine(village, lane, f, side * (lane.main ? 10.477 : 6.812))
+            const flux = hash(k, key, lane.key)
+            const light = (lane.main ? 0.713 : 0.271) * (village.grain + 0.443) * (0.57 + flux)
+            expose(parcel.x, parcel.z, light)
+            townLights++
+            if (lane.main || flux > 0.72) {
+              const opposite = atLine(village, lane, f, -side * 16.873)
+              expose(opposite.x, opposite.z, 0.173 + 0.47 * light)
+              townLights++
+            }
+          }
+        }
+        continue
+      }
       wards++
       const mains = 0.593 + 1.036 * hash(i, j, 5301)
       const n = i + 64 * j
@@ -65,5 +91,5 @@ export function evening(expose) {
     }
   }
   for (const x of [-14, 0, 14]) for (let z = -48; z <= 48; z += 12) expose(x + bell.x, z + bell.z, 5.1)
-  return { wards, avenues, bulbs, streetside, civic }
+  return { wards, avenues, bulbs, streetside, civic, villages, townLights }
 }

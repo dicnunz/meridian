@@ -1,3 +1,7 @@
+import { raiseMill, nameBoards } from './mill/granary.js'
+import { hamlet } from './mill/plan.js'
+import { millPlots } from './mill/plots.js'
+import { building } from './counties/shell.js'
 import { blockBook } from './counties/outline.js'
 import { gardenWalk, gardenRail } from './downtown/skywalk.js'
 import { concourses } from './cityPlans.js'
@@ -457,6 +461,18 @@ export function settlement(i, j, level, layout = atlas) {
       }
     townBuildings(B, i, j, level)
     for (const row of facades.values()) yards.push([row.build(), null, 'frontage'])
+  }
+  const millTown = hamlet(i, j)
+  if (millTown) {
+    const ink = level === 2 ? new Batch() : null
+    for (let b of millPlots(millTown).plots) {
+      if (b.kind !== 'granary') building(B, b, level)
+      else raiseMill(B, b, level, yards, ink)
+    }
+    if (ink) {
+      nameBoards(B, millTown, ink)
+      yards.push([ink.build(), null, 'millInk'])
+    }
   }
   if (i === village[0] && j === village[1]) {
     const field = new Batch(level === 2)

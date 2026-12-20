@@ -1,3 +1,5 @@
+import { millPaint, leaf, print } from './mill/paint.js'
+import { hamlet } from './mill/plan.js'
 import { horizon } from './counties/valley.js'
 import { nearbyBounds } from './nearbyBounds.js'
 import { footlights } from './downtown/paving.js'
@@ -522,6 +524,14 @@ export function sheltered(p) {
   return !!p.roof || !!(p.plane && !p.plane.outside) || p.mode === 'rail' || !!p.tram || !!p.lift
 }
 export function architecture() {
+  let fieldMaterial
+  function painter() {
+    if (!fieldMaterial) {
+      uni('millPaper', millPaint())
+      fieldMaterial = shader(leaf, print)
+    }
+    return fieldMaterial
+  }
   let trailMaterial
   function ink() {
     if (!trailMaterial) {
@@ -571,7 +581,7 @@ export function architecture() {
       detailed = p.y - ground(p.x, p.z) < 600 && localX && (p.mode !== 'fly' || Math.abs(p.v) < 245),
       // A low flight can turn into a landing without crossing a cell boundary.
       grounded = p.mode !== 'fly' && p.mode !== 'rail',
-      urgent = detailed && grounded && Math.abs(p.x - a * X) < 492,
+      urgent = detailed && grounded && (Math.abs(p.x - a * X) < 492 || !!hamlet(a, b)),
       blockKey = streetKey(p, p.y - ground(p.x, p.z)),
       key = [a, b, high, detailed, extraZ, urgent, blockKey].join()
     const exact = fullView()
@@ -592,6 +602,7 @@ export function architecture() {
           Math.abs(j) >= 32 ||
           (!level &&
             !urban(i, j) &&
+            !hamlet(i, j) &&
             !(mod(i, 64) === 0 && j === -16) &&
             !(mod(i, 64) === 4 && j === -13) &&
             !(mod(i, 64) === 40 && j === 6))
@@ -623,7 +634,7 @@ export function architecture() {
           group = []
           for (let [g, far, tag] of parts || settlement(i, j, level)) {
             if (!g) continue
-            const ob = mesh(g, tag === 'trailInk' ? ink() : mat, 0)
+            const ob = mesh(g, tag === 'trailInk' ? ink() : tag === 'millInk' ? painter() : mat, 0)
             if (level >= 1)
               trimBatch(
                 ob,
@@ -637,6 +648,8 @@ export function architecture() {
             if (tag) ob.userData.kind = tag
             if (tag === 'timber') Object.assign(ob.userData, { limit: 453, fastLimit: 138 })
             if (tag === 'trailInk') Object.assign(ob.userData, { limit: 158, fastLimit: 74 })
+            if (tag === 'millYard') Object.assign(ob.userData, { limit: 411, fastLimit: 164 })
+            if (tag === 'millDetail') Object.assign(ob.userData, { limit: 119, fastLimit: 58 })
             if (tag === 'greens') Object.assign(ob.userData, { limit: 226, fastLimit: 55 })
             if (tag === 'sidewalk') Object.assign(ob.userData, { limit: 165, fastLimit: 46 })
             if (tag === 'frontage') Object.assign(ob.userData, { limit: 322, fastLimit: 69 })

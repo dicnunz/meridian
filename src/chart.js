@@ -1,4 +1,4 @@
-import { renderWards, shopWindow } from './counties/atlas.js'
+import { renderWards, shopWindow, villageMarkers } from './counties/atlas.js'
 import { drawSkywalks, pickSpan } from './downtown/atlas.js'
 import { motorwayLayer, atlasStops, expressPoint } from './parkway/mapInk.js'
 import { bell, exchange, inBorough } from './bell/survey.js'
@@ -855,6 +855,23 @@ export function chart({ U, p, places, initial, selected, local }) {
         }
       }
     }
+    if (!city?.active)
+      villageMarkers({
+        zoom,
+        centerX,
+        centerZ,
+        w,
+        h,
+        k: (w * zoom) / C,
+        choice,
+        targets,
+        labels,
+        avoid,
+        px,
+        py,
+        disk,
+        tag,
+      })
     if (city?.active)
       placenames({
         ctx,
@@ -1117,7 +1134,14 @@ export function chart({ U, p, places, initial, selected, local }) {
               choice,
               clamp(
                 zoom,
-                choice.plot || choice.shopWindow || choice.skywalk || choice.vehicle != null ? 128 : 16,
+                choice.plot ||
+                  choice.shopWindow ||
+                  choice.hamlet ||
+                  choice.granary ||
+                  choice.skywalk ||
+                  choice.vehicle != null
+                  ? 128
+                  : 16,
                 128,
               ),
             )

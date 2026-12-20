@@ -1,3 +1,4 @@
+import { hamlet } from '../mill/plan.js'
 import { nearMap } from './underfoot.js'
 import { clearCoat } from '../chrome.js'
 import { shader, U } from '../render.js'
@@ -14,7 +15,7 @@ export function streetKey(p, alt) {
   if (alt > 397) return ''
   const i = round(p.x / X),
     j = round(p.z / Z)
-  if (max(abs(p.x - X * i), abs(p.z - Z * j)) < 336 && !urban(i, j)) return ''
+  if (max(abs(p.x - X * i), abs(p.z - Z * j)) < 336 && !urban(i, j) && !hamlet(i, j)) return ''
   return [round(p.x / step), round(p.z / step), alt < 168 ? 0 : alt < 277 ? 1 : 2].join()
 }
 function sheetGlass() {
@@ -23,7 +24,7 @@ function sheetGlass() {
       varying vec2 st;
       void main(){
          st=uv;
-         project(bend(position));
+         project(position);
       }
    `,
     `
@@ -70,7 +71,16 @@ export function streetDetail(mat) {
     const broad = high === 2 ? 183 : 288
     for (let i = Math.ceil((x - 824 - broad) / X); i * X <= x + 824 + broad; i++) {
       for (let j = Math.ceil((z - 747 - broad) / Z); j * Z <= z + 747 + broad; j++) {
-        if (Math.abs(j) > 31 || !urban(i, j)) continue
+        if (Math.abs(j) > 31) continue
+        const village = hamlet(i, j)
+        if (!village && !urban(i, j)) continue
+        if (
+          village &&
+          (abs(x - village.mx) > village.half + broad + 57 ||
+            z - village.z > village.south.h + broad + 54 ||
+            village.z - z > village.north.h + broad + 54)
+        )
+          continue
         const expanded = !!suburbs(i, j)
         const u = x - i * X,
           v = z - j * Z
@@ -82,7 +92,14 @@ export function streetDetail(mat) {
           for (let b = floorZ; b <= ceilZ; b++) {
             const dx = (a + 0.5) * width,
               dz = (b + 0.5) * width
-            if (!expanded && (abs(dx) > 511 || abs(dz) > 374)) continue
+            if (village) {
+              if (
+                abs(dx - village.offset) > village.half + step + 58 ||
+                dz > village.south.h + step + 54 ||
+                -dz > village.north.h + step + 54
+              )
+                continue
+            } else if (!expanded && (abs(dx) > 511 || abs(dz) > 374)) continue
             const d = hypot(max(0, abs(dx - u) - step), max(0, abs(dz - v) - step))
             if (d > broad) continue
             for (let level = 0; level <= 1; level++) {

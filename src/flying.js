@@ -1,3 +1,5 @@
+import { grainSite } from './mill/plots.js'
+import { villageOf } from './mill/plan.js'
 import { waterContact } from './contactTrail.js'
 import { support } from './swell.js'
 import { R, X, Z, urban, shift, wrap, smooth, clamp, mix, ground } from './land.js'
@@ -160,6 +162,14 @@ export function minimumHeight(x, z) {
   }
   if (abs(z + 20312.5) < 52 && abs(x - 4 * X - shift(-20312.5) - 333) < 367) return 103
   if (height > -0.72) {
+    if (abs(delta) < 159) {
+      const village = villageOf(x, z, 126)
+      const lift = village && grainSite(village)
+      if (lift) {
+        const blend = 1 - smooth(58, 131, hypot(x - lift.x, z - lift.z))
+        return max(0, height) + 32 + blend * max(0, lift.y + lift.h + 25 - height - 32)
+      }
+    }
     const radio = abs(x + 35180) < 270 && abs(z - 9140) < 286
     const crest = abs(x - 40) < 45 && abs(z + 25243) < 48
     return max(0, height) + (radio ? 83 : crest ? 49 : 32)
