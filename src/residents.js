@@ -1,3 +1,4 @@
+import { portraitLight, portraitPass } from './portraitLight.js'
 import { arcadeLight } from './cays/crosshall.js'
 import { common as peach, tent } from './peach/bearings.js'
 import { shadowBounds } from './cluster.js'
@@ -59,14 +60,22 @@ export function articulated() {
     varying vec2 portraitUV;
     varying vec3 outward,restPoint;
     varying vec4 materialTint;
+    ${portraitLight}
     void main(){
       vec3 view=normalize(reflectedOrigin-vPos);
       vec3 n=normalize(outward);
-      if(dot(n,view)<.0)n=-n;
+      float id=floor(materialTint.w+.5);
+      if(id==9.){
+        // At the contour the interpolated jaw normal can turn away
+        // slightly before the triangle itself. Flipping at that point
+        // put a hairline of direct sunlight under the chin. Orient the
+        // smooth normal with its actual visible face, even in a mirror.
+        vec3 facet=cross(dFdx(vPos),dFdy(vPos));
+        if(dot(n,facet)*dot(facet,view)<.0)n=-n;
+      }else if(dot(n,view)<.0)n=-n;
       float d=length(vPos);
       float directLight=max(0.,dot(sun,n));
       vec3 c=materialTint.rgb;
-      float id=floor(materialTint.w+.5);
       float fade=1.-smoothstep(5.,18.,d);
       float fiber=0.;
       float gloss=.051,nails=.0;
@@ -376,6 +385,7 @@ export function articulated() {
          float face=.36+.53*max(.0,dot(view,n));
          colour=c*(softbox+fill+vec3(.824,.734,.651)*(.21+.363*silverLight.x)*face)+.478*spec;
       }
+      ${portraitPass}
       finish(atmos(colour,vPos),1.);
     }`
   const mask = `varying vec2 portraitUV; varying vec4 materialTint; uniform sampler2D locks;
