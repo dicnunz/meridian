@@ -383,13 +383,15 @@ export function compose(time, settings, p) {
       fov = 65
       break
   }
+  setCamera(p, { x: wrap(x), y, z, yaw, pitch, roll, ...ride })
+  Object.assign(settings, { hour, weather, fov, cycle: 0 })
+  return index
+}
+
+// A seek can cut from a vehicle or a distant deck to a footpath.
+export function setCamera(p, shot) {
   Object.assign(p, {
-    x: wrap(x),
-    y,
-    z,
-    yaw,
-    pitch,
-    roll,
+    roll: 0,
     mode: 'fly',
     rail: null,
     plane: null,
@@ -421,8 +423,10 @@ export function compose(time, settings, p) {
     cruise: null,
     rig: null,
     landing: false,
-    ...ride,
+    takeTime: undefined,
+    focusPlane: 0,
+    filmIris: 0,
+    alightAt: null,
+    ...shot,
   })
-  Object.assign(settings, { hour, weather, fov, cycle: 0 })
-  return index
 }

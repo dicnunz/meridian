@@ -21,7 +21,7 @@ try {
   })
   page.on('pageerror', (e) => errors.push(String(e)))
   const ephemeral = await oneFile(page, root + '/index.html')
-  await page.goto(ephemeral.root + '?still', { waitUntil: 'commit' })
+  await page.goto(ephemeral.root + '?still&tour=first', { waitUntil: 'commit' })
   await page.waitForFunction(() => window.ready)
   await page.keyboard.press('j')
   await page.keyboard.press('Space')

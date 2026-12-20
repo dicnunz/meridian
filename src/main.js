@@ -59,7 +59,8 @@ import { southTerminal } from './terminal.js'
 import { insideLaunch } from './south.js'
 import { observatory } from './gallery.js'
 import * as THREE from 'three'
-import { compose, duration, scenes, span } from './tour.js'
+import * as classic from './tour.js'
+import * as hours from './hours.js'
 import { structure } from './structure.js'
 import { life } from './life.js'
 import { undergrowth } from './undergrowth.js'
@@ -206,6 +207,7 @@ async function init() {
     rapid = false,
     avg = 0.03
   const params = new URLSearchParams(location.search)
+  const { compose, duration, scenes, span } = params.get('tour') === 'first' ? classic : hours
   const test = params.has('still')
   const motion = !test && settings.scale === 'auto' && softwareGraphics()
   const adapt = adaptation(motion),
@@ -345,8 +347,8 @@ async function init() {
   function seekTour(next) {
     seekStamp = performance.now()
     sequence = clamp(next, 0, duration - 0.01)
-    progress(compose(sequence, settings, p))
-    clock = p.now = sequence + 4
+    progress(compose(sequence, settings, p, innerWidth / Math.max(1, innerHeight)))
+    clock = p.now = p.takeTime ?? sequence + 4
     cueTour(sequence, tourHold)
     stillFrame = ''
   }
@@ -361,6 +363,17 @@ async function init() {
     if (!touring) return
     touring = false
     cueTour()
+    if (p.alightAt) {
+      if (p.alightAt === 'porch') hours.porch(p)
+      else {
+        const [x, z, yaw, pitch, y] = p.alightAt
+        landAt(x, z, yaw, pitch)
+        if (y != null) p.y = y
+      }
+    }
+    p.alightAt = null
+    p.takeTime = undefined
+    p.focusPlane = p.filmIris = 0
     if (p.mode !== 'drive') p.driveCam = pre.driveCam
     settings.fov = pre.fov
     settings.cycle = pre.cycle
@@ -388,6 +401,9 @@ async function init() {
     bufferedKeys()
     pauseTour(false)
     pre = { ...settings, driveCam: p.driveCam }
+    // Return a borrowed car and release shop, deck and game controls
+    // before the first cut. Travel itself never overwrites a bookmark.
+    landAt(p.x, p.z, p.yaw, p.pitch)
     seekTour(0)
     $('hud').hidden = true
     $('tourbar').hidden = false
@@ -470,8 +486,8 @@ async function init() {
       else manual = sequence
     }
     if (manual !== undefined) {
-      let sceneIndex = compose(manual, settings, p)
-      clock = manual + 4
+      let sceneIndex = compose(manual, settings, p, innerWidth / Math.max(1, innerHeight))
+      clock = p.takeTime ?? manual + 4
       elapsed = 0
       if (touring) progress(sceneIndex)
     }
@@ -593,6 +609,7 @@ async function init() {
         travelling(settings.scale === 'auto' ? scale : +settings.scale),
       )
     world(manual)
+    if (!touring && manual !== undefined) p.takeTime = undefined
     if (stillId) nextStill = performance.now() + budget.interval
     hud(avg)
     ambience(clock, settings.weather, U.day.value, U.eye.value)
@@ -756,8 +773,8 @@ async function init() {
       )
       const droplets = p.spill ? 0.51 : Math.min(1, nearSpray * 0.92 + drench)
       lens.uniforms.spray.value.set(clock, droplets, drench)
-      lens.uniforms.macroPlane.value = p.pastime?.macroPlane || 0
-      lens.uniforms.macroIris.value = p.pastime?.iris ?? 0.019
+      lens.uniforms.macroPlane.value = p.pastime?.macroPlane || (manual !== undefined ? p.focusPlane : 0)
+      lens.uniforms.macroIris.value = p.pastime?.iris ?? (manual !== undefined ? p.filmIris : 0.019)
       U.volume.value = settings.weather !== 1 && settings.weather !== 4 ? 1 : 0
       cloud.visible = settings.weather === 4
       skyLayer(settings.weather, fast, U.volume.value)

@@ -36,7 +36,7 @@ assert(text.codec_name === 'mov_text' && text.tags.language === 'eng' && !text.d
 const duration = Number(picture.duration),
   [n, d] = picture.avg_frame_rate.split('/').map(Number),
   fps = n / d
-const long = duration === 175
+const long = duration === 175 || duration === 125
 assert(long || duration === 36)
 assert(Math.abs(Number(sound.duration) - duration) < 0.03)
 assert(picture.width === (long ? 1920 : 1280) && picture.height === (long ? 1080 : 720))
@@ -143,7 +143,7 @@ for (let offset = 0; offset < pixels.length; offset += len) {
     mean: rounded(mean),
     sd: rounded(sd),
     delta: rounded(change / len),
-    cut: long && i % (fps * 7) === 0,
+    cut: long && i % (fps * (duration / 25)) === 0,
   })
 }
 const sorted = (key) => values.slice().sort((a, b) => a[key] - b[key])

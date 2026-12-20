@@ -1,6 +1,7 @@
 import { InstancedBufferAttribute, InstancedBufferGeometry, DynamicDrawUsage } from 'three'
 import { bench, height, pitch, slot, span, cells, half } from './track.js'
-import { yard } from './keeper.js'
+import { yard as puzzle } from './keeper.js'
+import { displayRun } from './exhibition.js'
 import { bell } from '../survey.js'
 import { smooth } from '../../land.js'
 const groups = new Map()
@@ -34,7 +35,6 @@ let seen = -1,
 export function updatePieces(p, t, fast) {
   if (!groups.size) return
   const d = (p.x - bell.x - bench[0]) ** 2 + (p.z - bell.z - bench[2]) ** 2 + (p.y - bell.top - base) ** 2
-  const b = yard.board
   if (!p.yard && (d >= (fast ? 13 * 13 : 24 * 24) || p.y < bell.top + 4)) {
     if (seen !== -1) {
       for (let g of groups.values()) g.g.instanceCount = 0
@@ -42,7 +42,12 @@ export function updatePieces(p, t, fast) {
     }
     return
   }
-  yard.update(t)
+  // Show a running line to a passer-by. As soon as the player touches
+  // the layout, leave their work on the table between visits.
+  const film = p.takeTime !== undefined
+  const idle = !p.yard && ((!puzzle.moves && !puzzle.playing && !puzzle.ended) || film)
+  const yard = idle ? displayRun(t) : puzzle.update(t)
+  const b = yard.board
   if (
     seen === yard.revision &&
     inPlay === yard.active &&
@@ -68,7 +73,7 @@ export function updatePieces(p, t, fast) {
     const chosen = inPlay && !yard.ended && !yard.playing
     const bit =
       (live ? 1 : 0) + (chosen && yard.focus === i ? 2 : 0) + (chosen && yard.hint?.i === i ? 4 : 0)
-    place(b.kind[i] ? 'curve' : 'straight', x, dy, z, -phase, bit)
+    place(b.kind[i] ? 'curve' : 'straight', x, dy, z, -phase, idle ? -2 : bit)
     if (b.stars.includes(i)) {
       // A marker always on the side opposite the curved track.
       const u = b.kind[i] ? 0.072 : 0,
@@ -79,7 +84,7 @@ export function updatePieces(p, t, fast) {
         0.038 + dy,
         z + u * sin(phase) + v * cos(phase),
         0,
-        live ? 1 : 0,
+        live && !idle ? 1 : 0,
       )
     }
   }
@@ -96,8 +101,8 @@ export function updatePieces(p, t, fast) {
           side < 0 ? Math.PI : 0,
         )
     }
-  place('depart', -span / 2, 0, slot(b.start)[1], Math.PI, 1)
-  place('arrive', span / 2, 0, slot(b.end)[1], 0, yard.test.solved ? 1 : 0)
+  place('depart', -span / 2, 0, slot(b.start)[1], Math.PI, idle ? -2 : 1)
+  place('arrive', span / 2, 0, slot(b.end)[1], 0, idle ? -1 : yard.test.solved ? 1 : 0)
   for (let i = 0; i < 2; i++) {
     let [x, z, a] = yard.train[i]
     place(i ? 'tender' : 'engine', x, 0.071, z, -a)

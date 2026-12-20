@@ -1,3 +1,4 @@
+import { closeField } from './awns.js'
 import { orchard as commonOrchard } from './peach/orchard.js'
 import { wardTrees, safeOrchard } from './counties/boulevard.js'
 import { setback } from './parkway/rightOfWay.js'
@@ -520,25 +521,43 @@ function spikes() {
         ctx.moveTo(u, v)
         ctx.quadraticCurveTo(u + d * 0.54, v - len, u + d, v - len * 0.69)
         ctx.quadraticCurveTo(u + d * 0.53, v - len * 0.87, u, v + 9)
-        ctx.fillStyle = color(153 + r() * 50, 128 + r() * 36, 57)
+        const folding = ctx.createLinearGradient(u, v, u + d, v - len * 0.69)
+        folding.addColorStop(0, color(105, 79, 35))
+        folding.addColorStop(0.41, color(153 + r() * 50, 119 + r() * 36, 57))
+        folding.addColorStop(1, color(232, 191, 99))
+        ctx.fillStyle = folding
         ctx.fill()
       }
       ctx.save()
       ctx.translate(x, y)
       ctx.rotate((r() - 0.5) * 0.55)
-      line(0, 4, 0, -78, tan, 4)
-      for (let k = 0; k < 13; k++) {
-        let side = k % 2 ? -1 : 1,
-          u = side * (4 + r() * 3),
-          v = -5 * k
-        line(u, v, u + side * (5 + r() * 13), v - 25 - r() * 18, color(239, 204, 122), 1.5)
+      line(0, 4, 0, -78, tan, 3)
+      // A curved seam, a darker glume and a silvery awn on each side.
+      // Use the same light-to-shadow ratio as the near geometry.
+      for (let k = 0; k < 15; k++) {
+        const side = k % 2 ? -1 : 1,
+          u = side * (2.1 + r() * 1.219),
+          v = -5.1 * k,
+          scale = 0.698 + 0.248 * Math.sin(k * 0.22) + 0.147 * r(),
+          lean = side * (0.239 + 0.354 * r())
+        ctx.save()
+        ctx.translate(u, v)
+        ctx.rotate(lean)
+        ctx.scale(scale, scale)
+        line(0, -8, side * (r() * 7 - 6), -33 - r() * 29, color(229, 190, 104), 1.12)
         ctx.beginPath()
-        ctx.ellipse(u, v, 4.4, 10, side * 0.42, 0, 6.29)
-        ctx.fillStyle = color(243 + r() * 12, 194 + r() * 39, 100 + r() * 42)
+        ctx.moveTo(0.7 * side, 9)
+        ctx.bezierCurveTo(4.15, 7, 5.4, -2, 0, -12)
+        ctx.bezierCurveTo(-4.1, -5, -5.2, 3, 0.7 * side, 9)
+        const fold = ctx.createLinearGradient(-4, 3, 4, -1)
+        fold.addColorStop(0, color(102, 70, 31))
+        fold.addColorStop(0.277, color(175, 121, 47))
+        fold.addColorStop(0.639, color(229 + r() * 26, 183 + r() * 23, 104))
+        fold.addColorStop(1, color(145, 89, 33))
+        ctx.fillStyle = fold
         ctx.fill()
-        ctx.strokeStyle = color(154, 110, 58)
-        ctx.lineWidth = 1.15
-        ctx.stroke()
+        line(-1, 4, 0.1, -10, color(254, 224, 150), 0.626)
+        ctx.restore()
       }
       ctx.restore()
     }
@@ -554,12 +573,18 @@ export function harvest() {
     bendStems +
       `
  attribute vec2 kernel;
+ uniform float fieldGlass;
  varying vec3 spike;
  void main(){
  vec3 p=position;
  float phase=clock*1.68+p.x*.46+p.z*.2;
  p.x+=uv.y*uv.y*(.088+.064*sin(phase)+.046*cos(p.z*.81-clock*2.));
  p.z+=uv.y*.04*cos(phase);
+ if(fieldGlass>0.) {
+   float range=length(rooted.xz-eye.xz);
+   float mass=fieldGlass*(1.-smoothstep(1.9,3.13,range));
+   p.y-=mass*(p.y-rooted.y)*(.444+.288*(1.-smoothstep(.317,.943,range)));
+ }
  brushAside(p,1.);
  spike=vec3((uv.x+kernel.x)*.25,uv.y,kernel.y);
  project(p);
@@ -582,7 +607,7 @@ export function harvest() {
  }`,
     },
   )
-  return stream(
+  const patch = stream(
     16,
     4,
     (x, z, s, rnd) => {
@@ -625,12 +650,18 @@ export function harvest() {
           }
           idx.push(i, i + 1, i + 2, i, i + 2, i + 3)
         }
-      return pts.length
-        ? geo({ position: [pts, 3], uv: [uv, 2], kernel: [color, 2], rooted: [rooted, 3] }, idx)
-        : null
+      if (!pts.length) return null
+      const clump = geo({ position: [pts, 3], uv: [uv, 2], kernel: [color, 2], rooted: [rooted, 3] }, idx)
+      clump.userData.parcel = [x + 8, z + 8]
+      return clump
     },
     mat,
     3,
     false,
   )
+  const fore = closeField(patch)
+  return (p, fast) => {
+    patch(p, fast)
+    fore(p, fast, p.y - ground(p.x, p.z))
+  }
 }

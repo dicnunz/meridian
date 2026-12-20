@@ -4,6 +4,7 @@ import { chromium } from 'playwright'
 import fs from 'node:fs'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
+import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 let [folder = 'scout', size = '544', fps = '0', start = '0', end] = process.argv.slice(2)
 let width = Number(size),
@@ -18,6 +19,7 @@ if (+fps) fs.mkdirSync(dir + '/frames', { recursive: true })
 const browser = await chromium.launch(launchOptions(['--disable-background-timer-throttling']))
 try {
   let page = await browser.newPage({ viewport: { width, height } })
+  page.setDefaultTimeout(420000)
   let errors = []
   page.on('pageerror', (e) => {
     errors.push(String(e))
@@ -36,7 +38,7 @@ try {
     (preview?.root || 'http://127.0.0.1:3000/') + '?still&' + (process.env.MERIDIAN_FLAGS || ''),
     { timeout: 180000 },
   )
-  await page.waitForFunction(() => window.ready, {}, { timeout: 240000 })
+  await page.waitForFunction(() => window.ready, {}, { timeout: 420000 })
   console.log(
     'Driver',
     await page.evaluate(() => {
@@ -49,11 +51,33 @@ try {
   let [span, total] = await page.evaluate(() => [check.span, Math.round(check.duration / check.span)])
   end ??= String(total)
   const probe = process.env.MERIDIAN_PROBE === '1' && !+fps
-  let count = +fps ? span * Number(fps) : probe ? 1 : 3
+  const passes = Number(process.env.MERIDIAN_TAKES || 3)
+  let count = +fps ? span * Number(fps) : probe ? 1 : passes
+  assert(count > 0 && Number.isInteger(count))
+  const keep = process.env.MERIDIAN_KEEP === '1'
+  const select = process.env.MERIDIAN_SHOTS?.split(',').map(Number)
   const costs = []
+  // Give every offline frame its exact simulation time. Keep a receipt
+  // for the HTML, the lenses and the frames that were really rendered.
+  const proof = process.env.MERIDIAN_BUILD &&
+    +fps && {
+      sha256: createHash('sha256')
+        .update(fs.readFileSync(process.env.MERIDIAN_BUILD + '/index.html'))
+        .digest('hex'),
+      rate: +fps,
+      span,
+      total,
+      flags: process.env.MERIDIAN_FLAGS || '',
+    }
+  const receipt = dir + '/projection.json'
+  if (proof) {
+    if (fs.existsSync(receipt)) assert.deepEqual(proof, JSON.parse(fs.readFileSync(receipt)))
+    else fs.writeFileSync(receipt, JSON.stringify(proof, null, 2))
+  }
   let started = Date.now()
   for (let j = +start; j < +end; j++) {
     if (fs.existsSync(dir + '/pause')) break
+    if (select && !select.includes(j)) continue
     const sceneStarted = Date.now()
     let base = dir + '/' + String(j).padStart(2, '0')
     let enc
@@ -82,7 +106,14 @@ try {
           '-i',
           '-',
           '-vf',
-          'scale=1920:1080:flags=lanczos:out_color_matrix=bt709,format=yuv420p',
+          [
+            'scale=1920:1080:flags=lanczos+accurate_rnd:in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709',
+            'format=yuv420p',
+            'setsar=1',
+            ...(j === total - 1 ? ['fade=t=out:st=' + (span - 1.436) + ':d=1.438'] : []),
+          ].join(','),
+          '-color_range',
+          'tv',
           '-colorspace',
           'bt709',
           '-color_primaries',
@@ -94,7 +125,19 @@ try {
           '-pix_fmt',
           'yuv420p',
           '-preset',
-          'medium',
+          'slow',
+          '-profile:v',
+          'high',
+          '-level:v',
+          '4.1',
+          '-g',
+          String(count),
+          '-maxrate',
+          '36M',
+          '-bufsize',
+          '48M',
+          '-x264-params',
+          'ref=4:aq-mode=3:aq-strength=0.79:rc-lookahead=64:deblock=-1,-1',
           '-threads',
           '2',
           '-crf',
@@ -107,7 +150,14 @@ try {
       )
     }
     for (let i = 0; i < count; i++) {
-      let time = j * span + (+fps ? i / +fps : probe ? span * 0.5 : [0.04, span * 0.5, span - 0.05][i])
+      const frameStart = Date.now()
+      let time =
+        j * span + (+fps ? i / +fps : count === 1 ? span * 0.5 : 0.0167 + ((span - 0.05) * i) / (count - 1))
+      if (enc && fs.existsSync(dir + '/pause')) {
+        enc.stdin.end()
+        await once(enc, 'exit')
+        break
+      }
       let checkpoint = dir + '/frames/' + [width, fps, j, i].join('-') + '.jpg'
       let bytes
       if (enc && fs.existsSync(checkpoint)) {
@@ -118,11 +168,23 @@ try {
           check.frame(performance.now(), time)
           let gl = check.renderer.getContext()
           if (gl.isContextLost() || gl.getError()) throw Error('WebGL frame failure')
-          return document.getElementById('game').toDataURL('image/jpeg', 0.966).split(',')[1]
+          return document.getElementById('game').toDataURL('image/jpeg', 0.989).split(',')[1]
         }, time)
         assert(!errors.length, errors.join('\n'))
         bytes = Buffer.from(data, 'base64')
         if (enc) {
+          fs.appendFileSync(
+            dir + '/exposures.jsonl',
+            JSON.stringify({
+              j,
+              i,
+              width,
+              time,
+              ms: Date.now() - frameStart,
+              bytes: bytes.length,
+              utc: new Date().toISOString(),
+            }) + '\n',
+          )
           fs.writeFileSync(checkpoint + '.tmp', bytes)
           fs.renameSync(checkpoint + '.tmp', checkpoint)
         }
@@ -135,14 +197,27 @@ try {
         )
       if (enc && !enc.stdin.write(bytes)) await once(enc.stdin, 'drain')
     }
+    if (enc && enc.stdin.writableEnded) break
     if (enc) {
       enc.stdin.end()
       let [code] = await once(enc, 'exit')
       assert.equal(code, 0)
       fs.renameSync(base + '.part.mp4', base + '.mp4')
+      // Preserve quarter points, resumable motion clips and any
+      // interrupted frames. Reclaim only this finished shot's cache.
+      if (!keep)
+        for (let k = 0; k < count; k++) {
+          const cache = dir + '/frames/' + [width, fps, j, k].join('-') + '.jpg'
+          fs.unlinkSync(cache)
+        }
     }
     costs.push({ shot: j, width, ms: Date.now() - sceneStarted, frames: count })
     fs.writeFileSync(dir + '/timings-' + start + '.json', JSON.stringify(costs, null, 2))
+    if (enc)
+      fs.appendFileSync(
+        dir + '/complete.jsonl',
+        JSON.stringify({ ...costs.at(-1), file: base + '.mp4', utc: new Date().toISOString() }) + '\n',
+      )
     console.log(folder, j, count, Math.round((Date.now() - started) / 1000) + 's', new Date().toISOString())
   }
 } finally {

@@ -26,6 +26,7 @@ const radius = 153
 function group(rig, venue, lamp, close) {
   const { x, y, z, scale, yaw, tilt, id } = venue
   const flight = rig()
+  const phase = venue.shift
   const geometry = new InstancedBufferGeometry().copy(new PlaneGeometry(2, 2))
   const field = new InstancedBufferAttribute(flight.positions, 3).setUsage(DynamicDrawUsage)
   const info = flight.keys
@@ -69,14 +70,14 @@ function group(rig, venue, lamp, close) {
     ob.layers.enable(0)
     sample()
   }
-  return (eye, time, power, solo) => {
+  return (eye, time, power, solo, film) => {
     ob.visible = power > 0.001 && abs(x - eye.x) < 1820 && abs(z - eye.z) < 1820 && abs(y - eye.y) < 1680
     if (!ob.visible) return
     if (eye.y < 792) U.underLights.value = true
     const live = solo?.id === id
-    const t = live ? solo.time : time + venue.shift
+    const t = live ? solo.time : time + (film ? phase : venue.shift)
     let on = live ? solo : null
-    if (!live && !solo) {
+    if (!film && !live && !solo) {
       if (!publicRound || t < publicRound.time) publicRound = playRound(id, Math.min(t, venue.epoch ?? 0))
       // A saved four-bar take is also projected back into the open
       // world. The other venue has its own timetable and mix.
@@ -118,7 +119,7 @@ export function evening() {
     U.underLights.value = false
     const on = U.nightFlights.value ? nightProgram(settings.hour, U.day.value, U.storm.value) : 0
     const conductor = p.pastime?.concert
-    for (const refresh of spots) refresh(U.eye.value, clock, on, conductor)
+    for (const refresh of spots) refresh(U.eye.value, clock, on, conductor, p.takeTime !== undefined)
     close.done()
   }
 }

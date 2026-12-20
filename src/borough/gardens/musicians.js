@@ -1,6 +1,6 @@
 import { keyJoinery } from './stage.js'
 import { M } from '../../bell/iron.js'
-import { loop, chart } from './standards.js'
+import { loop, chart, performanceTime } from './standards.js'
 import { soundStages, stageTime } from './swing.js'
 import { U } from '../../render.js'
 import { bell } from '../../bell/survey.js'
@@ -32,6 +32,7 @@ function artist(v, i) {
     if (!player) {
       player = jointObject(shape, articulated(), 'musician')
       player.position.set(X, v.y, Z)
+      player.userData.recital = { x: bell.x + v.x, y: v.y, z: bell.z + v.z }
       player.rotation.y = a
       player.userData.rigidRadius = 2.418
     }
@@ -88,7 +89,11 @@ export function summerPlayers(plan, draw) {
     piano(live)
     for (const v of plan.venues) {
       const session = live?.venue === v
-      const t = session ? live.t : stageTime(v.id, clock)
+      const t = session
+        ? live.t
+        : p.takeTime !== undefined
+          ? performanceTime(v.id, clock)
+          : stageTime(v.id, clock)
       const song = chart(v.id, session)
       const players = stage[v.id]
       for (let i = 0; i < players.length; i++) players[i](t, song)

@@ -55,6 +55,13 @@ void main(){
     if(which==140.)colourKey.rgb=tag>3.5?vec3(1.,.404,.139):tag>1.5?vec3(.978,.798,.407):live?vec3(.223,.753,.614):colourKey.rgb;
     if(which==141.)colourKey.rgb=live?vec3(.563,1.,.516):vec3(1.,.185,.079);
     if(which==142.)colourKey.rgb=live?vec3(.349,1.,.714):vec3(1.,.794,.168);
+    // Passers-by see the metal itself. The puzzle lights the circuit
+    // only when someone is at the controls.
+    if(tag<-.5&&which<141.){
+      if(which==138.)colourKey=vec4(.85,.619,.267,2.);
+      if(which==139.)colourKey=vec4(.687,.696,.626,18.);
+      if(which==140.)colourKey.a=15.;
+    }
   }
   face=vec4(facet.xy/1024.,facet.z/4096.,facet.w);
   float a=delta.x/R,si=sin(.5*a),rad=R-(eye.y+delta.y);

@@ -38,6 +38,7 @@ export function articulated() {
   uni('fixation', new T.Vector4())
   uni('variation', new T.Vector4())
   uni('skinMix', new T.Vector3(1, 1, 1))
+  uni('recitalOrigin', new T.Vector4())
   const colour =
     roomPortrait +
     lampSpill +
@@ -50,6 +51,7 @@ export function articulated() {
     uniform mat4 cabInterior;
     uniform vec3 reflectedOrigin;
     uniform vec4 silverLight;
+    uniform vec4 recitalOrigin;
     uniform highp sampler3D shopLight;
     uniform vec4 shopOrigin,shopSpace,shopAz;
     uniform sampler2D complexion,locks;
@@ -343,6 +345,28 @@ export function articulated() {
            colour=mix(colour,store,smoothstep(.0,.18,-q.z)*(1.-.211*fall.r));
         }
       }
+      #ifndef STREET_CAST
+      if(recitalOrigin.w>.5){
+        // A porcelain pendant above the stage, a soft front light at
+        // the lectern and a cooler bounce from the park. Several city
+        // light probes overlap the pavilion. Keep their contribution
+        // small enough for the musicians' faces to hold a half tone.
+        vec3 seat=local-recitalOrigin.xyz;
+        vec3 key=normalize(vec3(-.811,2.965,4.146)-seat);
+        vec3 top=normalize(vec3(.0,3.812,.0)-seat);
+        vec3 rim=normalize(vec3(.714,.281,-.589));
+        float front=clamp(.194+.806*dot(n,key),.0,1.);
+        float crown=max(.0,dot(n,top));
+        float edge=pow(max(.0,dot(n,rim)),2.)*(.322+.678*sheen);
+        vec3 spot=vec3(1.064,.858,.638)*(.527*front+.29*crown)
+                  +vec3(.314,.294,.317)*(.83+.171*n.y)
+                  +vec3(.173,.24,.379)*edge;
+        float flash=pow(max(.0,dot(n,normalize(key+view))),29.);
+        vec3 show=c*spot+(.051+gloss)*flash*vec3(.97,.85,.739)+.033*edge;
+        show+=.128*min(colour,vec3(1.153));
+        colour=mix(colour,show,1.-smoothstep(.15,.847,day));
+      }
+      #endif
       if(silverLight.z>.0){
          vec3 key=normalize(vec3(-.217,.625,.407));
          vec3 softbox=vec3(.998,.851,.702)*silverLight.x*(.511+.384*max(.0,dot(key,n)));
@@ -478,6 +502,9 @@ export function jointObject(g, mat, kind = 'citizen') {
     U.fixation.value = look
     U.variation.value = variation
     U.skinMix.value = skinMix
+    const venue = ob.userData.recital
+    if (venue) U.recitalOrigin.value.set(venue.x, venue.y, venue.z, 1)
+    else U.recitalOrigin.value.w = 0
     m.uniformsNeedUpdate = true
   }
   return ob

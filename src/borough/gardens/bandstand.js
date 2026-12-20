@@ -121,6 +121,77 @@ function roofStrip(b, r, h, R, H, tint, material, segments = 1) {
     )
   }
 }
+// The deck is almost a metre above the paving light map. Bake a soft
+// occlusion directly into the wood under each chair, instrument and
+// shoe. The foot targets are shared with the quartet's four stances.
+const stances = [
+  [0.222, 0.061],
+  [0.224, 0.063],
+  [0.159, -0.092],
+  [0.229, 0],
+]
+const pools = [
+  [0, 3.43, 0.979, 0.472, 0.57],
+  [-0.59, 1.301, 1.274, 0.458, 0.513],
+  [-2.274, -0.536, 0.417, 0.289, 0.398],
+  [1.774, -1.291, 1.26, 0.93, 0.584],
+]
+for (const [i, { x, z, a }] of chairs.entries()) {
+  pools.push([x, z, 0.524, 0.411, 0.421])
+  const [l, d] = stances[i]
+  for (const e of [-1, 1]) {
+    const u = l * e,
+      v = 0.043 + e * d + (i === 3 ? 0.275 : 0)
+    const X = x + u * cos(a) + v * sin(a),
+      Z = z + v * cos(a) - u * sin(a)
+    pools.push([X, Z, 0.179, 0.244, 0.375], [X, Z, 0.098, 0.162, 0.708])
+  }
+}
+function floorboard(b, k, r, q, col) {
+  const edge = b.c.length,
+    offset = b.p.length
+  const near = k === 2 && r < 3.525
+  const length = near ? Math.max(3, Math.ceil((2 * q * joint) / 0.069)) : k ? 7 : 1
+  const cuts = near ? 3 : 1
+  for (let j = 0; j < cuts; j++) {
+    const R = r + ((q - r) * j) / cuts,
+      Q = r + ((q - r) * (j + 1)) / cuts
+    for (let i = 0; i < length; i++) {
+      const u = (2 * i) / length - 1,
+        v = (2 * (i + 1)) / length - 1
+      b.quad(
+        [u * R * joint, deck, R],
+        [v * R * joint, deck, R],
+        [v * Q * joint, deck, Q],
+        [u * Q * joint, deck, Q],
+        col,
+        M.wood,
+        6 / length,
+        Q - R,
+      )
+      const last = b.st.length - 8
+      for (let h = 0; h < 8; h += 2) {
+        b.st[last + h] += (6 * i) / length
+        b.st[last + h + 1] += R - r
+      }
+    }
+  }
+  if (!k) return
+  for (let j = offset, i = edge; j < b.p.length; j += 3, i += 4) {
+    let factor = 1
+    const x = b.p[j],
+      z = b.p[j + 2]
+    for (let h = 0; h < pools.length; h++) {
+      const a = pools[h]
+      const dx = (x - a[0]) / a[2]
+      if (abs(dx) > 1.87) continue
+      const dz = (z - a[1]) / a[3],
+        d = dx * dx + dz * dz
+      if (d < 3.5) factor *= 1 - a[4] * Math.exp(-1.057 * d)
+    }
+    for (let h = 0; h < 3; h++) b.c[i + h] *= factor
+  }
+}
 function base(b, k, p) {
   for (let i = 0; i < 8; i++)
     pivot(b, 0, 0, 0, PI * i * 0.25, () => {
@@ -133,7 +204,7 @@ function base(b, k, p) {
         const r = (span * t) / n,
           q = (span * (t + 1)) / n
         const col = [0xa36f40, 0xa97349, 0x966341, 0xac794a][(t + i) % 4]
-        roofStrip(b, r, deck, q, deck, col, M.wood)
+        floorboard(b, k, r, q, col)
         if (k === 2 && q < 4.83) b.box(0, deck + 0.0008, q, q * 2 * joint, 0.0015, 0.0034, walnut, M.iron)
       }
       if (k) {

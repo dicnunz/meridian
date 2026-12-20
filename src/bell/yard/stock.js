@@ -151,8 +151,75 @@ function link(B) {
   B.box(0, 0, 0, 0.154, 0.009, 0.017, chimney, M.iron)
   B.box(0, 0.006, 0, 0.104, 0.004, 0.011, C.copper, M.brass)
 }
+// Die-cast locomotive No. 27. Place the raised lettering in the
+// direction of reading from either side of the line.
+function finishCab(B) {
+  for (const k of [-1, 1]) {
+    const stroke = (x, y, z, path, w) => {
+      for (let j = 2; j < path.length; j += 2) {
+        const at = (i) => [x + (k * path[i]) / 1000, y + path[i + 1] / 1000, z * k]
+        blade(B, at(j - 2), at(j), 0.00147, w, C.lamp, M.bone)
+      }
+    }
+    B.box(-0.072, 0.11, k * 0.07095, 0.068, 0.021, 0.0013, claret, M.paint)
+    stroke(-0.078, 0.11, 0.07187, [-5, 4, -3, 7, 3, 7, 5, 5, 5, 2, -5, -6, -5, -7, 6, -7], 0.00256)
+    stroke(-0.064, 0.11, 0.07187, [-5, 7, 5, 7, -2, -8], 0.00258)
+    for (let x of [-0.101, -0.043]) stud(B, x, 0.11, 0.0716 * k, 0.00218)
+    // Copper sill, sash, grab iron and step plate.
+    for (let y of [0.141, 0.189]) B.box(-0.074, y, 0.074 * k, 0.063, 0.0037, 0.0038, brass, M.brass)
+    B.box(-0.074, 0.173, 0.074 * k, 0.053, 0.002, 0.0021, walnut, M.wood)
+    B.box(-0.121, 0.045, 0.067 * k, 0.031, 0.004, 0.013, brass, M.brass)
+    pipe(
+      B,
+      [
+        [-0.114, 0.048, 0.064 * k],
+        [-0.114, 0.053, 0.072 * k],
+        [-0.114, 0.11, 0.072 * k],
+        [-0.114, 0.13, 0.068 * k],
+      ],
+      0.00195,
+      brass,
+      M.brass,
+      5,
+    )
+    pipe(
+      B,
+      [
+        [-0.016, 0.149, 0.036 * k],
+        [-0.016, 0.155, 0.057 * k],
+        [0.089, 0.155, 0.057 * k],
+        [0.093, 0.148, 0.046 * k],
+      ],
+      0.00213,
+      brass,
+      M.brass,
+      6,
+    )
+    for (let x of [0.007, 0.042, 0.077]) B.box(x, 0.152, 0.054 * k, 0.0035, 0.004, 0.009, antique, M.brass)
+    for (let x of [-0.117, -0.1, -0.083, -0.066, -0.049, -0.032]) stud(B, x, 0.074, 0.0654 * k, 0.00178)
+    for (let y of [0.102, 0.125]) B.box(0.041, y, 0.052 * k, 0.103, 0.003, 0.005, C.copper, M.copper)
+    // Rear spectacles overlooking the tender. The front of a brass
+    // bezel stands just proud of the sliding engine-house panel.
+    pivot(B, -0.1256, 0.166, 0.033 * k, -half, () => {
+      circle(B, 0, 0, 0, 0.016, 0.004, 0.008, brass, M.brass, 17)
+      disc(B, 0, 0, 0.001, 0.014, C.lamp, M.lamp, 17)
+      B.box(0, 0, 0.0026, 0.0028, 0.029, 0.0027, walnut, M.wood)
+    })
+  }
+  B.box(-0.085, 0.219, 0, 0.053, 0.004, 0.082, brass, M.brass)
+  B.box(-0.085, 0.2212, 0, 0.05, 0.0025, 0.076, 0x122b29, M.iron)
+  for (let j = -2; j <= 2; j++) B.box(-0.085 + j * 0.009, 0.2231, 0, 0.0055, 0.003, 0.074, ivy, M.steel)
+  for (let k of [-1, 1]) {
+    const z = k * 0.059
+    B.box(-0.081, 0.2189, z, 0.114, 0.0018, 0.0038, antique, M.brass)
+    for (let x of [-0.133, -0.029]) stud(B, x, 0.2194, z, 0.0023)
+  }
+  B.tube(0.035, 0.167, 0, 0.007, 0.044, brass, M.brass, 10)
+  for (let y of [0.193, 0.21]) B.tube(0.035, y, 0, 0.009, 0.0035, C.copper, M.copper, 10)
+}
 function engine(B) {
   frame(B, true)
+  finishCab(B)
   B.box(-0.078, 0.123, 0, 0.094, 0.102, 0.129, ivy, M.iron)
   B.box(-0.078, 0.167, 0, 0.081, 0.061, 0.14, chimney, M.rubber)
   for (let x of [-0.115, -0.038]) {
@@ -171,6 +238,9 @@ function engine(B) {
     for (let z of [-0.03, 0.044, 0.089]) circle(B, 0, 0, z, 0.051, 0.006, 0.009, brass, M.brass, 14)
     disc(B, 0, 0, 0.093, 0.049, dark, M.iron, 14)
     circle(B, 0, 0, 0.095, 0.038, 0.006, 0.009, C.copper, M.brass, 12)
+    for (let j = 0; j < 14; j++)
+      stud(B, 0.04 * cos((j * tau) / 14), 0.04 * sin((j * tau) / 14), 0.099, 0.00214)
+    B.box(0.002, -0.003, 0.098, 0.059, 0.006, 0.008, chimney, M.steel)
     stud(B, 0, 0, 0.104, 0.011)
   })
   turned(
@@ -189,10 +259,10 @@ function engine(B) {
     ],
     chimney,
     M.iron,
-    10,
+    20,
   )
-  B.tube(0.074, 0.232, 0, 0.032, 0.007, brass, M.brass, 10)
-  B.tube(0.074, 0.241, 0, 0.017, 0.001, dark, M.rubber, 10)
+  B.tube(0.074, 0.232, 0, 0.032, 0.007, brass, M.brass, 20)
+  B.tube(0.074, 0.241, 0, 0.017, 0.001, dark, M.rubber, 20)
   B.tube(0.003, 0.168, 0, 0.02, 0.021, C.copper, M.brass, 10)
   jewel(B, 0.004, 0.191, 0, 0.021, 0.014, brass, M.brass, 8, 4)
   B.box(0.116, 0.181, 0, 0.023, 0.031, 0.034, C.copper, M.brass)
@@ -212,12 +282,50 @@ function tender(B) {
         (j - 1.5) * 0.027,
         0.019,
         0.014,
-        C.black,
-        M.rubber,
+        [0x15191a, 0x262427, 0x1d1920, 0x27292c][(j * 7 + i * 3) % 4],
+        M.steel,
         5,
         2,
       )
-  for (let k of [-1, 1]) B.box(0.0, 0.101, 0.062 * k, 0.077, 0.029, 0.005, ivory, M.iron)
+  for (let k of [-1, 1]) {
+    B.box(0, 0.101, 0.062 * k, 0.077, 0.029, 0.005, C.brass, M.brass)
+    B.box(0, 0.101, 0.065 * k, 0.071, 0.024, 0.002, jade, M.paint)
+    const logo = [
+      [-0.011, -0.008],
+      [-0.011, 0.008],
+      [0, -0.002],
+      [0.011, 0.008],
+      [0.011, -0.008],
+    ]
+    for (let j = 1; j < logo.length; j++)
+      blade(
+        B,
+        [logo[j - 1][0], 0.101 + logo[j - 1][1], 0.0667 * k],
+        [logo[j][0], 0.101 + logo[j][1], 0.0667 * k],
+        0.0017,
+        0.003,
+        C.lamp,
+        M.bone,
+      )
+    for (let i = 0; i < 2; i++) {
+      const side = 2 * i - 1
+      for (let n = -1; n <= 1; n++)
+        B.box(
+          side * 0.023,
+          0.101 + 0.0051 * n,
+          k * 0.06665,
+          0.014 - 0.002 * n,
+          0.00221,
+          0.0018,
+          ivory,
+          M.bone,
+        )
+      B.box(side * 0.057, 0.1, 0.062 * k, 0.004, 0.051, 0.0035, C.copper, M.brass)
+      for (let y of [0.084, 0.102, 0.119]) stud(B, side * 0.057, y, 0.064 * k, 0.0019)
+    }
+    B.box(-0.083, 0.095, 0.031 * k, 0.004, 0.075, 0.005, C.copper, M.brass)
+  }
+  for (let j = 0; j < 4; j++) B.box(-0.086, 0.066 + j * 0.019, 0, 0.004, 0.0035, 0.066, brass, M.brass)
 }
 export const engines = {
   ground,

@@ -8,7 +8,7 @@ const allRates = [[1, 3, 6], [1, 0.45, 1.25], replay]
 export function rideTime(p, t, index = 0) {
   const ride = p.pastime?.fair
   if (ride?.ride === index) return ride.clock
-  return t + (p.fairOffset?.[index] || 0)
+  return p.takeTime !== undefined ? t : t + (p.fairOffset?.[index] || 0)
 }
 export function saveDial(p, c) {
   const offsets = (p.fairOffset ??= [0, 0, 0])
@@ -66,7 +66,7 @@ export function rideState(index, time, reduced = false) {
       return u - floor(u)
     },
     get carriage() {
-      return act ? trapeze(self.clock) : index ? horseAt(self.clock, slot) : cabinAt(self.clock, slot)
+      return act ? trapeze(self.clock) : index ? horseAt(self.clock, self.slot) : cabinAt(self.clock, self.slot)
     },
     toggle() {
       self.paused = !self.paused
