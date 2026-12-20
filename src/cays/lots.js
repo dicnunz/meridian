@@ -1,3 +1,4 @@
+import { docks } from './capacity.js'
 import { anchored } from './moorings.js'
 import {
   compass,
@@ -317,7 +318,11 @@ export function streets() {
       }
     }
   }
+  const parcels = islands.flatMap((o) => o.areas)
+  const freight = docks({ parcels, pose, offset, block, lamp })
   book = {
+    freight,
+    parcels,
     walls,
     lots,
     furniture,

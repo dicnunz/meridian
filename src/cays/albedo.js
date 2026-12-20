@@ -42,6 +42,39 @@ export function lanternChart() {
       place(o.x, o.z, 8, 8, 56)
     } else place(o.x, o.z, 8.14, 8.14, o.o.id === 12 ? 49 : 43)
   }
+  const stock = streets().freight
+  for (const o of stock.stacks)
+    if (o.top) {
+      const along = abs(o.c) > 0.51
+      place(o.x, o.z, along ? o.half : 1.26, along ? 1.26 : o.half, o.y + 2.591)
+    }
+  for (const o of stock.stores) {
+    const along = abs(o.c) > 0.51
+    place(o.x, o.z, along ? 7 : 3.19, along ? 3.19 : 7, quay + 6.36)
+  }
+  for (const o of stock.cranes)
+    for (let s of [-1, 1]) {
+      const along = abs(o.c) > 0.51
+      place(
+        o.x + s * o.c * 5.814,
+        o.z - s * o.s * 5.814,
+        along ? 0.865 : 8.56,
+        along ? 8.56 : 0.865,
+        quay + 2.831,
+      )
+    }
+  for (const list of [stock.trucks, stock.trailers])
+    for (const o of list) {
+      const along = abs(o.c) > 0.51
+      const d = list === stock.trucks ? 1.51 : 0
+      place(
+        o.x + o.c * d,
+        o.z - o.s * d,
+        along ? 2.922 + d : 0.946,
+        along ? 0.946 : 2.922 + d,
+        quay + 1.017,
+      )
+    }
   for (const o of streets().lamps) place(o.x, o.z, 0, 0, 0, 1)
   for (const o of streets().trees) place(o.x, o.z, 0, 0, 0, 2)
   place(beacon.x, beacon.z, 5.41, 5.41, 51)

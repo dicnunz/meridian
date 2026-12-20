@@ -1,3 +1,6 @@
+import { drays } from './dray.js'
+import { stowage } from './stowage.js'
+import { hoists } from './hoists.js'
 import { waterlineChart } from './edgewater.js'
 import { addresses, enamel } from './placards.js'
 import { wet } from './wet.js'
@@ -22,7 +25,8 @@ export function islands() {
   let active = false,
     set,
     fleet,
-    tick
+    tick,
+    lift
   function start() {
     const port = slips()
     set = port.set
@@ -39,6 +43,9 @@ export function islands() {
     vespers(add)
     fleet = wet(add)
     addresses(add)
+    lift = hoists(add)
+    stowage(add)
+    drays(add)
     port.link()
   }
   return (p, time) => {
@@ -53,6 +60,7 @@ export function islands() {
     if (lines) lines(U.eye.value)
     if (near) {
       tick(U.civicHour.value)
+      lift(time)
       fleet(U.eye.value, time, U.storm.value)
     }
   }

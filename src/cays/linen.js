@@ -166,10 +166,25 @@ void main(){
    rgb*=.932+(.097*damp+.19*(g-.48))*salt;
    ao*=.741+.259*smoothstep(.167,4.37,h);
    if(k>=40.)glow+=rgb*night*warm*.44;
- }else if(k==8.||k==9.||k==19.){
+ }else if(k==8.||k==9.||k==19.||k==59.||k==60.){
    if(k==8.){
      rgb=cobbles(rgb,q.xz,d,g);
      rain=.63;
+   }else if(k==59.){
+     vec2 cuts=q.xz;
+     float stain=noise(cuts*.478)+.6*noise(cuts*2.73);
+     float joint=courses(cuts,21.,vec2(3.74,4.051),.02);
+     float spill=smoothstep(1.09,1.329,stain);
+     rgb*=.787+.49*g+.139*(stain-.796);
+     rgb*=mix(1.,joint,salt)*(1.-.39*spill);
+     rain=.472+.328*spill;
+   }else if(k==60.){
+     float damp=noise(q.xz*.21)+.616*noise(q.xz*.613);
+     float mixGrass=smoothstep(.62,1.246,damp);
+     rgb*=mix(vec3(.78,.824,.62),vec3(1.26,1.046,.859),mixGrass);
+     float rake=cos(3.19*q.x+.381*q.z);
+     rgb*=.748+.586*g+.042*rake;
+     rain=.114;
    }else rgb=trunkRoad(rgb,uv,g,d,k,rain);
    if(d<59.)ao*=roadContact(vPos);
    ao*=.25+.75*groundLight.g;

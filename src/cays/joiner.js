@@ -107,6 +107,51 @@ export class Joiner extends Batch {
     }
     this.turned(x, y, z, levels, n)
   }
+  // An extruded pressing with a rolled edge on all twelve creases.
+  // Square central panels keep their flat normals and exact dimensions.
+  mould(x, y, z, w, h, d, r, c, m = 0, steps = 3) {
+    if (!this.mid) return this.box(x, y, z, w, h, d, c, m)
+    const n = this.detail ? steps : 1
+    const f = Math.min(w * 0.49, h * 0.49, d * 0.49, r)
+    const u = w * 0.5 - f,
+      v = h * 0.5 - f,
+      t = d * 0.5 - f
+    const ring = (i, j) => {
+      const corner = (i / (n + 1)) | 0
+      const k = i - corner * (n + 1)
+      const a = (corner + k / n) * PI * 0.5
+      const top = j > n
+      const theta = ((top ? j - (n + 1) : j - n) * PI) / (2 * n)
+      const dx = sin(a) * cos(theta),
+        dy = sin(theta),
+        dz = cos(a) * cos(theta)
+      return {
+        p: [
+          x + (corner < 2 ? u : -u) + f * dx,
+          y + (top ? v : -v) + f * dy,
+          z + (corner === 1 || corner === 2 ? -t : t) + f * dz,
+        ],
+        normal: [dx, dy, dz],
+      }
+    }
+    const k = 4 * (n + 1),
+      l = 2 * (n + 1)
+    const points = Array.from({ length: l }, (_, j) => Array.from({ length: k }, (_, i) => ring(i, j)))
+    const dist = (a, b) => hypot(a.p[0] - b.p[0], a.p[1] - b.p[1], a.p[2] - b.p[2])
+    for (let j = 0; j < l - 1; j++) {
+      for (let i = 0; i < k; i++) {
+        const ni = (i + 1) % k
+        const a = points[j][i],
+          b = points[j][ni],
+          t0 = points[j + 1][ni],
+          t1 = points[j + 1][i]
+        this.quad(a.p, b.p, t0.p, t1.p, c, m, 0.5 * (dist(a, b) + dist(t0, t1)), dist(a, t1))
+        this.soften(a.normal, b.normal, t0.normal, t1.normal)
+      }
+    }
+    this.patch(x, y + 0.5 * h, z, 2 * u, 2 * t, c, m)
+    this.patch(x, y - 0.5 * h, z, 2 * u, 2 * t, c, m)
+  }
   arc(x, y, z, w, r, t, d, c, m = 0, n = 16, a = 0, b = PI) {
     const at = (j, out, v) => {
       const k = a + ((b - a) * j) / n

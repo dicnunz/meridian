@@ -79,7 +79,12 @@ async function revise() {
   })
   await page.addScriptTag({ content: code })
   await page.evaluate(() => {
-    window.sheetUpdate = window.proof.islands()
+    window.cayPress = window.proof.islands()
+    window.pulled = 0
+    window.sheetUpdate = (p, t) => {
+      window.pulled++
+      window.cayPress(p, t)
+    }
   })
 }
 async function batch(name, same) {
@@ -117,6 +122,7 @@ async function batch(name, same) {
         const t = v.clock ?? app.clock ?? 16.317
         const steps = v.steps || app.steps || 1
         for (let j = 1; j <= steps; j++) frame(performance.now(), v.tour, t - (steps - j) * 0.052)
+        if (!window.pulled) throw Error('Local review model did not run')
         const submit = performance.now() - start
         const gl = renderer.getContext()
         const image = renderer.domElement.toDataURL('image/jpeg', 0.968).split(',')[1]

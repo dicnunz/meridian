@@ -110,8 +110,12 @@ export function instrument() {
             src =
               "import * as testMaterials from './render.js'\nimport * as testLand from './land.js'\nimport * as testQueue from './streaming.js'\nimport * as testThree from 'three'\n" +
               src
-                .replace(/islands\s*=\s*lightShips\(\)/, 'islands=(p,t)=>window.sheetUpdate?.(p,t)')
+                .replace(
+                  /^\s+islands\s*=.*lightShips\(\).*,$/m,
+                  '\n    islands=(p,t)=>window.sheetUpdate?.(p,t),',
+                )
                 .replace('window.check = {', 'window.check = {testMaterials,testLand,testQueue,testThree,')
+            if (!src.includes('window.sheetUpdate')) throw Error('Proof view was not attached')
           }
           src = prelude + '\n' + src
         }
