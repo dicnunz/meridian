@@ -4,14 +4,17 @@ import vm from 'node:vm'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 
-const root='dist/tour'
+const section=process.argv[2] || 'tour'
+assert(['tour','film'].includes(section))
+const root='dist/'+section
+const interval=section==='film'?5:7
 const read=(name)=>fs.readFileSync(path.join(root,name))
 const page=read('index.html').toString()
 const script=read('cinema.js').toString()
-const main=fs.readFileSync('dist/index.html','utf8')
-assert.equal(main.match(/href="tour\/"/g)?.length,2)
+const main=fs.readFileSync(section==='film'?'dist/index.html':'dist/first/index.html','utf8')
+assert.equal(main.split(section==='film'?'href="/film/"':'href="tour/"').length-1,section==='film'?3:2)
 for(const [,url] of page.matchAll(/\b(?:src|href|poster)="(.*?)"/g)) {
-  const target=fs.statSync(path.join('dist',new URL(url,'https://example.test/tour/').pathname))
+  const target=fs.statSync(path.join('dist',new URL(url,'https://example.test/'+section+'/').pathname))
   assert(target.isDirectory()||target.size > 0, url)
 }
 const chapterText=read('scenes.vtt').toString()
@@ -96,7 +99,7 @@ for (const [i,li] of nodes.strip.children.entries()){
   assert(chapterText.includes(place.textContent+'\n'))
   assert(captions.includes(place.textContent+'\n'))
   btn.onclick()
-  assert.equal(film.currentTime,i*7)
+  assert.equal(film.currentTime,i*interval)
   film.send('timeupdate')
   assert.equal(btn.attrs['aria-current'],'true')
   assert.equal(nodes.counter.textContent,String(i+1).padStart(2,'0')+' / 25')
@@ -107,16 +110,16 @@ const simulateError=async () => {
 }
 await simulateError()
 assert(film.src.startsWith('blob:'))
-assert.equal(film.currentTime,168)
+assert.equal(film.currentTime,24*interval)
 assert.deepEqual(Buffer.from(await urls.get(film.src).arrayBuffer()),read(nodes.download.href))
 await simulateError()
 assert.equal(film.src,nodes.small.href)
-assert.equal(film.currentTime,168)
+assert.equal(film.currentTime,24*interval)
 rejectNetwork=true
 await simulateError()
 assert.equal(nodes.retry.hidden,false)
 nodes.retry.onclick()
 assert.equal(film.src,nodes.download.href)
-assert.equal(film.currentTime,168)
+assert.equal(film.currentTime,24*interval)
 assert.equal(nodes.notice.hidden,true)
 console.log('All 25 chapter jumps, labels, captions, local playback, smaller video, and 503 recovery pass.')

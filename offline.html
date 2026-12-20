@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+ <title>Download Meridian · The Glass Quarter</title>
+ <meta name="description" content="Save the full offline edition of Meridian as a single HTML file and explore it in your browser.">
+ <meta name="theme-color" content="#0a1820">
+ <link rel="icon" href="/tour/orbit.svg">
+ <style>
+ :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#fcfaf3;background:#091724;color-scheme:dark}
+ *{box-sizing:border-box}body{margin:0;isolation:isolate;min-height:100vh;min-height:100svh;padding:clamp(1.35rem,4.6vw,5.4rem);display:flex;flex-direction:column;justify-content:space-between;gap:5rem}
+ body:before,body:after{content:'';position:fixed;inset:0;z-index:-2;background:url('__SKY__') 65% center/cover no-repeat}
+ body:after{background:linear-gradient(95deg,#071318dc,transparent 92%),linear-gradient(#07182389,transparent 35%,#08111ad9);z-index:-1}
+ nav,footer,.logo,.tools{display:flex;align-items:center;gap:clamp(.83rem,2.8vw,2.8rem);flex-wrap:wrap}
+ nav{justify-content:space-between}a{color:inherit;text-underline-offset:.28em}nav a{text-decoration:none;padding:.56em 0;text-shadow:0 1px 6px #000}a:hover{color:#ffdc9e;text-decoration:underline}
+ .logo{letter-spacing:.29em;font-weight:600;font-size:clamp(1rem,1.63vw,1.62rem);text-transform:uppercase;flex-wrap:nowrap;gap:.56rem}
+ .logo img{width:2em}h1{font:normal clamp(3rem,6.3vw,7rem)/.99 Georgia,serif;letter-spacing:-.052em;text-wrap:balance;margin:.35em 0 .23em;max-width:13em;text-shadow:0 2px 24px #0003}
+ .label{letter-spacing:.18em;font-size:.92rem;text-transform:uppercase;color:#ffda98;font-weight:600}
+ p{font-size:clamp(1.07rem,1.37vw,1.38rem);max-width:36ch;line-height:1.51;text-wrap:pretty;color:#f4f6f6}
+ button,.action{display:inline-flex;justify-content:center;align-items:center;border:0;font:600 1.04rem/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:#ffda98;color:#101c20;text-decoration:none;cursor:pointer;padding:1em 1.4em;border-radius:2.3rem}
+ button:hover,.action:hover{background:#fff0ce;color:#0f1920;text-decoration:none}
+ [hidden]{display:none!important}button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:5px}
+ section{max-width:31rem;min-height:5.9rem;margin-top:1.9rem}
+ #loadmsg{margin:.93rem 0;font-size:1rem;font-variant-numeric:tabular-nums;line-height:1.45}
+ .track{max-width:24rem;background:#ffffff43;height:3px}.track div{background:#ffda98;width:0;height:100%;transition:width .2s ease}
+ footer{font-size:.93rem;color:#e5eaed}
+ @media(max-width:625px){body{gap:2rem}.logo{font-size:.97rem}.label{font-size:.82rem}footer{line-height:1.41}h1{max-width:9em}.tools{font-size:.95rem}nav{row-gap:0}nav .tools{width:100%;gap:1.7rem}}
+ </style>
+</head>
+<body>
+<nav aria-label="Meridian"><a class="logo" href="/"><img alt="" src="/tour/orbit.svg">Meridian</a><div class="tools"><a href="/">Play online</a><a href="/film/">Watch the film</a></div></nav>
+<main>
+<div class="label">Offline edition</div>
+<h1>The Glass Quarter</h1>
+<p id="offline-tip">Take the whole game with you in a single HTML file. Open it in a desktop browser with WebGL 2 and hardware acceleration.</p>
+<section aria-label="Download the game">
+<button id="download-again" type="button">Prepare download</button>
+<a id="offline-file" class="action" hidden>Save Meridian.html</a>
+<div id="loadmsg" role="status">125 MB · Includes the live guided tour</div>
+<div class="track"><div id="network-line"></div></div>
+<noscript>Enable JavaScript to download the file.</noscript>
+</section>
+</main>
+<footer><a href="/guide/">Field guide</a><a href="/360/">360° views</a><a href="/first/">Play the first edition</a><a href="/tour/">Watch An Acre of Sky</a></footer>
+<script>__TRANSFER__</script>
+</body></html>

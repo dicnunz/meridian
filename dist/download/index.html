@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+ <title>Download Meridian · The Glass Quarter</title>
+ <meta name="description" content="Save the full offline edition of Meridian as a single HTML file and explore it in your browser.">
+ <meta name="theme-color" content="#0a1820">
+ <link rel="icon" href="/tour/orbit.svg">
+ <style>
+ :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#fcfaf3;background:#091724;color-scheme:dark}
+ *{box-sizing:border-box}body{margin:0;isolation:isolate;min-height:100vh;min-height:100svh;padding:clamp(1.35rem,4.6vw,5.4rem);display:flex;flex-direction:column;justify-content:space-between;gap:5rem}
+ body:before,body:after{content:'';position:fixed;inset:0;z-index:-2;background:url('/glass/entry-14f8c9e785b27e550b4d3e.webp') 65% center/cover no-repeat}
+ body:after{background:linear-gradient(95deg,#071318dc,transparent 92%),linear-gradient(#07182389,transparent 35%,#08111ad9);z-index:-1}
+ nav,footer,.logo,.tools{display:flex;align-items:center;gap:clamp(.83rem,2.8vw,2.8rem);flex-wrap:wrap}
+ nav{justify-content:space-between}a{color:inherit;text-underline-offset:.28em}nav a{text-decoration:none;padding:.56em 0;text-shadow:0 1px 6px #000}a:hover{color:#ffdc9e;text-decoration:underline}
+ .logo{letter-spacing:.29em;font-weight:600;font-size:clamp(1rem,1.63vw,1.62rem);text-transform:uppercase;flex-wrap:nowrap;gap:.56rem}
+ .logo img{width:2em}h1{font:normal clamp(3rem,6.3vw,7rem)/.99 Georgia,serif;letter-spacing:-.052em;text-wrap:balance;margin:.35em 0 .23em;max-width:13em;text-shadow:0 2px 24px #0003}
+ .label{letter-spacing:.18em;font-size:.92rem;text-transform:uppercase;color:#ffda98;font-weight:600}
+ p{font-size:clamp(1.07rem,1.37vw,1.38rem);max-width:36ch;line-height:1.51;text-wrap:pretty;color:#f4f6f6}
+ button,.action{display:inline-flex;justify-content:center;align-items:center;border:0;font:600 1.04rem/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:#ffda98;color:#101c20;text-decoration:none;cursor:pointer;padding:1em 1.4em;border-radius:2.3rem}
+ button:hover,.action:hover{background:#fff0ce;color:#0f1920;text-decoration:none}
+ [hidden]{display:none!important}button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:5px}
+ section{max-width:31rem;min-height:5.9rem;margin-top:1.9rem}
+ #loadmsg{margin:.93rem 0;font-size:1rem;font-variant-numeric:tabular-nums;line-height:1.45}
+ .track{max-width:24rem;background:#ffffff43;height:3px}.track div{background:#ffda98;width:0;height:100%;transition:width .2s ease}
+ footer{font-size:.93rem;color:#e5eaed}
+ @media(max-width:625px){body{gap:2rem}.logo{font-size:.97rem}.label{font-size:.82rem}footer{line-height:1.41}h1{max-width:9em}.tools{font-size:.95rem}nav{row-gap:0}nav .tools{width:100%;gap:1.7rem}}
+ </style>
+</head>
+<body>
+<nav aria-label="Meridian"><a class="logo" href="/"><img alt="" src="/tour/orbit.svg">Meridian</a><div class="tools"><a href="/">Play online</a><a href="/film/">Watch the film</a></div></nav>
+<main>
+<div class="label">Offline edition</div>
+<h1>The Glass Quarter</h1>
+<p id="offline-tip">Take the whole game with you in a single HTML file. Open it in a desktop browser with WebGL 2 and hardware acceleration.</p>
+<section aria-label="Download the game">
+<button id="download-again" type="button">Prepare download</button>
+<a id="offline-file" class="action" hidden>Save Meridian.html</a>
+<div id="loadmsg" role="status">125 MB · Includes the live guided tour</div>
+<div class="track"><div id="network-line"></div></div>
+<noscript>Enable JavaScript to download the file.</noscript>
+</section>
+</main>
+<footer><a href="/guide/">Field guide</a><a href="/360/">360° views</a><a href="/first/">Play the first edition</a><a href="/tour/">Watch An Acre of Sky</a></footer>
+<script>// Both entry points use the same content-addressed files. The game can start
+// directly from these assets, the optional download reproduces the offline file.
+(() => {
+  const release = {"parts":[{"path":"/glass/333460691031ce5ad2451b.bin","length":2097152,"sha":"333460691031ce5ad2451b5f1942931463de30704525f24229a2082323143986"},{"path":"/glass/d603d5bc682d65b4553792.bin","length":2097152,"sha":"d603d5bc682d65b4553792ceb78e080e454953e0a1144969f80fea7dc955ab8a"},{"path":"/glass/d8611adb0890dacefc1b31.bin","length":2097152,"sha":"d8611adb0890dacefc1b31d3ec893295b5ee33c2b95560764e4cf2c26dfe10e4"},{"path":"/glass/29ecab22393c552be2f8f1.bin","length":2097152,"sha":"29ecab22393c552be2f8f12d3aaae36551dc3088b2674687300f93a6d3e81741"},{"path":"/glass/47bdc86887e6cd5ddc1d82.bin","length":2097152,"sha":"47bdc86887e6cd5ddc1d822c9ee30fa4c902092a131d7c4685c50d1a5056865a"},{"path":"/glass/aef2f7e6f2d9a85e8a3da2.bin","length":2097152,"sha":"aef2f7e6f2d9a85e8a3da27326fcf6693672a5b2d4de96d20004b5ad38455fa1"},{"path":"/glass/ff229be283600be34e75d0.bin","length":2097152,"sha":"ff229be283600be34e75d06a41a5b546e9cc4355185f47a346a2f899e31180bd"},{"path":"/glass/739d074ed35b048c56fade.bin","length":2097152,"sha":"739d074ed35b048c56fade08abb089d9d5ae6c6c7e86eccf1af060e1b6a66b80"},{"path":"/glass/967cc35945241be7a7268b.bin","length":2097152,"sha":"967cc35945241be7a7268b9eb9064491450cbedf75faae1f1cfaef2512944a73"},{"path":"/glass/55f4e2ef25730cba02138a.bin","length":2097152,"sha":"55f4e2ef25730cba02138a38fc29d1bf6257efcc89f54b23cf5ce0dd2b7b2969"},{"path":"/glass/c417a3a15bae2cb8f9295e.bin","length":2097152,"sha":"c417a3a15bae2cb8f9295ee5f7f8aea2807018692d551763c344ddeec57a2262"},{"path":"/glass/8936c37d95ee64c5f191aa.bin","length":2097152,"sha":"8936c37d95ee64c5f191aa5d52681a1ad4a091ed7a09553b5e29c4044f7ca297"},{"path":"/glass/7f6f4e306013cbc543760e.bin","length":2097152,"sha":"7f6f4e306013cbc543760e40ba844be58ff9aac410adcd0a2dae9955d875b812"},{"path":"/glass/9110641f6f9ea6a072beab.bin","length":2097152,"sha":"9110641f6f9ea6a072beaba2d8e9a8e1aedc253930550de9b257245f53e3e0ec"},{"path":"/glass/d66c023fdf9ef1498f9ed2.bin","length":2097152,"sha":"d66c023fdf9ef1498f9ed23ae54e007c21f4c8fe58ea7b9a2539e17a5bcd4265"},{"path":"/glass/c2ba72dc3a3c837b643ff6.bin","length":2097152,"sha":"c2ba72dc3a3c837b643ff69a990d71267316fcb2751861c6af852803cff1bec7"},{"path":"/glass/79941b3dcb1b015a40e96b.bin","length":2097152,"sha":"79941b3dcb1b015a40e96bb578bb686ef97bea10a3a2ea1baabd7fbf11dab7df"},{"path":"/glass/b06b84afd49c96dcd3a91d.bin","length":2097152,"sha":"b06b84afd49c96dcd3a91d63633b1f8c183c432171a7546f983b76450ca668a7"},{"path":"/glass/f261093444fb50c6963297.bin","length":2097152,"sha":"f261093444fb50c6963297bae7bc6db2223076a7371e132038f166916b9628a1"},{"path":"/glass/ad02321328829247d04c41.bin","length":2097152,"sha":"ad02321328829247d04c4193da8d4e6c9a885ae1f1086bdf060a85ec2ca17110"},{"path":"/glass/4da12fa9b1a5aa6af5c69a.bin","length":2097152,"sha":"4da12fa9b1a5aa6af5c69ab1b473aed888b1d5738e9e312bea5d36092315b788"},{"path":"/glass/1ebedcf0879ac1b737c6c6.bin","length":2097152,"sha":"1ebedcf0879ac1b737c6c6376a629c70da0532d613a2764c6f1ea0d7024d6137"},{"path":"/glass/07330f103f214fa40368c7.bin","length":2097152,"sha":"07330f103f214fa40368c7e11408a93cbf154e588b3669133d0a5410f70e260b"},{"path":"/glass/5e1a050887ae0a90f4b14b.bin","length":2097152,"sha":"5e1a050887ae0a90f4b14b4190796d619039854dd23829296c25e7ccddad32f8"},{"path":"/glass/891001401d0a6eceaa2249.bin","length":2097152,"sha":"891001401d0a6eceaa2249ef188d7d1f1b7c807a1bcfb2969d5f696cdf0e93a2"},{"path":"/glass/fa8f55308e49324bc9cc41.bin","length":2097152,"sha":"fa8f55308e49324bc9cc41271e723e50ae11a73a2d44ac77f32f1e4dd3a48895"},{"path":"/glass/559d5aaf3def1e94453889.bin","length":2097152,"sha":"559d5aaf3def1e944538899851b4acd2b575f605b72f8dd9176c6547b04d5e7b"},{"path":"/glass/5170d50eb6864abe03f7c3.bin","length":2097152,"sha":"5170d50eb6864abe03f7c3c151cd0e3d76248dbc83976bd8064aec17b0df16e7"},{"path":"/glass/fc793df4f5cfb747ac1f30.bin","length":2097152,"sha":"fc793df4f5cfb747ac1f30badfc461bc141c76d951339b8d415885647ebe59ff"},{"path":"/glass/113aaa520d2e3507df69d2.bin","length":2097152,"sha":"113aaa520d2e3507df69d23b50a69006c1b41e7198beb63a633ab3078d60abb5"},{"path":"/glass/2e2f5f0cb78fff3c01e141.bin","length":2097152,"sha":"2e2f5f0cb78fff3c01e141bcef9ade8c3a3502cb1689fa1f43c99c47b97dbc1b"},{"path":"/glass/a79c1ad12adfbd4900ab32.bin","length":2097152,"sha":"a79c1ad12adfbd4900ab329a569c4450ae8fdd9e8d1a9aad4339f80aee385d19"},{"path":"/glass/f9814fa9db9e6ab0b663a8.bin","length":2097152,"sha":"f9814fa9db9e6ab0b663a8287570d102fa2ef7701017662de4456ca18bbf6796"},{"path":"/glass/2ae85f4de70ca03ec845e8.bin","length":2097152,"sha":"2ae85f4de70ca03ec845e8682aecb17ef20ae23d9772c83e807b9e39e2aadba5"},{"path":"/glass/13085bdc842a13b04048bd.bin","length":2097152,"sha":"13085bdc842a13b04048bd66618a5aba8c40ac1c5cf4d963e86d371c8891e8a9"},{"path":"/glass/be626601420edf8d486eb3.bin","length":2097152,"sha":"be626601420edf8d486eb3503f46854ad4fee9ebdc1874f3d3d71d642996b133"},{"path":"/glass/f09358b954dadc5dd03bf7.bin","length":2097152,"sha":"f09358b954dadc5dd03bf7475ad7e671c00cc9c3deb75635abbd68e8330b63e3"},{"path":"/glass/fe106ef21d0028e1701943.bin","length":2097152,"sha":"fe106ef21d0028e17019438828bfaeedf2e9a2a4cfd9399883b2e32725176c0b"},{"path":"/glass/e827653af710ce9046f8f9.bin","length":2097152,"sha":"e827653af710ce9046f8f9ac8a41dea61c6a88ee7dc16e9b2317ef15ee4e0189"},{"path":"/glass/4c71150bd4fb3d1059613e.bin","length":2097152,"sha":"4c71150bd4fb3d1059613eef33e0282ddfffa4ac572d9eefb99d6e841d6294c4"},{"path":"/glass/4ec2e452d415f116504f82.bin","length":1002023,"sha":"4ec2e452d415f116504f828f28c9d3a081cf905926afecea4252a937e5990a37"}],"layout":{"files":{"aerial_grass_rock.jpg":{"asset":{"prefix":"data:image/jpeg;base64,","offset":0,"length":666655}},"aerial_rocks_01.jpg":{"asset":{"prefix":"data:image/jpeg;base64,","offset":666655,"length":812635}},"annulus.png":{"asset":{"prefix":"data:image/png;base64,","offset":1479290,"length":12119}},"asphalt_02.jpg":{"asset":{"prefix":"data:image/jpeg;base64,","offset":1491409,"length":731707}},"atrium.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":2223116,"length":742990}},"bark_brown_02.jpg":{"asset":{"prefix":"data:image/jpeg;base64,","offset":2966106,"length":659592}},"biomes.jpg":{"asset":{"prefix":"data:image/jpeg;base64,","offset":3625698,"length":3993931}},"boughs.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":7619629,"length":426100}},"bracken.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":8045729,"length":770300}},"bridges.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":8816029,"length":1211908}},"bushels.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":10027937,"length":693562}},"canopy.jpg":{"asset":{"prefix":"data:image/jpeg;base64,","offset":10721499,"length":844143}},"cladding.jpg":{"asset":{"prefix":"data:image/jpeg;base64,","offset":11565642,"length":1052270}},"cloud.png":{"asset":{"prefix":"data:image/png;base64,","offset":12617912,"length":261625}},"complexion.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":12879537,"length":1036002}},"creases.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":13915539,"length":70588}},"cumulus.png":{"asset":{"prefix":"data:image/png;base64,","offset":13986127,"length":1319872}},"flats.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":15305999,"length":1159896}},"foundry.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":16465895,"length":688070}},"gloss.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":17153965,"length":1394136}},"grass_ground.jpg":{"asset":{"prefix":"data:image/jpeg;base64,","offset":18548101,"length":876584}},"gravel_road.jpg":{"asset":{"prefix":"data:image/jpeg;base64,","offset":19424685,"length":684038}},"grey_roof_01.jpg":{"asset":{"prefix":"data:image/jpeg;base64,","offset":20108723,"length":419760}},"hallField.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":20528483,"length":306720}},"hangar.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":20835203,"length":3138936}},"heliograph.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":23974139,"length":1111798}},"hollis.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":25085937,"length":815202}},"hothouse.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":25901139,"length":1308454}},"indirect.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":27209593,"length":620646}},"joinery.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":27830239,"length":1979020}},"journeys.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":29809259,"length":794540}},"letterpress.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":30603799,"length":1549590}},"linePlates.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":32153389,"length":1281628}},"lintel.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":33435017,"length":185292}},"lithos.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":33620309,"length":366986}},"locks.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":33987295,"length":1066344}},"loom.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":35053639,"length":1165952}},"lucent.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":36219591,"length":356878}},"lunation.jpg":{"asset":{"prefix":"data:image/jpeg;base64,","offset":36576469,"length":233611}},"milkyway.jpg":{"asset":{"prefix":"data:image/jpeg;base64,","offset":36810080,"length":251454}},"mill.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":37061534,"length":2120714}},"mouldings.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":39182248,"length":623986}},"mullion.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":39806234,"length":653364}},"oak_wood_planks.jpg":{"asset":{"prefix":"data:image/jpeg;base64,","offset":40459598,"length":696814}},"outingCards.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":41156412,"length":1533474}},"overstory.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":42689886,"length":630726}},"prairie.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":43320612,"length":460972}},"print_01-1.jpg":{"asset":{"prefix":"data:image/jpeg;base64,","offset":43781584,"length":131150}},"print_04-0.jpg":{"asset":{"prefix":"data:image/jpeg;base64,","offset":43912734,"length":105786}},"print_07-1.jpg":{"asset":{"prefix":"data:image/jpeg;base64,","offset":44018520,"length":76082}},"print_10-1.jpg":{"asset":{"prefix":"data:image/jpeg;base64,","offset":44094602,"length":115692}},"print_12-1.jpg":{"asset":{"prefix":"data:image/jpeg;base64,","offset":44210294,"length":55332}},"printer.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":44265626,"length":933726}},"relief.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":45199352,"length":1146170}},"ripples.png":{"asset":{"prefix":"data:image/png;base64,","offset":46345522,"length":336992}},"roomCards.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":46682514,"length":603692}},"roughed.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":47286206,"length":1191090}},"shophands.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":48477296,"length":2914712}},"signpaint.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":51392008,"length":824952}},"soil.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":52216960,"length":1406806}},"stand.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":53623766,"length":940946}},"suite.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":54564712,"length":1118576}},"suiteField.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":55683288,"length":214914}},"things.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":55898202,"length":1349584}},"trials.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":57247786,"length":444858}},"vapour.jpg":{"asset":{"prefix":"data:image/jpeg;base64,","offset":57692644,"length":435189}},"velvet.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":58127833,"length":794338}},"wardrobe.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":58922171,"length":580180}},"weekend.webp":{"asset":{"prefix":"data:image/webp;base64,","offset":59502351,"length":2468542}},"height.png":[{"asset":{"prefix":"","offset":61970893,"length":4624899}},2048,2048,{"asset":{"prefix":"","offset":66595792,"length":728965}},[{"asset":{"prefix":"","offset":67324757,"length":45920}},65536,null]]},"landmarkData":[{"asset":{"prefix":"data:image/webp;base64,","offset":67370677,"length":6142}},{"asset":{"prefix":"data:image/webp;base64,","offset":67376819,"length":5036}},{"asset":{"prefix":"data:image/webp;base64,","offset":67381855,"length":5410}},{"asset":{"prefix":"data:image/webp;base64,","offset":67387265,"length":5304}},{"asset":{"prefix":"data:image/webp;base64,","offset":67392569,"length":6452}},{"asset":{"prefix":"data:image/webp;base64,","offset":67399021,"length":7208}},{"asset":{"prefix":"data:image/webp;base64,","offset":67406229,"length":5716}},{"asset":{"prefix":"data:image/webp;base64,","offset":67411945,"length":1810}},{"asset":{"prefix":"data:image/webp;base64,","offset":67413755,"length":7790}},{"asset":{"prefix":"data:image/webp;base64,","offset":67421545,"length":6742}},{"asset":{"prefix":"data:image/webp;base64,","offset":67428287,"length":5998}},{"asset":{"prefix":"data:image/webp;base64,","offset":67434285,"length":3910}},{"asset":{"prefix":"data:image/webp;base64,","offset":67438195,"length":7648}},{"asset":{"prefix":"data:image/webp;base64,","offset":67445843,"length":1914}},{"asset":{"prefix":"data:image/webp;base64,","offset":67447757,"length":5348}},{"asset":{"prefix":"data:image/webp;base64,","offset":67453105,"length":4652}},{"asset":{"prefix":"data:image/webp;base64,","offset":67457757,"length":6762}},{"asset":{"prefix":"data:image/webp;base64,","offset":67464519,"length":7496}},{"asset":{"prefix":"data:image/webp;base64,","offset":67472015,"length":5586}},{"asset":{"prefix":"data:image/webp;base64,","offset":67477601,"length":3788}},{"asset":{"prefix":"data:image/webp;base64,","offset":67481389,"length":3652}},{"asset":{"prefix":"data:image/webp;base64,","offset":67485041,"length":3430}},{"asset":{"prefix":"data:image/webp;base64,","offset":67488471,"length":7548}},{"asset":{"prefix":"data:image/webp;base64,","offset":67496019,"length":5098}},{"asset":{"prefix":"data:image/webp;base64,","offset":67501117,"length":4256}},{"asset":{"prefix":"data:image/webp;base64,","offset":67505373,"length":4700}},{"asset":{"prefix":"data:image/webp;base64,","offset":67510073,"length":6994}},{"asset":{"prefix":"data:image/webp;base64,","offset":67517067,"length":6474}},{"asset":{"prefix":"data:image/webp;base64,","offset":67523541,"length":7540}},{"asset":{"prefix":"data:image/webp;base64,","offset":67531081,"length":5028}},{"asset":{"prefix":"data:image/webp;base64,","offset":67536109,"length":5780}},{"asset":{"prefix":"data:image/webp;base64,","offset":67541889,"length":6630}},{"asset":{"prefix":"data:image/webp;base64,","offset":67548519,"length":8124}},{"asset":{"prefix":"data:image/webp;base64,","offset":67556643,"length":7430}},{"asset":{"prefix":"data:image/webp;base64,","offset":67564073,"length":8190}},{"asset":{"prefix":"data:image/webp;base64,","offset":67572263,"length":10552}},{"asset":{"prefix":"data:image/webp;base64,","offset":67582815,"length":11912}},{"asset":{"prefix":"data:image/webp;base64,","offset":67594727,"length":10578}},{"asset":{"prefix":"data:image/webp;base64,","offset":67605305,"length":9568}},{"asset":{"prefix":"data:image/webp;base64,","offset":67614873,"length":8418}},{"asset":{"prefix":"data:image/webp;base64,","offset":67623291,"length":6492}}],"mailData":[{"asset":{"prefix":"data:image/jpeg;base64,","offset":67629783,"length":71604}},{"asset":{"prefix":"data:image/jpeg;base64,","offset":67701387,"length":121627}},{"asset":{"prefix":"data:image/jpeg;base64,","offset":67823014,"length":98755}},{"asset":{"prefix":"data:image/jpeg;base64,","offset":67921769,"length":77485}},{"asset":{"prefix":"data:image/jpeg;base64,","offset":67999254,"length":109866}}],"channelData":{"asset":{"prefix":"","offset":68109120,"length":3493046}},"furnitureData":[{"asset":{"prefix":"","offset":71602166,"length":661525}},1447620,[12,1,0,12796,7,7,9384,1,1,12,1,0,25522,7,7,16671,1,1,12,1,0,17360,7,7,12843,1,1,12,1,0,21007,7,7,10749,1,1,12,1,0,9898,7,7,9054,1,1,12,1,0,16800,7,7,7656,1,1,12,1,0,109095,7,7,26778,1,1,12,1,0,15715,7,7,10944,1,1,12,1,0,5404,7,7,3624,1,1,12,1,0,17402,7,7,7620,1,1,12,1,0,19796,7,7,13071,1,1,12,1,0,17990,7,7,11919,1,1,12,1,0,45276,7,7,20868,1,1,12,1,0,36708,7,7,16566,1,1,12,1,0,13524,7,7,6009,1,1,12,1,0,34020,7,7,13596,1,1,12,1,0,11291,7,7,6069,1,1,12,1,0,10143,7,7,7308,1,1,12,1,0,13832,7,7,6570,1,1,12,1,0,14532,7,7,5160,1,1,12,1,0,20076,7,7,12912,1,1]],"houndData":[{"asset":{"prefix":"","offset":72263691,"length":131849}},216012,[2,1,0,1554,3,3,3096,1,1,2,1,0,6504,3,3,12996,1,1,2,1,0,27954,3,3,55896,1,1]],"hideData":[{"asset":{"prefix":"","offset":72395540,"length":260658}},427446,[2,1,0,2034,3,3,4056,1,1,2,1,0,5904,3,3,11796,1,1,2,1,0,15819,3,3,31626,1,1,2,1,0,2034,3,3,4056,1,1,2,1,0,5904,3,3,11796,1,1,2,1,0,15819,3,3,31626,1,1,2,1,0,2034,3,3,4056,1,1,2,1,0,5904,3,3,11796,1,1,2,1,0,15819,3,3,31626,1,1]],"forestData":[{"asset":{"prefix":"","offset":72656198,"length":70625}},127120,[12,1,0,7770,7,7,5256,1,1,12,1,0,3780,7,7,2664,1,1,12,1,0,9254,7,7,4434,1,1,12,1,0,147,7,7,69,1,1,12,1,0,1218,7,7,663,1,1,12,1,0,2128,7,7,888,1,1,12,1,0,462,7,7,213,1,1,12,1,0,2289,7,7,1101,1,1,12,1,0,3248,7,7,1893,1,1,12,1,0,7133,7,7,3048,1,1,12,1,0,1407,7,7,834,1,1,12,1,0,210,7,7,96,1,1,12,1,0,84,7,7,42,1,1,12,1,0,2149,7,7,912,1,1]],"propData":[{"asset":{"prefix":"","offset":72726823,"length":849087}},1519382,[12,1,0,14091,7,7,10932,1,1,12,1,0,7378,7,7,5466,1,1,12,1,0,16926,7,7,9906,1,1,12,1,0,15309,7,7,10458,1,1,12,1,0,16765,7,7,10911,1,1,12,1,0,25879,7,7,12012,1,1,12,1,0,3619,7,7,2322,1,1,12,1,0,6265,7,7,4644,1,1,12,1,0,8302,7,7,4956,1,1,12,1,0,8148,7,7,6414,1,1,12,1,0,4991,7,7,4032,1,1,12,1,0,13041,7,7,8187,1,1,12,1,0,23261,7,7,8178,1,1,12,1,0,9303,7,7,4698,1,1,12,1,0,22652,7,7,6933,1,1,12,1,0,18788,7,7,6336,1,1,12,1,0,7700,7,7,3705,1,1,12,1,0,11515,7,7,5838,1,1,12,1,0,46977,7,7,20898,1,1,12,1,0,48146,7,7,16035,1,1,12,1,0,5243,7,7,3072,1,1,12,1,0,5992,7,7,4326,1,1,12,1,0,7252,7,7,5262,1,1,12,1,0,35028,7,7,14343,1,1,12,1,0,8764,7,7,5910,1,1,12,1,0,2849,7,7,2016,1,1,12,1,0,10416,7,7,6759,1,1,12,1,0,9828,7,7,7440,1,1,12,1,0,7350,7,7,2106,1,1,12,1,0,7126,7,7,3006,1,1,12,1,0,22477,7,7,16449,1,1,12,1,0,12033,7,7,9486,1,1,12,1,0,6860,7,7,3774,1,1,12,1,0,6006,7,7,3789,1,1,12,1,0,16324,7,7,9255,1,1,12,1,0,4683,7,7,2118,1,1]],"treeData":[{"asset":{"prefix":"","offset":73575910,"length":140450}},187662,[2,1,0,2528,8,8,8470,11,11,2,1,0,2512,8,8,8338,11,11,2,1,0,1464,8,8,6424,11,11,2,1,0,312,8,8,858,11,11,2,1,0,2528,8,8,8899,11,11,2,1,0,2512,8,8,8635,11,11,2,1,0,1464,8,8,6424,11,11,2,1,0,312,8,8,869,11,11,2,1,0,2528,8,8,9075,11,11,2,1,0,2512,8,8,8085,11,11,2,1,0,1464,8,8,6424,11,11,2,1,0,312,8,8,858,11,11]],"marketData":[{"asset":{"prefix":"","offset":73716360,"length":403500}},843406,[12,1,0,2989,7,7,2178,1,1,12,1,0,1883,7,7,1296,1,1,12,1,0,1841,7,7,1308,1,1,12,1,0,2198,7,7,1770,1,1,12,1,0,3528,7,7,2316,1,1,12,1,0,3864,7,7,2460,1,1,12,1,0,2366,7,7,1422,1,1,12,1,0,2520,7,7,1938,1,1,12,1,0,2884,7,7,2220,1,1,12,1,0,2968,7,7,1710,1,1,12,1,0,11389,7,7,8544,1,1,12,1,0,12726,7,7,5160,1,1,12,1,0,49455,7,7,21975,1,1,12,1,0,2457,7,7,2172,1,1,12,1,0,18165,7,7,9678,1,1,12,1,0,19103,7,7,12006,1,1,12,1,0,7049,7,7,5754,1,1,12,1,0,10388,7,7,6336,1,1,12,1,0,4459,7,7,3252,1,1,12,1,0,41468,7,7,12774,1,1,12,1,0,58940,7,7,16956,1,1,12,1,0,7168,7,7,2472,1,1,12,1,0,18830,7,7,7092,1,1]],"wardrobeData":[{"asset":{"prefix":"","offset":74119860,"length":1481842}},2574840,[2,1,0,14094,6,6,12360,1,1,2,1,0,16776,6,6,14400,1,1,2,1,0,23226,6,6,17988,1,1,2,1,0,24210,6,6,21504,1,1,2,1,0,51132,6,6,44868,1,1,2,1,0,24996,6,6,20958,1,1,2,1,0,14436,6,6,12708,1,1,2,1,0,14184,6,6,12468,1,1,2,1,0,11424,6,6,9960,1,1,2,1,0,10464,6,6,9192,1,1,2,1,0,15252,6,6,12384,1,1,2,1,0,10464,6,6,9192,1,1,2,1,0,23976,6,6,23790,1,1,2,1,0,20172,6,6,19968,1,1,2,1,0,14094,6,6,12360,1,1,2,1,0,16776,6,6,14400,1,1,2,1,0,23226,6,6,17988,1,1,2,1,0,24210,6,6,21504,1,1,2,1,0,51132,6,6,44868,1,1,2,1,0,24996,6,6,20958,1,1,2,1,0,14436,6,6,12708,1,1,2,1,0,14184,6,6,12468,1,1,2,1,0,11424,6,6,9960,1,1,2,1,0,10464,6,6,9192,1,1,2,1,0,15252,6,6,12384,1,1,2,1,0,10464,6,6,9192,1,1,2,1,0,24252,6,6,24090,1,1,2,1,0,20124,6,6,19944,1,1,2,1,0,5376,6,6,4440,1,1,2,1,0,5718,6,6,4437,1,1,2,1,0,7338,6,6,4440,1,1,2,1,0,5604,6,6,4440,1,1,2,1,0,6444,6,6,4431,1,1,2,1,0,5994,6,6,4422,1,1,2,1,0,5442,6,6,4440,1,1,2,1,0,5424,6,6,4437,1,1,2,1,0,1482,6,6,993,1,1,2,1,0,1476,6,6,993,1,1,2,1,0,1818,6,6,996,1,1,2,1,0,1476,6,6,993,1,1,2,1,0,834,6,6,732,1,1,2,1,0,822,6,6,729,1,1,2,1,0,5490,6,6,4437,1,1,2,1,0,5790,6,6,4437,1,1,2,1,0,7308,6,6,4437,1,1,2,1,0,5640,6,6,4437,1,1,2,1,0,6534,6,6,4428,1,1,2,1,0,6042,6,6,4431,1,1,2,1,0,5442,6,6,4437,1,1,2,1,0,5424,6,6,4440,1,1,2,1,0,1506,6,6,993,1,1,2,1,0,1506,6,6,996,1,1,2,1,0,1842,6,6,996,1,1,2,1,0,1506,6,6,996,1,1,2,1,0,804,6,6,732,1,1,2,1,0,804,6,6,729,1,1,2,1,0,1812,6,6,1365,1,1,2,1,0,2028,6,6,1368,1,1,2,1,0,2238,6,6,1365,1,1,2,1,0,1800,6,6,1368,1,1,2,1,0,1974,6,6,1368,1,1,2,1,0,2046,6,6,1365,1,1,2,1,0,1818,6,6,1368,1,1,2,1,0,1812,6,6,1368,1,1,2,1,0,504,6,6,270,1,1,2,1,0,486,6,6,270,1,1,2,1,0,576,6,6,267,1,1,2,1,0,486,6,6,270,1,1,2,1,0,222,6,6,180,1,1,2,1,0,216,6,6,174,1,1,2,1,0,1854,6,6,1368,1,1,2,1,0,2064,6,6,1368,1,1,2,1,0,2286,6,6,1365,1,1,2,1,0,1842,6,6,1365,1,1,2,1,0,1956,6,6,1365,1,1,2,1,0,2040,6,6,1359,1,1,2,1,0,1836,6,6,1368,1,1,2,1,0,1818,6,6,1365,1,1,2,1,0,516,6,6,270,1,1,2,1,0,486,6,6,267,1,1,2,1,0,564,6,6,270,1,1,2,1,0,486,6,6,267,1,1,2,1,0,222,6,6,180,1,1,2,1,0,216,6,6,174,1,1]],"castingData":[{"asset":{"prefix":"","offset":75601702,"length":529693}},1095142,[2,1,0,36780,4,4,54900,1,1,2,1,0,5388,4,4,7920,1,1,2,1,0,744,4,4,1059,1,1,2,1,0,7792,4,4,11448,1,1,2,1,0,5372,4,4,7917,1,1,2,1,0,756,4,4,1056,1,1,2,1,0,3740,4,4,5532,1,1,2,1,0,3740,4,4,5532,1,1,2,1,0,736,4,4,1053,1,1,2,1,0,23908,4,4,35850,1,1,2,1,0,5288,4,4,7920,1,1,2,1,0,712,4,4,1056,1,1,2,1,0,34304,4,4,51444,1,1,2,1,0,5288,4,4,7920,1,1,2,1,0,712,4,4,1056,1,1,2,1,0,5496,4,4,8256,1,1,2,1,0,5272,4,4,7920,1,1,2,1,0,696,4,4,1056,1,1,2,1,0,24176,4,4,36204,1,1,2,1,0,5312,4,4,7917,1,1,2,1,0,728,4,4,1059,1,1,2,1,0,36616,4,4,54900,1,1,2,1,0,5296,4,4,7920,1,1,2,1,0,720,4,4,1056,1,1]],"headData":[{"asset":{"prefix":"","offset":76131395,"length":820734}},1598230,[3,1,0,25740,1,1,13524,3,0,13524,3,3,148764,3,13524,3,1,0,5673,1,1,2757,3,0,2757,3,3,30327,3,2757,1,1,0,920,4,4,1,1,0,2836,4,4,1,1,0,948,4,4,1,1,0,424,4,4,1,1,0,920,4,4,1,1,0,2952,4,4,1,1,0,948,4,4,1,1,0,424,4,4,1,1,0,920,4,4,1,1,0,2952,4,4,1,1,0,948,4,4,1,1,0,424,4,4,9016,2,2,4508,1,0,2,1,0,5706,3,3,62766,3,5706,2,1,0,36,1,1,25416,8,8,6354,2,2,11034,1,1,2,1,0,36,1,1,16488,8,8,4122,2,2,10032,1,1,2,1,0,36,1,1,8568,8,8,2142,2,2,5766,1,1,2,1,0,36,1,1,7928,8,8,1982,2,2,3150,1,1,2,1,0,36,1,1,47688,8,8,11922,2,2,25422,1,1,2,1,0,36,1,1,14072,8,8,3518,2,2,6744,1,1,2,1,0,36,1,1,18208,8,8,4552,2,2,6576,1,1,2,1,0,36,1,1,32392,8,8,8098,2,2,16056,1,1,2,1,0,36,1,1,38168,8,8,9542,2,2,16554,1,1,2,1,0,36,1,1,26512,8,8,6628,2,2,12324,1,1,2,1,0,36,1,1,1008,8,8,252,2,2,576,1,1,2,1,0,36,1,1,1008,8,8,252,2,2,576,1,1,2,1,0,36,1,1,1008,8,8,252,2,2,576,1,1,2,1,0,36,1,1,1008,8,8,252,2,2,576,1,1,2,1,0,36,1,1,2000,8,8,500,2,2,1104,1,1,2,1,0,36,1,1,2000,8,8,500,2,2,1104,1,1,2,1,0,946,1,1,2568,1,1,2,1,0,549,1,1,2565,1,1,2,1,0,481,1,1,2568,1,1,2,1,0,832,1,1,2565,1,1,2,1,0,1008,1,1,3684,1,1,2,1,0,761,1,1,2568,1,1,2,1,0,1455,1,1,2568,1,1,2,1,0,826,1,1,2565,1,1,2,1,0,833,1,1,2556,1,1,2,1,0,813,1,1,2568,1,1]],"courtData":{"asset":{"prefix":"","offset":76952129,"length":184748}},"vinylData":{"asset":{"prefix":"","offset":77136877,"length":254996}},"harpData":{"asset":{"prefix":"","offset":77391873,"length":348025}},"reelData":{"asset":{"prefix":"","offset":77739898,"length":344974}},"classicScoreData":{"asset":{"prefix":"","offset":78084872,"length":2800986}},"scoreData":{"asset":{"prefix":"","offset":80885858,"length":2501373}},"ambienceData":{"asset":{"prefix":"","offset":83387231,"length":1500872}}},"head":{"path":"/glass/shell-a09a3ca8b706a9e2cf4981.bin","length":585456,"sha":"a09a3ca8b706a9e2cf4981297c82e549a80de2038b9a0f490aeb4d55ab7fc6cc"},"code":{"path":"/glass/engine-342694baf76d062c374515.js","length":7047453,"sha":"342694baf76d062c37451565bd15db3ebbe7db9bc6297a774f8d06c2ea446195"},"images":[{"path":"/glass/entry-0e1663c39fbf26b3107c01.webp","length":890584,"sha":"0e1663c39fbf26b3107c01f49c6327efe3207c1f6866e1331bb219b3a8820e6a","mime":"data:image/webp;base64,"},{"path":"/glass/entry-5a964857c6d834b545a636.webp","length":687338,"sha":"5a964857c6d834b545a636b728ef451ea8388fb0de6803008c79596ad42a3252","mime":"data:image/webp;base64,"},{"path":"/glass/entry-14f8c9e785b27e550b4d3e.webp","length":769322,"sha":"14f8c9e785b27e550b4d3e67f0722b613f19abab93c9accbdc5594409ac199b2","mime":"data:image/webp;base64,"},{"path":"/glass/entry-39706a80f8f3219e22610a.jpg","length":534754,"sha":"39706a80f8f3219e22610afcbb7163e1e3f03a9ea31533febaffa619744452be","mime":"data:image/jpeg;base64,"}],"jsAt":20743,"jsLength":7026707,"tail":"<\/script>\n  <\/body>\n<\/html>\n","fileBytes":124650679,"fileSha":"0de1a6b94d409240104cbf824698af464cec9f6788a28647496da0325dec8990","integrity":"sha256-NCaUuvdtBiw3RRVlvRXbPrvn25vGKXp3T40GwupEYZU="}
+  const $ = name => document.getElementById(name)
+  const archive = $('offline-file')
+  const status = $('loadmsg')
+  const retry = $('download-again')
+  const parts = release.parts
+  const total = parts.reduce((n, part) => n + part.length, 0)
+  const cache = Array(parts.length)
+  const delay = ms => new Promise(resolve => setTimeout(resolve, ms))
+  let received = 0, active = false, launched = false
+  function progress() {
+    const percent = Math.floor(100 * received / total)
+    status.textContent = (archive ? 'Preparing the file' : 'Loading Meridian') + ' · ' + percent + '%'
+    $('network-line').style.width = percent + '%'
+  }
+  const sum = async bytes => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)),
+    c => c.toString(16).padStart(2, '0')).join('')
+  async function read(part) {
+    for (let attempt = 0; ; attempt++) {
+      const controller = new AbortController()
+      const deadline = setTimeout(() => controller.abort(), 60000)
+      try {
+        const response = await fetch(part.path, { cache: attempt ? 'reload' : 'force-cache',
+          credentials: 'same-origin', signal: controller.signal })
+        if (!response.ok || response.redirected) throw Error('HTTP ' + response.status)
+        const bytes = await response.arrayBuffer()
+        if (bytes.byteLength !== part.length) throw Error('Incomplete transfer')
+        if (window.crypto?.subtle && (await sum(bytes)) !== part.sha) throw Error('Inconsistent transfer')
+        return bytes
+      } catch (error) {
+        if (attempt >= 2) throw error
+        await delay(420 * (attempt + 1))
+      } finally { clearTimeout(deadline) }
+    }
+  }
+  async function chunks() {
+    let next = 0, failed = false
+    async function lane() {
+      while (!failed && next < parts.length) {
+        const i = next++
+        if (cache[i]) continue
+        try {
+          cache[i] = await read(parts[i])
+          received += parts[i].length
+          progress()
+        } catch { failed = true }
+      }
+    }
+    await Promise.all(Array.from({length:4},lane))
+    if (failed) throw Error('Transfer interrupted')
+  }
+  function engine() {
+    if (typeof window.startMeridian === 'function') return Promise.resolve()
+    return new Promise((resolve,reject) => {
+      const node = document.createElement('script')
+      node.src = release.code.path
+      node.integrity = release.integrity
+      node.onload = () => typeof window.startMeridian === 'function' ? resolve() : reject(Error('Empty program'))
+      node.onerror = () => { node.remove(); reject(Error('Program unavailable')) }
+      document.body.appendChild(node)
+    })
+  }
+  function b64(blob) {
+    return new Promise((resolve,reject) => {
+      const r = new FileReader()
+      r.onerror = () => reject(r.error)
+      r.onload = () => resolve(r.result.slice(r.result.indexOf(',') + 1))
+      r.readAsDataURL(blob)
+    })
+  }
+  async function unpack(layout,blob) {
+    if (!layout || typeof layout !== 'object') return layout
+    if (layout.asset) {
+      const { prefix, offset, length } = layout.asset
+      return prefix + await b64(blob.slice(offset,offset+length))
+    }
+    const out = Array.isArray(layout) ? [] : Object.fromEntries(Object.keys(layout).map(k=>[k,null]))
+    // Limit the number of simultaneous image readers on phones.
+    const keys = Object.keys(layout)
+    for (let start=0; start<keys.length; start+=12) {
+      await Promise.all(keys.slice(start,start+12).map(async k => { out[k] = await unpack(layout[k],blob) }))
+    }
+    return out
+  }
+  async function restore(values) {
+    const decoder = new TextDecoder()
+    const [template,program,...images] = await Promise.all([release.head,release.code,...release.images].map(read))
+    let prefix = decoder.decode(template)
+    for (const [i, bytes] of images.entries()) {
+      prefix = prefix.replace('@@COVER'+i+'@@',release.images[i].mime + await b64(new Blob([bytes])))
+    }
+    const js = new Uint8Array(program,release.jsAt,release.jsLength)
+    const pieces = [prefix]
+    for (const key of Object.keys(values)) {
+      pieces.push('const '+key+'=',JSON.stringify(values[key]),';')
+      delete values[key]
+    }
+    const html = new Blob([...pieces,js,release.tail],{type:'text/html;charset=utf-8'})
+    if (html.size !== release.fileBytes || !(window.crypto?.subtle) ||
+      (await sum(await html.arrayBuffer())) !== release.fileSha) throw Error('Offline file could not be verified')
+    return html
+  }
+  function ready(file) {
+    const path = URL.createObjectURL(file)
+    archive.href = path
+    archive.download = 'Meridian.html'
+    archive.hidden = false
+    retry.hidden = true
+    status.textContent = 'File verified · 124,650,679 bytes'
+    $('offline-tip').textContent = 'Save the file, then open it in a desktop browser. It works without a connection.'
+    archive.focus()
+  }
+  async function start() {
+    if (active) return
+    if (launched) return location.reload()
+    active = true
+    retry.hidden = true
+    try {
+      if (!archive && typeof WebGL2RenderingContext === 'undefined') {
+        window.meridianArrival.error('WebGL 2 unavailable')
+        return
+      }
+      if (archive && !window.crypto?.subtle) {
+        status.textContent = 'Open this page over HTTPS to verify the game file.'
+        return
+      }
+      progress()
+      await chunks()
+      status.textContent = archive ? 'Assembling Meridian.html' : 'Preparing the game'
+      if (!archive) await engine()
+      const bytes = new Blob(cache)
+      const assets = await unpack(release.layout,bytes)
+      if (archive) {
+        status.textContent = 'Checking the file'
+        ready(await restore(assets))
+      } else {
+        status.textContent = 'Reading terrain and textures'
+        $('network-line').hidden = true
+        launched = true
+        window.startMeridian(assets)
+        delete window.startMeridian
+      }
+      retry.onclick = null
+      cache.length = 0
+    } catch (error) {
+      console.warn('Meridian startup', error.message)
+      if (launched) {
+        retry.textContent = 'Reload'
+        status.textContent = 'Could not start Meridian. Reload to try again.'
+      } else {
+        retry.textContent = 'Try again'
+        status.textContent = received >= total ? 'Could not verify all files.' :
+          'Download paused at '+Math.floor(100*received/total)+'%. Check your connection.'
+      }
+      retry.hidden = false
+      active = false
+    }
+  }
+  retry.onclick = start
+  if (!archive) start()
+})()
+</script>
+</body></html>
