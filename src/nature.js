@@ -167,11 +167,19 @@ function spritemat() {
       alphaToCoverage: true,
       simple: `
  ${farBranch}
+ ${farLight}
  varying vec4 wood;
  void main(){
    vec4 tile=canopySample();
    if(tile.a<.36||fade<=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))))discard;
    vec3 c=tile.rgb*wood.rgb/max(.468,tile.a)+vec3(.013,.022,.021);
+   if(motionFoliage&&!mirroring){
+     // Retain the red/russet tint and the sunward rim of each stand.
+     // Near the viewer, also use the static light cache for a shadow.
+     vec3 crown=pigment(tile);
+     c=mix(c,crown,.756+.244*climate.w);
+     if(dot(vPos,vPos)<5625.)c*=movingSun(vPos);
+   }
    finish(mix(lit(c),mix(vec3(.05,.078,.122),vec3(.778,.834,.889)*(1.-storm*.37),day),wood.a),1.);
  }
  `,

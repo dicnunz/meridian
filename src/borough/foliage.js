@@ -19,13 +19,14 @@ float crownHeight(float y){
 `
 const leaves = `
 uniform sampler2D boughs;
+uniform bool motionFoliage;
 varying vec4 twig;
 centroid varying vec3 spray;
 centroid varying vec2 st;
 flat varying float kind;
 vec4 foliageSample(){
    vec2 cell=vec2(mod(kind,4.),1.-floor(kind*.25));
-   vec4 plume=texture2D(boughs,(cell+st)*vec2(.25,.5),fast||casting?.0:-.49);
+   vec4 plume=texture2D(boughs,(cell+st)*vec2(.25,.5),casting?.0:fast?(motionFoliage&&!mirroring?-.548:.0):-.49);
    if(plume.a<.218)discard;
    return plume;
 }

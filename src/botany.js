@@ -9,13 +9,14 @@ import { hash, ground } from './land.js'
 const slots = 224
 const test = `
   uniform sampler2D boughs;
+uniform bool motionFoliage;
   varying vec2 st;
   varying float fade;
   varying float kind;
   vec4 leaves(){
     float tile=floor(kind+.5);
     vec2 cell=vec2(mod(tile,4.),1.-floor(tile*.25));
-    vec4 packet=texture2D(boughs,(cell+st)*vec2(.25,.5),fast||casting?.0:-.49);
+    vec4 packet=texture2D(boughs,(cell+st)*vec2(.25,.5),casting?.0:fast?(motionFoliage&&!mirroring?-.548:.0):-.49);
     if(packet.a<.232)discard;
     return packet;
   }`

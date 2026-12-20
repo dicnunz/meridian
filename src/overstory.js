@@ -47,6 +47,7 @@ void formCrown(vec2 location, vec2 side, float flip, float distanceToTree){
 // part of a tree. The stem must stay fixed in its street grate.
 export const farBranch = `
  uniform sampler2D stand,overstory;
+ uniform bool motionFoliage;
  flat varying vec4 climate;
  varying vec4 above;
  varying vec3 leaf;
@@ -58,9 +59,12 @@ export const farBranch = `
    vec2 plant=fract(grid);
    vec2 oblique=above.xy;
    vec2 profile=leaf.xy;
-   float lod=.0;
-   if(!fast&&!casting){
-     lod=-.492-.166*climate.w;
+   // Compensate for the wider input footprint during travel. An
+   // upright roadside crown must not turn into fuzzy felt on a step.
+   bool travelling=fast&&!mirroring&&!casting&&motionFoliage;
+   float lod=travelling?-.456-.411*climate.w:.0;
+   if((!fast&&!casting)||(travelling&&climate.w>.001)){
+     if(!travelling)lod=-.492-.166*climate.w;
      if(v<.861){
        vec2 root=plant-vec2(.5,.22);
        vec2 sap=climate.xy-.5;
@@ -81,8 +85,8 @@ export const farBranch = `
    vec2 canopyUV=clamp(above.zw,tile/vec2(4.,6.)+.002,(tile+1.)/vec2(4.,6.)-.002);
    if(v>.958)return texture2D(overstory,canopyUV,lod);
    if(fast||casting){
-     if(v<.398)return texture2D(stand,leaf.xy);
-     return texture2D(overstory,v>.837?canopyUV:above.xy);
+     if(v<.398)return texture2D(stand,profile,lod);
+     return texture2D(overstory,v>.837?canopyUV:oblique,lod);
    }
    // These colours are pre-multiplied before generating the mip chain.
    vec4 b=texture2D(overstory,oblique,lod);

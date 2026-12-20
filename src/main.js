@@ -199,6 +199,7 @@ async function init() {
     clock = 0,
     frames = 0,
     scale = 1,
+    rapid = false,
     avg = 0.03
   const params = new URLSearchParams(location.search)
   const test = params.has('still')
@@ -231,6 +232,12 @@ async function init() {
     lastPitch = p.pitch
     lastZoom = p.zoom
   }
+  function travelling(res) {
+    return (
+      res < 0.6 ||
+      (rapid && settings.scale === 'auto' && res === 0.7 && !p.pod && !p.dive && !p.pastime?.optical)
+    )
+  }
   function resize() {
     camera.aspect = Math.max(1, innerWidth) / Math.max(1, innerHeight)
     camera.fov = p.match
@@ -248,8 +255,8 @@ async function init() {
     let w = Math.max(1, Math.round(innerWidth * res)),
       h = Math.max(1, Math.round(innerHeight * res))
     U.motionSize.value.set(w, h)
-    if (U.motionResolve.value && res < 0.6 && !p.pod && !p.dive && !p.pastime?.optical) {
-      const scale = presentationScale(innerWidth, innerHeight, res)
+    if (U.motionResolve.value && travelling(res) && !p.pod && !p.dive && !p.pastime?.optical) {
+      const scale = presentationScale(innerWidth, innerHeight, res, true)
       w = Math.max(1, Math.round(innerWidth * scale))
       h = Math.max(1, Math.round(innerHeight * scale))
     }
@@ -496,6 +503,7 @@ async function init() {
     const instrument = p.pastime?.optical
     const budget = instrument ? { scale } : adapt(dt, moving, innerWidth * innerHeight, holding)
     scale = touring && tourHold && t - seekStamp > 280 ? 1 : budget.scale
+    rapid = !!budget.travel
     // On very slow devices repeatedly queuing several seconds of unchanged
     // scenery blocks input. Hold a settled image briefly and start the
     // motion path as soon as movement, settings or the camera change.
@@ -540,7 +548,7 @@ async function init() {
       openStream(
         p,
         manual !== undefined || freeze !== undefined || paused(),
-        (settings.scale === 'auto' ? scale : +settings.scale) < 0.6,
+        travelling(settings.scale === 'auto' ? scale : +settings.scale),
       )
     world(manual)
     if (stillId) nextStill = performance.now() + budget.interval
@@ -602,7 +610,7 @@ async function init() {
         head.setFromEuler(localRotation.set(p.pitch, p.heading - p.yaw, p.roll * 0.19, 'YXZ')),
       )
     } else camera.rotation.set(p.pitch, -p.yaw, p.roll, 'YXZ')
-    const fast = !aim && (settings.scale === 'auto' ? scale : +settings.scale) < 0.6
+    const fast = !aim && travelling(settings.scale === 'auto' ? scale : +settings.scale)
     const renderScale = aim ? 1 : settings.scale === 'auto' ? scale : +settings.scale
     if (p.pod) {
       explorer(p, clock, true)

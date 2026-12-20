@@ -130,3 +130,48 @@ console.log('Software entry starts sharp, moves immediately in budget, returns t
   }
   console.log('Bounded presentation footprint in portrait, landscape, wide and high-DPI windows.')
 }
+
+{
+  let frames = 0
+  for (const hz of [30, 60, 90, 120])
+    for (const heavy of [18, 24, 28, 33, 39, 100, 220]) {
+      const f = adaptation(),
+        pixels = 1920 * 1080
+      let a,
+        low = 0,
+        travel = 0,
+        changes = 0,
+        missed = 0
+      for (let i = 0; i < 120; i++) a = f(1 / 60, true, pixels)
+      for (let i = 0; i < 5400; i++) {
+        const ms = a.travel || a.scale < 0.6 ? 1000 / hz : Math.max(heavy, 1000 / hz)
+        const b = f(ms / 1000, true, pixels)
+        changes += a.scale !== b.scale || a.travel !== b.travel
+        missed += ms > 21
+        low += b.scale < 0.7
+        travel += !!b.travel
+        if (b.travel) assert.equal(b.scale, 0.7)
+        if (i % 120 === 0)
+          assert.equal(f(2, true, pixels, true).scale, b.scale, 'Held image affected budget')
+        a = b
+        frames++
+      }
+      const id = JSON.stringify({ hz, heavy, changes, missed, low, travel })
+      assert(changes < 22, id)
+      if (hz === 30) {
+        if (heavy <= 33) {
+          assert(travel > 0 && travel <= 48 && low === 0, id)
+          assert(!a.travel && a.scale === 0.7, id)
+        }
+      } else if (heavy === 18) assert(!changes && !missed && !travel && !low, id)
+      else if (heavy <= 33) assert(travel > 5200 && missed < 200 && !low, id)
+      else assert(low > 5150 && missed < 250, id)
+    }
+  assert.equal(presentationScale(1280, 720, 0.7, true), 1)
+  assert.equal(presentationScale(1280, 720, 0.7, false), 0.7)
+  assert.equal(presentationScale(3840, 2160, 0.7, true), 0.7)
+  console.log(
+    frames +
+      ' display samples including 30 Hz lock, renderer trials, missed refreshes and repeated expensive promotions.',
+  )
+}

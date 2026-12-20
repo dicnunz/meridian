@@ -21,12 +21,38 @@ export function adaptation(constrained = false) {
     normal = 0,
     interval = constrained ? 4200 : 2400,
     resting = true
+  // A 60 Hz display can look stable at 30 when it is missing *every*
+  // second refresh. Try the travelling renderer at the current 70%
+  // footprint before reducing the number of pixels. Verify that the
+  // change helped. A true 30 Hz cap gets the more detailed scene.
+  let quick = 0,
+    travel = false,
+    attempts = 0,
+    wins = 0,
+    trial = 0,
+    block = 0
+  function stepDown() {
+    if (motionFrames - lastRaise < 63) {
+      repeated = Math.min(4, repeated + 1)
+      // Count one failed promotion once even if the next few draws are slow.
+      lastRaise = -1000
+    } else if (lastRaise >= 0 && motionFrames - lastRaise > 335) repeated = 0
+  }
+  function tryMotion() {
+    travel = true
+    trial = 42
+    wins = 0
+    attempts = Math.min(4, attempts + 1)
+    hold = 5
+    pressure = bad = good = 0
+  }
   return (dt, moving, pixels, held = false) => {
     const levels = [1, 0.85, 0.7, 0.55, 0.44, Math.min(0.4, Math.sqrt(110000 / Math.max(1, pixels)))]
     const prior = resting
     still = moving ? 0 : still + Math.min(0.12, dt)
     resting = still > 0.64
     if (!held) {
+      if (dt > 0.004 && dt < 0.0206) quick = Math.min(34, quick + 1)
       heavy = dt > 0.13 ? heavy + 1 : 0
       overrun = dt > 0.245 ? overrun + 1 : 0
       normal = dt < 0.107 ? normal + 1 : 0
@@ -54,7 +80,19 @@ export function adaptation(constrained = false) {
     }
     if (!held) {
       motionFrames++
+      if (block > 0) block--
+      if (level !== 2) travel = false
+      if (travel && trial > 0 && hold <= 0) {
+        if (dt < 0.0215) wins++
+        if (--trial === 0 && wins < 9) {
+          travel = false
+          block = 435
+          attempts = quick = bad = good = pressure = 0
+          hold = 5
+        }
+      }
       if (heavy >= 2) {
+        if (level < 5) stepDown()
         level = underLoad ? 5 : Math.min(5, Math.max(3, level + 1))
         hold = 4
         bad = good = pressure = 0
@@ -66,25 +104,29 @@ export function adaptation(constrained = false) {
         pressure = Math.min(15, Math.max(0, pressure + Math.max(-0.93, Math.min(2.2, (dt - 0.0206) * 125))))
         bad = dt > 0.0355 ? bad + 1 : 0
         good = dt < 0.0206 ? good + 1 : Math.max(0, good - 12)
-        if ((bad >= 4 || (pressure >= 9 && level < 2)) && level < 5) {
+        if (level === 2 && !travel && quick >= 10 && !block && pressure >= 12 && bad < 4) tryMotion()
+        else if ((bad >= 4 || (pressure >= 9 && level < 2)) && level < 5) {
           // Avoid repeatedly swapping target sizes at a tier boundary.
-          if (motionFrames - lastRaise < 63) repeated = Math.min(4, repeated + 1)
-          else if (motionFrames - lastRaise > 335) repeated = 0
+          stepDown()
           level = Math.min(5, level + (dt > 0.067 ? 2 : 1))
           pressure = good = bad = 0
           hold = 5
         }
         const steady = (level === 3 ? 88 : level > 3 ? 32 : 65) * 2 ** repeated
-        if (good >= steady && level > 0) {
+        if (travel && level === 2 && good >= 201 * 2 ** attempts) {
+          travel = false
+          good = pressure = bad = 0
+          hold = 6
+        } else if (good >= steady && level > 0 && !travel) {
           level--
           lastRaise = motionFrames
           pressure = bad = good = 0
           hold = 9
         }
-        if (level === 0 && good > 95) repeated = 0
+        if (level === 0 && good > 95) repeated = attempts = 0
       }
     }
-    return { scale: levels[level], resting, slow: underLoad, interval }
+    return { scale: levels[level], resting, slow: underLoad, interval, travel: level === 2 && travel }
   }
 }
 
@@ -110,8 +152,8 @@ export function movementClock() {
 // Keep source pixel cost in the existing movement budget. Only the
 // reconstruction pass sees this larger target. Cap both its linear ratio
 // and its area on wide displays. Stills and optical instruments stay native.
-export function presentationScale(width, height, resolution) {
-  if (resolution >= 0.6) return resolution
+export function presentationScale(width, height, resolution, travel = false) {
+  if (resolution >= 0.6 && !travel) return resolution
   const cap = Math.sqrt(1560000 / Math.max(1, width * height))
   return Math.max(resolution, Math.min(1, resolution * 2, cap))
 }
