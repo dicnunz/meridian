@@ -1,7 +1,9 @@
+import { panoramaButtons } from './taps.js'
 import { decodeCube } from './rays.js'
 import { turn } from './turn.js'
 const $ = (id) => document.getElementById(id)
 async function frame() {
+  panoramaButtons(document.body)
   const view = JSON.parse($('memory').textContent)
   $('memory').remove()
   document.title = view.place + ' · Meridian in 360°'

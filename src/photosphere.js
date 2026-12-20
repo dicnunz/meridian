@@ -1,3 +1,4 @@
+import { panoramaButtons } from '../lookouts/taps.js'
 import { margin, bearings } from '../lookouts/locations.js'
 import { decodeCube } from '../lookouts/rays.js'
 import { turn } from '../lookouts/turn.js'
@@ -24,6 +25,7 @@ export function sphereStudio(paint, restore) {
     look = $('wideLook'),
     back = $('wideBack'),
     size = $('wideSize')
+  panoramaButtons(panel)
   const status = $('wideAdvice'),
     shutter = $('wideStart'),
     cancel = $('wideCancel')

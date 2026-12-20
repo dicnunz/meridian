@@ -1,6 +1,7 @@
 // Standalone viewer. Decode only the selected stop. A new selection
 // supersedes any images which are still waiting to be decoded.
 addEventListener('DOMContentLoaded', () => {
+  panoramaButtons(document.body)
   const get = (id) => document.getElementById(id)
   const { views, margin, sectors, perSector } = JSON.parse(get('photographs').textContent)
   get('photographs').remove()
