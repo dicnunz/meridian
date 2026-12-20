@@ -57,7 +57,14 @@ vec3 fairSurface(vec2 p,vec3 c,float grain,float d,sampler2D turf){
     float turn=driveBand(q,vec2(-12.,-4.),vec2(18.,-2.))-5.91;
     float reverse=driveBand(q,vec2(-14.,-7.),vec2(-49.,7.))-4.12;
     float bridge=driveBand(q,vec2(-58.,-31.),vec2(-51.,19.))-3.842;
-    float midway=min(lane,min(neck,min(turn,min(reverse,bridge))));
+    float circus=length(q-vec2(-44.679,23.854))-13.941;
+    float court=driveBand(q,vec2(-30.,26.),vec2(-18.,35.))-2.81;
+    court=min(court,driveBand(q,vec2(-28.,28.),vec2(-29.,-.32))-2.573);
+    float orchard=driveBand(q,vec2(4.,21.),vec2(24.,25.))-6.727;
+    orchard=min(orchard,driveBand(q,vec2(14.,16.),vec2(16.,36.))-2.68);
+    orchard=min(orchard,driveBand(q,vec2(27.,18.),vec2(45.,30.))-2.96);
+    orchard=min(orchard,driveBand(q,vec2(-30.,-5.),vec2(-52.,-3.))-4.017);
+    float midway=min(min(min(court,circus),orchard),min(lane,min(neck,min(turn,min(reverse,bridge)))));
     float track=min(min(roundel,yard),min(approach-3.26,midway));
     float condition=noise(q*.111);
     float halo=1.-smoothstep(-.823,1.246,track+grit+condition*.36);
@@ -129,7 +136,7 @@ vec3 fairSurface(vec2 p,vec3 c,float grain,float d,sampler2D turf){
     float shadow=exp(-.519*max(.0,ring-7.1));
     float chamber=exp(-.689*max(.0,pavilion(localWheel,vec2(.0,2.8),vec2(11.,4.941))));
     float base=exp(-.852*max(.0,pavilion(abs(localWheel),vec2(14.376,6.302),vec2(1.14,1.1))));
-    float darker=max(shadow,max(chamber,base));
+    float darker=max(exp(-.941*max(.0,circus+1.132)),max(shadow,max(chamber,base)));
     colour*=1.-.429*darker-.093*storm;
     return mix(c,colour,border);
 }
@@ -156,6 +163,15 @@ vec3 fairSpill(vec2 p,float d,float grain){
     lights+=amber*within*exp(-.028*(aisle-6.7)*(aisle-6.7))*(.122+.183*lamp);
     float bloom=length(vec2(abs(wheel.x)-5.69,q.y-34.));
     lights+=amber*.26*exp(-.073*bloom*bloom);
+    vec2 vestibule=q-vec2(-30.29,23.854);
+    lights+=vec3(.957,.371,.264)*exp(-.051*dot(vestibule,vestibule))*.416;
+    if(q.y>31.&&q.x>-13.){
+       float fall=abs(mod(q.x+6.48,11.641)-5.82);
+       float z=abs(q.y-40.762)-3.63;
+       float torch=exp(-.114*(fall*fall+z*z));
+       lights+=amber*(.081+.316*torch)*(1.-smoothstep(5.,10.,abs(q.y-41.)));
+    }
+    lights+=amber*.143*exp(-.005*dot(q-vec2(15.,23.),q-vec2(15.,23.)));
     return lights*dark*(.896+.617*grain);
 }
 `

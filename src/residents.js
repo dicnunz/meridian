@@ -1,4 +1,4 @@
-import { common as peach } from './peach/bearings.js'
+import { common as peach, tent } from './peach/bearings.js'
 import { shadowBounds } from './cluster.js'
 import { leadHand } from './hounds/grip.js'
 import { stride } from './borough/footways/gait.js'
@@ -277,6 +277,15 @@ export function articulated() {
         float dark=1.-smoothstep(.091,.782,day);
         colour+=wash*(.167+.942*dark)*spill;
         colour+=vec3(1.,.767,.496)*(.107*edge+.019*fill)*dark;
+        vec3 pit=fair-vec3(${tent.x},.411,${tent.z});
+        if(dot(pit.xz,pit.xz)<158.){
+           float actor=smoothstep(2.46,4.06,pit.y);
+           vec3 amber=vec3(1.,.758,.431)*max(.0,dot(n,normalize(vec3(.728,.358,-.661))));
+           vec3 white=vec3(.419,.539,1.)*max(.0,dot(n,normalize(vec3(-.881,.527,.737))));
+           float stage=.474+.427*actor;
+           vec3 spot=(amber+white)*(.912+actor*.532);
+           colour=colour*.292+c*(spot*stage+vec3(.643,.469,.593)*(.357+.472*actor))+.039*edge;
+        }
       }
       vec3 shop=local-(local.x<0.?vec3(-22052.495,24.114,29670.9):vec3(38278.838,27.959,4670.9));
       if(abs(shop.x)<9.45&&abs(shop.z)<5.49&&abs(shop.y)<5.23){
@@ -685,23 +694,31 @@ export function residents(forms = new Map()) {
     }
     const dist = Math.hypot(distance, vertical - 1.36)
     const busy = pose?.borough || (pose?.shop >= 413052 && pose?.shop < 413500)
-    const lod = pose?.coach
-      ? dist < (U.fast.value ? 1.21 : 2.72)
-        ? 2
-        : dist < (U.fast.value ? 4.123 : 12.1)
-          ? 1
-          : 0
-      : dist < (U.fast.value ? (busy ? 3.64 : 5) : busy ? 7.641 : 13)
-        ? 2
-        : dist < (U.fast.value ? (busy ? 8 : 12) : busy ? 22 : 31)
-          ? 1
-          : 0
+    const lod = pose?.flyer
+      ? 2
+      : pose?.coach
+        ? dist < (U.fast.value ? 1.21 : 2.72)
+          ? 2
+          : dist < (U.fast.value ? 4.123 : 12.1)
+            ? 1
+            : 0
+        : dist < (U.fast.value ? (busy ? 3.64 : 5) : busy ? 7.641 : 13)
+          ? 2
+          : dist < (U.fast.value ? (busy ? 8 : 12) : busy ? 22 : 31)
+            ? 1
+            : 0
     const crew = pose?.terminal && !!pose.role
     const apron = !crew && (pose?.role === 'service' || pose?.role === 'maker')
     const wheelhouse = pose?.role === 'motorman'
-    const key = lod * 100 + id + (wheelhouse ? cabCostume : crew ? 800 : apron ? 400 : 0)
+    const key =
+      lod * 100 + id + (pose?.flyer ? 1800 : wheelhouse ? cabCostume : crew ? 800 : apron ? 400 : 0)
     if (!forms.has(key)) {
-      const made = citizen(id, lod, apron, wheelhouse ? motorman() : crew ? agentUniform(id) : null)
+      const made = citizen(
+        id,
+        lod,
+        apron,
+        pose?.flyer ? pose.flyer : wheelhouse ? motorman() : crew ? agentUniform(id) : null,
+      )
       forms.set(key, crew && !wheelhouse ? made : compactGarment(made))
     }
     const g = forms.get(key)
@@ -774,6 +791,7 @@ export function residents(forms = new Map()) {
         pose?.grade,
         weight / size,
       )
+    if (pose?.encore) pose.encore(obj, pose)
     if (lod === 2) {
       const joints = obj.userData.joints[2].elements
       const towards = Math.atan2(-side, -forward) - Math.atan2(joints[8], joints[10])

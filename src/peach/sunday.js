@@ -2,7 +2,7 @@ import { hearOutside } from '../borough/footways/ears.js'
 import { ground } from '../land.js'
 import { giveWay, gradient } from '../borough/footways/traffic.js'
 import { walkDelay } from '../neighbours.js'
-import { common, gate } from './bearings.js'
+import { common, gate, tent } from './bearings.js'
 import { pier, stalls, toField } from './sites.js'
 import { fairBlock } from './concourse.js'
 const { sin, cos, hypot, PI, atan2, max, min, ceil } = Math
@@ -25,12 +25,16 @@ const stories = [
   [2, 'Try a picture from the top of the wheel, with the whole town under your feet.'],
   [0, 'There’s a trick to the ring toss. I’ll tell you when I find out what it is.'],
   [1, 'Do you play Lucky Star? My best is ten. I won a little blue bird.'],
+  [4, 'She flies under the name Violet Comet. Backstage she’s just Vi.'],
+  [4, 'The first time I watched the trapeze I forgot to breathe. Watch when she lets go.'],
+  [4, 'The striped tent on the west lawn is worth a look inside. Try the front row.'],
 ]
 export const invitations = [
   ['Ring Toss', -18.837, 20.242, -PI * 0.5, 0.121],
   ['Lucky Star', -9.363, 20.242, PI * 0.5, 0.121],
   ['The Sun Wheel', -14, -11.318, 0, 0.279],
   ['Flying Mares', 10.815, -0.217, 1.907, 0.215],
+  ['Violet Comet', tent.x + 16.229, tent.z, -PI * 0.5, 0.351],
 ].map(([name, x, z, yaw, pitch]) => ({
   name,
   kind: 'Fair',
@@ -218,13 +222,29 @@ export function sundayWalks() {
       [-18.216, -3.392],
       [-23.537, -3.805],
       [-51.885, 6.196],
-      [-50.157, 11.364],
+      [-50.157, 10.032],
       [-29.495, 1.233],
       [-23.062, 0.779],
     ],
     1.239,
     6,
     4.11,
+    [1, 4],
+  )
+  loop(
+    [
+      [-27.221, 1.27],
+      [-27.307, 31.532],
+      [-29.835, 31.744],
+      [-29.988, 18.794],
+      [-31.728, 10.996],
+      [-36.433, 5.73],
+      [-39.723, 2.981],
+      [-36.849, 0.321],
+    ],
+    1.12,
+    6,
+    6.63,
     [1, 4],
   )
   return { paths, village }

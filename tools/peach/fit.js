@@ -23,9 +23,9 @@ window.openShow=(id)=>{
  root.hidden=false
  $('hud').hidden=false
  document.body.classList.add('inPastime')
- const launch=id<2?startRide:ringing
- const name=['The Sun Wheel','Flying Mares','Ring Toss','Lucky Star'][id]
- const index=id<2?id:id+2
+ const launch=id<2||id===4?startRide:ringing
+ const name=['The Sun Wheel','Flying Mares','Ring Toss','Lucky Star','Violet Comet'][id]
+ const index=id===4?2:id<2?id:id+2
  stalls[index].y=110.482
  const q=launch({spot:{index,name},p:{now:0},settings:{hour:19.88},input:controls(root),root,$,
  text:(id,word)=>$(id).textContent=word,savePrint:()=>1,leave:()=>q.stop(),reduced:false})
@@ -80,7 +80,7 @@ try {
     [914, 411],
   ])
     sizes.push(size)
-  for (let i of [0, 1, 2, 3]) {
+  for (let i of [0, 1, 2, 3, 4]) {
     if (extra[i] && !extra[i].startsWith('--'))
       await page.evaluate(
         (url) =>

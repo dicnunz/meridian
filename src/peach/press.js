@@ -291,6 +291,18 @@ function press(p) {
       scenery(p, i, w, h),
     )
   }
+  for (const [n, label, bg, font, h] of [
+    [12, 'VIOLET   COMET', '#401b57', undefined, 47],
+    [13, 'F L Y I N G    T R A P E Z E', wine, tall, 29],
+    [14, 'UNDER   THE   BIG   TOP', navy, undefined, 35],
+    [15, 'R I N G S I D E', navy, tall, 32],
+  ])
+    panel(tickets.strip(n), bg, (w, y) => {
+      sky(w, y, '#ffd27c17')
+      frame(w, y, gold, 6, 2)
+      glyph(label, w / 2, y / 2, w - 118, h, light, font)
+      for (let j of [32, w - 32]) star(j, y / 2, 18, gold, 8, 0.42)
+    })
   for (let i = 0; i < names.length; i++) {
     const title = names[i].toUpperCase()
     const bg = [green, wine, navy, red, sea, navy, red, wine, navy, red, green, sea][i]

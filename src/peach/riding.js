@@ -1,19 +1,17 @@
+import { acrobatView, angles, recital, replay, trapeze } from './trapeze.js'
 import { common, roundabout, tau, wheel, cabinAt, cabinPoint, byGate } from './bearings.js'
 const { min, max, exp, sin, cos, PI, hypot, tan, atan, atan2, round, floor } = Math
 const clamp = (u, a, b) => min(b, max(a, u))
 export const cabViews = ['Cabin', 'Window', 'Chase', 'Orbit', 'Overview']
 export const ponyViews = ['Saddle', 'Sidecar', 'Centre', 'Canopy', 'Orbit']
-const allRates = [
-  [1, 3, 6],
-  [1, 0.45, 1.25],
-]
+const allRates = [[1, 3, 6], [1, 0.45, 1.25], replay]
 export function rideTime(p, t, index = 0) {
   const ride = p.pastime?.fair
   if (ride?.ride === index) return ride.clock
   return t + (p.fairOffset?.[index] || 0)
 }
 export function saveDial(p, c) {
-  const offsets = (p.fairOffset ??= [0, 0])
+  const offsets = (p.fairOffset ??= [0, 0, 0])
   offsets[c.ride] = (c.clock - p.now) % c.period
 }
 export function horsePhase(j) {
@@ -33,16 +31,17 @@ export function horseAt(t, j, out = {}) {
   return out
 }
 export function rideState(index, time, reduced = false) {
-  const spin = index ? roundabout.period : wheel.period
+  const act = index === 2
+  const spin = act ? recital : index ? roundabout.period : wheel.period
   const interval = index ? spin / 14 : spin / wheel.cars
   // Pick the closest arriving seat. A short advance/back-step brings
   // its sill level with the access ramp exactly as the player boards.
   const foot = index ? PI * 1.393 : 0
   const offset = (foot / tau) * spin
-  const loading = offset + round((time - offset) / interval) * interval
-  const slot = index ? (14 + (round((offset - loading) / interval) % 14)) % 14 : byGate(loading)
+  const loading = act ? 0 : offset + round((time - offset) / interval) * interval
+  const slot = act ? 0 : index ? (14 + (round((offset - loading) / interval) % 14)) % 14 : byGate(loading)
   const self = {
-    clock: loading,
+    clock: act ? time : loading,
     slot,
     ride: index,
     period: spin,
@@ -58,7 +57,7 @@ export function rideState(index, time, reduced = false) {
     paused: reduced,
     hidden: false,
     reduced,
-    views: index ? ponyViews : cabViews,
+    views: act ? angles : index ? ponyViews : cabViews,
     get factor() {
       return allRates[index][self.rate]
     },
@@ -67,7 +66,7 @@ export function rideState(index, time, reduced = false) {
       return u - floor(u)
     },
     get carriage() {
-      return index ? horseAt(self.clock, slot) : cabinAt(self.clock, slot)
+      return act ? trapeze(self.clock) : index ? horseAt(self.clock, slot) : cabinAt(self.clock, slot)
     },
     toggle() {
       self.paused = !self.paused
@@ -179,7 +178,14 @@ function ponyView(c, q) {
 }
 export function rideView(c, aspect) {
   const q = c.carriage
-  const { eye: y, target, roll = 0, yaw = 0, pitch = 0, fov } = c.ride ? ponyView(c, q) : carriageView(c, q)
+  const {
+    eye: y,
+    target,
+    roll = 0,
+    yaw = 0,
+    pitch = 0,
+    fov,
+  } = c.ride === 2 ? acrobatView(c, q) : c.ride ? ponyView(c, q) : carriageView(c, q)
   const eye = { x: common.x + y.x, y: y.y, z: common.z + y.z }
   let turn = yaw,
     angle = pitch

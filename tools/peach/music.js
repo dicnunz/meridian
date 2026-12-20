@@ -11,7 +11,7 @@ try {
   const bundle = await build({
     stdin: {
       contents:
-        "export * from './src/peach/music.js';export * from './src/peach/waltz.js';export * from './src/peach/bearings.js';export {riff} from './src/borough/gardens/swing.js'",
+        "export * from './src/peach/music.js';export * from './src/peach/trapeze.js';export * from './src/peach/flare.js';export * from './src/peach/waltz.js';export * from './src/peach/bearings.js';export {riff} from './src/borough/gardens/swing.js'",
       resolveDir: process.cwd(),
     },
     bundle: true,
@@ -145,6 +145,33 @@ try {
       },
       true,
     )
+    await run(
+      'HighCatch',
+      pack.recital,
+      (ctx, bus) => {
+        const chart = pack.silksScore(),
+          ensemble = pack.highCatch(ctx, bus)
+        let hits = 0
+        for (let j = 0; j < pack.recital * 60; j++) {
+          const t = j / 60
+          hits += ensemble(t, 1, t)
+        }
+        return { hits, notes: chart.length }
+      },
+      true,
+    )
+    await run('Slow', 20, (ctx, bus) => {
+      const event = pack.highCatch(ctx, bus)
+      let t = 0,
+        n = 0
+      for (let j = 0; j < 960; j++) {
+        const speed = j < 200 ? 1 : j < 413 ? 0.5 : j < 572 ? 0.25 : j < 716 ? 0.125 : j < 861 ? 0 : 1
+        if (j === 312) t = pack.stride * 3 - 0.3
+        n += event(t, speed, j / 48)
+        t += speed / 48
+      }
+      return n
+    })
     return trials
   }, !!output)
   console.log(render)
@@ -155,6 +182,8 @@ try {
   assert(render[0].lowest > 0.003 && render[0].extra.events > 1070)
   assert.equal(render[2].extra.waiting, 0)
   assert(render[2].last < 0.0004)
+  assert(render[3].extra.hits > 155 && render[3].extra.hits <= render[3].extra.notes + 6)
+  assert(render[3].lowest > 0.0001 && render[4].extra > 80)
 } finally {
   await browser.close()
 }

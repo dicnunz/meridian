@@ -42,7 +42,7 @@ await excursion('fairMap', async (env) => {
   await touch('travel')
   const open = await snap('here', 21)
   assert.equal(open.place, 'Peach Oaks Fair')
-  const act = ['Play Ring Toss', 'Play Lucky Star', 'Ride wheel', 'Ride carousel']
+  const act = ['Play Ring Toss', 'Play Lucky Star', 'Ride wheel', 'Ride carousel', 'Watch trapeze']
   for (let i = 0; i < invitations.length; i++) {
     const where = invitations[i]
     await touch('atlasBtn')

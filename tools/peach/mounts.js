@@ -128,7 +128,12 @@ for (let i = 0; i < 14; i++) {
       assert(q.fov > 19 && q.fov < 115 && q.pitch < 1.564 && q.pitch > -1.564 && Number.isFinite(q.yaw))
       const d = hypot(q.eye.x - common.x - r.x, q.eye.z - common.z - r.z)
       const y = q.eye.y - r.y
-      if (view === 0) assert(y > 1.76 && y < 2.427 && d > 5.324 && d < 6.42)
+      if (view === 0) {
+        // A seated eye stays attached to the rising horse. Check the actual
+        // offset, swept radial envelope and clearance to the lowest cross rail.
+        assert(abs(q.eye.y - c.carriage.y - 1.892) < 1e-8)
+        assert(y >= 2.124999 && 3.313 - y > 0.841 && abs(d - hypot(5.913 + 0.074, 0.128)) < 1e-8)
+      }
       if (view === 1) assert(d > 8.73 && y > 1.68)
       if (view === 2) assert(d > 2.41 && d < 3.218 && y < 2.343)
       if (view === 3) assert(y > 12)

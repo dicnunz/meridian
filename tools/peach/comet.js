@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict'
+import { excursion } from '../shops/outing.js'
+import { fairTools } from './checks.js'
+import { tent } from '../../src/peach/bearings.js'
+import { stride, recital, air } from '../../src/peach/trapeze.js'
+const { abs, PI, round } = Math
+await excursion('comet', async (env) => {
+  const { page, key } = env
+  const { stand, step, walk, snap, fine, touch, press, resize } = fairTools(env)
+  const time = 20.839
+  await stand(tent.x + 18.571, tent.z, -PI / 2, 0.241, time)
+  const start = await snap('door', 5, 1)
+  assert.equal(start.place, 'Peach Oaks Fair')
+  await walk('w', 97)
+  const curtain = await snap('enter', 9, 0.913)
+  assert(!curtain.wall)
+  assert.equal(curtain.label, 'Watch trapeze')
+  await walk('w', 213)
+  const steps = await snap('rail', 24, 1)
+  assert(!steps.wall)
+  assert(steps.x > tent.x + 6.45 && steps.x < tent.x + 7.285)
+  if (fine) await key('x')
+  else await touch('elevator')
+  const hello = await snap('welcome', 8, 1)
+  assert(hello.open && hello.ride === 2)
+  await press('Pause', 'Space')
+  const rest = await snap('stay', 13, 0.54)
+  assert(rest.paused)
+  assert.equal(rest.clock, hello.clock)
+  await press('View', 'v')
+  await press('Next', 'e')
+  let point = await snap('follow', 13, 1)
+  assert(abs(point.clock / stride - round(point.clock / stride)) < 1e-9)
+  assert.equal(point.pose, 1)
+  await press('Hide', 'h')
+  for (let i = 0; i < 4; i++) {
+    const k = ((round(point.clock / stride) % 4) + 4) % 4
+    assert(point.paused && point.hidden !== undefined)
+    await snap('trick' + k, 17, 1)
+    await key('3')
+    await snap('rafters' + k, 3, 0.936)
+    await key('4')
+    await snap('net' + k, 3, 0.879)
+    await key('5')
+    await snap('box' + k, 2, 0.889)
+    await key('2')
+    await key('e')
+    point = await snap(null, 5, 0.4)
+  }
+  await press('Show', 'h')
+  await press('Photo', 'k')
+  await press('Gear', 'r')
+  const slow = await snap('new', round(60 * air), 1)
+  assert(slow.photos === 1 && slow.gear === 0.5 && !slow.paused)
+  await press('Gear', 'r')
+  const quarter = await snap('quarter', 46, 1)
+  assert(quarter.gear === 0.25 && !quarter.paused)
+  await press('Gear', 'r')
+  const tiny = await snap('eighth', 17, 1)
+  assert(tiny.gear === 0.125 && !tiny.paused)
+  await press('Sun', 'l')
+  await press('Prev', 'q')
+  await press('Pause', 'Space')
+  for (let i = 0; i < 5; i++) {
+    await resize(i % 2 ? 825 : 390, i % 2 ? 371 : 844)
+    await key(String(i + 1))
+    await snap('window' + i, 12, 0.912)
+  }
+  await resize(1168, 657)
+  await press('End', 'x')
+  const back = await snap('ground', 2, 1)
+  assert(!back.open && !back.wall && abs(back.hour - time) < 1e-6 && abs(back.x - steps.x) < 0.052)
+  await walk('s', 378)
+  const exit = await snap('clear', 16, 0.622)
+  assert(exit.x > tent.x + 18 && !exit.wall)
+})

@@ -199,7 +199,7 @@ function latticePie(F) {
       F.ellipsoid(radial(0.178, (j * tau) / 27, 0.089), 0.021, 0.022, 0.021, 0xde8845, 0, 8, 5)
     }
 }
-function twist(F) {
+export function twist(F) {
   const x = 0.176,
     h = 0.123,
     z = 0.056
@@ -300,7 +300,7 @@ function dog(F) {
   const at = (t) => [0.042 * sin(14 * t), 0.451 - 0.261 * t, 0.051 + 0.011 * cos(14 * t)]
   for (let j = 0; j < 14; j++) F.rod(at(j / 14), at((j + 1) / 14), 0.0088, 0xffcf41, 0, 5, false)
 }
-function lemon(F) {
+export function lemon(F) {
   const n = F.joinery ? 16 : 9
   F.spin(
     [0, 0, 0],

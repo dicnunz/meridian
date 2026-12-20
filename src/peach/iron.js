@@ -20,6 +20,8 @@ export const finish = {
   velvet: 13,
   canvasLit: 14,
   brassLit: 15,
+  silk: 16,
+  canopy: 17,
   tint: -1,
   plaque: -2,
   cloudTint: -3,

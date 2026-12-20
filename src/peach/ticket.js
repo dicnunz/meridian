@@ -1,9 +1,10 @@
+import { stunts } from './trapeze.js'
 import { icon, choose, numeral, mast, room, rideLight } from './decals.js'
 import { ringing } from './play.js'
 import { stalls, toBooth } from './sites.js'
 import { names } from './press.js'
 import { controls } from '../controls.js'
-import { common, grounds, wheel, roundabout, platform } from './bearings.js'
+import { common, grounds, wheel, roundabout, platform, tent } from './bearings.js'
 import { rideState, rideView, rideAngle, rideTime, saveDial } from './riding.js'
 import { art } from '../nocturne/console.js'
 const { abs, round, max, hypot } = Math
@@ -13,19 +14,22 @@ const back = icon('M5 5v14M19 5 9 12l10 7Z')
 const forward = icon('M19 5v14M5 5l10 7-10 7Z')
 const center = icon('M5 12h3m8 0h3M12 5v3m0 8v3m-7-7a7 7 0 1 0 14 0 7 7 0 1 0-14 0')
 const shot = icon('M3 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM15 10l6-4v12l-6-4')
-export const titles = ['The Sun Wheel', 'Flying Mares']
+export const titles = ['The Sun Wheel', 'Flying Mares', 'Violet Comet']
 function panel(c) {
   const n = c.ride
   return (
-    mast(titles[n], 'Peach Oaks  ·  ' + (n ? 'Horse' : 'Car') + ' ' + numeral(c.slot + 1)) +
-    room() +
+    mast(
+      titles[n],
+      n === 2 ? 'Flying trapeze' : 'Peach Oaks  ·  ' + (n ? 'Horse' : 'Car') + ' ' + numeral(c.slot + 1),
+    ) +
+    room(n === 2 ? 'Leave show' : 'Leave ride') +
     '<div class="pk-rail">' +
     '<div id="pkMessage" aria-live="polite"></div><div class="pk-bar">' +
     '<section class="pk-motion">' +
-    choose('Prev', 'Previous quarter', back, 'Q') +
-    choose('Pause', 'Pause ride', hold, 'Space') +
-    choose('Next', 'Next quarter', forward, 'E') +
-    choose('Gear', 'Ride speed', '1×', 'R') +
+    choose('Prev', n === 2 ? 'Previous trick' : 'Previous quarter', back, 'Q') +
+    choose('Pause', n === 2 ? 'Pause show' : 'Pause ride', hold, 'Space') +
+    choose('Next', n === 2 ? 'Next trick' : 'Next quarter', forward, 'E') +
+    choose('Gear', n === 2 ? 'Show speed' : 'Ride speed', '1×', 'R') +
     '</section><section class="pk-views">' +
     choose('View', 'Change camera', shot + '<span>' + c.views[0] + '</span>', 'V') +
     choose('Center', 'Reset view', center, 'C') +
@@ -59,6 +63,7 @@ export function rideAction(p) {
     return
   const x = p.x - common.x,
     z = p.z - common.z
+  if (abs(z - tent.z) < 3.166 && x > tent.x + 6 && x < tent.x + 18.174) return action(2)
   if (z > 16.887 && z < 23.644) {
     const index = x < wheel.x ? 4 : 5
     const [u, v] = toBooth(stalls[index], x, z)
@@ -73,7 +78,7 @@ export function rideAction(p) {
   if (hypot(x - roundabout.x, z - roundabout.z) < 11.732) return action(1)
 }
 export function action(index) {
-  const label = index ? 'Ride carousel' : 'Ride wheel'
+  const label = index === 2 ? 'Watch trapeze' : index ? 'Ride carousel' : 'Ride wheel'
   return { label, sound: true, pastime: { launch: startRide, name: titles[index], index } }
 }
 export function startRide(env) {
@@ -98,14 +103,16 @@ export function startRide(env) {
     message = m
     until = c.elapsed + 2.65
   }
-  if (c.paused) hint('Ride paused  ·  Play when ready')
+  const showtime = id === 2
+  const what = showtime ? 'show' : 'ride'
+  if (c.paused) hint(showtime ? 'Show paused  ·  Play when ready' : 'Ride paused  ·  Play when ready')
   function update() {
     if (c.hidden) return
     sunset.update()
     if (before !== c.paused) {
       before = c.paused
       pause.innerHTML = c.paused ? run : hold
-      pause.title = (c.paused ? 'Play' : 'Pause') + ' ride (Space)'
+      pause.title = (c.paused ? 'Play' : 'Pause') + ' ' + what + ' (Space)'
       pause.setAttribute('aria-label', pause.title)
       pause.setAttribute('aria-pressed', String(c.paused))
     }
@@ -113,10 +120,10 @@ export function startRide(env) {
       shown = c.view
       lens.textContent = c.views[c.view]
     }
-    text('pkGear', c.factor + '×')
+    text('pkGear', (showtime ? ['1', '½', '¼', '⅛'][c.rate] : c.factor) + '×')
     const p = c.progress
     const height = id ? round(100 * p) : round(c.carriage.y - wheel.shoe - platform)
-    text('pkHeight', height + (id ? '%' : ' m'))
+    text('pkHeight', showtime ? 'Act ' + numeral(c.carriage.number + 1) : height + (id ? '%' : ' m'))
     tick.style.transform = 'rotate(' + round(3600 * p) * 0.1 + 'deg)'
     const line =
       c.elapsed < until
@@ -125,11 +132,15 @@ export function startRide(env) {
           ? 'A  Pause   ·   X  View   ·   Y  Speed   ·   B  Leave'
           : c.paused
             ? 'Paused   ·   Drag to look around'
-            : c.elapsed < 9
-              ? coarse
-                ? 'Drag to look   ·   Pinch to zoom'
-                : 'Drag to look   ·   V  View   ·   L  Lights   ·   K  Photo'
-              : ''
+            : showtime
+              ? c.elapsed < 4
+                ? 'Skip to a trick   ·   V  View   ·   R  Slow motion'
+                : stunts[c.carriage.number]
+              : c.elapsed < 9
+                ? coarse
+                  ? 'Drag to look   ·   Pinch to zoom'
+                  : 'Drag to look   ·   V  View   ·   L  Lights   ·   K  Photo'
+                : ''
     text('pkMessage', line)
   }
   function hidden() {
@@ -149,7 +160,7 @@ export function startRide(env) {
   function press(code) {
     if (code === 'Space' || code === 'Enter') {
       c.toggle()
-      hint(c.paused ? 'Paused' : 'Ride resumed')
+      hint(c.paused ? 'Paused' : showtime ? 'Show resumed' : 'Ride resumed')
     } else if (code === 'KeyV') view(c.view + 1)
     else if (code === 'KeyC') {
       c.center()
@@ -157,8 +168,10 @@ export function startRide(env) {
     } else if (code === 'KeyH') hidden()
     else if (code === 'KeyK') photo()
     else if (code === 'KeyL') sunset.toggle()
-    else if (code === 'KeyQ' || code === 'KeyE') c.advance(code === 'KeyQ' ? -1 : 1)
-    else if (code === 'KeyR') {
+    else if (code === 'KeyQ' || code === 'KeyE') {
+      c.advance(code === 'KeyQ' ? -1 : 1)
+      if (showtime) hint(stunts[c.carriage.number])
+    } else if (code === 'KeyR') {
       c.gear()
       hint('Speed  ·  ' + c.factor + '×')
     } else if (/^Digit[1-5]$/.test(code)) view(+code.at(-1) - 1)

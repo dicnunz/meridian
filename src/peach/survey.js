@@ -1,6 +1,7 @@
+import { picnic, gardens } from './orchard.js'
 // Fold-out plan for the midway. The same entrances, steps and gate
 // locations drive both the drawing and the walking destinations.
-import { common, gate, wheel, roundabout, tau } from './bearings.js'
+import { common, gate, wheel, roundabout, tau, tent } from './bearings.js'
 import { stalls, pier, stallDepth, stallWidth } from './sites.js'
 import { invitations } from './sunday.js'
 const { sin, cos, abs, min, max } = Math
@@ -83,6 +84,30 @@ export function commonPlan(ctx, px, py, zoom) {
       ctx.restore()
     }
   }
+  walk(stone, 11.619, 4, 21, 24, 25)
+  walk(stone, 5.44, 14, 16, 16, 36)
+  walk(stone, 5.61, 27, 18, 45, 30)
+  walk(stone, 7.311, -30, -5, -52, -3)
+  for (let p of picnic) circle(p.x, p.z, 1.711, p.i % 2 ? '#e4ad6b' : '#37827b', chalk, 0.397)
+  for (let p of gardens) {
+    circle(p.x + 0.536, p.z + 0.672, p.h * 0.251, '#496e64')
+    circle(p.x, p.z, p.h * 0.238, p.kind === 1 ? '#356253' : '#54835d', '#88b178', 0.188)
+  }
+  const mx = tent.x,
+    my = tent.z
+  walk(stone, 5.4, -18, 35, -29, 26, -29, 0.6)
+  circle(mx, my, 14.143, stone)
+  for (let i = 0; i < 32; i++) {
+    ctx.beginPath()
+    ctx.moveTo(mx, my)
+    ctx.arc(mx, my, 12.735, ((i - 0.01) * tau) / 32, ((i + 1) * tau) / 32)
+    ctx.closePath()
+    fill(i % 2 ? '#932838' : chalk)
+  }
+  circle(mx, my, 12.93, null, slate, 0.331)
+  pad(mx, my, 2.49, 10.67, 0.876, '#613455', chalk)
+  for (let s of [-1, 1]) circle(mx, my + s * 4.61, 1.143, slate, chalk)
+  pad(mx + 12.69, my, 1.417, 4.927, 0.133, '#613455', chalk)
   const u = roundabout.x,
     v = roundabout.z
   circle(u, v, 11.287, '#b6724a', stone, 0.84)
@@ -123,10 +148,11 @@ export function fairNames({ ctx, px, py, zoom, choice, targets, labels, disk, ta
   if (zoom < 175) return
   let k = px(common.x + 1) - px(common.x)
   const offsets = [
-    [-21.2, -3.64],
+    [-21.4, -9.731],
     [21.1, 1.535],
     [-34.31, -0.45],
     [10.1, -18.23],
+    [-21.91, 15.59],
   ]
   const w = ctx.canvas.width,
     h = ctx.canvas.height

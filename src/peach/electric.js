@@ -1,4 +1,4 @@
-import { common } from './bearings.js'
+import { common, tent } from './bearings.js'
 // All generated surfaces use metre UVs, including decorative mouldings.
 // Keep motion in object space, around a true bearing, before the world
 // wraps around the station's axis. A single instance stream per design.
@@ -140,6 +140,18 @@ void main(){
           rgb*=.924+.126*noise(uv*1.49)+.172*cover*thread;
           silk=.763;spec=.063;
           if(k==14.)light=.493;
+      }else if(k==16.||k==17.){
+           float loom=.12*noise(uv*12.1)+.04*noise(uv*2.61);
+           rgb*=.924+loom;
+           if(k==16.){
+              vec2 marks=objectPoint.xz*1.881;
+              vec2 centre=abs(fract(marks)-.5);
+              float gleam=1.-smoothstep(.02,.114,min(centre.x,centre.y)+.28*max(centre.x,centre.y));
+              float star=step(.693,hash(floor(marks)))*gleam;
+              rgb+=star*vec3(.977,.708,.282);
+              light=.319+star;
+           }else light=.368;
+           spec=.077;silk=.68;
       }else if(k==9.){light=1.241;spec=.31;silk=.113;}
       else if(k==12.){light=.694;silk=.103;}
    }
@@ -188,6 +200,20 @@ void main(){
    result+=((1.-storm)*day*shade)*((spec+.471*edge)*spot+.077*edge)*(1.+.397*goldenHour);
    if(light>.0)result+=rgb*light*mix(vec3(.614,.524,.397),vec3(1.),.532*peak)*(dark+.089);
    result+=passingLights(vPos)*rgb;
+   vec3 stage=vPos+eye-vec3(${common.x + tent.x},${tent.y},${common.z + tent.z});
+   float roll=length(stage.xz);
+   if(roll<12.536&&k!=17.){
+      float floorLight=1.-smoothstep(.0,3.64,stage.y);
+      float fringe=smoothstep(5.44,9.631,roll);
+      float spot=1.-smoothstep(2.1,5.46,abs(stage.x));
+      vec3 indigo=vec3(.363,.387,.839);
+      vec3 foot=vec3(.849,.521,.366);
+      vec3 ring=mix(indigo,foot,.447+.397*sin(5.57*stage.y+roll+stage.z*.619));
+      float cloth=k==16.?.396:.162;
+      float fall=.34+.511*max(.0,n.y)+.24*abs(n.x);
+      vec3 glow=rgb*(ring*fall+spot*vec3(.524,.343,.216))*(1.-.393*fringe);
+      result=result*(.274+cloth*day)+glow+.117*floorLight*rgb;
+   }
    finish(atmos(result,vPos),1.);
 }
 `

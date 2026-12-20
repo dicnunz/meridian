@@ -1,3 +1,4 @@
+import { orchard as commonOrchard } from './peach/orchard.js'
 import { wardTrees, safeOrchard } from './counties/boulevard.js'
 import { setback } from './parkway/rightOfWay.js'
 import { farBranch, farCrown, farLight, treeRange } from './overstory.js'
@@ -293,6 +294,7 @@ export function vegetation() {
         }
       }
       wardTrees(x, z, s, add)
+      commonOrchard(x, z, s, add)
       if (!pts.length) return null
       let g = geo({ position: [pts, 3], uv: [uv, 2], detail: [detail, 4] }, indices)
       g.userData.trees = data

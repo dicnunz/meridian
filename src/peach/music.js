@@ -1,5 +1,6 @@
+import { highCatch } from './flare.js'
 import { paperRoll, noteHz, stops } from './waltz.js'
-import { common, wheel, roundabout } from './bearings.js'
+import { common, wheel, roundabout, tent } from './bearings.js'
 import { rideView, rideTime } from './riding.js'
 const { cos, sin, max, min, exp, abs, hypot, floor } = Math
 // Listen from the passenger's chosen seat, even though the avatar is
@@ -22,10 +23,23 @@ export function fairEar(p, ear) {
   }
   const organ = at(roundabout.x, roundabout.z, roundabout.y + 2.4, 17.45)
   const drive = at(wheel.x, wheel.z, wheel.y - 29.4, 16.521)
+  const stage = at(tent.x, tent.z, tent.y + 3.694, 14.38)
+  const wall = hypot(x - tent.x, z - tent.z)
+  const under = wall < 12.773 && ear.y < tent.y + 15.8
+  if (!under) stage.level *= exp(-0.135 * max(0, wall - 12.51)) * 0.423
+  if (ride?.ride === 2) {
+    stage.level = 1
+    stage.pan = 0
+  }
+  if (under) {
+    organ.level *= 0.132
+    drive.level *= 0.13
+    stage.pan *= 0.196
+  }
   const air = at(-14, 10, 111.8, 37.43)
   if (max(organ.level, drive.level, air.level) < 0.001) return
   if (ride?.ride === 0) drive.level = max(0.293, drive.level)
-  return { organ, drive, air, game, ride }
+  return { organ, drive, air, game, ride, stage }
 }
 function noteWave(ctx, series) {
   return ctx.createPeriodicWave(new Float32Array(series.length), Float32Array.from(series))
@@ -194,7 +208,9 @@ export function fairSound(ctx, master) {
     }
   }
   const organ = group(),
-    drive = group()
+    drive = group(),
+    stage = group()
+  const score = highCatch(ctx, stage.bus)
   const shape = ctx.createBiquadFilter()
   shape.type = 'lowpass'
   shape.frequency.value = 6172
@@ -244,6 +260,8 @@ export function fairSound(ctx, master) {
       if (active) {
         organ.update(null, now)
         drive.update(null, now)
+        stage.update(null, now)
+        score(0, 0, now)
         active = false
       }
       return
@@ -257,6 +275,11 @@ export function fairSound(ctx, master) {
     }
     const paused = heard.ride?.ride === 0 && heard.ride.paused
     const deck = heard.ride?.ride === 1
+    const live = heard.ride?.ride === 2
+    const speed = live ? (heard.ride.paused ? 0 : heard.ride.factor) : 1
+    const volume = heard.stage.level
+    stage.update(heard.stage, now, speed > 0 ? 0.991 : 0.015)
+    score(rideTime(p, p.now, 2), volume > 0.007 ? speed : 0, now)
     const soft = !!heard.game
     const stationary = deck && heard.ride.paused
     organ.update(heard.organ, now, soft ? 0.689 : stationary ? 0.516 : deck ? 1.421 : 1.28)

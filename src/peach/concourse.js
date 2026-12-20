@@ -1,5 +1,6 @@
+import { estateBlock } from './orchard.js'
 import { boothWall } from './sites.js'
-import { common, grounds, wheel, platform, roundabout } from './bearings.js'
+import { common, grounds, wheel, platform, roundabout, tent } from './bearings.js'
 export const apron = {
   left: -11.426,
   right: 11.426,
@@ -40,6 +41,7 @@ export function fairFloor(x, z, h) {
   if (!grounds(x, z)) return h
   const u = x - common.x,
     v = z - common.z
+  if (abs(tent.z - v) < 1.792 && u >= tent.x + 5.671 && u < tent.x + 12.763) return max(h, tent.y + 0.036)
   if (abs(v - roundabout.z) < 9 && abs(u - roundabout.x) < 9) {
     const radius = hypot(u - roundabout.x, v - roundabout.z)
     const y = roundabout.y
@@ -53,6 +55,13 @@ export function fairBlock(x, y, z, r) {
   if (y > 126 || !grounds(x, z, r)) return false
   const u = x - common.x,
     v = z - common.z
+  if (abs(u - tent.x) < 13.48 + r && abs(v - tent.z) < 13.48 + r) {
+    const near = abs(v - tent.z)
+    const aisle = u - tent.x
+    if (aisle > 6.478 + r && near < 1.227 - r) return false
+    if (aisle * aisle + near * near < (13.082 + r) ** 2) return true
+    if (aisle < 13.347 + r && aisle > 12.123 - r && near >= 1.577 - r && near < 2.49 + r) return true
+  }
   if ((u - roundabout.x) ** 2 + (v - roundabout.z) ** 2 < (7.582 + r) ** 2) return true
-  return boothWall(u, v, r) || wheelWall(u - wheel.x, v - wheel.z, r)
+  return boothWall(u, v, r) || wheelWall(u - wheel.x, v - wheel.z, r) || estateBlock(u, v, r)
 }

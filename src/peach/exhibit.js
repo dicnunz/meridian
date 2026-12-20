@@ -1,3 +1,5 @@
+import { gardenPlan } from './straw.js'
+import { bigTop } from './circus.js'
 import { playPlan } from './games.js'
 import { goodsPlan } from './wares.js'
 import { marketPlan } from './midway.js'
@@ -48,7 +50,7 @@ export function countyFair() {
   let ready = false,
     open = false,
     frameObjects = []
-  let wheel, booking, carousel, midway
+  let wheel, booking, carousel, midway, trapeze
   function openGrounds() {
     ready = true
     U.fairType.value = posters()
@@ -161,7 +163,9 @@ export function countyFair() {
     gateway(add)
     marketPlan(add)
     goodsPlan(add)
+    gardenPlan(add)
     midway = playPlan(add)
+    trapeze = bigTop(add)
   }
   return (p, time) => {
     const near = abs(p.z - common.z) < 2511 && abs(p.x - common.x) < 2511 && p.y < 2770
@@ -177,5 +181,6 @@ export function countyFair() {
     booking(clock)
     carousel(rideTime(p, time, 1))
     midway(p.pastime?.throwing, time)
+    trapeze(rideTime(p, time, 2), U.eye.value)
   }
 }

@@ -1,3 +1,5 @@
+import { lunchGuests } from './straw.js'
+import { performers } from './comet.js'
 import { fairVoices } from './sunday.js'
 import { roundTrip } from './equestrian.js'
 import { wheel, common, cabinAt, cabinPoint } from './bearings.js'
@@ -9,8 +11,10 @@ export function fairCompany(p, time, people, U) {
   const x = e.x - common.x,
     z = e.z - common.z
   if (abs(x) > 178 || abs(z) > 156 || e.y > 284) return
+  performers(p, time, people, U)
   roundTrip(p, time, people, U)
   fairVoices(p, time, people, U)
+  lunchGuests(p, time, people, U)
   const speed = U.fast.value,
     c = p.pastime?.fair
   const privateSeat = c?.ride === 0 ? c.slot : -1
