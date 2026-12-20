@@ -1,3 +1,4 @@
+import { fairCompany } from './peach/ridership.js'
 import { streetEdge } from './counties/form.js'
 import { bridgeCompany } from './downtown/company.js'
 import { afternoon } from './counties/crowd.js'
@@ -334,6 +335,7 @@ export function life(cast) {
     serveVisitors(p, t, people)
     pianoPlayer(p, t, people)
     townGuests(p, t, people, U)
+    fairCompany(p, t, people, U)
     afternoon(p, t, people, U)
     gulls(p, t, U.fast.value)
     packBags()

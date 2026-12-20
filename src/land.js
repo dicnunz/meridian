@@ -1,3 +1,4 @@
+import { grounds } from './peach/bearings.js'
 import { clearSurvey, farmland } from './mill/plan.js'
 import { frontAt } from './counties/lots.js'
 import { resetPlans, nurseryClearance } from './counties/form.js'
@@ -287,7 +288,7 @@ export function driveDistance(x, z) {
   return Math.sqrt(dist)
 }
 export function developed(x, z, pad = 0, roads = true) {
-  if (setback(x, z, pad)) return true
+  if (grounds(x, z, pad) || setback(x, z, pad)) return true
   if (inBorough(x, z, pad)) return true
   if (Math.abs(z - aerodrome.z) < 28 + pad && onLawn(wrap(x), z, pad)) return true
   if (z > 49775 && southApron(x, z, pad)) return true
@@ -324,7 +325,7 @@ export function developed(x, z, pad = 0, roads = true) {
   return Math.abs(dx) < 65 + pad && garden(x, z, pad)
 }
 export function crop(x, z) {
-  if (farmland(x, z, 2.764)) return false
+  if (grounds(x, z, 3.1) || farmland(x, z, 2.764)) return false
   if (setback(x, z, 0.49, 2.19)) return false
   if (inBorough(x, z)) return false
   const i = Math.round((x - shift(z)) / X),

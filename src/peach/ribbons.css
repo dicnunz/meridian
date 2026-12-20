@@ -1,0 +1,360 @@
+/* Enamel and brass fittings. The viewfinder is intentionally clear
+   in both orientations, including the narrow end of the carriage. */
+#pastime.peach {
+  --paper: #fff1cb;
+  --letter: #f7d396;
+  --enamel: #102f30ed;
+  --line: 1px solid #f7d39663;
+  --pad: clamp(12px, 2.42vw, 38px);
+  --top: max(var(--pad), env(safe-area-inset-top));
+  --left: max(var(--pad), env(safe-area-inset-left));
+  --right: max(var(--pad), env(safe-area-inset-right));
+  --bottom: max(var(--pad), env(safe-area-inset-bottom));
+  --unit: clamp(42px, 4.572vw, 52px);
+  --ornament: 0 5px 18px #050f1942, inset 0 1px #fff6e326;
+  color: var(--paper);
+  background: linear-gradient(#1a151141, transparent 21%, transparent 74%, #140a1066);
+  cursor: grab;
+}
+#pastime.peach.holding {
+  cursor: grabbing;
+}
+#pastime.peach.isQuiet {
+  background: none;
+}
+#pastime.peach.isQuiet > :not(#pkShow) {
+  display: none;
+}
+#pastime.peach svg {
+  width: 21px;
+  height: 21px;
+  stroke: currentColor;
+  stroke-width: 1.72;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+#pastime.peach .pk-seal,
+#pastime.peach .pk-position,
+#pastime.peach .pk-tools,
+#pastime.peach .pk-rail {
+  position: absolute;
+  display: flex;
+  align-items: center;
+}
+#pastime.peach .pk-seal {
+  pointer-events: none;
+  left: var(--left);
+  top: var(--top);
+  gap: 12px;
+  padding: 11px 19px 11px 15px;
+  color: #16413e;
+  background: linear-gradient(116deg, #fff8dfeb, #ffe8bfee);
+  border: 1px solid #fff3cdd1;
+  border-radius: 7px;
+  box-shadow: var(--ornament);
+}
+#pastime.peach .pk-seal::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px solid #815c32a1;
+  border-radius: 4px;
+}
+#pastime.peach .pk-seal > div {
+  display: flex;
+}
+#pastime.peach .pk-seal svg {
+  width: 43px;
+  height: 43px;
+  color: #962025;
+  stroke-width: 1.51;
+}
+#pastime.peach .pk-seal strong {
+  font:
+    bold clamp(18px, 1.821vw, 25px)/1.13 Georgia,
+    serif;
+  display: block;
+  white-space: nowrap;
+}
+#pastime.peach .pk-seal i {
+  font:
+    700 9px/1.3 Arial,
+    sans-serif;
+  display: block;
+  letter-spacing: 1.33px;
+  color: #88302c;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+#pastime.peach button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: var(--unit);
+  min-width: var(--unit);
+  width: auto;
+  border: none;
+  border-radius: var(--unit);
+  background: transparent;
+  color: inherit;
+  padding: 0 9px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  letter-spacing: 0.084px;
+  touch-action: manipulation;
+}
+#pastime.peach button:hover {
+  background: #fff0b819;
+}
+#pastime.peach button:active {
+  background: #fff0b82e;
+}
+#pastime.peach .pk-tools {
+  right: var(--right);
+  top: var(--top);
+  gap: 6px;
+}
+#pastime.peach .pk-tools button,
+#pastime.peach #pkShow {
+  background: #0a2428ce;
+  border-radius: 50%;
+  border: var(--line);
+  box-shadow: var(--ornament);
+}
+#pastime.peach .pk-tools button:hover {
+  background: #19524beb;
+  color: white;
+}
+#pastime.peach #pkShow {
+  position: absolute;
+  bottom: var(--bottom);
+  right: var(--right);
+  opacity: 0.45;
+}
+#pastime.peach #pkShow:hover {
+  opacity: 1;
+}
+#pastime.peach .pk-rail {
+  bottom: var(--bottom);
+  left: 50%;
+  transform: translateX(-50%);
+  flex-direction: column;
+  gap: 11px;
+  pointer-events: none;
+}
+#pastime.peach .pk-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+  cursor: auto;
+}
+#pastime.peach .pk-bar section {
+  display: flex;
+  align-items: center;
+  background: var(--enamel);
+  border: var(--line);
+  border-radius: var(--unit);
+  padding: 4px;
+  box-shadow: var(--ornament);
+}
+#pastime.peach #pkPause {
+  background: var(--letter);
+  color: #163538;
+}
+#pastime.peach #pkPause:hover {
+  background: #ffebba;
+}
+#pastime.peach #pkPause svg {
+  stroke-width: 2.9;
+}
+#pastime.peach #pkPause[aria-pressed='true'] svg {
+  fill: currentColor;
+  stroke-width: 1;
+}
+#pastime.peach #pkView {
+  gap: 8px;
+  min-width: 123px;
+  text-align: left;
+  justify-content: flex-start;
+  padding: 0 16px;
+}
+#pastime.peach #pkGear {
+  color: var(--letter);
+  font-size: 15px;
+  min-width: 54px;
+}
+#pastime.peach #pkView svg {
+  color: var(--letter);
+}
+#pastime.peach #pkPhoto {
+  background: #8f252b;
+}
+#pastime.peach #pkPhoto:hover {
+  background: #ab3134;
+}
+#pastime.peach #pkMessage {
+  font-size: 12.5px;
+  line-height: 18px;
+  color: #fff5d9;
+  text-align: center;
+  padding: 6px 14px;
+  border-radius: 17px;
+  background: #0f2428b3;
+  box-shadow: 0 3px 11px #06192039;
+  white-space: nowrap;
+}
+#pastime.peach #pkMessage:empty {
+  visibility: hidden;
+}
+#pastime.peach .pk-position {
+  pointer-events: none;
+  left: var(--left);
+  bottom: var(--bottom);
+  height: calc(var(--unit) + 8px);
+  gap: 11px;
+  color: #fff3ce;
+  text-shadow: 0 2px 7px #0b1919a1;
+}
+#pastime.peach .pk-position b {
+  font:
+    700 21px/1.2 Georgia,
+    serif;
+}
+#pastime.peach .pk-position > div {
+  width: 31px;
+  height: 31px;
+  border: 1px solid #fff1cbcb;
+  border-radius: 50%;
+  position: relative;
+  box-shadow:
+    0 1px 5px #18150e4d,
+    inset 0 1px 5px #18150e4d;
+}
+#pastime.peach #pkTick {
+  position: absolute;
+  inset: -1px;
+  display: block;
+  border-radius: 50%;
+}
+#pastime.peach #pkTick::after {
+  position: absolute;
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--letter);
+  left: 50%;
+  bottom: 0;
+  transform: translate(-50%, 50%);
+  box-shadow:
+    0 0 0 1px #502e1478,
+    0 0 8px #ffdc976b;
+}
+#pastime.peach .pk-position > div::after {
+  content: '';
+  position: absolute;
+  inset: 39%;
+  background: #ffeed4;
+  border-radius: 50%;
+}
+@media (max-width: 850px) {
+  #pastime.peach .pk-position {
+    display: none;
+  }
+}
+@media (max-width: 569px) {
+  #pastime.peach {
+    --unit: 42px;
+    --pad: 13px;
+  }
+  #pastime.peach .pk-seal {
+    gap: 7px;
+    padding: 11px 16px 11px 12px;
+  }
+  #pastime.peach .pk-seal svg {
+    width: 34px;
+    height: 34px;
+  }
+  #pastime.peach .pk-seal i {
+    font-size: 8px;
+    letter-spacing: 1px;
+  }
+  #pastime.peach .pk-tools {
+    flex-direction: column-reverse;
+    gap: 7px;
+  }
+  #pastime.peach .pk-bar {
+    gap: 4px;
+  }
+  #pastime.peach .pk-bar section {
+    padding: 3px;
+  }
+  #pastime.peach #pkView {
+    padding: 0 11px;
+    min-width: 96px;
+    gap: 7px;
+    font-size: 13px;
+  }
+  #pastime.peach #pkGear {
+    min-width: 47px;
+    padding: 0 5px;
+  }
+  #pastime.peach #pkMessage {
+    font-size: 12px;
+    white-space: normal;
+    max-width: 91vw;
+  }
+}
+@media (max-width: 412px) {
+  #pastime.peach .pk-bar {
+    flex-direction: column-reverse;
+    gap: 8px;
+  }
+  #pastime.peach #pkView {
+    padding: 0 14px;
+    min-width: 123px;
+    font-size: 14px;
+  }
+  #pastime.peach .pk-motion,
+  #pastime.peach .pk-views {
+    justify-content: space-between;
+    min-width: 228px;
+  }
+}
+@media (max-height: 454px) {
+  #pastime.peach {
+    --pad: 10px;
+    --unit: 40px;
+  }
+  #pastime.peach .pk-seal {
+    padding: 8px 14px 8px 12px;
+    gap: 6px;
+  }
+  #pastime.peach .pk-seal svg {
+    width: 34px;
+    height: 34px;
+  }
+  #pastime.peach #pkMessage {
+    padding: 4px 9px;
+    font-size: 11px;
+    line-height: 15px;
+  }
+  #pastime.peach .pk-rail {
+    gap: 6px;
+  }
+  #pastime.peach .pk-bar section {
+    padding: 2px;
+  }
+}
+@media (max-height: 405px) and (max-width: 569px) {
+  #pastime.peach .pk-tools {
+    gap: 4px;
+  }
+  #pastime.peach {
+    --unit: 37px;
+  }
+}

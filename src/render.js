@@ -1320,6 +1320,7 @@ function makeGrid(n, min, levels, compact = false) {
  }
  MillWay village=millSurvey(district,p,r);
  if(h>1.&&village.edge<46.)c=millPaving(c,village,p,d,length(fwidth(uvw)),grain,junctionTar,nearestStreet,grass_ground);
+ if(atFair(p))c=fairSurface(p,c,grain,d,grass_ground);
  if(h>1.&&way.w>0.)c=boulevardGround(c,way,p,r,d,aa,junctionTar,grain,nearestStreet,grass_ground);
  vec2 aurora=p-vec2(-21653.647,29596.5);
  vec2 towers=p-vec2(38216.851,5113.5);
@@ -1389,6 +1390,7 @@ function makeGrid(n, min, levels, compact = false) {
    }
  }
  if(village.edge<26.&&h>1.)c+=millGlow(village,d,grain);
+ if(atFair(p))c+=fairSpill(p,d,grain);
  if(way.w>0.&&h>1.)c+=pavementSpill(way,p,d,grain,unlit);
  if(nearCity>.0&&h>1.)c+=nearCity*downtownSpill(way,p,r,d,grain,unlit);
  if(wetMirror>.001&&h>2.)c=wetPaving(c,p,ray,normal,nearestStreet,nearCity,d,grain,h);

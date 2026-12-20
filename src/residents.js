@@ -642,7 +642,7 @@ export function residents(forms = new Map()) {
   let index = 0
   function place(p, x, z, seconds, number, angle, speed = 1.25, pose) {
     const id = mod(number, 24)
-    const listener = pose?.coach ? U.eye.value : p
+    const listener = pose?.coach || pose?.fair ? U.eye.value : p
     const elevated = pose?.aboard === 'tram' || pose?.terminal
     let dx = (x - listener.x) * (elevated ? (15000 - listener.y) / 15000 : 1),
       dz = z - listener.z

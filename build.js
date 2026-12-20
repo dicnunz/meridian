@@ -124,6 +124,7 @@ const shell = template
       'botanical',
       '../../hounds/play',
       '../../nocturne/organ',
+      '../../peach/ribbons',
     ]
       .map((key) => fs.readFileSync('src/borough/gardens/' + key + '.css', 'utf8'))
       .join('\n'),

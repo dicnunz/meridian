@@ -1,3 +1,4 @@
+import { fairBlock, fairFloor } from './peach/concourse.js'
 import { controls, releaseView, stepView, stepAmount } from './controls.js'
 import { joinLocal, engageLocal, roundTrip } from './counties/rounds.js'
 import { localTraffic } from './counties/flow.js'
@@ -126,13 +127,14 @@ export function footing(x, z) {
     const top = box[1] + box[4]
     if (top > y && top < y + 1.4 && contact(box, x, z, 0.2)) y = top
   }
+  y = fairFloor(x, z, y)
   y = gardenLevel(x, z, p.y, streetLevel(x, z, walkingFloor(x, z, p.y, y)))
   return nearPark(x, z) ? bankFloor(x - park.x, z - park.z, y) : loftFloor(x, z, p.y, y)
 }
 export function blocked(x, y, z, r = 0.29, skipTool = false) {
   if (rack(x, y, z, r) || frontWall(x, y, z, r)) return true
   if (gardenBlocked(x, y, z, r) || streetBlocked(x, y, z, r)) return true
-  if (balloonFence(x, y, z, r)) return true
+  if (fairBlock(x, y, z, r) || balloonFence(x, y, z, r)) return true
   if (carBlocks(x, y, z, r) || localTraffic.barrier(x, y, z, r)) return true
   if (pillar(x, z, r) || atEntrance(x, z, r)) return true
   if (roadsideBarrier(x, y, z, r)) return true

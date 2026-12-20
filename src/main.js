@@ -1,3 +1,4 @@
+import { countyFair } from './peach/exhibit.js'
 import { walkingDog } from './hounds/stroll.js'
 import { workingDogs } from './hounds/pack.js'
 import { localTraffic } from './counties/flow.js'
@@ -192,6 +193,7 @@ async function init() {
     terminal = southTerminal(),
     rail = structure(),
     terraces = railTerraces(),
+    fair = countyFair(),
     wheat = harvest()
   omitEmpty(scene, (U.skipEmpty = { value: true }), U)
   await showStage('Preparing the first view')
@@ -729,6 +731,7 @@ async function init() {
       p.sheltered = insideLaunch(p) || sheltered(p)
       fieldwork(p, clock, fast)
       mill(p, clock, fast, settings.weather)
+      fair(p, clock)
       letterBox(p, clock)
       dry(p, clock, fast, U.storm.value)
       insects(p, clock, fast)

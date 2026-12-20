@@ -1,3 +1,4 @@
+import { fairPaving } from '../peach/common.js'
 import { mainWidth, sideWidth, cutWidth } from './plan.js'
 
 // Exact distance in the drawing before the shear. A village only
@@ -93,6 +94,7 @@ MillWay millSurvey(vec2 cell,vec2 p,vec2 r){
 float millStripe(float x,float w,float aa){
    return 1.-smoothstep(w-.24*aa,w+.71*aa,abs(x));
 }
+${fairPaving}
 vec3 grainFloor(vec3 c,vec3 yard,vec2 p,float grain,float aa,float d){
     if(abs(yard.x)>21.||abs(yard.y)>19.212)return c;
     vec2 q=yard.xy;
