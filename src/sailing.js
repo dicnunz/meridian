@@ -1,3 +1,5 @@
+import { berth, tieUp, skiffHull, launchable } from './cays/skiff.js'
+import { pier, quayWall } from './cays/book.js'
 import { onOverlook, woodSites } from './alder.js'
 import { waterContact } from './contactTrail.js'
 import { floatHull } from './swell.js'
@@ -7,6 +9,7 @@ import { C, X, Z, piers, jetty, ground, lane, clamp, mod, mix, wrap, shift } fro
 
 export function nearWater(p) {
   if (p.mode !== 'walk' || p.deck) return false
+  if (launchable(p)) return true
   if (ground(p.x, p.z) < -0.42 && p.y < 3.8) return true
   return piers.some((d) => Math.hypot(p.x - d.x, p.z - d.z) < 82)
 }
@@ -26,6 +29,8 @@ export function openWater(x, z) {
   if (
     Math.abs(z) > 49980 ||
     pillar(x, z, 2.5) ||
+    pier(x, z, 1.38) ||
+    quayWall(x, z, 1.33) ||
     ground(x, z) > -0.43 ||
     jetty(x, z, 1.59) ||
     !channel(x, z)
@@ -51,14 +56,16 @@ export function launch(p, resume = false) {
     local = true
     p.yaw = woodSites[0].yaw
   }
-  let spot = null
-  if (local || resume) {
+  const canal = !resume && berth(p)
+  let spot = canal?.bay || null
+  if (canal) p.yaw = canal.yaw
+  if (!spot && (local || resume)) {
     for (let j = 0; j < 96; j++) {
       let d = j * 0.54,
         ang = p.yaw + 2.402 * j
       let x = wrap(p.x + Math.sin(ang) * d),
         z = p.z - Math.cos(ang) * d
-      if (!openWater(x, z)) continue
+      if (!openWater(x, z) || !skiffHull(x, z, p.yaw)) continue
       if (!resume && (Math.abs(lane(x, z)) < 13 || Math.abs(z - Math.round(z / Z) * Z) < 13)) continue
       spot = { x, z }
       break
@@ -103,6 +110,8 @@ export function launch(p, resume = false) {
   p.y = 1.69
 }
 export function moor(p) {
+  const berth = tieUp(p)
+  if (berth) return berth
   const heron = woodSites[0]
   if (p.boat?.home === heron.name || Math.hypot(heron.x - p.x, heron.z - p.z) < 141) return { ...heron }
   let d = dock(p.x, p.z)
@@ -122,7 +131,7 @@ export function sail(p, dt, f, s, boost, brake) {
   p.heading += steer * dt
   const x = wrap(p.x + Math.sin(p.heading) * p.v * dt)
   const z = p.z - Math.cos(p.heading) * p.v * dt
-  if (openWater(x, z)) {
+  if (openWater(x, z) && skiffHull(x, z, p.heading)) {
     p.x = x
     p.z = z
   } else {

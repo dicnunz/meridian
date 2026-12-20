@@ -1,3 +1,5 @@
+import { quayFleet, fullyDry } from './cays/lots.js'
+import { canalEdge } from './cays/book.js'
 import { besideAvenue } from './counties/parking.js'
 import { inBorough } from './bell/survey.js'
 import { curbFleet } from './borough/parking.js'
@@ -12,7 +14,7 @@ export function atKerb(car) {
   return !relocated.has(car.id)
 }
 export function registered(id, x, z, heading, colour) {
-  const y = inBorough(x, z) ? floor(x, z) : ground(x, z)
+  const y = inBorough(x, z) || fullyDry(x, z) ? floor(x, z) : ground(x, z)
   return { id, x, z, y, heading, colour, s: Math.sin(heading), c: Math.cos(heading) }
 }
 
@@ -89,6 +91,9 @@ export function closeCars(x, z, range = 7) {
     if (Math.abs(car.z - z) < r && Math.abs(wrap(car.x - x)) < r) list.push(car)
   }
   for (const car of fleet) if (!relocated.has(car.id)) add(car)
+  quayFleet(x, z, r, r, (car) => {
+    if (!relocated.has(car.id)) add(car)
+  })
   besideAvenue(x, z, r, r, (car) => {
     if (!relocated.has(car.id)) add(car)
   })
@@ -189,18 +194,19 @@ export function unload(p, blocked) {
   if (Math.abs(p.v) > 1.251 || p.cruise) return 'Brake to park'
   const x = p.x,
     z = p.z,
-    y = inBorough(x, z) ? floor(x, z) : ground(x, z)
+    y = inBorough(x, z) || fullyDry(x, z) ? floor(x, z) : ground(x, z)
   const angle = p.heading,
     s = Math.sin(angle),
     c = Math.cos(angle)
   if (Math.abs(lane(x, z)) < 7.81 || Math.abs(z - Z * Math.round(z / Z)) < 7.21)
     return 'Pull clear of the main road'
-  if (y < (inBorough(x, z) ? 2.52 : 4.55) || Math.abs(p.y - y - 1.53) > 0.715)
+  if ((canalEdge(x, z) ?? 100) < 0.058) return 'Pull clear of the harbour road'
+  if (y < (inBorough(x, z) || fullyDry(x, z) ? 2.52 : 4.55) || Math.abs(p.y - y - 1.53) > 0.715)
     return 'Find a flat spot on dry land'
   function spot(u, v) {
     const a = wrap(x + u * c + v * s),
       b = z + u * s - v * c
-    return [a, b, inBorough(a, b) ? floor(a, b) : ground(a, b)]
+    return [a, b, inBorough(a, b) || fullyDry(a, b) ? floor(a, b) : ground(a, b)]
   }
   for (let u of [-0.848, 0, 0.848])
     for (let v of [-2.12, -1.144, 0, 1.144, 2.12]) {
@@ -285,6 +291,9 @@ export function curbside(x, z, rx, rz) {
       if (Math.abs(j * Z - z) > rz + 430 || Math.abs(i * X - x) > rx + 515) continue
       for (const d of streetFleet(i, j)) if (!relocated.has(d.id)) add(d)
     }
+  quayFleet(x, z, rx, rz, (d) => {
+    if (!relocated.has(d.id)) add(d)
+  })
   besideAvenue(x, z, rx, rz, (d) => {
     if (!relocated.has(d.id)) add(d)
   })

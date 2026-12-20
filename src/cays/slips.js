@@ -1,0 +1,240 @@
+import {
+  InstancedBufferGeometry,
+  InstancedBufferAttribute,
+  BufferAttribute,
+  DynamicDrawUsage,
+  AdditiveBlending,
+} from 'three'
+import { mesh, shader, U, geo } from '../render.js'
+import { roomToBuild, charge, fullView } from '../streaming.js'
+import { R } from '../land.js'
+import { harbour } from './book.js'
+import { Joiner } from './joiner.js'
+import { vertex, fragment, lights, corona } from './linen.js'
+const { abs, min, max, cos, sin, sqrt } = Math
+function centre(a, o) {
+  const { x, y, z } = a
+  const sx = x * o.sx,
+    sy = y * o.sy,
+    sz = z * o.sz
+  const u = cos(o.roll || 0),
+    v = sin(o.roll || 0),
+    r = sin(o.pitch || 0),
+    q = cos(o.pitch || 0)
+  const tx = sx * u - sy * v,
+    ty = sx * v + sy * u
+  const depth = sz * q + ty * r
+  return [o.x + tx * o.c + depth * o.s, o.y + ty * q - sz * r, o.z + depth * o.c - tx * o.s]
+}
+function glow(F) {
+  if (!F.lights.length) return null
+  const p = [],
+    uv = [],
+    tint = [],
+    indices = []
+  for (const [x, y, z, r, c] of F.lights) {
+    const j = p.length / 3
+    indices.push(j, j + 1, j + 2, j, j + 2, j + 3)
+    uv.push(-1, -1, 1, -1, 1, 1, -1, 1)
+    for (let i = 0; i < 4; i++) {
+      p.push(x, y, z)
+      tint.push(((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255, r)
+    }
+  }
+  return geo({ position: [p, 3], uv: [uv, 2], tint: [tint, 4] }, indices)
+}
+function defaultNormal(g) {
+  if (g && !g.attributes.roundNormal)
+    g.setAttribute(
+      'roundNormal',
+      new BufferAttribute(new Int8Array(g.attributes.position.count * 3), 3, true),
+    )
+  return g
+}
+// One streaming block packs the visible instances of one design.
+// A boat's lamp sprites and its hull share the exact same pose and
+// visibility decision, including in the reflected camera.
+function group(name, draw, actors, ranges, quick, settings, materials, all) {
+  const cuts = new Array(ranges.length)
+  const last = ranges.length - 1
+  let centre0 = null,
+    extent = 0
+  function make(i) {
+    if (!ranges[i] && !quick[i]) return null
+    const grade = ranges.length - 1 - i
+    const f = new Joiner(grade)
+    draw(f)
+    const solid = defaultNormal(f.build())
+    const dots = glow(f)
+    if (!solid && !dots) return null
+    const attrs = []
+    function attribute() {
+      const data = new InstancedBufferAttribute(new Float32Array(actors.length * 4), 4)
+      data.setUsage(DynamicDrawUsage)
+      attrs.push(data)
+      return data
+    }
+    const root = attribute(),
+      axis = attribute(),
+      clay = attribute(),
+      trim = attribute()
+    function instanced(g, m, key, order) {
+      if (!g) return
+      g.computeBoundingSphere()
+      const bound = g.boundingSphere
+      centre0 ??= bound.center.clone()
+      extent = max(extent, bound.radius + bound.center.distanceTo(centre0))
+      // Static arrays can be several megabytes for an iron truss.
+      // Transfer the completed attributes rather than cloning each one.
+      const i = new InstancedBufferGeometry()
+      for (const key in g.attributes) i.setAttribute(key, g.attributes[key])
+      i.setIndex(g.index)
+      i.boundingSphere = g.boundingSphere
+      i.setAttribute('berth', root)
+      i.setAttribute('axis', axis)
+      i.setAttribute('clay', clay)
+      i.setAttribute('trim', trim)
+      i.instanceCount = 0
+      const ob = mesh(i, m, order)
+      ob.userData.bays = () => {}
+      ob.userData.kind = 'cays-' + name + (key || '') + grade
+      ob.layers.mask = 0
+      all.push(ob)
+      return ob
+    }
+    const walls = instanced(solid, settings.material || materials.sand, '', settings.order || 0.085)
+    const lamps = instanced(dots, materials.gold, '-bulb', 4.2)
+    if (walls && !settings.active && !settings.noCast) walls.userData.fixedShade = 'local'
+    let count = 0,
+      mask = 0
+    return {
+      start() {
+        count = mask = 0
+        if (walls) walls.layers.mask = 0
+        if (lamps) lamps.layers.mask = 0
+      },
+      push(o, bits) {
+        const k = count++,
+          c = o.ink
+        root.setXYZW(k, o.x, o.y, o.z, o.code)
+        axis.setXYZW(k, o.c, o.s, o.sx, o.sz)
+        clay.setXYZW(k, ((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255, o.sy)
+        trim.setXYZW(k, o.pitch || 0, o.roll || 0, o.phase || 0, o.flap || 0)
+        mask |= bits
+      },
+      finish() {
+        if (!count) return
+        for (const a of attrs) {
+          a.clearUpdateRanges()
+          a.addUpdateRange(0, count * 4)
+          a.needsUpdate = true
+        }
+        if (walls) {
+          walls.geometry.instanceCount = count
+          walls.layers.mask = mask
+        }
+        if (lamps && mask & 1 && U.day.value < 0.961) {
+          lamps.geometry.instanceCount = count
+          lamps.layers.mask = 1
+        }
+      },
+    }
+  }
+  // Construct the silhouette at survey time. Detail models are local
+  // to their own ring and charged to the scene's streaming allowance.
+  // Reserve headroom for aerials, finials and balconies missing at a
+  // distance. One invariant sphere selects every LOD.
+  cuts[last] = make(last)
+  if (!centre0) return
+  extent += settings.envelope ?? min(5.51, 0.133 * extent + 0.238)
+  function select(i) {
+    for (; i <= last; i++) {
+      if (cuts[i] === undefined && roomToBuild()) {
+        const t = performance.now()
+        const layer = make(i)
+        cuts[i] = layer
+        layer?.start()
+        charge(t)
+      }
+      if (cuts[i]) return cuts[i]
+    }
+  }
+
+  const far = max(ranges.at(-1), quick.at(-1))
+  const poses = settings.active
+    ? null
+    : actors.map((o) => {
+        const [x, y, z] = centre(centre0, o)
+        return { x, y, z, r: extent * max(o.sx, o.sy, o.sz) + 0.412, o }
+      })
+  const radius = extent + 0.412
+  return (eye, fast, view, sphere) => {
+    const range = fast ? quick : ranges
+    for (const cut of cuts) cut?.start()
+    const x0 = eye.x - harbour.x,
+      z0 = eye.z - harbour.z
+    if (abs(z0) > 848 + far || abs(x0) > 656 + far || eye.y > 250 + far) return
+    const cast = !settings.noCast && eye.y < 341 && !U.mirroring.value
+    const n = actors.length
+    for (let j = 0; j < n; j++) {
+      const actor = actors[j]
+      if (actor.hidden) continue
+      let x, y, z, r
+      if (poses) {
+        const o = poses[j]
+        x = o.x
+        y = o.y
+        z = o.z
+        r = o.r
+      } else {
+        ;[x, y, z] = centre(centre0, actor)
+        r = radius * max(actor.sx, actor.sy, actor.sz)
+      }
+      const maxDist = range.at(-1) + r
+      if (abs(z - z0) > maxDist || abs(y - eye.y) > maxDist || abs(x - x0) > 1.11 * maxDist) continue
+      const a = (x - x0) / R
+      const cx = (R - y) * sin(a),
+        cy = y - eye.y + (R - y) * (1 - cos(a)),
+        cz = z - z0
+      const d2 = cx * cx + cy * cy + cz * cz
+      if (d2 > maxDist * maxDist) continue
+      sphere.center.set(cx, cy, cz)
+      sphere.radius = r
+      const seen = view.intersectsSphere(sphere)
+      let bits = seen ? 1 : 0
+      if (cast) {
+        if (!fast && d2 < (r + 146) ** 2) bits |= 2
+        if (!fast && U.hasDetail.value && d2 < (r + 33) ** 2) bits |= 4
+        if (fast && !settings.active && d2 < (r + 95) ** 2) bits |= 8
+      }
+      if (!bits) continue
+      const adjusted = max(0.001, sqrt(d2) - r)
+      let i = 0
+      while (i < range.length && adjusted > range[i]) i++
+      ;(cuts[i] || select(i))?.push(actor, bits)
+    }
+    for (const cut of cuts) cut?.finish()
+  }
+}
+export function slips() {
+  const all = [],
+    batches = []
+  const materials = {
+    sand: shader(vertex, fragment, { mask: 'void main(){gl_FragColor=vec4(.0);}' }),
+    gold: shader(lights, corona, { blending: AdditiveBlending, transparent: true, depthWrite: false }),
+  }
+  function add(name, draw, actors, ranges, quick = ranges, settings = {}) {
+    if (!actors?.length) return
+    const batch = group(name, draw, actors, ranges, quick, settings, materials, all)
+    if (batch) batches.push(batch)
+  }
+  function set(open) {
+    for (const o of all) o.visible = open
+  }
+  function link() {
+    all[0].userData.bays = (eye, fast, view, sphere) => {
+      if (all[0].visible) for (const batch of batches) batch(eye, fast, view, sphere)
+    }
+  }
+  return { add, set, link }
+}

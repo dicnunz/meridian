@@ -1,3 +1,4 @@
+import { wallAt } from './cays/lots.js'
 import { movementInput } from './movementInput.js'
 import { fairBlock, fairFloor } from './peach/concourse.js'
 import { controls, releaseView, stepView, stepAmount } from './controls.js'
@@ -136,7 +137,7 @@ export function footing(x, z) {
 export function blocked(x, y, z, r = 0.29, skipTool = false) {
   if (rack(x, y, z, r) || frontWall(x, y, z, r)) return true
   if (gardenBlocked(x, y, z, r) || streetBlocked(x, y, z, r)) return true
-  if (fairBlock(x, y, z, r) || balloonFence(x, y, z, r)) return true
+  if (wallAt(x, y, z, r) || fairBlock(x, y, z, r) || balloonFence(x, y, z, r)) return true
   if (carBlocks(x, y, z, r) || localTraffic.barrier(x, y, z, r)) return true
   if (pillar(x, z, r) || atEntrance(x, z, r)) return true
   if (roadsideBarrier(x, y, z, r)) return true

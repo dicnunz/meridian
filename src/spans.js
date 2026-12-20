@@ -1,3 +1,4 @@
+import { opening } from './cays/book.js'
 import { Batch } from './batch.js'
 import { ground, shift, X, Z } from './land.js'
 
@@ -105,8 +106,14 @@ export function bridges(x, z, s) {
         const period = across ? X : Z
         const crossing = origin + period * Math.round((j + step / 2 - origin) / period) - j
         const left = crossing <= step / 2
-        const from = left ? Math.max(0, crossing + 5.41) : 0
-        const to = left ? step : Math.min(step, crossing - 5.41)
+        let from = left ? Math.max(0, crossing + 5.41) : 0
+        let to = left ? step : Math.min(step, crossing - 5.41)
+        const gap = across && opening(a + step * 0.5, b, k)
+        if (gap) {
+          const u = gap[0] - a
+          if (u > step * 0.5) to = Math.min(to, u - gap[1])
+          else from = Math.max(from, u + gap[1])
+        }
         if (to - from < 0.104) continue
         if (j % 64 === 0 && from === 0) {
           B.box(...point(0, edge, 0.781), 0.245, 0.092, 0.255, 0x495057)

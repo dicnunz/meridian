@@ -1,3 +1,4 @@
+import { islands as lightShips } from './cays/display.js'
 import { meterPanel } from './frameMeter.js'
 import { frameQueue } from './frameQueue.js'
 import { countyFair } from './peach/exhibit.js'
@@ -198,6 +199,7 @@ async function init() {
     rail = structure(),
     terraces = railTerraces(),
     fair = countyFair(),
+    islands = lightShips(),
     wheat = harvest()
   omitEmpty(scene, (U.skipEmpty = { value: true }), U)
   await showStage('Preparing the first view')
@@ -803,6 +805,7 @@ async function init() {
       fieldwork(p, clock, fast)
       mill(p, clock, fast, settings.weather)
       fair(p, clock)
+      islands(p, clock)
       letterBox(p, clock)
       dry(p, clock, fast, U.storm.value)
       insects(p, clock, fast)

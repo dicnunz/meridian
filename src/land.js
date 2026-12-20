@@ -1,3 +1,4 @@
+import { harbourFloor } from './cays/book.js'
 import { grounds } from './peach/bearings.js'
 import { clearSurvey, farmland } from './mill/plan.js'
 import { frontAt } from './counties/lots.js'
@@ -125,6 +126,10 @@ export function raw(x, z) {
   return mix(mix(H(i, j), H(i + 1, j), u - i), mix(H(i, j + 1), H(i + 1, j + 1), u - i), v - j)
 }
 export function floor(x, z) {
+  if (z > 28116 && z < 29698) {
+    const y = harbourFloor(x, z)
+    if (y != null) return y
+  }
   let t = districts(x, z, gardenPaving(x, z, ground(x, z)))
   if (Math.abs(z - aerodrome.z) < 3.08) t += boardingHeight(wrap(x), z)
   if (

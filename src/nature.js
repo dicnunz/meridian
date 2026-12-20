@@ -1,3 +1,4 @@
+import { harbourTrees } from './cays/lots.js'
 import { closeField } from './awns.js'
 import { orchard as commonOrchard } from './peach/orchard.js'
 import { wardTrees, safeOrchard } from './counties/boulevard.js'
@@ -206,8 +207,8 @@ export function vegetation() {
         detail = [],
         indices = [],
         data = []
-      function add(a, b, w, type, planted = false) {
-        let h = ground(a, b)
+      function add(a, b, w, type, planted = false, level) {
+        let h = level ?? ground(a, b)
         if (
           h < 1 ||
           Math.abs(b) > 49998 ||
@@ -296,6 +297,7 @@ export function vegetation() {
       }
       wardTrees(x, z, s, add)
       commonOrchard(x, z, s, add)
+      harbourTrees(x, z, s, add)
       if (!pts.length) return null
       let g = geo({ position: [pts, 3], uv: [uv, 2], detail: [detail, 4] }, indices)
       g.userData.trees = data

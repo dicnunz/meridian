@@ -104,6 +104,15 @@ export function instrument() {
               '    }\n  }\n  if (test)\n    window.check',
               "      window.account('main.draw',drawBegan)\n    }\n  }\n  if (test)\n    window.check",
             )
+          if (process.env.MERIDIAN_CAYS_PROOF) {
+            // Local plate maker. Keep the same renderer and survey loaded
+            // while iterating on the shape of a building or boat.
+            src =
+              "import * as testMaterials from './render.js'\nimport * as testLand from './land.js'\nimport * as testQueue from './streaming.js'\nimport * as testThree from 'three'\n" +
+              src
+                .replace(/islands\s*=\s*lightShips\(\)/, 'islands=(p,t)=>window.sheetUpdate?.(p,t)')
+                .replace('window.check = {', 'window.check = {testMaterials,testLand,testQueue,testThree,')
+          }
           src = prelude + '\n' + src
         }
         return { contents: src, loader: 'js' }

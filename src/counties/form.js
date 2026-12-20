@@ -1,3 +1,4 @@
+import { canalEdge } from '../cays/book.js'
 import { villageOf, byway, millEdge } from '../mill/plan.js'
 // Four quarters meet on the countryside arterials. The bends need not
 // have the same radius, nor the two halves the same depth. Everything
@@ -84,6 +85,8 @@ export function roadEdges(plan, u, v) {
 // The same distance tells a bicycle, a shoe and a trailing wheel what
 // material is underneath, without loading a render tile.
 export function streetEdge(x, z) {
+  const port = canalEdge(x, z)
+  if (port != null) return port
   const village = villageOf(x, z)
   if (village) return millEdge(village, x, z)
   const local = x - shift(z)

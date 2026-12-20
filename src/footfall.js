@@ -1,3 +1,4 @@
+import { canalEdge } from './cays/book.js'
 import { streetEdge } from './counties/form.js'
 import { bell, inGarden } from './bell/survey.js'
 // The same stance phase drives the shoe, its impression and the sound.
@@ -43,6 +44,8 @@ export function treadAt(p, x, z) {
   }
   const mapped = !p.sheltered && streetTread?.(x, z, p.y)
   if (mapped) return mapped
+  let wharf = canalEdge(x, z)
+  if (wharf != null) return wharf > 0 ? 'tile' : 'road'
   const h = ground(x, z)
   const rx = abs(lane(x, z)),
     rz = abs(z - round(z / Z) * Z)
