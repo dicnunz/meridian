@@ -24,7 +24,18 @@ export function sections(geometry, span, joints = null) {
   function append(end) {
     if (end <= i) return
     const radius = 0.5 * Math.hypot(a - x, b - y, c - z)
-    groups.push({ x: 0.5 * (x + a), y: 0.5 * (y + b), z: 0.5 * (z + c), radius, start: i, end, on: true })
+    groups.push({
+      x: 0.5 * (x + a),
+      y: 0.5 * (y + b),
+      z: 0.5 * (z + c),
+      dx: (a - x) * 0.5,
+      dy: (b - y) * 0.5,
+      dz: (c - z) * 0.5,
+      radius,
+      start: i,
+      end,
+      on: true,
+    })
     if (joints) groups[groups.length - 1].joint = joint
     i = end
     reset()
@@ -105,6 +116,36 @@ export function shadowBounds(sun, snap, near, mobile) {
   return sunFrustum
 }
 const sphere = new T.Sphere()
+// The spheres are cheap to accept or reject, but along a gallery, a long
+// and narrow arch touches several planes with almost none of its length
+// inside the view. Test an enclosure of the bent box at those edges only.
+// Its first-order width uses the largest radius; its second order term
+// bounds the remainder of both sin and cos over the entire interval.
+function meetsPlanes(planes, q, m, radius, sin, cos, pad) {
+  const p = sphere.center
+  let dx = -1,
+    dy = 0,
+    dz = 0
+  for (let i = 0; i < planes.length; i++) {
+    const f = planes[i],
+      n = f.normal
+    const distance = n.x * p.x + n.y * p.y + n.z * p.z + f.constant
+    if (distance >= -pad) continue
+    if (distance < -sphere.radius) return false
+    if (dx < 0) {
+      const w = Math.abs(m[0]) * q.dx + Math.abs(m[4]) * q.dy + Math.abs(m[8]) * q.dz
+      const h = Math.abs(m[1]) * q.dx + Math.abs(m[5]) * q.dy + Math.abs(m[9]) * q.dz
+      dz = Math.abs(m[2]) * q.dx + Math.abs(m[6]) * q.dy + Math.abs(m[10]) * q.dz
+      const width = ((Math.abs(radius) + h) * w) / R
+      const remainder = (0.51 * width * w) / R
+      dx = Math.abs(cos) * width + Math.abs(sin) * h + remainder
+      dy = Math.abs(sin) * width + Math.abs(cos) * h + remainder
+    }
+    if (distance + Math.abs(n.x) * dx + Math.abs(n.y) * dy + Math.abs(n.z) * dz < -pad) return false
+  }
+  return true
+}
+
 export function forView(g, span, padding, deck = null, joints = null) {
   const list = sections(g, span, joints)
   const index = g.index
@@ -127,7 +168,7 @@ export function forView(g, span, padding, deck = null, joints = null) {
     for (let group of list) group.on = true
     update(all.length)
   }
-  function select(eye, frustum, model, reach = 0) {
+  function select(eye, frustum, model, reach = 0, boxes = true, streets = null) {
     const shared = model.elements
     const axial = deck === 'axis',
       cs = axial ? Math.cos(eye.x / R) : 0,
@@ -150,7 +191,9 @@ export function forView(g, span, padding, deck = null, joints = null) {
         a = (deck.x - eye.x) / R + u / (R - y)
       }
       const r = R - y
-      sphere.center.set(r * Math.sin(a), R - eye.y - r * Math.cos(a), z)
+      const sine = Math.sin(a),
+        cosine = Math.cos(a)
+      sphere.center.set(r * sine, R - eye.y - r * cosine, z)
       // The derivative of the bend in X is r/R. It is below one above
       // ground, but a foundation can extend below the nominal surface.
       // Leave room for moving doors and cloth at the edge of the image.
@@ -162,7 +205,10 @@ export function forView(g, span, padding, deck = null, joints = null) {
       }
       const on =
         (!reach || sphere.center.lengthSq() < (reach + sphere.radius) ** 2) &&
-        frustum.intersectsSphere(sphere)
+        (boxes && !deck
+          ? meetsPlanes(frustum.planes, group, m, r, sine, cosine, padding + 0.014)
+          : frustum.intersectsSphere(sphere)) &&
+        (!streets || sphere.center.lengthSq() < 35 * 35 || !streets.covered(sphere, 0.147))
       if (on !== group.on) {
         changed = true
         group.on = on

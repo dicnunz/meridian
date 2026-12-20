@@ -20,7 +20,7 @@ import { channels, motionShader, cornea, performanceAt } from './expression.js'
 import { solve } from './joints.js'
 import { citizen } from './figure.js'
 import { indoorLight } from './sittingRoom.js'
-import { U, mesh, shader, uni } from './render.js'
+import { U, camera, mesh, shader, uni } from './render.js'
 import { mod, clamp, mix, smooth, ground, hash } from './land.js'
 const rot = new T.Euler()
 const jointMatrix = () => Array.from({ length: 15 }, () => new T.Matrix4())
@@ -604,18 +604,21 @@ export function residents(forms = new Map()) {
     troupe = mesh(members.g, ensembleMaterial, 1)
     troupe.visible = false
     troupe.userData.kind = 'ensemble'
-    troupe.userData.bays = (eye, fast, planes, sphere) => {
+    troupe.userData.bays = (eye, fast, planes, sphere, streets) => {
       const fineLight =
         !fast && U.hasDetail.value && U.actorShadowCull.value
           ? shadowBounds(U.sun.value, U.lightGrid.value, true, false)
           : null
       troupe.layers.mask = troupe.visible
-        ? members.screen(eye, fast, planes, sphere, U.hasDetail.value, fineLight)
+        ? members.screen(eye, fast, planes, sphere, U.hasDetail.value, fineLight, streets)
         : 0
     }
-    troupe.onBeforeRender = () => members.select(U.casting.value ? (U.detailCast.value ? 4 : 2) : 1)
+    troupe.onBeforeRender = () => {
+      const bit = U.casting.value ? (U.detailCast.value ? 4 : 2) : 1
+      members.select(bit, U.crowdContours.value && (bit === 2 || U.mirroring.value))
+    }
   }
-  function portraitView(obj, head, body) {
+  function portraitView(obj, head, body, smallHead, smallBody) {
     let top = obj.userData.headView
     const view = pieces(head).head
     if (!top) {
@@ -632,6 +635,9 @@ export function residents(forms = new Map()) {
     top.quaternion.copy(obj.quaternion)
     top.geometry = view
     obj.geometry = pieces(body).coat
+    top.userData.glossContour = obj.userData.glossContour
+    top.userData.crowdContour = smallHead && pieces(smallHead).head
+    obj.userData.crowdContour = smallBody && pieces(smallBody).coat
   }
   let index = 0
   function place(p, x, z, seconds, number, angle, speed = 1.25, pose) {
@@ -680,12 +686,14 @@ export function residents(forms = new Map()) {
     }
     const g = forms.get(key)
     let body = g
-    let pattern = key
+    let pattern = key,
+      clothesKey = key
     if (pose?.borough && g.userData.neck) {
       const clothes = dressFor(id, pose.actor)
       const dressKey = lod * 100 + clothes
       if (!forms.has(dressKey)) forms.set(dressKey, compactGarment(citizen(clothes, lod)))
       body = forms.get(dressKey)
+      clothesKey = dressKey
       if (body !== g) pattern = 16000 + id * 32 + clothes
     }
     let obj = pool[index]
@@ -774,9 +782,30 @@ export function residents(forms = new Map()) {
     if (pose?.dog) leadHand(obj, pose.dog, seconds)
     if (!pose?.terminal && !pose?.indoors) canopies.dress(obj, pose, id, identity, seconds, dist, lod)
     if (busy && (pose.indoors || pose.borough)) contact.take(obj, dist, pose.borough, pose.grade)
-    if (members && busy && lod < 2 && !apron && members.assign(pattern, lod, obj, body !== g ? g : null))
+    // Use only pre-sewn garments. Synchronous fallback and bespoke
+    // uniforms can simply retain their regular outline. A polished floor
+    // keeps extra detail near the eye and when looking through a long lens.
+    const paired = body !== g
+    const simpler = lod > 0 && !U.fast.value && forms.has(clothesKey - 100) && forms.has(key - 100)
+    const coat = simpler ? forms.get(clothesKey - 100) : null
+    const head = simpler && paired ? forms.get(key - 100) : null
+    obj.userData.crowdContour = coat
+    obj.userData.glossContour =
+      !!coat &&
+      dist >
+        Math.max(
+          lod === 2 ? 3.9 : 10.8,
+          U.motionSize.value.y * camera.projectionMatrix.elements[5] * (lod === 2 ? 0.0039 : 0.0097),
+        )
+    if (
+      members &&
+      busy &&
+      lod < 2 &&
+      !apron &&
+      members.assign(pattern, lod, obj, paired ? g : null, coat, head)
+    )
       obj.visible = false
-    else if (body !== g) portraitView(obj, g, body)
+    else if (paired) portraitView(obj, g, body, head, coat)
     return obj
   }
   function end() {

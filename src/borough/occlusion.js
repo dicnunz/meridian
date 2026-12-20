@@ -163,7 +163,12 @@ export function streetsideScreen(stock) {
     return true
   }
 
-  return { rebuild, hidden }
+  function covered(sphere, margin = 0.063) {
+    const c = sphere.center,
+      r = sphere.radius + margin
+    return hidden(c.x, c.y, c.z, r, r, r)
+  }
+  return { rebuild, hidden, covered }
 }
 
 let visibility

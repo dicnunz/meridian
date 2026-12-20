@@ -112,6 +112,23 @@ export function chorus(capacity = sections) {
     }
     return group
   })
+  // Keep a second, lighter contour for middle-distance actors in the
+  // very same array. It reads the same row of joint matrices as the
+  // full outfit. No second palette, compaction step or crowd draw.
+  if (banks[1])
+    for (const r of banks[1]) {
+      const [, size, limit] = capacity[0]
+      r.contour = {
+        slot: r.slot,
+        start: vertices,
+        size,
+        limit: Math.min(limit, r.limit),
+        id: -1,
+        ends: null,
+        proxy: true,
+      }
+      vertices += size
+    }
   const g = new BufferGeometry()
   const attributes = [
     ['position', 3, Int16Array, true],
@@ -134,7 +151,7 @@ export function chorus(capacity = sections) {
   let stamp = 1,
     changed = false,
     touched = 0
-  const info = { copies: 0, total: 0, rejected: 0 }
+  const info = { copies: 0, contours: 0, total: 0, rejected: 0 }
   function install(row, source, id, head) {
     const start = row.start
     const a = source.attributes
@@ -174,10 +191,11 @@ export function chorus(capacity = sections) {
     row.id = id
     row.on = -1
     changed = true
-    info.copies++
+    if (row.proxy) info.contours++
+    else info.copies++
     return true
   }
-  function assign(key, lod, actor, head) {
+  function assign(key, lod, actor, head, coat = null, face = null) {
     const group = banks[lod]
     let next = null
     for (const r of group) {
@@ -191,6 +209,12 @@ export function chorus(capacity = sections) {
     if (!next || (next.id !== key && !install(next, actor.geometry, key, head))) {
       info.rejected++
       return false
+    }
+    const proxy = next.contour
+    if (proxy && proxy.id !== key) {
+      proxy.ends = null
+      proxy.id = -1
+      if (coat) install(proxy, coat, key, face)
     }
     info.total++
     next.stamp = stamp
@@ -221,7 +245,7 @@ export function chorus(capacity = sections) {
     stamp++
     return current
   }
-  function screen(eye, fast, planes, sphere, detail, light = null) {
+  function screen(eye, fast, planes, sphere, detail, light = null, streets = null) {
     let mask = 0
     for (let r of rows) {
       r.mask = 0
@@ -243,18 +267,21 @@ export function chorus(capacity = sections) {
           sphere.radius = 1.483
         }
       }
-      if (planes.intersectsSphere(sphere)) r.mask |= 1
+      if (planes.intersectsSphere(sphere) && !streets?.covered(sphere, 0.425)) r.mask |= 1
       mask |= r.mask
     }
     return mask
   }
-  function select(bit) {
+  function select(bit, small = false) {
     let dirty = changed
     changed = false
     for (let r of rows) {
       const visible = (r.mask & bit) !== 0
-      if (r.on !== visible) {
+      const preview = visible && small && (bit === 2 || r.subject.userData.glossContour)
+      const draw = (preview && r.contour?.ends) || r.ends
+      if (r.on !== visible || (visible && r.draw !== draw)) {
         r.on = visible
+        r.draw = draw
         dirty = true
       }
     }
@@ -262,8 +289,8 @@ export function chorus(capacity = sections) {
     let n = 0
     for (let r of rows) {
       if (!r.on) continue
-      out.set(r.ends, n)
-      n += r.ends.length
+      out.set(r.draw, n)
+      n += r.draw.length
     }
     g.setDrawRange(0, n)
     idx.clearUpdateRanges()

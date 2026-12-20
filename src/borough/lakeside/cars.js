@@ -111,7 +111,7 @@ export function rollingStock(wires, parts) {
           ? shadowBounds(U.sun.value, U.lightGrid.value, true, false)
           : cascadeCache.bounds
         : view
-      parts.select(eye, bounds, world)
+      parts.select(eye, bounds, world, 0, U.boxSections.value)
     }
     for (let o of [base, glass]) {
       o.position.set(bell.x, 0, bell.z)
@@ -138,6 +138,10 @@ export function rollingStock(wires, parts) {
             fast && U.motionMesh.value ? min(42, max(20, U.pixels.value.y * 0.078)) : fast ? 42 : 83
           const tier = rank < (fast ? 14 : 35) ? 3 : rank < medium ? 2 : rank < (fast ? 113 : 229) ? 1 : 0
           o.geometry = fast && U.motionMesh.value ? reduced[tier] : model[tier]
+          // At eight shadow texels per metre, the passenger handrails
+          // and the screw heads read as speckle. Retain the articulated
+          // exterior and doors, and keep the full interior for fine light.
+          o.userData.tramContour = model[Math.min(tier, d > 46 ? 1 : 2)]
           if (d < 178 && !fast) {
             o.layers.enable(1)
             if (U.hasDetail.value && d < 24) o.layers.enable(2)

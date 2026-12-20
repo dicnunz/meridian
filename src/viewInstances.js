@@ -53,7 +53,7 @@ function clipper(src, kind, tiles, origin) {
   src.addEventListener('dispose', () => out.dispose())
   const indices = new Uint32Array(root.count)
   let version = -1
-  return (planes, eye) => {
+  return (planes, eye, streets) => {
     const count = src.instanceCount
     // The long view uses metre offsets around the station. Halfway
     // across town, keeping them local avoids centimetre-scale jitter.
@@ -65,7 +65,7 @@ function clipper(src, kind, tiles, origin) {
       changed = version !== root.version
     for (let i = 0, k = 0; i < count; i++, k += step) {
       if (tiles) {
-        if (!visibleRepeat(planes, eye, tiles.boxes, i, tiles.far)) continue
+        if (!visibleRepeat(planes, eye, tiles.boxes, i, tiles.far, streets)) continue
         if (indices[num] !== i) changed = true
         indices[num++] = i
         continue
@@ -75,7 +75,7 @@ function clipper(src, kind, tiles, origin) {
       const a = (coords[k] + x0) / R
       sphere.center.set((R - y) * Math.sin(a), R - eye.y - (R - y) * Math.cos(a), coords[k + 2] + z0)
       sphere.radius = baseSize * factor + pad
-      if (!planes.intersectsSphere(sphere)) continue
+      if (!planes.intersectsSphere(sphere) || streets?.covered(sphere, 0.295)) continue
       if (indices[num] !== i) changed = true
       indices[num++] = i
     }
@@ -107,7 +107,7 @@ export function viewInstances(scene) {
     light = new WeakMap()
   const changed = []
   return {
-    select(planes, eye, layer) {
+    select(planes, eye, layer, streets = null) {
       const cache = layer === 0 ? camera : light
       for (const ob of scene.children) {
         if (!ob.visible || !ob.layers.isEnabled(layer) || (!byKind[ob.userData.kind] && !ob.userData.tiles))
@@ -117,7 +117,7 @@ export function viewInstances(scene) {
         if (!cache.has(g)) cache.set(g, clipper(g, ob.userData.kind, ob.userData.tiles, ob.position))
         const select = cache.get(g)
         if (!select) continue
-        const next = select(planes, eye)
+        const next = select(planes, eye, streets)
         if (next === g) continue
         changed.push(ob, g)
         if (next) ob.geometry = next

@@ -25,6 +25,10 @@ function mount(x, y, z, heading = 0, id = 0) {
 }
 const car = survey
   ? [
+      ['conductor', 'crowdContours', 1, mount(-0.12, 2.468, -4.628)],
+      ['pullout', 'tramContours', 1, mount(-4.672, 1.672, -3.45, -1.2)],
+      ['driverSeat', 'tramContours', 1, mount(0.2, 2.604, 5.487)],
+      ['carriage', 'tramContours', 1, mount(0, 2.531, 2.516, Math.PI)],
       ['driver', 'carSections', 0.55, mount(0.21, 2.471, 5.325)],
       ['saloon', 'carSections', 0.51, mount(-0.016, 2.49, -4.323)],
       ['open', 'carSections', 1, mount(0, 2.531, 2.516, Math.PI)],
@@ -34,6 +38,11 @@ const car = survey
     ]
   : []
 const trials = [
+  ['gather', 'crowdContours', 1, 34],
+  ['square', 'crowdContours', 1, 34, 2.97, -0.077],
+  ['ticket', 'crowdContours', 1, [bell.x + 1.26, bell.top + 1.67, bell.z + 1.43, -1.52, -0.115]],
+  ['lounge', 'crowdContours', 1, [bell.x - 8.6, bell.top + 1.67, bell.z + 27.37, 0.66, -0.262]],
+  ['lineup', 'tramContours', 1, 34, 2.7, -0.182],
   ['deck', 'mirrorCrop', 0.75, 34],
   ['rock', 'mirrorCrop', 0.75, 34, -0.39, 0.49, 0.19],
   ['floor', 'mirrorCrop', 0.75, 34, 0.362, -0.413],
@@ -96,11 +105,14 @@ try {
           record.draws += r.info.render.calls - before
           if (U.casting.value) record.shadow += diff
           if (U.mirroring.value) record.reflection += diff
+          if (['citizen', 'ensemble', 'sitter'].includes(o.userData.kind))
+            record.people[U.casting.value ? (U.detailCast.value ? 1 : 0) : U.mirroring.value ? 2 : 3] +=
+              diff
           if (o.userData.kind === 'lakeside-car') record.trams += diff
           return result
         }
         function shoot(on, keep = false) {
-          record = { tris: 0, draws: 0, shadow: 0, reflection: 0, trams: 0 }
+          record = { tris: 0, draws: 0, shadow: 0, reflection: 0, trams: 0, people: [0, 0, 0, 0] }
           U[flag].value = on
           const start = performance.now()
           frame(start, undefined, clock)
@@ -191,7 +203,12 @@ try {
   assert.deepEqual(local.requests, [local.root])
   for (const q of reports) {
     if (q.flag === 'motionMesh') assert(q.mean < 5 && q.high < 0.065, q.name + ' changed too much')
-    else assert(q.mean < 0.015 && q.high < 0.0001, q.name + ' changed outside numerical noise')
+    else if (q.flag === 'crowdContours' || q.flag === 'tramContours') {
+      assert(q.mean < 0.25 && q.high < 0.002, q.name + ' indirect detail lost')
+      assert(q.current.tris <= q.old.tris)
+      assert.equal(q.current.people[1], q.old.people[1])
+      assert.equal(q.current.people[3], q.old.people[3])
+    } else assert(q.mean < 0.015 && q.high < 0.0001, q.name + ' changed outside numerical noise')
     if (q.flag === 'carSections') assert(q.old.trams > 0, q.name + ' did not see the car')
   }
 } finally {

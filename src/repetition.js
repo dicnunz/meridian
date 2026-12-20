@@ -26,7 +26,7 @@ export function pattern(g, anchor, pad = 0.089) {
   }
   return boxes
 }
-export function visibleRepeat(planes, eye, b, i, max = Infinity) {
+export function visibleRepeat(planes, eye, b, i, max = Infinity, streets = null) {
   let k = 6 * i
   const x = b[k] - eye.x,
     y = b[k + 1] - eye.y,
@@ -55,5 +55,5 @@ export function visibleRepeat(planes, eye, b, i, max = Infinity) {
     const dist = px * n.x + py * n.y + z * n.z + p.constant
     if (dist + dx * Math.abs(n.x) + dy * Math.abs(n.y) + d * Math.abs(n.z) < 0) return false
   }
-  return true
+  return !streets?.hidden(px, py, z, dx + 0.12, dy + 0.12, d + 0.12)
 }

@@ -126,7 +126,7 @@ export function drawList(g, layout) {
     mesh.setAttribute(names[k], new InterleavedBufferAttribute(data, 4, k * 4, false))
   mesh.instanceCount = 0
   const ids = new Uint32Array(n)
-  function select(eye, planes, near, far) {
+  function select(eye, planes, near, far, screen = null) {
     const u = eye.x - bell.x,
       v = eye.y,
       w = eye.z - bell.z
@@ -155,6 +155,9 @@ export function drawList(g, layout) {
             const D = X * X + Y * Y + Z * Z
             if (D >= (far + R) ** 2 || (near > 0 && D < (near + R) ** 2)) continue
             if (!visible(planes, X, Y, Z, R, discs[j + 1])) continue
+            // visible() has already lifted and bent the entire assembly.
+            // Always use the common bound to keep adjacent tiers joined.
+            if (screen && screen.covered(sphere)) continue
             if (ids[count] !== i) dirty = true
             ids[count++] = i
           }

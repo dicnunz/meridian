@@ -1,3 +1,4 @@
+import { cityScreen } from './occlusion.js'
 import { U, mesh, scene, cascadeCache } from '../render.js'
 import { bell } from '../bell/survey.js'
 import { shadowBounds } from '../cluster.js'
@@ -21,9 +22,10 @@ function install() {
         : shadowBounds(U.sun.value, U.lightGrid.value, U.detailCast.value, U.fast.value)
       : null
     const zoom = casting ? 1 : Math.min(2.3, Math.max(1, 51 / Math.max(8, camera.fov)))
+    const screen = !casting && cityScreen(U)
     for (const ob of collection) {
       if (!ob.visible || !ob.layers.test(camera.layers)) continue
-      ob.userData.instances(volume, zoom)
+      ob.userData.instances(volume, zoom, screen)
     }
   }
 }
@@ -74,9 +76,9 @@ export function repeatLayout(layout, tiers, material, kind, options = {}) {
         }
       }
     }
-    data.instances = (volume, zoom) => {
+    data.instances = (volume, zoom, screen) => {
       const which = compact + (volume ? 2 : 0)
-      select(U.eye.value, volume || view, near[which] * zoom, far[which] * zoom)
+      select(U.eye.value, volume || view, near[which] * zoom, far[which] * zoom, screen)
     }
     out.push(o)
     collection.push(o)

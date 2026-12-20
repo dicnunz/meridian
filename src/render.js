@@ -1,3 +1,4 @@
+import { cityScreen } from './borough/occlusion.js'
 import { deckBottom, trimMirror } from './mirrorGate.js'
 import { texturePlan, decodeMaps, fitMap } from './texturePlan.js'
 import { shaderLibrary } from './shaderLibrary.js'
@@ -86,6 +87,8 @@ uni('mirroring', false)
 uni('deckMirror', false)
 uni('mirrorMap', null)
 uni('mirrorCrop', true)
+uni('crowdContours', true)
+uni('tramContours', true)
 uni('reflectance', 0)
 uni('wetMirror', 0)
 uni('pondMirror', 0)
@@ -447,10 +450,11 @@ function visibility(fast, strip = 0) {
   frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
   if (strip > 0) trimMirror(frustum, vp, strip)
   let eye = U.eye.value
+  const streets = cityScreen(U)
   for (let ob of scene.children) {
     ob.material = fast ? ob.userData.reduced : ob.userData.complete
     if (ob.userData.bays) {
-      ob.userData.bays(eye, fast, frustum, sphere)
+      ob.userData.bays(eye, fast, frustum, sphere, streets)
       continue
     }
     if (ob.userData.spring) {
@@ -473,7 +477,11 @@ function visibility(fast, strip = 0) {
           ? 2
           : 0
       if (ob.layers.mask && U.hasDetail.value) closeCaster(ob)
-      if ((!ob.userData.shadowOnly || U.mirroring.value) && frustum.intersectsSphere(sphere))
+      if (
+        (!ob.userData.shadowOnly || U.mirroring.value) &&
+        frustum.intersectsSphere(sphere) &&
+        !streets?.covered(sphere, 0.451)
+      )
         ob.layers.enable(0)
       continue
     }
@@ -521,7 +529,7 @@ export function firstView(fast) {
   if (!fast) alignLight()
   camera.layers.set(0)
   visibility(fast)
-  if (U.instanceCull.value) instanceView.select(frustum, U.eye.value, 0)
+  if (U.instanceCull.value) instanceView.select(frustum, U.eye.value, 0, cityScreen(U))
   try {
     scene.onBeforeRender(renderer, scene, camera, null)
     return { ...visiblePrograms(scene, fast), fast }
@@ -681,7 +689,7 @@ export function draw(fast = false, balanced = false, driver = null) {
       // and the filtered edge of the horizon, for the water shader.
       const clearAlpha = renderer.getClearAlpha()
       if (!pond && !terminal && !wetRoad && !atrium) renderer.setClearAlpha(0)
-      if (atrium && U.instanceCull.value) instanceView.select(frustum, U.eye.value, 0)
+      if (atrium && U.instanceCull.value) instanceView.select(frustum, U.eye.value, 0, cityScreen(U))
       renderer.render(scene, camera)
       instanceView.restore()
       renderer.setClearAlpha(clearAlpha)
@@ -706,7 +714,7 @@ export function draw(fast = false, balanced = false, driver = null) {
     if (U.coverage.value) for (const material of leafMasks) material.alphaToCoverage = true
   } else if (fast) renderer.setRenderTarget(null)
   else lens.capture(camera, balanced, inverseZ)
-  if (U.instanceCull.value) instanceView.select(frustum, U.eye.value, 0)
+  if (U.instanceCull.value) instanceView.select(frustum, U.eye.value, 0, cityScreen(U))
   if (!fast && inverseZ) {
     floatingCamera.copy(camera, false)
     renderer.state.buffers.depth.setReversed(true)
@@ -934,6 +942,7 @@ export function mesh(g, m, order = 0) {
 // The wide and fine shadow maps use their own orthographic volumes.
 const visibleParts = new WeakMap()
 uni('clusterView', true)
+uni('boxSections', true)
 uni('motionMesh', true)
 export function trimBatch(ob, span = 14, padding = 1.96, deck = null) {
   ob.onBeforeRender = (renderer, scene, cam, g) => {
@@ -951,7 +960,14 @@ export function trimBatch(ob, span = 14, padding = 1.96, deck = null) {
         ? cascadeCache.bounds
         : shadowBounds(U.sun.value, U.lightGrid.value, U.detailCast.value, U.fast.value)
       : frustum
-    parts.select(U.eye.value, volume, ob.matrixWorld, ob.userData.reach)
+    parts.select(
+      U.eye.value,
+      volume,
+      ob.matrixWorld,
+      ob.userData.reach,
+      U.boxSections.value,
+      deck ? null : cityScreen(U),
+    )
   }
   return ob
 }

@@ -191,7 +191,7 @@ async function init() {
     rail = structure(),
     terraces = railTerraces(),
     wheat = harvest()
-  omitEmpty(scene, (U.skipEmpty = { value: true }))
+  omitEmpty(scene, (U.skipEmpty = { value: true }), U)
   await showStage('Preparing the first view')
   input()
   landAt(start.x, start.z, start.yaw, start.pitch)

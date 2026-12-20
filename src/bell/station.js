@@ -166,7 +166,9 @@ export function exchangeHall(parts) {
       tray.push([o, t.portable])
       continue
     }
-    if (!repeat && !t.marks) trimBatch(o, t.glass ? 11 : 6, 0.71)
+    // The clock hands and orrery sweep well beyond their rest positions.
+    // Never divide a rotating assembly by its unposed bounds.
+    if (!repeat && !t.marks && !t.live) trimBatch(o, t.glass ? 11 : 6, 0.71)
     locate(o, t)
   }
   openPaths(parts[0][2].nav)

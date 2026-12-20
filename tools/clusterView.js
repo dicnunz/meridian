@@ -103,11 +103,13 @@ try {
           p.x += 13.25
         }
         const gl = renderer.getContext()
+        renderer.info.autoReset = false
         const yaw = p.yaw,
           initial = p.pitch
         const views = []
         const draw = (value, clock) => {
           U[toggle].value = value
+          renderer.info.reset()
           const t = performance.now()
           frame(performance.now(), undefined, clock)
           const w = gl.drawingBufferWidth,
@@ -163,6 +165,7 @@ try {
             clip: b.t,
           })
         }
+        renderer.info.autoReset = true
         return { site, views }
       },
       { site, scale, turns: +turns, toggle, bell },
