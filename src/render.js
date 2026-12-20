@@ -1,3 +1,4 @@
+import { railLight } from './railLight.js'
 import { dishShade } from './dishShade.js'
 import { poseVisible } from './poseBounds.js'
 import { skyLight } from './skyLight.js'
@@ -106,6 +107,7 @@ uni('motionFoliage', true)
 uni('motionFinish', true)
 uni('motionClouds', true)
 uni('underLights', false)
+uni('viaductShade', true)
 uni('motionPaving', true)
 uni('motionWater', true)
 uni('motionHarbour', true)
@@ -812,6 +814,7 @@ float filteredSun(sampler2D map,vec3 q,float size,float bias,vec2 slope){
 ${softLight}
 ${shadowMotion}
 ${landscapeShadow}
+${railLight}
 float direct(vec3 p){
  if(casting)return 1.;
  if(fast)return movingSun(p);
@@ -1135,7 +1138,7 @@ function makeGrid(n, min, levels, compact = false) {
  vec3 clumps=canopyUV(p);
  vec2 detail=elevation(p);
  float indirect=townShade(p,r,d);
- if(d>1840.){finish(atmos(min(groundShadow(vPos),min(indirect,linenShade(vPos)))*distantLand(p,detail,r,survey,clumps,normal,ray,d)+nightRoutes(p,r,detail.x,d),vPos),1.);return;}
+ if(d>1840.){finish(atmos(min(civilShade(p,detail.x,d),min(indirect,linenShade(vPos)))*distantLand(p,detail,r,survey,clumps,normal,ray,d)+nightRoutes(p,r,detail.x,d),vPos),1.);return;}
  float dist=min(abs(r.x),abs(r.y));
  float haze=noise(p*.00043+clock*.001);
  float n=noise(p*.012);
@@ -1340,7 +1343,8 @@ function makeGrid(n, min, levels, compact = false) {
  c*=tractorAO(p);
  if(d<15.25&&shoeCount>0)c=pressSoles(c,uvw,d,grain);
  vec3 unlit=c;
- c=lit(c)*min(min(receiverShadow(vPos),groundShadow(vPos)),min(direct(vPos),linenShade(vPos)));
+ float bridgeShade=civilShade(p,mix(h,detail.x,smoothstep(775.,1840.,d)),d);
+ c=lit(c)*min(min(receiverShadow(vPos),bridgeShade),min(direct(vPos),linenShade(vPos)));
  if(h>1.&&day<.812)c+=frontYard(p,r,unlit,d);
  if(h>1.&&(dist<19.||way.w>0.)&&day<.9)c+=passingLights(vPos)*(.56+.53*unlit.r);
  if(day<.9&&abs(p.y-home+33.)<52.&&abs(p.x-23.)<43.){
@@ -1389,7 +1393,7 @@ function makeGrid(n, min, levels, compact = false) {
  if(nearCity>.0&&h>1.)c+=nearCity*downtownSpill(way,p,r,d,grain,unlit);
  if(wetMirror>.001&&h>2.)c=wetPaving(c,p,ray,normal,nearestStreet,nearCity,d,grain,h);
  if(d<89.)c*=wardContact(p);
- if(d>775.)c=mix(c,distantLand(p,detail,r,survey,clumps,normal,ray,d),smoothstep(775.,1840.,d));
+ if(d>775.)c=mix(c,bridgeShade*distantLand(p,detail,r,survey,clumps,normal,ray,d),smoothstep(775.,1840.,d));
  if(car.z>.5&&day<.7){vec2 u=vPos.xz;float v=dot(u,car.xy);float spread=abs(dot(u,vec2(-car.y,car.x)));float beam=smoothstep(0.,4.,v)*(1.-smoothstep(23.,95.,v))*(1.-smoothstep(1.8+.12*v,3.4+.28*v,spread));c+=(.56+c.g)*vec3(.51,.51,.44)*beam*(.7-day);}
  finish(atmos(indirect*c+nightRoutes(p,r,detail.x,d),vPos),1.);
  }`),

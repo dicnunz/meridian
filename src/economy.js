@@ -112,7 +112,7 @@ void main(){
    }
    float road=1.-smoothstep(2.4,9.2,dist);
    c=mix(c,vec3(.357,.36,.348),.77*road);
-   finish(atmos(min(min(receiverShadow(vPos),groundShadow(vPos)),min(townShade(p,r,d),linenShade(vPos)))*lit(c)+extra+nightRoutes(p,r,h,d),vPos),1.);
+   finish(atmos(min(min(receiverShadow(vPos),civilShade(p,h,d)),min(townShade(p,r,d),linenShade(vPos)))*lit(c)+extra+nightRoutes(p,r,h,d),vPos),1.);
    return;
  }
  if(h<=0.||(motionWater&&h<=.296&&dist>4.62&&d<158.)){
@@ -194,7 +194,7 @@ void main(){
      float leeward=noise(p*vec2(.19,.77)+clock*.31)-.5;
      lapping(c,attenuation,bed,p,h,d,swell,f,windward,leeward);
    }
-   c*=groundShadow(vPos);
+   c*=civilShade(p,h,d);
  }else{
    vec2 q=fieldGrid(p);
    float k=fieldID(q);
@@ -285,7 +285,7 @@ void main(){
    c*=tractorAO(p)*wardContact(p);
    if(d<15.25&&shoeCount>0)c=pressSoles(c,uvw,d,grain);
    c*=clamp(.58+.72*dot(normal,sun),.56,1.12)*(.79+.25*noise(p*.00043));
-   c*=min(groundShadow(vPos),min(receiverShadow(vPos),min(direct(vPos),linenShade(vPos))));
+   c*=min(civilShade(p,h,d),min(receiverShadow(vPos),min(direct(vPos),linenShade(vPos))));
    if(day<.72){
      extra+=frontYard(p,r,c,d);
      if(dist<19.||way.w>0.)extra+=passingLights(vPos)*.77;
@@ -425,7 +425,7 @@ ${carriageLamp}
  if(m<5.||m==9.||m==14.||m==18.||(m>=390.&&m<=395.))glow+=streetBounce(c)*.66;
  if(day<.86&&abs(vPos.z+eye.z+19242.)<112.&&abs(vPos.x+eye.x+4287.)<108.)
    glow+=(1.-smoothstep(.0,.86,day))*vec3(.48,.524,.557)*c;
- float sunlight=direct(vPos),shading=sunlight;
+ float sunlight=min(fromGuideway(vPos),direct(vPos)),shading=sunlight;
  interiorLight(eye+vPos,c,m,shading,glow);
  porchLight(eye+vPos,st,m,c,glow);
  float room=localSolution();

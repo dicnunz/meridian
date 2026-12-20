@@ -161,7 +161,7 @@ function spritemat() {
    opacity=1.;
  }
  vec3 col=pigment(c);
- finish(atmos(lit(col)*groundShadow(vPos)+streetBounce(col),vPos),opacity);
+ finish(atmos(lit(col)*min(groundShadow(vPos),fromGuideway(vPos))+streetBounce(col),vPos),opacity);
  }`,
     {
       alphaToCoverage: true,

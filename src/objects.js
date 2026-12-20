@@ -380,7 +380,7 @@ export function solid() {
  c=ink*.34;
  emission=ink*(m==36.?.96:.76);
  }
- float sunlight=direct(vPos);
+ float sunlight=min(fromGuideway(vPos),direct(vPos));
  float shadow=sunlight;
  vec3 place=eye+vPos;
  ${lamp}

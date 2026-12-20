@@ -8,7 +8,41 @@ const graphite = 0x38454d,
   ivory = 0xe0dfd2,
   amber = 0xffc073
 
+// Two box girders carry the running rails. Service pipes cross above
+// each diagonal and terminate in a clamped, illuminated collar. All
+// pieces remain below y = -18 to clear the hangers and the two tracks.
+export function underframe(B, d, n) {
+  const c = d * 0.5
+  B.box(c, -20.77, 0, d, 4.99, 4.571, graphite, 15)
+  B.box(c, -23.48, 0, d, 0.88, 5.671, steel, 15)
+  for (let k of [-1, 1]) {
+    B.box(c, -21.26, k * 16.79, d, 5.958, 3.362, navy, 15)
+    B.box(c, -24.39, k * 16.79, d, 0.921, 5.137, steel, 15)
+    B.box(c, -24.912, k * 18.13, d, 0.234, 0.314, blue, 7)
+    B.box(c, -19.936, k * 6.73, d, 1.765, 1.622, orange, 79)
+    B.box(c, -20.551, k * 9.11, d, 2.977, 1.844, steel, 15)
+    B.box(c, -19.902, k * 34.17, d, 2.83, 2.018, graphite, 15)
+    B.box(c, -19.622, k * 29.395, d, 2.037, 1.357, aluminium, 79)
+    B.box(c, -21.142, k * 48.6, d, 0.822, 3.396, navy, 15)
+    B.box(c, -21.589, k * 48.6, d, 0.12, 0.445, amber, 7)
+    for (let i = 0; i < 4; i++) {
+      const x = ((i + 0.5) * d) / 4
+      B.box(x, -22.48, k * 9.126, 1.619, 2.385, 17.428, steel, 15)
+      B.box(x, -23.621, k * 9.126, 2.031, 0.681, 18.013, aluminium, 79)
+      B.box(x, -21.792, k * 28.113, 1.177, 2.731, 20.571, graphite, 15)
+      B.box(x, -22.891, k * 28.113, 1.595, 0.532, 20.672, aluminium, 79)
+      B.box(x, -23.927, k * 16.79, 2.933, 2.96, 5.917, graphite, 15)
+      B.box(x, -25.405, k * 16.79, 2.712, 0.379, 5.534, steel)
+      const f = ((i + n) & 1) === 0 ? k : -k
+      B.beam([x, -22.371, k * 35.811], [x + f * 10.46, -23.936, k * 18.681], 1.136, steel, 15)
+      B.box(x + f * 5.7, -21.161, k * 33.28, 6.66, 0.71, 2.22, steel, 15)
+      B.box(x + f * 5.7, -21.568, k * 33.28, 5.182, 0.174, 1.32, 0xf7e7c1, 7)
+    }
+  }
+}
+
 export function guideway(B, d, n) {
+  underframe(B, d, n)
   const centre = d * 0.5
   // Maintenance access between the two fast tracks.
   B.box(centre, 19.826, 0, d, 0.283, 2.717, 0x616a6e, 15)

@@ -1,82 +1,19 @@
+import { gantries } from './civil/erect.js'
 import * as T from 'three'
 import { guideway, tower } from './guideway.js'
 import { rollingStock } from './express.js'
-import { C, X, Z, ground, homeZ, mod, wrap, shift } from './land.js'
+import { C, mod, wrap } from './land.js'
 import { Batch, solid } from './objects.js'
 import { mesh, trimBatch } from './render.js'
 import { rings, headAt } from './transit.js'
 import { lounge } from './coach.js'
 const alloy = 0xadbbc0,
   shadow = 0x4b5862,
-  red = 0xd8622e,
   light = 0xffe2ac
 // The four elevated orbital viaducts have real parallax and visible pylons.
 export function structure() {
-  let mat = solid(),
-    B = new Batch()
-  for (let z of rings) {
-    let H = 1030
-    for (let i = -128; i < 128; i++) {
-      let x = (i * C) / 256,
-        d = C / 256
-      B.origin(x, H, z)
-      B.quad([0, -19, -52], [d, -19, -52], [d, 16.5, -52], [0, 16.5, -52], alloy, 0, 1, 1, 0.79)
-      B.quad([0, -19, 52], [d, -19, 52], [d, 16.5, 52], [0, 16.5, 52], alloy)
-      B.quad([0, 15, -52], [d, 15, -52], [d, 15, 52], [0, 15, 52], shadow)
-      B.quad([0, -18, -52], [d, -18, -52], [d, -18, 52], [0, -18, 52], 0x3c4c57)
-      for (let k of [-1, 1]) {
-        B.quad([0, -14, k * 52.1], [d, -14, k * 52.1], [d, -12, k * 52.1], [0, -12, k * 52.1], light, 7)
-      }
-      if (mod(i, 8) !== 2) continue
-      let y = Math.max(0, ground(x, z)),
-        h = H - y
-      B.origin(x, y, z)
-      for (let k of [-1, 1]) {
-        B.beam([0, -54, k * 143], [0, h, k * 34], 55, alloy)
-        B.beam([0, -54, k * 178], [0, h, k * 56], 9, shadow)
-        B.beam([-d * 2, h - 18, k * 43], [0, h + 119, k * 43], 6, shadow)
-        B.beam([d * 2, h - 18, k * 43], [0, h + 119, k * 43], 6, shadow)
-        B.box(0, h + 53, k * 52.9, 49, 135, 35, alloy)
-        B.box(0, h + 100, k * 52.9, 51, 22, 38, red)
-        B.box(0, h + 125, k * 52.9, 13, 10, 12, 0xff4227, 7)
-      }
-      B.box(0, h * 0.73, 0, 81, 25, 164, shadow)
-      B.box(0, h * 0.32, 0, 91, 24, 243, alloy)
-      B.box(0, h - 36, 0, 118, 43, 162, alloy)
-      B.box(0, h - 36, 0, 121, 10, 167, shadow)
-      B.box(0, -80, 0, 164, 296, 409, 0x65717a, 82)
-      B.box(0, 66.17, 0, 165, 2.41, 410, alloy, 79)
-      B.box(0, 63.291, 0, 165, 1.081, 410, light, 7)
-      B.box(0, 65, 0, 131, 47, 380, alloy)
-      B.box(0, 84.56, 0, 132, 5.81, 381, red, 79)
-    }
-  }
-  let rails = mesh(B.build(), mat, 0)
-  trimBatch(rails, 530, 3)
-  rails.userData.always = true
-  rails.userData.kind = 'orbital'
-  rails.userData.fine = true
-  // From the ground the gantries are typically less than two pixels wide.
-  const silhouette = new Batch()
-  for (let z of rings)
-    for (let i = -64; i < 64; i++) {
-      let d = C / 128,
-        x = i * d
-      silhouette.origin(x, 1030, z)
-      silhouette.quad([0, -19, -52], [d, -19, -52], [d, 16.5, -52], [0, 16.5, -52], alloy, 0, 1, 1, 0.79)
-      silhouette.quad([0, -19, 52], [d, -19, 52], [d, 16.5, 52], [0, 16.5, 52], alloy)
-      silhouette.quad([0, 15, -52], [d, 15, -52], [d, 15, 52], [0, 15, 52], shadow)
-      silhouette.quad([0, -18, -52], [d, -18, -52], [d, -18, 52], [0, -18, 52], 0x3c4c57)
-      if (mod(i, 4) === 1) {
-        let y = Math.max(0, ground(x, z)) - 1084
-        silhouette.box(0, y - 26, 0, 164, 295, 409, 0x65717a, 82)
-        for (let k of [-1, 1]) silhouette.beam([0, y, k * 143], [0, 106, k * 34], 55, alloy)
-        silhouette.box(0, -50, 0, 130, 52, 168, shadow)
-      }
-    }
-  let outline = mesh(silhouette.build(), mat)
-  trimBatch(outline, 1150, 4)
-  Object.assign(outline.userData, { always: true, coarse: true, kind: 'orbital' })
+  gantries()
+  const mat = solid()
 
   // A guideway segment is identical on every ring. Keep the vertices of
   // each variant resident. Each draw gets a separate mutable view index so

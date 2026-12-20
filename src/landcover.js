@@ -1,3 +1,4 @@
+import { railSpan } from './railLight.js'
 import { contactSheet } from './counties/underfoot.js'
 import { avenueSurface } from './counties/paving.js'
 import { turningArcs } from './parkway/roadPaint.js'
@@ -42,6 +43,7 @@ ${avenueSurface}
 ${trailSurface}
 ${flightLevel}
 ${townShadows}
+${railSpan}
 uniform vec2 enclosure;
 uniform vec4 beasts[4];
 uniform vec4 fawns[4];
