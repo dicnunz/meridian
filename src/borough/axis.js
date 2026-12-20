@@ -122,9 +122,27 @@ export function survey(source, entry = null, exit = null) {
     }
     return low
   }
-  function frame(s) {
+  function frame(s, target) {
     const i = span(s)
     const t = (s - metres[i]) / (metres[i + 1] - metres[i])
+    if (target) {
+      // The traffic renderer consumes a sample immediately. Avoid three
+      // new point arrays and a wrapper for every moving car, every frame.
+      const a = points[i],
+        b = points[i + 1],
+        from = tangent[i],
+        to = tangent[i + 1],
+        u = clamp(t)
+      const x = from[0] + u * (to[0] - from[0]),
+        z = from[1] + u * (to[1] - from[1])
+      const scale = 1 / (Math.sqrt(x * x + z * z) || 1)
+      target.s = s
+      target.p[0] = a[0] + t * (b[0] - a[0])
+      target.p[1] = a[1] + t * (b[1] - a[1])
+      target.v[0] = x * scale
+      target.v[1] = z * scale
+      return target
+    }
     const v = unit(lerp(tangent[i], tangent[i + 1], clamp(t)))
     return { p: lerp(points[i], points[i + 1], t), v, s }
   }

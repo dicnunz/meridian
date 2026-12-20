@@ -9,7 +9,8 @@ export function plateType() {
   const c = document.createElement('canvas')
   c.width = 2048
   c.height = 2048
-  const g = c.getContext('2d')
+  // Both layers are read back in their entirety and packed on the CPU.
+  const g = c.getContext('2d', { willReadFrequently: true })
   g.fillStyle = 'black'
   g.fillRect(0, 0, c.width, c.height)
   g.fillStyle = 'white'

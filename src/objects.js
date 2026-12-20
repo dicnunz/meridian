@@ -1,3 +1,4 @@
+import { nearbyBounds } from './nearbyBounds.js'
 import { footlights } from './downtown/paving.js'
 import { dial } from './downtown/clocks.js'
 import { hedgeFinish } from './counties/yards.js'
@@ -493,6 +494,7 @@ function roadside(x, z, s, rnd) {
   return B.build()
 }
 export const bounds = []
+export const buildingShapes = nearbyBounds(bounds)
 const roofs = []
 export function sheltered(p) {
   p.roof =
@@ -576,6 +578,7 @@ export function architecture() {
     dirty = false
     const jobs = []
     let next = new Map()
+    buildingShapes.reset()
     bounds.length = 0
     roofs.length = 0
     for (let i = a - 6; i <= a + 6; i++)

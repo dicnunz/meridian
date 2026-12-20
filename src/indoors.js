@@ -1,3 +1,4 @@
+import { nearbyBounds } from './nearbyBounds.js'
 import { U, mesh, scene } from './render.js'
 import { X, Z, shift, ground } from './land.js'
 import { address } from './parcels.js'
@@ -6,6 +7,7 @@ import { furnish } from './furnish.js'
 import { residence, openFactor, light, sofa } from './residence.js'
 
 export const furnishingBounds = []
+export const indoorShapes = nearbyBounds(furnishingBounds)
 export function interiors(mat) {
   let old = new Map(),
     tag = ''
@@ -18,6 +20,7 @@ export function interiors(mat) {
     const cells = new Map()
     const cx = Math.round((p.x - shift(p.z)) / X)
     const cy = Math.round(p.z / Z)
+    indoorShapes.reset()
     furnishingBounds.length = 0
     if (Math.abs(p.x - shift(p.z) - cx * X) < 132 && p.y - ground(p.x, p.z) < 47) {
       const row = Math.round((p.z - cy * Z) / 44)

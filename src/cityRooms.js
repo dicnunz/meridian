@@ -1,3 +1,4 @@
+import { nearbyBounds } from './nearbyBounds.js'
 import { panes } from './windowpane.js'
 import { concourses } from './cityPlans.js'
 import { foyer, terrace } from './shopFloor.js'
@@ -6,6 +7,7 @@ import { U, mesh, scene } from './render.js'
 import { install } from './fittings.js'
 
 export const counters = []
+export const retailShapes = nearbyBounds(counters)
 const cases = []
 export function windowDisplays(records, items) {
   for (let prop of cases) {
@@ -23,6 +25,7 @@ export function commercial(mat) {
     const j = Math.round(p.z / Z),
       i = Math.round((p.x - shift(p.z)) / X)
     const next = new Map()
+    retailShapes.reset()
     counters.length = 0
     cases.length = 0
     function add(d, high) {

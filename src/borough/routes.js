@@ -146,16 +146,16 @@ export function pick(run, random, hero = false, queues = null) {
 }
 // Piecewise interpolation on each side of a node. Positive abscissa
 // is progress along a lane, then the next bend, then the next lane.
-export function frameAt(driver, s = driver.s) {
+export function frameAt(driver, s = driver.s, target) {
   const { run: r, choice: c } = driver
   if (s < 0 && driver.last) {
     const line = driver.last.bend.line
-    return line.frame(line.length + s)
+    return line.frame(line.length + s, target)
   }
-  if (s <= r.length) return r.lane.line.frame(s)
+  if (s <= r.length) return r.lane.line.frame(s, target)
   const x = s - r.length
-  if (x <= c.bend.line.length) return c.bend.line.frame(x)
-  return c.dest.lane.line.frame(x - c.bend.line.length)
+  if (x <= c.bend.line.length) return c.bend.line.frame(x, target)
+  return c.dest.lane.line.frame(x - c.bend.line.length, target)
 }
 export function wheelLine(driver, progress) {
   const s = progress

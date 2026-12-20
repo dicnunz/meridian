@@ -24,6 +24,7 @@ export function boulevard(cars, lights, spray) {
   const flow = carDistrict()
   let distant
   const candidates = []
+  const sample = { p: [0, 0], v: [0, 0], s: 0 }
   return (p, t) => {
     highway(p, t)
     const quick = U.fast.value
@@ -41,7 +42,7 @@ export function boulevard(cars, lights, spray) {
       candidates.length = 0
       for (let d of flow.drivers) {
         if (d.hero) continue
-        const { p: point, v: forward } = frameAt(d, carProgress(d, frac))
+        const { p: point, v: forward } = frameAt(d, carProgress(d, frac), sample)
         let dx = point[0] - u,
           dz = point[1] - v
         if (abs(dx) > range || abs(dz) > range) continue

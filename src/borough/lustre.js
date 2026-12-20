@@ -10,19 +10,35 @@ export const u0 = 1408,
 const centreX = (x) => (x + u0) / step - 0.5,
   centreZ = (z) => (z + v0) / step - 0.5
 const bin = (x, z) => floor(x / 32) + 4096 * floor(z / 32)
+// A texel that receives less than half a unit always rounds to zero.
+// Bound that radius using the next larger quarter-intensity. Evaluate
+// the original falloff exactly inside the resulting circle. This matters
+// most for the wide, faint contact band along every building in town.
+const reach = Float64Array.from({ length: 1025 }, (_, n) => {
+  const energy = n * 0.25
+  let q = 0
+  while ((energy * exp(-0.267 * q)) / (1 + 1.218 * q) >= 0.49999) q += 0.0625
+  return q
+})
 function spot(pixels, x, z, h, energy, c, r) {
+  if (energy < 0.5) return
   const i = centreX(x),
     j = centreZ(z)
-  const span = r / step // Always work at texel centres to keep changes continuous.
+  const cutoff = energy > 256 ? Infinity : h * h * reach[ceil(energy * 4)]
+  const span = min(r, sqrt(cutoff) + 0.000001) / step // Always work at texel centres to keep changes continuous.
   const left = max(0, ceil(i - span)),
     right = min(nx - 1, floor(i + span))
   const near = max(0, ceil(j - span)),
     far = min(nz - 1, floor(j + span))
   const finite = h * h
   for (let a = near; a <= far; a++) {
-    let dz = (a - j) * step,
-      id = (a * nx + left) * 4 + c
-    for (let b = left; b <= right; b++, id += 4) {
+    const dz = (a - j) * step
+    const reachX = sqrt(max(0, cutoff - dz * dz)) / step + 0.000001
+    const first = max(left, ceil(i - reachX)),
+      last = min(right, floor(i + reachX))
+    let id = (a * nx + first) * 4 + c
+    for (let b = first; b <= last; b++, id += 4) {
+      if (pixels[id] === 255) continue
       let dx = (b - i) * step
       let q = (dx * dx + dz * dz) / finite
       let weight = (energy * exp(-0.267 * q)) / (1 + 1.218 * q)

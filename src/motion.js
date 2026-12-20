@@ -23,8 +23,8 @@ import { gardenBlocked } from './bell/clearance.js'
 import { rock } from './veranda.js'
 import { flyFloat, trimFlight } from './flying.js'
 import { carBlocks, byCar, boardAuto, unload, returnToBay } from './carshare.js'
-import { counters } from './cityRooms.js'
-import { furnishingBounds } from './indoors.js'
+import { retailShapes } from './cityRooms.js'
+import { indoorShapes } from './indoors.js'
 import { stepPassage, freeLook, skipPassage } from './launch.js'
 import { south, southWalls, enterTerminal, nearTerminal } from './south.js'
 import { landTower } from './decks.js'
@@ -58,7 +58,7 @@ import { treeCollisions } from './nature.js'
 import { R, C, L, X, Z, clamp, ground, floor, mix, mod, homeZ, wrap, lane, shift } from './land.js'
 import { contact } from './batch.js'
 import { balloonFence, balloonPin, liftFlight, winch } from './winch.js'
-import { bounds } from './objects.js'
+import { buildingShapes } from './objects.js'
 import { board, ride, trackTrain } from './transit.js'
 import { leaveTram, tramStep } from './zenith.js'
 import {
@@ -121,7 +121,7 @@ export function footing(x, z) {
     Math.abs(x - 40) < 8 && Math.abs(z - homeZ + 76) < 13
       ? soil(x, z)
       : (bridgeLevel(x, z, p.y) ?? floor(x, z))
-  for (const box of bounds) {
+  for (const box of buildingShapes.select(x, z, 0.2)) {
     const top = box[1] + box[4]
     if (top > y && top < y + 1.4 && contact(box, x, z, 0.2)) y = top
   }
@@ -135,10 +135,10 @@ export function blocked(x, y, z, r = 0.29, skipTool = false) {
   if (carBlocks(x, y, z, r) || localTraffic.barrier(x, y, z, r)) return true
   if (pillar(x, z, r) || atEntrance(x, z, r)) return true
   if (roadsideBarrier(x, y, z, r)) return true
-  for (const b of counters) {
+  for (const b of retailShapes.select(x, z, r)) {
     if (y > b[1] - b[4] && y - 1.571 < b[1] + b[4] && contact(b, x, z, r)) return true
   }
-  for (const b of furnishingBounds) {
+  for (const b of indoorShapes.select(x, z, r)) {
     if (y > b[1] - b[4] && y - 1.571 < b[1] + b[4] && contact(b, x, z, r)) return true
   }
   if (escarpment(x, y, z, r)) return true
@@ -151,7 +151,7 @@ export function blocked(x, y, z, r = 0.29, skipTool = false) {
   }
   for (let [a, b, c, w] of treeCollisions)
     if (Math.abs(x - a) < w + r && Math.abs(z - c) < w + r && y > b && y < b + 6) return true
-  for (const box of bounds)
+  for (const box of buildingShapes.select(x, z, r))
     if (y > box[1] - box[4] && y - 0.97 < box[1] + box[4] && contact(box, x, z, r)) return true
   return false
 }
