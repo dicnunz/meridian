@@ -2,6 +2,7 @@
 // fragment, so the coast, its highlights and shading on mountain slopes
 // stay attached to the surface as coarser terrain rings pass underneath.
 export const flightLevel = `
+uniform bool motionWater;
 float reliefAt(vec2 uv){
  vec2 sampleRG=textureLod(height,uv,.0).rg;
  return dot(sampleRG,vec2(1020.,255./64.));
@@ -59,14 +60,12 @@ vec3 highWater(vec2 p,float h,vec3 up,vec3 ray,float d,float n,float vein,float 
  float shelter=1.-smoothstep(11540.,31860.,d);
  float crest=.5;
  float channels=.5;
- #ifndef ECONOMY
- if(shelter>.01){
+ if((!fast||motionWater)&&shelter>.01){
    vec2 shift=clock*vec2(1.724,.45);
    vec2 a=p-shift;
    crest=noise(vec2(.0083*a.x+.0027*a.y,.029*a.y-.0087*a.x));
    channels=noise(.034*a+vec2(vein,n)*3.4);
  }
- #endif
  float shallows=smoothstep(-28.,-.51,h+7.47*(n-.5)+3.24*(vein-.5)+2.61*(channels-.5));
  float basin=smoothstep(-135.,-9.,h);
  float wet=smoothstep(-6.,-.1,h+1.41*(vein-.53)+.932*(channels-.57));
@@ -77,9 +76,7 @@ vec3 highWater(vec2 p,float h,vec3 up,vec3 ray,float d,float n,float vein,float 
  vec3 sand=mix(vec3(.182,.498,.404),vec3(.624,.762,.606),.611*channels+.389*vein);
  blue=mix(blue,sand,wet);
  float grain=.0;
- #ifndef ECONOMY
- grain=shelter*(textureLod(canopy,p*vec2(279./C,-1./488.),clamp(log2(d*.0036),0.,8.)).r-.423);
- #endif
+ if(!fast||motionWater)grain=shelter*(textureLod(canopy,p*vec2(279./C,-1./488.),clamp(log2(d*.0036),0.,8.)).r-.423);
  float wind=.103*(crest-.5)+.119*(vein-.5)+.061*(channels-.5)+.138*grain;
  blue*=vec3(.817,.868,.933)+vec3(.288,.256,.188)*n+wind;
  float turbulent=smoothstep(-.82,.019,h)*(.35+.49*vein+.16*channels);
@@ -89,8 +86,7 @@ vec3 highWater(vec2 p,float h,vec3 up,vec3 ray,float d,float n,float vein,float 
  float wide=pow(phase,27.);
  float core=pow(phase,173.);
  float glare=(.274*wide+.933*core)*clamp(.972+5.916*wind+1.946*grain,.253,2.15);
- #ifndef ECONOMY
- if(sky>.302 && d<31750.){
+ if((!fast||motionWater)&&sky>.302 && d<31750.){
    vec3 view=backshore(ray,up,skyColor,wind,channels-.5);
    skyColor=mix(skyColor,view,.839*smoothstep(.3,.977,sky)*shelter);
    // Short ripples break up reflected banks and the specular lobe.
@@ -100,7 +96,6 @@ vec3 highWater(vec2 p,float h,vec3 up,vec3 ray,float d,float n,float vein,float 
    float surf=1.-smoothstep(.0,4.65,abs(h+.31+wind*8.882));
    blue+=vec3(.28,.281,.232)*shelter*surf*(.327+.743*crest);
  }
- #endif
  blue=mix(blue,skyColor,pow(sky,3.04)*.794+.048*light);
  vec3 sunTint=mix(vec3(1.,.909,.734),vec3(1.,.609,.364),gold);
  return blue+sunTint*glare*(1.-.78*storm)*(.112+.888*day);

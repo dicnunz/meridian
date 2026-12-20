@@ -1,11 +1,13 @@
-// Fixed cameras. Inspect changes on the floor against the actual second
-// camera, never against a synthetic proxy of it. All comparisons in RGB8.
+// Toggle a travelling feature at a frozen pose, then toggle it off again.
+// Compare against a separate detailed draw at native resolution. In the
+// Exchange this includes a second camera below the reflected floor.
 import { chromium } from 'playwright'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
 import { launchOptions } from '../chromium.js'
 import { oneFile } from '../isolated.js'
 import { bell } from '../../src/bell/survey.js'
+import { piers } from '../../src/land.js'
 const [root = 'dist', out = 'qa/gloss', select = '', size = '832', toggles = 'motionGlass'] =
   process.argv.slice(2)
 const cases = [
@@ -29,6 +31,33 @@ for (const place of choose.filter((name) => /^map\d+(@[.\d]+){0,2}$/.test(name))
   const [site, hr = '15.5', weather = '0'] = place.slice(3).split('@')
   cases.push([place, 0, 0, 0, 0, +hr, +weather, 0, +site])
 }
+for (const stop of choose.filter((name) => /^pier\d+$/.test(name))) {
+  const i = Number(stop.slice(4))
+  const [id, forward, side, turn, height, pitch, hr, weather = 0] = [
+    [0, 53, 1, 0.5, 2.735, -0.238, 15.5],
+    [0, 83, -26, 2.67, 2.511, -0.111, 10.233],
+    [0, 91, 45, -2.04, 14.97, -0.331, 16.81],
+    [0, 171, 2, 0.53, 1.913, -0.26, 15.67, 3],
+    [1, 52, 1, -0.41, 2.766, -0.321, 18.15],
+    [1, 127, -24, 3.17, 3.283, -0.107, 11.5, 2],
+    [1, 71, 38, -1.97, 1.311, -0.18, 13.36],
+    [1, 221, 72, 3.65, 27.5, -0.15, 19.76],
+    [1, 377, -71, 2.77, 57.51, -0.239, 15.314],
+    [0, 9, 21, 1.23, 1.91, -0.594, 10.6],
+    [0, 57, 1, 0.68, 2.78, -0.298, 7.2, 5],
+  ][i]
+  const { x, z, u, v, yaw } = piers[id]
+  cases.push([
+    stop,
+    x + u * forward - v * side - bell.x,
+    z + v * forward + u * side - bell.z,
+    yaw + turn,
+    pitch,
+    hr,
+    weather,
+    height - bell.top,
+  ])
+}
 const w = +size
 const browser = await chromium.launch(launchOptions())
 try {
@@ -46,7 +75,8 @@ try {
       console.error(errors.at(-1))
     }
   })
-  await page.goto(local.root + '?still&site=34', { waitUntil: 'commit' })
+  const opening = /^map(\d+)/.exec(choose[0])?.[1] || '34'
+  await page.goto(local.root + '?still&site=' + opening, { waitUntil: 'commit' })
   await page.waitForFunction(
     () => window.ready || document.querySelector('#loadmsg')?.textContent.includes('Could not load'),
   )
@@ -79,6 +109,10 @@ try {
           if (U.floorEye.value !== 0 || U.movingLens.value) throw Error('Motion uniforms leaked')
           if (key) {
             stats[key] = Math.round(performance.now() - a)
+            if (key === 'new' && switches.includes('motionCache')) {
+              stats.reused = U.fastOrigin.value.w === 2
+              stats.uses = check.cascadeStats.borrowed
+            }
             imgs[key] = r.domElement.toDataURL('image/png').split(',')[1]
           }
           return buf
@@ -98,8 +132,27 @@ try {
           min = 0,
           max = 0,
           varying = 0
-        if (before.length !== full.length || now.length !== before.length)
-          throw Error('Different camera sizes')
+        if (before.length !== now.length || before.length !== again.length)
+          throw Error('Unstable travel target in ' + name)
+        if (before.length !== full.length) {
+          // Spaceflight and diving use separate optics with a genuinely
+          // smaller backbuffer. Check that the land switches did not leak.
+          if (!p.pod && !p.dive) throw Error('Different camera sizes in ' + name)
+          if (!before.every((v, i) => v === now[i] && v === again[i]))
+            throw Error('Land lighting affected ' + name)
+          return {
+            stats: {
+              ...stats,
+              exterior: !!p.pod,
+              underwater: !!p.dive,
+              n: 0,
+              varying: 0,
+              referenceBefore: null,
+              referenceAfter: null,
+            },
+            imgs,
+          }
+        }
         for (let i = 0; i < before.length; i += 4) {
           if (now[i + 3] !== 255) throw Error('Mask on display')
           let change = 0,

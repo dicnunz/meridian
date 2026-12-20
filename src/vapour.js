@@ -1,5 +1,5 @@
 import { C } from './land.js'
-import { mesh, shader, geo } from './render.js'
+import { mesh, shader, geo, U } from './render.js'
 
 // Cylindrical layers of broken cloud. Both near and far intersections can
 // be seen, and an aircraft can pass through a layer and look down onto it.
@@ -92,6 +92,6 @@ export function cloudDeck() {
   }
   return (weather, fast, volumetric) => {
     layers[0].visible = !volumetric && weather !== 1 && (!fast || weather > 1)
-    layers[1].visible = weather !== 1 && !fast
+    layers[1].visible = weather !== 1 && (!fast || (!!volumetric && U.motionClouds.value))
   }
 }

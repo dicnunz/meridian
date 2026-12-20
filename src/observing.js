@@ -1,7 +1,8 @@
+import { apertureMatrix } from './dishShade.js'
 import * as T from 'three'
 import { Batch } from './batch.js'
 import { solid } from './objects.js'
-import { mesh, shader, uni } from './render.js'
+import { mesh, shader, uni, U } from './render.js'
 import { wrap } from './land.js'
 import { orientation, radio, observatory, dishes, programmes } from './receiver.js'
 import { reflector, mountHeight, receivers } from './kestrel.js'
@@ -172,11 +173,17 @@ export function receiving() {
   const mat = solid(),
     arrays = []
   let consoles
+  const frames = dishes.map(() => new T.Matrix4())
+  const masts = dishes.map(() => new T.Vector3())
+  uni('receiverFrame', frames)
+  uni('receiverUp', masts)
+  uni('motionDishes', true)
+  uni('arrayActive', false)
   function install() {
     consoles = instruments()
-    const reflectors = [false, true].map((fast) => {
-      const B = new Batch()
-      reflector(B, fast)
+    const reflectors = [0, 1, 2].map((level) => {
+      const B = new Batch(level !== 1)
+      reflector(B, level !== 0, level === 2)
       return B.build()
     })
     for (let i = 0; i < dishes.length; i++) {
@@ -190,6 +197,7 @@ export function receiving() {
   return (p, t, fast) => {
     const far = Math.hypot(wrap(p.x - observatory.x), p.z - observatory.z, p.y - observatory.y)
     const near = far < 8600
+    U.arrayActive.value = far < 2160 && U.day.value > 0.03
     if (!near && !consoles) return
     if (!consoles) install()
     consoles(p, t, far < 38)
@@ -199,7 +207,13 @@ export function receiving() {
       if (!near) continue
       const [az, tilt] = orientation(t, i)
       bowl.rotation.set(tilt, -az, 0, 'YXZ')
-      bowl.geometry = reflectors[fast || Math.hypot(x - p.x, z - p.z, p.y - bowl.position.y) > 731 ? 1 : 0]
+      if (U.arrayActive.value) {
+        apertureMatrix(frames[i], bowl.position, bowl.quaternion, U.eye.value)
+        masts[i].set(0, Math.cos(tilt), -Math.sin(tilt))
+      }
+      const distance = Math.hypot(x - p.x, z - p.z, p.y - bowl.position.y)
+      const travel = U.motionFinish.value && fast && distance < 375
+      bowl.geometry = reflectors[travel ? 2 : fast || distance > 731 ? 1 : 0]
     }
   }
 }

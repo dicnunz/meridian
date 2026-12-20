@@ -41,10 +41,20 @@ export function mapping(sun, anchor, eye, frame, offset) {
   )
   return x * x + y * y + z * z
 }
-export function staticLighting(renderer, scene, camera, U) {
+// Convert a clip-space orthographic projection into UV and depth.
+// w is also the scale of this map in units of the usual travel map.
+// Both maps have exactly eight texels per metre in each direction.
+export function borrowedFrame(projection, frame, offset) {
+  const m = projection.elements
+  frame.setFromMatrix4(projection).multiplyScalar(0.5)
+  offset.set(0.5 + 0.5 * m[12], 0.5 + 0.5 * m[13], 0.5 + 0.5 * m[14], 2)
+}
+export function staticLighting(renderer, scene, camera, U, cache) {
   const buffer = new T.WebGLRenderTarget(mapSize, mapSize, {
     depthTexture: new T.DepthTexture(mapSize, mapSize, T.UnsignedIntType),
   })
+  const projection = new T.Matrix4()
+  U.motionCache = { value: true }
   const frame = new T.Matrix3(),
     shift = new T.Vector4(0, 0, 0, 0)
   U.fastFrame = { value: frame }
@@ -54,6 +64,9 @@ export function staticLighting(renderer, scene, camera, U) {
   const list = []
   let valid = false,
     hadObjects = false
+  renderer.domElement.addEventListener('webglcontextrestored', () => {
+    valid = false
+  })
   const debugOff = new URLSearchParams(location.search).has('noshade')
   function refresh() {
     const eye = U.eye.value
@@ -61,10 +74,17 @@ export function staticLighting(renderer, scene, camera, U) {
       shift.w = 0
       return false
     }
+    if (U.motionCache.value) {
+      const depth = cache.borrow(projection)
+      if (depth) {
+        borrowedFrame(projection, frame, shift)
+        return depth
+      }
+    }
     const d = valid ? mapping(lamp, anchor, eye, frame, shift) : Infinity
     if (d < 168.99 && lamp.dot(U.sun.value) > 0.999976) {
       shift.w = hadObjects ? 1 : 0
-      return hadObjects
+      return hadObjects ? buffer.depthTexture : null
     }
     anchor.copy(eye)
     lamp.copy(U.sun.value)
@@ -101,15 +121,13 @@ export function staticLighting(renderer, scene, camera, U) {
       ob.layers.disable(3)
     }
     list.length = 0
-    return true
+    return buffer.depthTexture
   }
   return {
     clear() {
       shift.w = 0
     },
-    draw() {
-      return refresh() ? buffer.depthTexture : null
-    },
+    draw: refresh,
   }
 }
 
@@ -117,11 +135,13 @@ export const shadowMotion = `
 uniform mat3 fastFrame;
 uniform vec4 fastOrigin;
 float movingSun(vec3 p){
- if(fastOrigin.w<.5||dot(p,p)>5625.)return 1.;
+ float d2=dot(p,p);
+ float reach2=fastOrigin.w*fastOrigin.w;
+ if(fastOrigin.w<.5||d2>5625.*reach2)return 1.;
  vec3 q=fastFrame*p+fastOrigin.xyz;
  float reach=max(abs(q.x-.5),abs(q.y-.5));
  if(reach>=.481)return 1.;
- vec2 st=q.xy*${mapSize}.-.5;
+ vec2 st=q.xy*(${mapSize}.*fastOrigin.w)-.5;
  ivec2 lo=ivec2(floor(st));
  vec2 f=fract(st);
  vec4 depths=vec4(texelFetch(shade,lo,0).r,
@@ -131,7 +151,7 @@ float movingSun(vec3 p){
  vec4 vis=step(vec4(q.z-.000274),depths);
  float light=mix(mix(vis.x,vis.y,f.x),mix(vis.z,vis.w,f.x),f.y);
  float strength=(1.-smoothstep(.31,.478,reach))*(.193+.237*day)*(1.-.741*storm);
- strength*=1.-smoothstep(44.*44.,75.*75.,dot(p,p));
+ strength*=1.-smoothstep(44.*44.*reach2,75.*75.*reach2,d2);
  return 1.-(1.-light)*strength;
 }
 `

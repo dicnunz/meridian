@@ -15,9 +15,62 @@ vec3 grains(int id,vec2 q,vec2 ddx,vec2 ddy,vec3 normal,float streak){
   return clamp(reflectance*shade,vec3(.224),vec3(1.963));
 }
 `
-export const surfaces =
-  soilSampler +
-  `
+// Both views use identical gravel and foam along the water line. The
+// moving view can omit other terrain layers on the submerged bank.
+export const shingle = `
+void applyShingle(inout vec3 c,vec2 p,float h,vec3 n,vec2 terrain,vec2 dx,vec2 dy,float a,float b,float variation,float fade){
+    float edge=h+(a-.5)*.46+(b-.5)*.13;
+    float wet=1.-smoothstep(.014,.903,edge+.21*sin(h*8.+clock*.81));
+    float size=2.614;
+    int beach=wet>.681?4:5;
+    vec3 sand=grains(beach,terrain/size,dx/size,dy/size,n,.987);
+    vec3 base=mix(vec3(.744,.673,.531),vec3(.371,.32,.251),wet)*sand;
+    float pebbles=smoothstep(.656,.886,variation+.22*wet);
+    if(pebbles>.0){
+      int rocks=6;
+      vec3 grit=grains(rocks,terrain/1.844,dx/1.844,dy/1.844,n,.772);
+      if(a>.56)grit=mix(grit,grains(15,terrain/2.836,dx/2.836,dy/2.836,n,.774),smoothstep(.56,.76,a));
+      base=mix(base,grit*vec3(.438,.406,.344)*(1.-wet*.418),pebbles*.952);
+    }
+    float surf=smoothstep(.0,.536,wet)*pow(max(.0,dot(normalize(-vPos),reflect(-sun,n))),31.);
+    base+=vec3(.97,.918,.82)*surf*.416;
+    c=mix(c,base,fade*(1.-smoothstep(1.889,4.378,h)));
+}
+void lapping(inout vec3 c,inout float realReflection,vec3 bankBed,vec2 p,float h,float d,vec3 swell,float f,float f1,float f2){
+   float detail=1.-smoothstep(86.,441.,d);
+   float gust=.043+.037*storm;
+   float slow=noise(p*.192+.048*clock);
+   float waterLevel=detail*(.073+swell.z+.169*(slow-.45)+gust*sin(1.47*clock+4.3*slow)+.045*f2+.059*f1);
+   float depth=waterLevel-h;
+   float foamNoise=noise(p*4.198+vec2(.419,-.314)*clock);
+   float edge=depth+.029*(foamNoise-.5);
+   float feather=.017+.5*min(.3,fwidth(h));
+   float submerged=smoothstep(-.015,feather,edge);
+   float clearBed=(1.-smoothstep(-.16,1.14,depth))*detail;
+   vec3 bed=bankBed*(vec3(.95,1.06,1.158)-vec3(.372,.187,.068)*max(.0,depth));
+   c=mix(c,bed,clearBed*(.955-.57*f));
+   float aeration=sin(22.26*edge+f2*.97+clock*2.033);
+   float broken=smoothstep(.18,.774,foamNoise+.248*f1+.061*aeration);
+   float advancing=(1.-smoothstep(.002,.091,abs(edge-.027)))*(.13+broken*.74);
+   float lace=(1.-smoothstep(.062,.682,edge))*smoothstep(.634,.982,aeration+.218*f2)*broken;
+   float foam=clamp(advancing+lace*.838,.0,.88)*detail;
+   c=mix(c,vec3(.781,.861,.86),foam);
+   c=mix(bankBed,c,submerged);
+   realReflection*=submerged*(1.-foam)*(.416+.584*smoothstep(.0,.44,depth));
+}
+`
+export const roadSurfaces = `
+void tyreTracks(inout vec3 tar,float road,vec3 n,vec2 local,vec2 anchor,vec2 dx,vec2 dy,float fade,float a,float snow,vec2 p){
+    vec3 grain=grains(13,(local+mod(anchor,3.437))/3.437,dx/3.437,dy/3.437,n,.826);
+    tar*=mix(vec3(1.),grain,fade*.479);
+    float crack=smoothstep(.38,.75,a)*smoothstep(.169,.365,abs(road-2.1));
+    tar*=1.-.17*crack*fade;
+    if(snow>.01){
+      float tyre=smoothstep(.19,.411,abs(abs(road-2.12)-.821));
+      vec3 grit=grains(9,p/4.,dx/4.,dy/4.,n,.93);
+      tar=mix(tar,vec3(.664,.686,.73)*grit,snow*fade*(.29+.349*tyre));
+    }
+}
 void erodedVerge(inout vec3 c,vec2 p,float d,float h,vec3 normal){
   if(d>115.||h<.062)return;
   vec2 q=trailCoord(p);
@@ -52,6 +105,12 @@ void erodedVerge(inout vec3 c,vec2 p,float d,float h,vec3 normal){
     c*=mix(vec3(1.),leaf,fade*.226*(1.-smoothstep(.35,2.563,band)));
   }
 }
+`
+export const surfaces =
+  soilSampler +
+  shingle +
+  roadSurfaces +
+  `
 void dressGround(inout vec3 c,inout vec3 tar,vec2 p,float d,float h,float forest,float fall,
                  float snow,float road,vec3 n,float field){
   if(h< -1.14||d>145.)return;
@@ -89,34 +148,11 @@ void dressGround(inout vec3 c,inout vec3 tar,vec2 p,float d,float h,float forest
     return;
   }
   if(road<4.622){
-    vec3 grain=grains(13,(local+mod(anchor,3.437))/3.437,dx/3.437,dy/3.437,n,.826);
-    tar*=mix(vec3(1.),grain,fade*.479);
-    float crack=smoothstep(.38,.75,a)*smoothstep(.169,.365,abs(road-2.1));
-    tar*=1.-.17*crack*fade;
-    if(snow>.01){
-      float tyre=smoothstep(.19,.411,abs(abs(road-2.12)-.821));
-      vec3 grit=grains(9,p/4.,dx/4.,dy/4.,n,.93);
-      tar=mix(tar,vec3(.664,.686,.73)*grit,snow*fade*(.29+.349*tyre));
-    }
+    tyreTracks(tar,road,n,local,anchor,dx,dy,fade,a,snow,p);
     return;
   }
   if(h<4.4){
-    float edge=h+(a-.5)*.46+(b-.5)*.13;
-    float wet=1.-smoothstep(.014,.903,edge+.21*sin(h*8.+clock*.81));
-    float size=2.614;
-    int beach=wet>.681?4:5;
-    vec3 sand=grains(beach,terrain/size,dx/size,dy/size,n,.987);
-    vec3 base=mix(vec3(.744,.673,.531),vec3(.371,.32,.251),wet)*sand;
-    float pebbles=smoothstep(.656,.886,variation+.22*wet);
-    if(pebbles>.0){
-      int rocks=6;
-      vec3 grit=grains(rocks,terrain/1.844,dx/1.844,dy/1.844,n,.772);
-      if(a>.56)grit=mix(grit,grains(15,terrain/2.836,dx/2.836,dy/2.836,n,.774),smoothstep(.56,.76,a));
-      base=mix(base,grit*vec3(.438,.406,.344)*(1.-wet*.418),pebbles*.952);
-    }
-    float surf=smoothstep(.0,.536,wet)*pow(max(.0,dot(normalize(-vPos),reflect(-sun,n))),31.);
-    base+=vec3(.97,.918,.82)*surf*.416;
-    c=mix(c,base,fade*(1.-smoothstep(1.889,4.378,h)));
+    applyShingle(c,p,h,n,terrain,dx,dy,a,b,variation,fade);
     return;
   }
   if(h>277.){

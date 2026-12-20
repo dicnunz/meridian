@@ -20,11 +20,15 @@ const frost = 0xcedae2,
 const sides = [-1, 1],
   tau = Math.PI * 2
 // All four moving reflectors share these parabolic panels and the rib cage.
-export function reflector(B, sparse = false) {
-  const count = sparse ? 28 : 72,
+export function reflector(B, sparse = false, travel = false) {
+  const count = travel ? 48 : sparse ? 28 : 72,
     arc = tau / count
   const p = (r, t, offset = 0) => [r * Math.cos(t), (r * r) / (4 * focus) + offset, r * Math.sin(t)]
-  const step = sparse ? 6 : 2.5
+  // True paraboloid tangent normals keep the same highlight even where
+  // multiple panels and the rib truss share one lower detail section.
+  const normal = (r, a) => [-r * Math.cos(a), 2 * focus, -r * Math.sin(a)]
+  const step = travel ? 5 : sparse ? 6 : 2.5
+  const sector = count / 24
   for (let j = 0; j < count; j++) {
     const a = j * arc,
       b = a + arc,
@@ -32,25 +36,35 @@ export function reflector(B, sparse = false) {
     for (let r = 0; r < 29.99; r += step) {
       const h = 0.94 + (0.151 * Math.cos(a - 1.28) * r) / 30 + delta
       B.quad(p(r, a), p(r + step, a), p(r + step, b), p(r, b), j % 4 ? pearl : 0xccd2d2, 14, step, step, h)
+      if (B.profiles) B.soften(normal(r, a), normal(r + step, a), normal(r + step, b), normal(r, b))
       if (!sparse) {
         B.beam(p(r, a, 0.014), p(r + step, a, 0.014), 0.045, 0x7c8a8b)
         if (r > 0) B.beam(p(r, a, 0.024), p(r, b, 0.024), 0.042, 0x879194)
       }
-      if (!sparse && j % 3 === 0) {
+      if ((!sparse || travel) && j % sector === 0) {
         const y = (q) => -1.09 - 2.82 * (1 - q / 30)
         const c = p(r, a, y(r)),
           d = p(r + step, a, y(r + step))
         B.beam(c, d, 0.351, silver, 79)
         B.beam(c, p(r + step, a), 0.168, flint, 79)
         B.beam(d, p(r + step, a), 0.174, flint, 79)
-        if (r % 5 === 0) B.beam(d, p(r + step, b + 2 * arc, y(r + step)), 0.257, silver, 79)
+        if (r % 5 === 0) B.beam(d, p(r + step, a + sector * arc, y(r + step)), 0.257, silver, 79)
       }
     }
     const rim = (t, h) => p(30, t, h)
     B.beam(rim(a, 0), rim(b, 0), 0.384, flint, 79)
-    B.quad(rim(a, 0), rim(b, 0), rim(b, -1.26), rim(a, -1.26), j % 12 < 3 ? oxide : pearl, 79, 2.6, 1.26)
+    B.quad(
+      rim(a, 0),
+      rim(b, 0),
+      rim(b, -1.26),
+      rim(a, -1.26),
+      j % (count / 6) < count / 24 ? oxide : pearl,
+      79,
+      2.6,
+      1.26,
+    )
     B.beam(rim(a, -1.32), rim(b, -1.32), 0.227, silver, 79)
-    if (!sparse && j % 12 === 0) {
+    if ((!sparse || travel) && j % (count / 6) === 0) {
       B.tube(...p(29.968, a, 0.153), 0.283, 0.471, flint, 15, 10)
       B.tube(...p(29.968, a, 0.624), 0.219, 0.425, 0xff3828, 7, 10)
     }
@@ -61,7 +75,7 @@ export function reflector(B, sparse = false) {
     const root = p(29.6, a),
       head = p(1.211, a, focus + 0.937)
     B.beam(root, head, 0.432, carbon)
-    if (!sparse) {
+    if (!sparse || travel) {
       B.beam(p(29.46, a + 0.037), head, 0.238, pearl)
       B.beam(p(29.46, a - 0.037), head, 0.238, pearl)
       B.beam(p(29.6, a, 0.31), p(27.3, a, 0.21), 0.67, oxide)

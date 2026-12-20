@@ -1,3 +1,4 @@
+import { dishShade } from './dishShade.js'
 import { poseVisible } from './poseBounds.js'
 import { skyLight } from './skyLight.js'
 import { cityScreen } from './borough/occlusion.js'
@@ -102,6 +103,11 @@ uni('motionSamples', new URLSearchParams(location.search).has('msaamotion'))
 uni('floorEye', 0)
 uni('motionGlass', true)
 uni('motionFoliage', true)
+uni('motionFinish', true)
+uni('motionClouds', true)
+uni('motionPaving', true)
+uni('motionWater', true)
+uni('motionHarbour', true)
 uni('motionLens', !new URLSearchParams(location.search).has('quicklens'))
 uni('movingLens', false)
 uni('motionHistory', !new URLSearchParams(location.search).has('nohistory'))
@@ -528,7 +534,7 @@ function visibility(fast, strip = 0) {
     if (frustum.intersectsSphere(sphere)) ob.layers.enable(0)
   }
 }
-const movingShadows = staticLighting(renderer, scene, camera, U)
+const movingShadows = staticLighting(renderer, scene, camera, U, cascadeCache)
 const polish = streetReflections(U, camera, scene, renderer, visibility)
 export function firstView(fast) {
   fine.visible = !fast
@@ -1111,6 +1117,7 @@ function makeGrid(n, min, levels, compact = false) {
  uniform sampler2D grass_ground,aerial_rocks_01,asphalt_02;
  ${paving}
  ${reflections}
+ ${dishShade}
  void main(){
  vec2 p=uvw+eye.xz;
  if(abs(p.x)>.5*C)p.x-=sign(p.x)*C;
@@ -1262,26 +1269,7 @@ function makeGrid(n, min, levels, compact = false) {
  // Small wavelets advance a little way up the wet beach. The shallows
  // retain a view of sand below the water, even at the edge of reflections.
  if(h> -1.426){
-   float detail=1.-smoothstep(86.,441.,d);
-   float gust=.043+.037*storm;
-   float slow=noise(p*.192+.048*clock);
-   float waterLevel=detail*(.073+swell.z+.169*(slow-.45)+gust*sin(1.47*clock+4.3*slow)+.045*f2+.059*f1);
-   float depth=waterLevel-h;
-   float foamNoise=noise(p*4.198+vec2(.419,-.314)*clock);
-   float edge=depth+.029*(foamNoise-.5);
-   float feather=.017+.5*min(.3,fwidth(h));
-   float submerged=smoothstep(-.015,feather,edge);
-   float clearBed=(1.-smoothstep(-.16,1.14,depth))*detail;
-   vec3 bed=bankBed*(vec3(.95,1.06,1.158)-vec3(.372,.187,.068)*max(.0,depth));
-   c=mix(c,bed,clearBed*(.955-.57*f));
-   float aeration=sin(22.26*edge+f2*.97+clock*2.033);
-   float broken=smoothstep(.18,.774,foamNoise+.248*f1+.061*aeration);
-   float lapping=(1.-smoothstep(.002,.091,abs(edge-.027)))*(.13+broken*.74);
-   float lace=(1.-smoothstep(.062,.682,edge))*smoothstep(.634,.982,aeration+.218*f2)*broken;
-   float foam=clamp(lapping+lace*.838,.0,.88)*detail;
-   c=mix(c,vec3(.781,.861,.86),foam);
-   c=mix(bankBed,c,submerged);
-   realReflection*=submerged*(1.-foam)*(.416+.584*smoothstep(.0,.44,depth));
+   lapping(c,realReflection,bankBed,p,h,d,swell,f,f1,f2);
  }
  }
  if(h>1.){
@@ -1351,7 +1339,7 @@ function makeGrid(n, min, levels, compact = false) {
  c*=tractorAO(p);
  if(d<15.25&&shoeCount>0)c=pressSoles(c,uvw,d,grain);
  vec3 unlit=c;
- c=lit(c)*min(groundShadow(vPos),min(direct(vPos),linenShade(vPos)));
+ c=lit(c)*min(min(receiverShadow(vPos),groundShadow(vPos)),min(direct(vPos),linenShade(vPos)));
  if(h>1.&&day<.812)c+=frontYard(p,r,unlit,d);
  if(h>1.&&(dist<19.||way.w>0.)&&day<.9)c+=passingLights(vPos)*(.56+.53*unlit.r);
  if(day<.9&&abs(p.y-home+33.)<52.&&abs(p.x-23.)<43.){

@@ -1,10 +1,13 @@
+import { dishShade } from './dishShade.js'
+import { surfaceLighting } from './materialResponse.js'
 import { footlights } from './downtown/paving.js'
 import { dial } from './downtown/clocks.js'
 import { hedgeFinish } from './counties/yards.js'
 import { printWork } from './printWork.js'
 import { indoorEnergy } from './irradiance.js'
 import { causeway } from './causeway.js'
-import { soilSampler } from './surfaces.js'
+import { paving } from './paving.js'
+import { soilSampler, roadSurfaces, shingle } from './surfaces.js'
 import { porchLamps } from './doorplate.js'
 import { carriageLamp } from './post.js'
 import { stairGlass } from './stairwell.js'
@@ -20,6 +23,18 @@ export const quickTerrain = `
 varying vec2 terr;
 uniform sampler2D grass_ground,asphalt_02;
 ${soilSampler}
+${roadSurfaces}
+${shingle}
+${paving}
+uniform bool motionPaving;
+${dishShade}
+void beach(inout vec3 c,vec2 p,float h,float d,vec3 normal){
+  float fade=(1.-smoothstep(41.,145.,d))*(1.-smoothstep(.18,.87,fwidth(length(vPos.xz))));
+  float a=noise(p*.231),b=noise(p*.622);
+  float variation=noise(p*.043)+a*.24+b*.16;
+  vec2 terrain=p+.126*vec2(noise(p*.447),noise(p*.34+13.));
+  applyShingle(c,p,h,normal,terrain,dFdx(uvw),dFdy(uvw),a,b,variation,fade);
+}
 // Use a single pair of albedo and normal taps under the camera. Their
 // wrapping origin is near the player even half a cylinder away from home.
 void compactSoil(inout vec3 c,vec2 p,vec3 n,float h,float tree,float road,float k,float d){
@@ -55,6 +70,7 @@ void compactSoil(inout vec3 c,vec2 p,vec3 n,float h,float tree,float road,float 
   c=mix(c,earth*cover,weight*(shade?.81:.773));
 }
 void main(){
+ float returnSignal=1.;
  vec2 p=uvw+eye.xz;
  if(abs(p.x)>.5*C)p.x-=sign(p.x)*C;
  float h=terr.x;
@@ -71,10 +87,12 @@ void main(){
  // A direct survey read at distance keeps the shoreline independent
  // of the coarser elevation lattice. The close-up path stays analytic.
  if(d>260.)h=mix(h,elevation(p).x,smoothstep(260.,510.,d));
- if(d>490.){
+ if(d>490.&&(!motionWater||h>.0||d>1840.)){
    if(h<=.0){
      vec3 up=normalize(vec3(-vPos.x,R-vPos.y-eye.y,0.));
-     c=highWater(p,h,up,ray,d,noise(p*.0023),noise(p*.0091),.5);
+     float light=motionWater?noise(p*.00043+clock*.001):.5;
+     c=highWater(p,h,up,ray,d,noise(p*.0023),noise(p*.0091),light);
+     if(motionWater)c*=.83+.249*smoothstep(.18,.66,light);
    }else{
      vec3 map=aerial(p);
      c=mix(map,map*vec3(1.28,.85,.67)+vec3(.049,.025,.0),autumn(p));
@@ -94,10 +112,10 @@ void main(){
    }
    float road=1.-smoothstep(2.4,9.2,dist);
    c=mix(c,vec3(.357,.36,.348),.77*road);
-   finish(atmos(min(groundShadow(vPos),min(townShade(p,r,d),linenShade(vPos)))*lit(c)+extra+nightRoutes(p,r,h,d),vPos),1.);
+   finish(atmos(min(min(receiverShadow(vPos),groundShadow(vPos)),min(townShade(p,r,d),linenShade(vPos)))*lit(c)+extra+nightRoutes(p,r,h,d),vPos),1.);
    return;
  }
- if(h<=0.){
+ if(h<=0.||(motionWater&&h<=.296&&dist>4.62&&d<158.)){
    float ripple=noise(p*vec2(.56,1.34)-clock*.31)-.5;
    ripple*=1.-smoothstep(180.,860.,d);
    vec3 up=normalize(vec3(-vPos.x,R-vPos.y-eye.y,0.));
@@ -105,8 +123,60 @@ void main(){
    vec3 swell=lakeAt(p,h)*(1.-smoothstep(186.,489.,d));
    vec3 reflection=reflect(ray,normalize(up+vec3(.087*ripple-swell.x,0.,.11*ripple-swell.y)));
    vec3 water=mix(vec3(.065,.3,.36),vec3(.36,.69,.64),smoothstep(-17.,0.,h));
-   c=mix(water,vec3(.71,.845,.94),f*.8)+ripple*.139;
-   c+=vec3(1.,.94,.75)*pow(max(0.,dot(reflection,sun)),160.)*(1.22+2.*ripple);
+   if(motionWater){
+     // Break reflected shore colours along both wind directions on
+     // top of the same four waves that support the boat.
+     float fastWave=noise(p*vec2(.48,1.88)-clock*.68)-.5;
+     float shortWave=noise(p*vec2(.19,.77)+clock*.31)-.5;
+     float sparkle=noise(p*vec2(2.6,5.75)-clock*1.47)-.5;
+     fastWave+=.44*sparkle*(1.-smoothstep(10.,74.,d));
+     float salt=texture2D(grass_ground,p*vec2(.021,.104)+clock*.017).a;
+     ripple=salt-.37+(.34*fastWave+.46*shortWave+.31*ripple)*(1.-smoothstep(225.,1240.,d));
+     float ring=.0;
+     if(storm>.62&&d<45.){
+        vec2 grid=p*1.4;
+        float phase=fract(clock*2.11+hash(floor(grid))*6.);
+        float radius=length(fract(grid)-.5);
+        ring=exp(-73.*abs(radius-phase*.48))*(1.-phase);
+        ripple+=.37*ring-.179*sin(41.*(radius-phase*.48))*(1.-phase)*smoothstep(.19,.61,noise(p*6.+clock));
+     }
+     float scale=.69+windForce()*.292;
+     vec2 slope=vec2(.086*shortWave+.061*sparkle,.137*fastWave+.021*sparkle)*scale-swell.xy;
+     vec3 n=normalize(up+vec3(slope.x*up.y,-slope.x*up.x,slope.y));
+     reflection=reflect(ray,n);
+     f=.018+.982*pow(1.-clamp(abs(dot(ray,n))+.108*(ripple-.03),0.,1.),3.78);
+     vec3 sky=vec3(.54,.74,.91)+vec3(.3,.24,.14)*noise(reflection.xz*22.+clock*.012);
+     sky+=.33*smoothstep(.4,.76,noise(reflection.xy*13.));
+     sky=mix(sky,air(reflection)*vec3(.94,1.,1.07),.45*day);
+     if(f>.143&&eye.y<15.)sky=mix(sky,backshore(ray,up,sky,ripple*.119,shortWave),.151*smoothstep(.143,.478,f)*(1.-storm));
+     float crest=smoothstep(-.016,.123,swell.z+.048*shortWave);
+     water*=.841+.133*crest+.192*max(.0,dot(sun,n));
+     water+=vec3(.016,.048,.022)*crest*(1.-smoothstep(93.,393.,d));
+     c=mix(water,sky,f*.76)+.089*ripple;
+     // Encode the projected wave normal only on open water, never on
+     // a boat or the dock. This pass still has the unfiltered slope.
+     if(movingLens&&!mirroring&&d<380.&&h<-.391&&eye.y>.053&&eye.y<14.){
+       float slopeView=dot(normalize(ray.xz+vec2(.000001,0.)),slope);
+       returnSignal=clamp(.429-2.76*slopeView+.056*ring,.014,.827);
+     }
+     if(d<158.){
+       float spray=smoothstep(1.5,2.82,windForce())*smoothstep(.053,.192,swell.z);
+       float foam=.685*spray*smoothstep(.494,.967,sparkle+.48+.31*shortWave+.417*fastWave)*(1.-smoothstep(65.,160.,d));
+       c=mix(c,vec3(.767,.873,.907),foam);
+     }
+     c+=vec3(1.,.94,.75)*pow(max(0.,dot(reflection,sun)),270.)*(.7+3.4*abs(ripple+.02));
+     c+=vec3(1.,.87,.69)*pow(max(0.,dot(ray,reflect(sun,vec3(0.,1.,0.)))),90.)*(.36+2.*(ripple+.07));
+     if(d>775.){
+       float light=noise(p*.00043+clock*.001);
+       vec3 across=highWater(p,h,up,ray,d,noise(p*.0023),noise(p*.0091),light);
+       across*=.83+.249*smoothstep(.18,.66,light);
+       across=mix(across,vec3(.357,.36,.348),.77*(1.-smoothstep(2.4,9.2,dist)));
+       c=mix(c,across,smoothstep(775.,1840.,d));
+     }
+   }else{
+     c=mix(water,vec3(.71,.845,.94),f*.8)+ripple*.139;
+     c+=vec3(1.,.94,.75)*pow(max(0.,dot(reflection,sun)),160.)*(1.22+2.*ripple);
+   }
    if(abs(boat.z)>.8&&d<84.){
      float trail=-dot(vPos.xz-skiff.xy,boat.xy)*sign(boat.z);
      float side=abs(dot(vPos.xz-skiff.xy,vec2(-boat.y,boat.x)));
@@ -116,6 +186,14 @@ void main(){
    }
    float attenuation=0.;
    impact(p,c,attenuation);
+   if(motionWater&&h> -1.426&&d<158.&&dist>4.62){
+     vec3 bed=vec3(.63,.57,.4);
+     if(h>=-1.14)beach(bed,p,h,d,normal);
+     bed*=clamp(.62+.73*dot(normal,sun),.62,1.18)*(.68+.4*smoothstep(.2,.64,noise(p*.00043+clock*.001)));
+     float windward=noise(p*vec2(.48,1.88)-clock*.68)-.5;
+     float leeward=noise(p*vec2(.19,.77)+clock*.31)-.5;
+     lapping(c,attenuation,bed,p,h,d,swell,f,windward,leeward);
+   }
    c*=groundShadow(vPos);
  }else{
    vec2 q=fieldGrid(p);
@@ -140,18 +218,24 @@ void main(){
    if(d<160.&&dist<11.)tar=groundTex(asphalt_02,p,6.).r*.81+.064;
    c=mix(c,vec3(.43,.47,.175)*(1.+grain),1.-smoothstep(8.,15.,dist));
    c=mix(c,vec3(.47,.435,.399)*(1.+grain),1.-smoothstep(5.,6.5,dist));
+   if(motionPaving&&h>390.){
+     vec3 snow=vec3(.76,.835,.911)*(.92+.19*grain+.074*noise(p*.14));
+     c=mix(c,snow*1.091,.972*frost(h+72.*(noise(p*.012)-.5)));
+   }
    if(abs(p.y+19242.)<104.&&abs(p.x+4287.)<104.){
      c=ballpark(p,c,grain,groundTex(grass_ground,p,3.16).rgb,d);
      extra+=c*vec3(.739,.757,.771)*pitchLights(p);
    }
    c=grazingLand(p,c,grain,d,frost(h));
-   compactSoil(c,p,normal,h,terr.y,dist,k,d);
+   if(motionWater&&h<4.4&&d<145.&&dist>4.62)beach(c,p,h,d,normal);
+   else compactSoil(c,p,normal,h,terr.y,dist,k,d);
    if(h>510.)c=snowTracks(c,p,grain,d);
    reserveGround(p,h,c,grain,normal);
    c=yardGround(p,c,grain,d);
    c=driveway(p,c,grain,d);
    c=alderWay(c,p,h,d,grain);
- if(abs(r.x)<70.&&h>2.1)c=villageGround(p,r,c,grain,d);
+   if(motionPaving&&p.y< -38299.&&p.y> -39094.)erodedVerge(c,p,d,h,normal);
+   if(abs(r.x)<70.&&h>2.1)c=villageGround(p,r,c,grain,d);
    if(city>0.&&dist>4.55){
       vec2 blocks=abs(mod(r+vec2(64.,56.),vec2(64.,56.))-vec2(32.,28.));
       float s=min(blocks.x,blocks.y);
@@ -167,6 +251,12 @@ void main(){
    }
    if(dist<9.){
      vec3 street=vec3(tar);
+     if(motionPaving&&d<145.&&dist<4.622){
+       float fade=(1.-smoothstep(41.,145.,d))*(1.-smoothstep(.18,.87,fwidth(length(vPos.xz))));
+       vec2 anchor=floor(eye.xz/32.)*32.,local=uvw+(eye.xz-anchor);
+       tyreTracks(street,dist,normal,local,anchor,dFdx(uvw),dFdy(uvw),fade,noise(p*.231),frost(h),p);
+       street*=.92+.14*smoothstep(.38,.77,abs(abs(dist-2.)-1.));
+     }
      float lineMask=smoothstep(9.92,10.13,max(abs(r.x),abs(r.y)));
  street=mix(street,vec3(.95,.88,.74),lineMask*(1.-smoothstep(.085,.085+aa,abs(dist-3.94))));
      street=mix(street,vec3(.99,.71,.25),lineMask*(1.-smoothstep(.065,.065+aa,abs(dist-.15))));
@@ -180,6 +270,11 @@ void main(){
      if(storm>.7)street*=.82+.13*grain;
      c=mix(c,street,(1.-smoothstep(4.55,4.55+aa,dist))*(1.-smoothstep(1.,6.,aa)));
    }
+   if(motionPaving&&city>.0&&h>1.&&d<118.&&dist<18.){
+      vec2 junction=abs(mod(r+vec2(64.,56.),vec2(64.,56.))-vec2(32.,28.));
+      float joinPath=dist<5.?1.:smoothstep(4.77,6.211,min(junction.x,junction.y));
+      c=streetwear(c,r,p,d,dist,city*joinPath,grain);
+   }
    if(way.w>0.&&h>1.){
      float nearest=dist;
      float binder=d<160.?groundTex(asphalt_02,p,6.).r*.81+.064:.332;
@@ -190,7 +285,7 @@ void main(){
    c*=tractorAO(p)*wardContact(p);
    if(d<15.25&&shoeCount>0)c=pressSoles(c,uvw,d,grain);
    c*=clamp(.58+.72*dot(normal,sun),.56,1.12)*(.79+.25*noise(p*.00043));
-   c*=min(groundShadow(vPos),min(direct(vPos),linenShade(vPos)));
+   c*=min(groundShadow(vPos),min(receiverShadow(vPos),min(direct(vPos),linenShade(vPos))));
    if(day<.72){
      extra+=frontYard(p,r,c,d);
      if(dist<19.||way.w>0.)extra+=passingLights(vPos)*.77;
@@ -208,7 +303,7 @@ void main(){
      }
    }
  }
- finish(atmos(lit(c)+extra+nightRoutes(p,r,h,d),vPos),1.);
+ finish(atmos(lit(c)+extra+nightRoutes(p,r,h,d),vPos),returnSignal);
 }`
 
 export const quickSolid = `
@@ -219,8 +314,8 @@ export const quickSolid = `
  ${lantern}
  ${printWork}
  ${indoorEnergy}
- varying vec4 profileData;
- varying vec3 arcNormal;
+ ${surfaceLighting}
+ uniform bool motionFinish;
  ${roofingMaterial}
 ${carriageLamp}
  uniform sampler2D oak_wood_planks,grey_roof_01,asphalt_02,boards,statusBoard,gallery,directory;
@@ -330,13 +425,17 @@ ${carriageLamp}
  if(m<5.||m==9.||m==14.||m==18.||(m>=390.&&m<=395.))glow+=streetBounce(c)*.66;
  if(day<.86&&abs(vPos.z+eye.z+19242.)<112.&&abs(vPos.x+eye.x+4287.)<108.)
    glow+=(1.-smoothstep(.0,.86,day))*vec3(.48,.524,.557)*c;
- float shading=direct(vPos);
+ float sunlight=direct(vPos),shading=sunlight;
  interiorLight(eye+vPos,c,m,shading,glow);
  porchLight(eye+vPos,st,m,c,glow);
- vec3 radiance=lit(c)*shading+glow;
- if(abs(profileData.w-243.)<.47)radiance+=c*vec3(.51,.408,.297);
  float room=localSolution();
- if(room>0.){
+ bool layered=motionFinish&&profileData.w>.5&&responds(m);
+ vec3 radiance;
+ if(layered){
+   radiance=architecturalLight(c,st,m,sunlight,shading,room)+mix(glow,fixtures,room);
+ }else radiance=lit(c)*shading+glow;
+ if(abs(profileData.w-243.)<.47)radiance+=c*vec3(.51,.408,.297);
+ if(!layered&&room>0.){
    vec3 n=cross(dFdx(vPos),dFdy(vPos));
    if(dot(arcNormal,arcNormal)>.031)n=arcNormal;
    n=normalize(n);

@@ -67,6 +67,10 @@ vec3 architecturalLight(vec3 pigment,vec2 uv,float material,float sunlight,float
     float fixedTone=clamp(profileData.z,.44,1.33);
     albedo/=mix(1.,fixedTone,form==3.?.62:.857);
   }
+  // The travelling view shares the diffuse, roughness and specular model.
+  // Its subpixel details have already been filtered down to a fraction of a
+  // pixel. Omit the three tangent-space derivatives and two atlas reads.
+  #ifndef ECONOMY
   if(close>.0 && size.x>.001 && size.y>.001){
     vec2 a=dFdx(uv),b=dFdy(uv);
     float signUV=sign(a.x*b.y-a.y*b.x);
@@ -107,6 +111,7 @@ vec3 architecturalLight(vec3 pigment,vec2 uv,float material,float sunlight,float
       albedo=mix(albedo,vec3(.63,.596,.538),wear*grain*.146);
     }
   }
+  #endif
   float key=day*(1.-.82*storm);
   float visibility=clamp(1.-(1.-sunlight)/max(.042,.494*(.6+.4*day)*(1.-storm*.76)),.0,1.);
   float nl=max(.0,dot(normal,sun));
@@ -135,13 +140,15 @@ vec3 architecturalLight(vec3 pigment,vec2 uv,float material,float sunlight,float
     vec3 shine=warmth*specular*key*visibility;
     vec3 ray=reflect(-view,normal);
     vec3 environment=mix(vec3(.149,.125,.109),vec3(.51,.632,.758),smoothstep(-.41,.53,ray.y));
+    #ifndef ECONOMY
     if(metallic && far<32. && rough<.62){
       vec3 probe=lightProbe(ray,rough*5.51);
       environment=mix(environment,probe,.68*(1.-smoothstep(15.,32.,far)));
     }
+    #endif
     shine+=environment*reflectivity*(.28+.72*day)*(1.-.612*indirectBlend);
     if(material==384.||material==385.){
-      float rimGloss=pow(1.-max(.0,dot(normal,view)),3.);
+      float rimGloss=pow(1.-clamp(dot(normal,view),.0,1.),3.);
       vec3 window=vec3(.784,.937,1.17)*smoothstep(-.4,.51,ray.y)*day;
       float hotspot=pow(clamp(dot(ray,normalize(vec3(.38,.81,-.44))),.0,1.),21.);
       shine+=window*(.106+.42*rimGloss)+vec3(.89,.573,.254)*hotspot;

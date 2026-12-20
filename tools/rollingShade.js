@@ -1,11 +1,19 @@
 // Independently bend each test point into the two local camera frames.
 // Reprojection from the new camera back into the stored shadow map must
 // be stable across the map seam and a change of eye height.
-import { Matrix3, Vector3, Vector4 } from 'three'
+import { Matrix3, Matrix4, Vector2, Vector3, Vector4 } from 'three'
 import { R, C, wrap, rng } from '../src/land.js'
-import { mapping, extent, mapSize } from '../src/rollingShade.js'
+import { sunProjection } from '../src/sunCache.js'
+import { mapping, extent, mapSize, borrowedFrame } from '../src/rollingShade.js'
 import assert from 'node:assert/strict'
 
+const borrowed = new Matrix4(),
+  wideFrame = new Matrix3(),
+  wideOffset = new Vector4(),
+  snap = new Vector2()
+let transfer = 0,
+  wideTexel = 0,
+  wideDepth = 0
 const random = rng(312551)
 const frame = new Matrix3(),
   offset = new Vector4()
@@ -46,6 +54,12 @@ for (let j = 0; j < 3864; j++) {
     if (Math.abs(p.x - start.x) > C * 0.5) seams++
     const d = mapping(light, start, p, frame, offset)
     at = Math.max(at, Math.abs(d - bend(p, start, local).lengthSq()))
+    snap.set(((i % 3) - 1) * 0.053, ((j % 9) - 4) * 0.0139)
+    const d2 = sunProjection(start, light, snap, p, borrowed)
+    borrowedFrame(borrowed, wideFrame, wideOffset)
+    assert(Math.abs(d2 - d) < 1e-7)
+    assert.equal(wideOffset.w, 2)
+    const wide = wideFrame.elements.map(Math.fround)
     const f = frame.elements.map(Math.fround)
     for (let k = 0; k < 24; k++) {
       point.set(
@@ -64,9 +78,21 @@ for (let j = 0; j < 3864; j++) {
       const dz = Math.fround(a(2) + Math.fround(offset.z)) - cast.z
       error = Math.max(error, mapSize * Math.hypot(du, dv))
       depth = Math.max(depth, Math.abs(dz) * 500)
+      const b = (i) =>
+        Math.fround(Math.fround(wide[i] * x) + Math.fround(wide[i + 3] * y) + Math.fround(wide[i + 6] * z))
+      const sx = Math.fround(b(0) + Math.fround(wideOffset.x))
+      const sy = Math.fround(b(1) + Math.fround(wideOffset.y))
+      const sz = Math.fround(b(2) + Math.fround(wideOffset.z))
+      const tx = 0.25 + 0.5 * (cast.x + snap.x / extent),
+        ty = 0.25 + 0.5 * (cast.y + snap.y / extent)
+      wideTexel = Math.max(wideTexel, 2 * mapSize * Math.hypot(sx - tx, sy - ty))
+      wideDepth = Math.max(wideDepth, 500 * Math.abs(sz - cast.z))
+      transfer++
       count++
     }
   }
 }
 console.log(JSON.stringify({ count, seams, texels: error, depthMetres: depth, offsetError: at }))
 assert(error < 0.0005 && depth < 0.00012 && at < 0.000002 && seams > 2000)
+console.log({ transfer, wideTexel, wideDepth })
+assert(transfer === count && wideTexel < 0.0005 && wideDepth < 0.00012)

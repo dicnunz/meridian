@@ -69,15 +69,34 @@ for (let i = -12; i <= 12; i++) {
 console.log({ corners, interior, highStep })
 assert(highStep < 0.43)
 for (let dish of dishes) assert(developed(dish.x, dish.z, 3.11))
-for (const sparse of [true, false]) {
-  const b = new Batch()
-  reflector(b, sparse)
+const triangles = []
+let normals = 0
+for (const [sparse, travel] of [
+  [true, false],
+  [true, true],
+  [false, false],
+]) {
+  const b = new Batch(!sparse || travel)
+  reflector(b, sparse, travel)
   const g = b.build()
   for (let v of Object.values(g.attributes)) assert(v.array.every(Number.isFinite))
-  const p = g.attributes.position
+  const { position: p, roundNormal, tint } = g.attributes
+  triangles.push(g.index.count / 3)
   for (let i = 0; i < p.count; i++) {
     const h = p.getY(i),
       r = Math.hypot(p.getX(i), p.getZ(i))
+    if (tint.getW(i) === 14 && (!sparse || travel)) {
+      const a = roundNormal.getX(i),
+        b = roundNormal.getY(i),
+        c = roundNormal.getZ(i)
+      assert(b > 0.82 && Math.abs(Math.hypot(a, b, c) - 1) < 0.007)
+      // Every ray reflected from a vertical incoming wave converges on
+      // the same feed, within the quantisation of a signed byte normal.
+      const dir = [2 * a * b, 2 * b * b - 1, 2 * c * b]
+      const t = (focus - h) / dir[1]
+      assert(t > 0 && Math.hypot(p.getX(i) + dir[0] * t, p.getZ(i) + dir[2] * t) < 1.25)
+      normals++
+    }
     if (h > 0 && r > 6) {
       const residual = Math.abs(h - (r * r) / (4 * focus))
       if (residual < 0.024) meshCount++
@@ -88,7 +107,8 @@ for (const sparse of [true, false]) {
   }
 }
 assert(max < 48 && min > 14 && meshCount > 2000)
-console.log({ meshCount, max, min })
+console.log({ meshCount, max, min, normals, triangles })
+assert(normals > 4500 && triangles[0] < triangles[1] && triangles[2] > 1.95 * triangles[1])
 const pose = { mode: 'walk', y: observatory.y + 1.73, ...local(0.21, -0.069), now: 42 }
 assert(tuningPosition(pose))
 const clips = []

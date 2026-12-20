@@ -178,7 +178,7 @@ function spritemat() {
      // Near the viewer, also use the static light cache for a shadow.
      vec3 crown=pigment(tile);
      c=mix(c,crown,.756+.244*climate.w);
-     if(dot(vPos,vPos)<5625.)c*=movingSun(vPos);
+     c*=movingSun(vPos);
    }
    finish(mix(lit(c),mix(vec3(.05,.078,.122),vec3(.778,.834,.889)*(1.-storm*.37),day),wood.a),1.);
  }

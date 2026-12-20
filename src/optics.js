@@ -153,6 +153,9 @@ export function optics(renderer, U, floatDepth = false) {
     cloudNoise: U.cloudNoise,
     volume: U.volume,
     motionFilter: U.motionResolve,
+    motionClouds: U.motionClouds,
+    motionHarbour: U.motionHarbour,
+    motionWater: U.motionWater,
     movingLens: U.movingLens,
     fastFrame: { value: new T.Matrix3() },
     fastOrigin: { value: new T.Vector4(0, 0, 0, 0) },
@@ -279,10 +282,13 @@ export function optics(renderer, U, floatDepth = false) {
       uniforms.depthMap.value = moving.depthTexture
       uniforms.tanHalf.value.set(1 / cam.projectionMatrix.elements[0], 1 / cam.projectionMatrix.elements[5])
       uniforms.viewToWorld.value.setFromMatrix4(cam.matrixWorld)
-      const k = Math.min(0.204, 258 / width, 153 / height)
+      // A few more actual rays in the narrow motion frame preserve
+      // smaller cloud edges. Keep the same upper limit on laptops.
+      const minimum = U.motionClouds.value ? Math.min(0.35, 160 / width, 118 / height) : 0
+      const k = Math.min(Math.max(0.204, minimum), 258 / width, 153 / height)
       volume.setSize(Math.ceil(width * k), Math.ceil(height * k))
       uniforms.volumeTexel.value.set(1 / volume.width, 1 / volume.height)
-      uniforms.strata.value = 0.47
+      uniforms.strata.value = U.motionClouds.value ? 0.541 : 0.47
       U.coverage.value = !!samples
       history.prepare(cam, renderer.domElement.width, renderer.domElement.height, samples)
       renderer.setRenderTarget(moving)

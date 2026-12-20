@@ -68,7 +68,7 @@ export function sunCache(renderer, scene, camera, U, target) {
     epoch = 0,
     hash = 0
   const fixed = []
-  const stats = { uses: 0, updates: 0, uncached: 0, last: 0 }
+  const stats = { uses: 0, updates: 0, uncached: 0, last: 0, borrowed: 0 }
   renderer.domElement.addEventListener('webglcontextrestored', () => {
     valid = false
   })
@@ -148,5 +148,15 @@ export function sunCache(renderer, scene, camera, U, target) {
       ob.layers.disable(4)
     }
   }
-  return { draw, bounds, stats }
+  // The static layer still belongs to this cache. Lend it directly to
+  // the travelling renderer after a pause, without a copy or re-draw.
+  // The combined texture includes live actors and cannot be re-used.
+  function borrow(out) {
+    if (!valid || !U.shadowCache.value || light.dot(U.sun.value) < 0.999976) return null
+    const age = U.clock.value - epoch
+    if (age < 0 || age > 48 || sunProjection(anchor, light, texel, U.eye.value, out) > 25 ** 2) return null
+    stats.borrowed++
+    return stone.depthTexture
+  }
+  return { draw, bounds, stats, borrow }
 }

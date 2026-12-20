@@ -6,7 +6,8 @@ precision highp sampler3D;
 varying vec2 st;
 uniform vec3 eye,sun;
 uniform vec4 stormPulse;
-uniform vec2 tanHalf;
+uniform vec2 tanHalf,motionPhase;
+uniform bool motionClouds;
 uniform mat3 viewToWorld;
 uniform float clock,day,gold,storm,strata;
 uniform sampler2D depthMap,uplight;
@@ -160,11 +161,16 @@ void main(){
   vec3 v=vec3((st*2.-1.)*tanHalf,-1.);
   float r=length(v);
   vec3 ray=viewToWorld*(v/r);
-  float dist=decodeZ(texture2D(depthMap,st).r)*r;
+  vec2 shift=compactDepth&&motionClouds?motionPhase:vec2(.0);
+  float dist=decodeZ(texture2D(depthMap,st+shift).r)*r;
   float wall=(ray.z<0.?-50000.-eye.z:50000.-eye.z)/(abs(ray.z)>.00001?ray.z:.00001);
   float end=min(extent,min(dist,wall));
   gl_FragColor=vec4(0.);
   if(end<12.)return;
+  // A street below the shell or an interior above it cannot reach any
+  // cloud sooner than this. In full quality there may still be shafts.
+  float gap=max(floorHeight-eye.y,eye.y-(floorHeight+thickness));
+  if(strata<1.&&end<gap)return;
   vec3 origin=vec3(0.,eye.y-R,eye.z-1.14*clock);
   float radial=max(.0000001,dot(ray.xy,ray.xy));
   float mid=-dot(ray.xy,origin.xy)/radial;
