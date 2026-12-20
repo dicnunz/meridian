@@ -1,4 +1,5 @@
-import { travelHistory, travelPrint } from './travelLens.js'
+import { travelHistory, travelPrint, resolveHistory } from './travelLens.js'
+import { reconstruction } from './reconstruction.js'
 import { closeFocus } from './macroLens.js'
 import { gatherLight, printResponse, indirectResolve, opticalResolve } from './photometry.js'
 import { homeZ, smooth } from './land.js'
@@ -30,6 +31,8 @@ uniform vec2 texel;
 uniform float gold,storm,bloom,filterEdge;
 uniform vec3 spray;
 ${printResponse}
+${reconstruction}
+${resolveHistory}
 
 // On the balanced tier, interpolate along only the highest-contrast
 // diagonal edges instead of allocating four full-size depth buffers.
@@ -50,17 +53,24 @@ vec3 edgeFilter(vec3 c){
   return mix(c,level<lo||level>hi?centre:wide,.72);
 }
 void main(){
-  vec4 image=texture2D(colour,st);
-  vec3 c=image.rgb;
-  if(filterEdge>.5)c=edgeFilter(c);
-  c=microContrast(c);
-  ${indirectResolve}
+  vec2 src=st+motionPhase;
+  vec4 image=texture2D(colour,src);
+  // At the intermediate settings retain the sky, planar reflections
+  // and moving shadow maps. Exchange the single-frame edge blur for
+  // subpixel samples as soon as the camera has a continuous path.
+  vec3 baseColour=writeHistory?enlarge(src,vec4(.883,.267,1.,.33)):image.rgb;
+  vec3 c=baseColour;
+  if(!writeHistory){
+    if(filterEdge>.5)c=edgeFilter(c);
+    c=microContrast(c);
+  }
+  ${indirectResolve.replace(/\bst\b/g, 'src')}
   if(volume>.0){
     vec2 u=volumeTexel*.799;
     vec4 over=texture2D(volumeColor,st)*.323;
     over+=.16925*(texture2D(volumeColor,st+u)+texture2D(volumeColor,st-u)+
           texture2D(volumeColor,st+vec2(-u.x,u.y))+texture2D(volumeColor,st+vec2(u.x,-u.y)));
-    float eyeDepth=decodeZ(texture2D(depthMap,st).r);
+    float eyeDepth=decodeZ(texture2D(depthMap,src).r);
     float mask=smoothstep(3.,76.,eyeDepth);
     // In front of the first cloud shell, emitters painted into the
     // sky carry their own subpixel coverage in the unused alpha channel.
@@ -111,6 +121,12 @@ void main(){
     }
   }
   c=stock(c,st);
+  if(writeHistory){
+    float z=decodeZ(texture2D(depthMap,src).r);
+    c=stableMotion(c,c-baseColour,z);
+    gl_FragColor=vec4(c,packDistance(z));
+    return;
+  }
   float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))))-.5;
   gl_FragColor=vec4(c+grain/285.,1.);
 }`
@@ -256,6 +272,10 @@ export function optics(renderer, U, floatDepth = false) {
         sun.set(shade, screen.geometry)
         sun.set(expose.pass, screen.geometry)
         view.set(display, screen.geometry)
+        if (U.motionResolve.value && U.motionHistory.value && U.balancedHistory.value) {
+          sun.set(display, screen.geometry)
+          view.set(present, screen.geometry)
+        }
       }
       // Meter, haze and half-resolution lighting are offscreen programs.
       // The two display responses are always drawn with ordinary depth.
@@ -332,13 +352,27 @@ export function optics(renderer, U, floatDepth = false) {
     floatColour,
     exposure: () => expose.meter(),
     capture(cam, balanced, inverse = false, habitat = true) {
-      history.reset()
+      const { width, height } = renderer.domElement
+      if (
+        balanced &&
+        habitat &&
+        !still.active &&
+        U.balancedHistory.value &&
+        U.motionResolve.value &&
+        U.motionHistory.value &&
+        !uniforms.macroPlane.value &&
+        uniforms.spray.value.y < 0.008 &&
+        width * height <= 3120000
+      ) {
+        // Distinct from both travel sample counts. Reject the previous
+        // image on a tier transition even if the dimensions happen to agree.
+        history.prepare(cam, width, height, 17)
+      } else history.reset()
       uniforms.viewToWorld.value.setFromMatrix4(cam.matrixWorld)
       uniforms.reduced.value = !!balanced
       uniforms.habitat.value = habitat ? 1 : 0
       dust(habitat)
       uniforms.inverseZ.value = inverse
-      const { width, height } = renderer.domElement
       const samples =
         balanced || postAA || width * height > 4350000 ? 0 : Math.min(4, renderer.capabilities.maxSamples)
       uniforms.filterEdge.value = samples ? 0 : 1
@@ -361,6 +395,7 @@ export function optics(renderer, U, floatDepth = false) {
       renderer.setRenderTarget(buffer)
     },
     resolve() {
+      history.restore()
       renderer.info.autoReset = false
       screen.material = shade
       renderer.setRenderTarget(light)
@@ -387,8 +422,13 @@ export function optics(renderer, U, floatDepth = false) {
       } else if (proof?.width > 1) {
         proof.setSize(1, 1)
       }
-      renderer.setRenderTarget(still.target())
+      renderer.setRenderTarget(history.target() || still.target())
       renderer.render(film, camera)
+      if (history.swap()) {
+        screen.material = present
+        renderer.setRenderTarget(null)
+        renderer.render(film, camera)
+      }
       renderer.info.autoReset = true
     },
   }

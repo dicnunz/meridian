@@ -2670,6 +2670,4 @@ export function hud(dt) {
   )
   $('up').hidden = !!p.streetcar || p.mode === 'rail'
   $('down').hidden = !balloon && !plane && !deep && p.mode !== 'fly'
-  $('fps').hidden = !$('stats').checked
-  if ($('stats').checked) text('fps', Math.round(1 / dt) + ' fps · ' + game.width + ' × ' + game.height)
 }

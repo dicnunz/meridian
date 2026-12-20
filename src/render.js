@@ -118,6 +118,7 @@ uni('motionHarbour', true)
 uni('motionLens', !new URLSearchParams(location.search).has('quicklens'))
 uni('movingLens', false)
 uni('motionHistory', !new URLSearchParams(location.search).has('nohistory'))
+uni('balancedHistory', true)
 const leafMasks = []
 uni('aboard', 0)
 uni('eye', new T.Vector3())
@@ -564,6 +565,19 @@ export function primeViews(lists) {
   const volume = U.volume.value > 0
   const jobs = lists.concat(lists.map(({ fast }) => lens.firstExposure(fast, volume)))
   return preflight(renderer, camera, jobs, inverseZ, volume || U.motionResolve.value)
+}
+// Preflight the *actual* stop, after updated positions, streamed details
+// and occluders have been applied. Ignore the thousands of other objects
+// in this district as well as already used full-quality materials.
+export function primeStop() {
+  const list = firstView(false)
+  for (const materials of [list.sun, list.view]) {
+    for (const m of materials.keys()) {
+      if (renderer.properties.get(m).currentProgram?.program) materials.delete(m)
+    }
+  }
+  if (!list.sun.size && !list.view.size) return null
+  return preflight(renderer, camera, [list], inverseZ, true)
 }
 export function draw(fast = false, balanced = false, driver = null) {
   movingShadows.clear()

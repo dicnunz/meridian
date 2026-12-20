@@ -3161,6 +3161,51 @@
           padding: 9px 11px;
         }
       }
+      #fps {
+        position: fixed;
+        z-index: 5;
+        top: calc(env(safe-area-inset-top, 0px) + 92px);
+        left: max(env(safe-area-inset-left, 0px), 2vw);
+        width: 157px;
+        pointer-events: none;
+        background: #081720d9;
+        font: 11px/1.15 ui-monospace, monospace;
+        border: 1px solid #baddf346;
+        border-radius: 11px;
+        color: #e8f3f8;
+        padding: 9px 10px;
+        font-variant-numeric: tabular-nums;
+      }
+      #fps div {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 4px;
+      }
+      #fps svg {
+        display: block;
+        width: 100%;
+        height: 25px;
+        margin: 6px 0;
+        stroke-linecap: butt;
+      }
+      #fps small, #fps span {
+        font-size: 10px;
+        color: #d1e0e6;
+      }
+      .watch #fps, .studio #fps {
+        display: none;
+      }
+      @media (max-height: 539px), (max-width: 559px) {
+        #fps {
+          width: 143px;
+          padding: 6px 7px;
+          top: calc(env(safe-area-inset-top, 0px) + 107px);
+        }
+        #fps svg {
+          display: none;
+        }
+      }
       /*DUET*/
       /*YARD*/
       /*PASTIME*/
@@ -3505,6 +3550,7 @@
             <option value="1.5">Ultra</option>
           </select></label
         >
+        <label class="line" title="Shows recent frame times, the 95th percentile and the resolution before scaling. Hides when paused.">Show frame rate<input type="checkbox" id="stats" /></label>
         <label class="line">Flashlight on foot<input type="checkbox" id="torch" /></label>
         <details id="viewOptions">
           <summary>Camera controls</summary>
@@ -3544,7 +3590,6 @@
           >Music level<small id="musicAmt">57%</small
           ><input type="range" id="musicVolume" min="0" max="100" value="57"
         /></label>
-        <label class="line">Show frame rate<input type="checkbox" id="stats" /></label>
         <button class="action" id="composePhoto">Photo mode</button>
         <button class="action" id="photo">Save photograph</button>
         <button class="action" id="foundBtn">Bellwether shops &amp; cabinet</button>
@@ -3681,18 +3726,14 @@
         </div>
       </section>
     </dialog>
-    <div
-      id="fps"
-      hidden
-      style="
-        position: fixed;
-        left: 1em;
-        top: 8em;
-        font: 12px monospace;
-        background: #10212caa;
-        padding: 5px;
-      "
-    ></div>
+    <div id="fps" hidden role="group" aria-label="Frame rate, 95th percentile draw interval and render size">
+      <div><b></b><small></small></div>
+      <svg viewBox="0 0 126 24" aria-hidden="true">
+        <path d="M0 18H126M0 12H126" stroke="#e6f4ff52" stroke-width="1" stroke-dasharray="2 4"/>
+        <path class="fastLine" stroke="#a3e5d5"/><path class="slowLine" stroke="#ffcc85"/>
+      </svg>
+      <span></span>
+    </div>
     <div id="tourbar" hidden>
       <button id="tourbox" aria-live="polite" aria-haspopup="dialog" aria-controls="chapters" title="Choose scene (G)">
         <svg viewBox="0 0 24 24" aria-hidden="true">

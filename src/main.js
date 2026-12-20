@@ -1,3 +1,4 @@
+import { meterPanel } from './frameMeter.js'
 import { frameQueue } from './frameQueue.js'
 import { countyFair } from './peach/exhibit.js'
 import { walkingDog } from './hounds/stroll.js'
@@ -23,7 +24,7 @@ import { construct } from './bell/client.js'
 import { exchangeHall } from './bell/station.js'
 import { hallAir, underGlass } from './bell/survey.js'
 import { suspendedDust } from './motes.js'
-import { cascadeCache, firstView, primeViews } from './render.js'
+import { cascadeCache, firstView, primeViews, primeStop } from './render.js'
 import { workshopStats } from './workshopClient.js'
 import { openStream } from './streaming.js'
 import { seaWalls } from './catwalks.js'
@@ -206,8 +207,8 @@ async function init() {
     clock = 0,
     frames = 0,
     scale = 1,
-    rapid = false,
-    avg = 0.03
+    rapid = false
+  const meter = meterPanel($('stats'), $('fps'))
   const params = new URLSearchParams(location.search)
   const { compose, duration, scenes, span } = firstTour ? classic : hours
   if (firstTour) {
@@ -215,6 +216,7 @@ async function init() {
     $('captionTip').hidden = true
   }
   const test = params.has('still')
+  if (params.has('stats')) $('stats').checked = true
   const motion = !test && settings.scale === 'auto' && softwareGraphics()
   const queue =
     test || params.get('queue') === 'full'
@@ -225,7 +227,6 @@ async function init() {
   document.addEventListener('visibilitychange', () => {
     last = 0
     if (!document.hidden) {
-      lastDraw = 0
       stillId = lastPanel = ''
     }
   })
@@ -237,7 +238,6 @@ async function init() {
   let lastPanel = '',
     stillId = '',
     nextStill = 0,
-    lastDraw = 0,
     holding = false
   // The numbered map links also work in a live, playable session.
   const requested = params.get('site')
@@ -256,7 +256,7 @@ async function init() {
     if (touring) finishTour()
     Object.assign(settings, initial)
     entrance = next
-    last = lastDraw = clock = p.now = 0
+    last = clock = p.now = 0
     stillId = lastPanel = ''
     scale = 1
     rapid = false
@@ -292,7 +292,10 @@ async function init() {
       (rapid && settings.scale === 'auto' && res === 0.7 && !p.pod && !p.dive && !p.pastime?.optical)
     )
   }
-  function resize() {
+  function presentSize(w, h) {
+    if (renderer.domElement.width !== w || renderer.domElement.height !== h) renderer.setSize(w, h, false)
+  }
+  function resize(defer = false) {
     camera.aspect = Math.max(1, innerWidth) / Math.max(1, innerHeight)
     camera.fov = p.match
       ? Math.min(97, Math.max(59, (2 * Math.atan(0.414 / camera.aspect) * 180) / Math.PI))
@@ -314,7 +317,8 @@ async function init() {
       w = Math.max(1, Math.round(innerWidth * scale))
       h = Math.max(1, Math.round(innerHeight * scale))
     }
-    if (renderer.domElement.width !== w || renderer.domElement.height !== h) renderer.setSize(w, h, false)
+    if (defer) return () => presentSize(w, h)
+    presentSize(w, h)
   }
   const studio = photoStudio(
     p,
@@ -467,9 +471,12 @@ async function init() {
     true,
   )
   let stroll
+  let fromMotion = false,
+    preparingStop = false
   function frame(t, manual, freeze) {
     if (arrival) prepareEntry()
     if (studio.active) {
+      meter.hide()
       last = t
       if (!test) requestAnimationFrame(frame)
       return
@@ -481,18 +488,13 @@ async function init() {
     }
     let dt = last ? Math.max(0.0001, (t - last) / 1000) : 0.016
     last = t
-    if (!holding) avg = 0.86 * avg + 0.14 * dt
     if (paused() && !test) {
-      const id = [
-        innerWidth,
-        innerHeight,
-        JSON.stringify(settings),
-        p.model,
-        p.paint,
-        p.flySpeed,
-        $('stats').checked,
-      ].join()
-      if (id === lastPanel) {
+      meter.hide()
+      const id = [innerWidth, innerHeight, JSON.stringify(settings), p.model, p.paint, p.flySpeed].join()
+      // Opening an atlas or controls pane does not by itself require
+      // a new frame behind the modal. Draw a changed setting once.
+      if (id === lastPanel || (!lastPanel && frames > 0)) {
+        lastPanel = id
         requestAnimationFrame(frame)
         return
       }
@@ -505,6 +507,7 @@ async function init() {
     }
     if (touring) {
       if (tourHold) {
+        meter.hide()
         const key = [innerWidth, innerHeight, sequence, t - seekStamp > 0.28 * 1000].join()
         if (stillFrame === key && !test) {
           requestAnimationFrame(frame)
@@ -613,33 +616,58 @@ async function init() {
         Math.floor(settings.hour * 60),
         $('stats').checked,
       ].join()
-      if (stillId === id && t < nextStill && !renderer.getContext().isContextLost()) {
+      if ((preparingStop || (stillId === id && t < nextStill)) && !renderer.getContext().isContextLost()) {
         holding = true
+        meter.hide()
         ambience(clock, settings.weather, U.day.value, U.eye.value)
         requestAnimationFrame(frame)
         return
       }
       stillId = id
     } else stillId = ''
-    if (holding && lastDraw) avg = Math.min(5, (t - lastDraw) / 1000)
     holding = false
-    lastDraw = t
-    resize()
+    // Keep the last submitted view on screen until new programs for
+    // a full-detail stop are available. Resizing here would clear it.
+    const fit = resize(!!stillId && fromMotion && parallel && !params.has('coldstop') && !moving)
     if (!instrument)
       openStream(
         p,
         manual !== undefined || freeze !== undefined || paused(),
         travelling(settings.scale === 'auto' ? scale : +settings.scale),
       )
-    world(manual)
+    const warming = world(manual, undefined, false, fit)
+    if (fit && warming) {
+      preparingStop = true
+      fromMotion = false
+      nextStill = 0
+      holding = true
+      warming
+        .catch((err) => console.warn('Deferred preparation unavailable', err))
+        .finally(() => {
+          preparingStop = false
+        })
+      meter.hide()
+      ambience(clock, settings.weather, U.day.value, U.eye.value)
+      requestAnimationFrame(frame)
+      return
+    }
+    fromMotion = U.fast.value && !p.dive && !p.pod && !instrument
     if (!touring && manual !== undefined) p.takeTime = undefined
     if (stillId) nextStill = performance.now() + budget.interval
-    hud(avg)
+    // Watching from the tram or one of the walkable cameras should
+    // never stamp the player's city passport or offer a delivery.
+    if (!touring) {
+      hud(Math.min(0.35, dt))
+    }
+    if (!arrival && !stillId && !paused() && !(touring && tourHold)) {
+      const size = U.motionSize.value
+      meter.draw(t, size.x, size.y)
+    } else meter.hide()
     ambience(clock, settings.weather, U.day.value, U.eye.value)
     if (!frames++) {
       if (!test) {
         framePresented(renderer).then(() => {
-          last = lastDraw = 0
+          last = 0
           if (stillId) nextStill = performance.now() + budget.interval
           if (entrance === arriving()) reveal()
           else frames = 0
@@ -654,7 +682,7 @@ async function init() {
       requestAnimationFrame(frame)
     }
   }
-  function world(manual, aim, collect = false) {
+  function world(manual, aim, collect = false, fit = null) {
     if (aim) openStream(p, true)
     let elev = Math.cos(((settings.hour - 12.5) * Math.PI) / 12)
     U.day.value = smooth(-0.24, 0.29, elev)
@@ -831,6 +859,11 @@ async function init() {
       terminal(p, clock, fast)
       if (aim) aim()
       if (collect) return firstView(fast)
+      if (fit) {
+        const job = primeStop()
+        if (job) return job
+        fit()
+      }
       draw(
         fast,
         renderScale < 0.9,

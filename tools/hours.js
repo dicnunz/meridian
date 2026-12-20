@@ -37,6 +37,8 @@ try {
     check.settings.fov = 67
     check.settings.cycle = 6
   })
+  const passport = () => page.evaluate(() => localStorage.getItem('meridian.bellwether.passport.v1'))
+  const previousStamps = await passport()
   await key('j')
   await key('Space')
   await at(0)
@@ -217,6 +219,7 @@ try {
     }
     if (flaws.length) problems.push([width, flaws.length, ...flaws.slice(0, 2)])
   }
+  assert.equal(await passport(), previousStamps, 'A camera visit cannot award a stamp')
   await tap('take')
   const after = await page.evaluate(() => [
     check.p.mode,

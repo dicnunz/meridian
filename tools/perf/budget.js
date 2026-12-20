@@ -87,7 +87,7 @@ try {
         ? pairs(r.source[0] === pairs(0.4)[0] ? 0.8 : r.source[0] === pairs(0.44)[0] ? 0.88 : 1)
         : r.source,
     )
-    if (!r.fast) assert.equal(r.weight, 0)
+    if (!r.fast && r.source[0] === width) assert.equal(r.weight, 0)
   }
   const expected = {
     warm: 1,
@@ -107,6 +107,52 @@ try {
   }
   assert(rows.some((r) => r.label === 'trial' && r.source[0] === pairs(0.7)[0] && !r.fast))
   assert(last('improve').weight > 0)
+  assert(last('manual').weight > 0)
+  for (let i = 1; i < rows.length; i++) {
+    const next = rows[i],
+      before = rows[i - 1]
+    if (next.fast !== before.fast || next.source[0] !== before.source[0])
+      assert.equal(next.weight, 0, 'tier change ' + i)
+  }
+  // Drive the optional timing display with a known cadence. It measures
+  // motion source size, not how many pixels the reconstruction covers.
+  for (const [w, h] of [
+    [384, 372],
+    [832, 540],
+    [390, 775],
+  ]) {
+    await page.setViewportSize({ width: w, height: h })
+    const meter = await page.evaluate(() => {
+      const stats = document.querySelector('#stats'),
+        display = document.querySelector('#fps')
+      stats.checked = true
+      stats.dispatchEvent(new Event('change'))
+      const { frame, settings, p } = check
+      settings.scale = '.55'
+      let t = 2e6
+      for (let i = 0; i < 17; i++) {
+        p.yaw += 0.0007
+        frame((t += 1000 / 60), undefined, 40 + i / 60)
+      }
+      return [
+        display.hidden,
+        display.querySelector('b').textContent,
+        display.querySelector('small').textContent,
+        display.querySelector('span').textContent,
+        display.scrollWidth - display.clientWidth,
+      ]
+    })
+    assert.deepEqual(meter, [
+      false,
+      '60 fps',
+      'P95 17 ms',
+      Math.round(w * 0.55) + ' × ' + Math.round(h * 0.55),
+      0,
+    ])
+    await page.screenshot({ path: out + '/meter' + w + '.jpg', quality: 94 })
+    await page.evaluate(() => document.querySelector('#stats').click())
+    assert(!(await page.isVisible('#fps')))
+  }
   assert.deepEqual(errors, [])
   assert.equal(server.requests.length, 1)
   console.log(

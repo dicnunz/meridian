@@ -19,7 +19,7 @@ float linearZ(vec2 xy){
 }
 vec3 point(vec2 xy){
   xy=(floor(xy/texel+.25)+.5)*texel;
-  vec2 delta=compactDepth?motionPhase:vec2(.0);
+  vec2 delta=motionPhase;
   return vec3((2.*(xy-delta)-1.)*tanHalf,-1.)*linearZ(xy);
 }
 vec3 derivative(vec3 p,vec2 delta){
