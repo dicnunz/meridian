@@ -1,0 +1,2853 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="theme-color" content="#101e25"/>
+<meta name="description" content="Twenty immersive views from inside Meridian, a 100-kilometre cylindrical habitat. Drag to turn. Use the wheel to zoom."/>
+<title>Meridian · 360°</title>
+<meta property="og:title" content="Look around Meridian in 360°">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="/film/cover.jpg">
+<link rel="icon" href="/tour/orbit.svg"/>
+<style>:root {
+  color-scheme: dark;
+  --warm: #ffd18a;
+  --edge: clamp(24px, 3.6vw, 68px);
+  --upper: clamp(23px, 4.1vh, 58px);
+  --tap: 44px;
+  --frost: rgba(13, 26, 34, 0.62);
+  --line: rgba(234, 244, 255, 0.39);
+  --caption: clamp(34px, 3.4vw, 64px);
+  --small: 11px;
+  --side: calc(100vw - 2 * var(--edge));
+  --tile: clamp(48px, 5.1vw, 96px);
+  --gap: 8px;
+  font:
+    normal 15px/1.45 'Helvetica Neue',
+    Helvetica,
+    Arial,
+    sans-serif;
+  color: #fcfcf8;
+}
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+body,
+html {
+  height: 100%;
+  overflow: hidden;
+  margin: 0;
+  background: #0d1920;
+}
+body {
+  user-select: none;
+  -webkit-user-select: none;
+  overscroll-behavior: none;
+}
+.assist {
+  position: absolute;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+#field,
+#lens,
+#cover,
+#hud {
+  inset: 0;
+  position: absolute;
+}
+#field {
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  outline: 0;
+}
+body:not(.minimal) #field:focus-visible {
+  outline: 2px solid var(--warm);
+  outline-offset: -3px;
+}
+#field:active {
+  cursor: grabbing;
+}
+#lens {
+  pointer-events: none;
+}
+#box {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#cover {
+  background: linear-gradient(#07141fb3, #0b182300 20%, transparent 69%, #07131ecd);
+  pointer-events: none;
+}
+#hud {
+  pointer-events: none;
+  text-shadow: 0 2px 9px #071321aa;
+}
+#hud,
+#cover,
+#hint {
+  transition: opacity 0.28s ease;
+}
+.minimal #hud,
+.minimal #cover,
+.dismissed #hint {
+  opacity: 0;
+}
+.minimal #hud {
+  visibility: hidden;
+}
+header,
+footer {
+  position: absolute;
+  left: max(var(--edge), env(safe-area-inset-left));
+  right: max(var(--edge), env(safe-area-inset-right));
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+header {
+  top: max(var(--upper), env(safe-area-inset-top));
+}
+footer {
+  bottom: max(calc(1.1 * var(--upper)), env(safe-area-inset-bottom));
+  align-items: flex-end;
+}
+.brand,
+.icons,
+.pair,
+.details,
+#lensTools,
+.overline,
+#hint,
+nav,
+#strip {
+  display: flex;
+  align-items: center;
+}
+.brand {
+  gap: 0.72em;
+  font-weight: 600;
+  letter-spacing: 0.26em;
+  font-size: clamp(14px, 1.04vw, 22px);
+  line-height: 1;
+}
+svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+  width: 22px;
+  height: 22px;
+}
+.brand svg {
+  width: 2.48em;
+  height: 2.48em;
+  stroke-width: 1.46;
+}
+.brand b {
+  font-size: 0.75em;
+  letter-spacing: 0.03em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  border-left: 1px solid #ffffff96;
+  padding: 0.08em 0 0.08em 1.08em;
+}
+button {
+  color: inherit;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  min-width: var(--tap);
+  height: var(--tap);
+  display: grid;
+  place-items: center;
+  background: var(--frost);
+  box-shadow: 0 1px 8px #101b2425;
+  pointer-events: auto;
+  padding: 0;
+  font: inherit;
+}
+button svg {
+  width: calc(var(--tap) * 0.46);
+  height: auto;
+}
+button:focus-visible {
+  outline: 2px solid var(--warm);
+  outline-offset: 3px;
+}
+button:active {
+  background: #f4ecd9;
+  color: #101c26;
+}
+button:disabled {
+  opacity: 0.53;
+  cursor: default;
+}
+button[hidden],
+[hidden] {
+  display: none !important;
+}
+@media (hover: hover) {
+  button:hover:not(:disabled),
+  .pair button:hover:not(:disabled) {
+    background: #172933f2;
+    border-color: #fff;
+  }
+  #strip button:hover img {
+    filter: none;
+  }
+}
+.icons,
+#lensTools {
+  gap: 10px;
+}
+#lensTools {
+  position: absolute;
+  flex-direction: column;
+  top: 48%;
+  transform: translateY(-50%);
+  right: max(var(--edge), env(safe-area-inset-right));
+}
+.pair {
+  flex-direction: column;
+  background: var(--frost);
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  overflow: hidden;
+  pointer-events: auto;
+}
+.pair button {
+  box-shadow: none;
+  border-radius: 0;
+  background: none;
+  border: 0;
+  min-width: calc(var(--tap) - 2px);
+}
+.pair button:last-child {
+  border-top: 1px solid #ffffff3b;
+}
+.pair button:focus-visible {
+  outline-offset: -5px;
+  border-radius: 1em;
+}
+#course {
+  position: absolute;
+  left: 50%;
+  top: 51%;
+  transform: translate(-50%, -50%);
+  width: min(30vw, 385px);
+  height: 44px;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, black 19%, black 81%, transparent);
+}
+#ticks {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  font:
+    600 var(--small) / 1 'Helvetica Neue',
+    Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+#ticks span {
+  position: absolute;
+  width: 40px;
+  margin-left: -20px;
+  top: 4px;
+  text-align: center;
+  color: white;
+}
+#ticks span::before {
+  content: '';
+  display: block;
+  width: 1px;
+  margin: 0 auto 7px;
+  height: 7px;
+  background: white;
+  box-shadow:
+    13px 0 #fff8,
+    -13px 0 #fff8;
+}
+#needle {
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 4px solid transparent;
+  border-bottom-color: var(--warm);
+  border-bottom-width: 7px;
+}
+.caption {
+  padding-bottom: 6px;
+}
+.overline {
+  font-size: var(--small);
+  text-transform: uppercase;
+  font-weight: 650;
+  letter-spacing: 0.245em;
+  gap: 10px;
+}
+.overline i {
+  display: block;
+  width: 28px;
+  height: 2px;
+  background: var(--warm);
+}
+h1,
+h2 {
+  font-weight: 400;
+  letter-spacing: -0.049em;
+  margin: 0.13em 0 0.34em -0.037em;
+  line-height: 1.13;
+}
+h1 {
+  font-size: var(--caption);
+}
+.details {
+  gap: 0.89em;
+  letter-spacing: 0.025em;
+  font-size: calc(var(--small) + 1px);
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+}
+.details i {
+  width: 1px;
+  height: 0.88em;
+  background: #fffd;
+}
+nav {
+  gap: 10px;
+  max-width: 100%;
+  pointer-events: auto;
+}
+#strip {
+  gap: var(--gap);
+  padding: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  scroll-snap-type: x proximity;
+}
+#strip::-webkit-scrollbar {
+  display: none;
+}
+#strip button {
+  min-width: var(--tile);
+  height: calc(var(--tile) * 0.76);
+  position: relative;
+  border-radius: 7px;
+  border: 1px solid #ffffff85;
+  box-shadow: 0 2px 12px #0d1b233d;
+  scroll-snap-align: center;
+}
+#strip button img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 6px;
+  filter: brightness(0.82);
+  pointer-events: none;
+}
+#strip button[aria-current='true'] {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  border-color: var(--warm);
+}
+#strip button[aria-current='true'] img {
+  filter: none;
+}
+#strip button:focus-visible {
+  outline-color: var(--warm);
+  outline-offset: 4px;
+}
+#hint,
+#status {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: #0b1826a9;
+  border-radius: 44px;
+  padding: 10px 17px;
+  color: #f9f9f6;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+#hint {
+  bottom: 22%;
+  gap: 10px;
+}
+#hint svg {
+  width: 17px;
+  height: auto;
+}
+#status {
+  top: 48%;
+  background: #14232ff2;
+}
+#instructions {
+  max-width: min(466px, 94vw);
+  max-height: 90dvh;
+  color: #fff;
+  background: #111f29;
+  box-shadow: 0 24px 90px #020c1f7d;
+  border: 1px solid #4d5d64;
+  border-radius: 18px;
+  padding: clamp(22px, 4vw, 34px);
+  font-size: 14px;
+  line-height: 1.52;
+}
+#instructions::backdrop {
+  background: #07131e90;
+}
+#instructions form {
+  float: right;
+  margin: -8px -8px 0 12px;
+}
+h2 {
+  font-size: 34px;
+  margin-top: 0.35em;
+}
+p {
+  color: #d4e0e3;
+  margin: 0.85em 0;
+}
+.fine {
+  font-size: 12px;
+  color: #a9bec8;
+  margin: 1em 0 0;
+}
+dl {
+  margin: 1.6em 0;
+  display: grid;
+  grid-template-columns: 40% 60%;
+  font-size: 13px;
+}
+dt,
+dd {
+  margin: 0;
+  padding: 0.62em 0;
+  border-top: 1px solid #334852;
+}
+dt {
+  color: #bbced9;
+  padding-right: 8px;
+}
+dd {
+  text-align: right;
+}
+@media (max-width: 1050px) {
+  :root {
+    --tile: clamp(42px, 4.91vw, 52px);
+    --gap: 7px;
+    --tap: 40px;
+    --edge: 26px;
+    --upper: 24px;
+    --small: 10px;
+    --caption: 32px;
+  }
+  nav {
+    gap: 5px;
+  }
+  .brand {
+    font-size: 13px;
+  }
+  .caption {
+    padding-bottom: 4px;
+  }
+}
+@media (max-width: 850px) and (min-height: 471px) {
+  :root {
+    --tile: clamp(46px, 8.8vw, 68px);
+    --edge: 22px;
+    --caption: clamp(30px, 5.6vw, 40px);
+    --tap: 43px;
+  }
+  footer {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 13px;
+  }
+  nav {
+    align-self: center;
+  }
+  #hint {
+    bottom: clamp(190px, 31vh, 285px);
+  }
+  #lensTools {
+    top: 42%;
+  }
+  #course {
+    display: none;
+  }
+  .caption {
+    padding: 0;
+  }
+}
+@media (max-width: 600px) {
+  :root {
+    --tap: 40px;
+    --upper: 18px;
+    --edge: 16px;
+    --tile: 54px;
+  }
+  .icons,
+  #lensTools {
+    gap: 6px;
+  }
+  .brand {
+    font-size: 11px;
+    gap: 8px;
+  }
+  .brand b {
+    font-size: 10px;
+    padding-left: 8px;
+  }
+  #course {
+    display: none;
+  }
+  nav {
+    gap: 0;
+  }
+  #strip {
+    gap: 8px;
+    padding: 7px;
+  }
+}
+@media (max-width: 375px) {
+  :root {
+    --tap: 38px;
+    --edge: 12px;
+  }
+  .brand b {
+    display: none;
+  }
+}
+@media (max-height: 540px) {
+  :root {
+    --upper: 13px;
+    --edge: 18px;
+    --tap: 36px;
+    --tile: 42px;
+    --caption: 27px;
+    --small: 9px;
+  }
+  #lensTools {
+    top: 48%;
+    gap: 6px;
+  }
+  .brand {
+    font-size: 12px;
+  }
+  #hint {
+    bottom: 30%;
+    font-size: 11px;
+    padding: 7px 12px;
+  }
+  #course {
+    display: none;
+  }
+  .caption {
+    padding: 0;
+  }
+  nav {
+    max-width: 60%;
+    gap: 2px;
+  }
+  h1 {
+    margin: 3px 0 6px;
+  }
+  #strip {
+    padding: 6px;
+  }
+  footer {
+    gap: 6px;
+    flex-direction: row;
+    align-items: flex-end;
+  }
+}
+@media (max-height: 540px) and (max-width: 670px) {
+  nav {
+    max-width: 51%;
+  }
+  .details {
+    gap: 0.47em;
+    font-size: 9px;
+  }
+  :root {
+    --caption: 22px;
+    --edge: 10px;
+  }
+}
+@media (max-height: 540px) and (max-width: 450px) {
+  #strip {
+    display: none;
+  }
+  #lensTools {
+    flex-direction: row;
+    top: auto;
+    bottom: 99px;
+    transform: none;
+  }
+  .pair {
+    flex-direction: row;
+  }
+  .pair button:last-child {
+    border-top: 0;
+    border-left: 1px solid #ffffff40;
+  }
+  #hint {
+    display: none;
+  }
+}
+@media (max-height: 324px) and (min-width: 451px) {
+  #lensTools {
+    flex-direction: row;
+    top: 46%;
+  }
+  .pair {
+    flex-direction: row;
+  }
+  .pair button:last-child {
+    border-top: 0;
+    border-left: 1px solid #ffffff40;
+  }
+  #hint {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hud,
+  #cover,
+  #hint {
+    transition: none;
+  }
+}
+#audio[aria-pressed='true'] .off,
+#audio[aria-pressed='false'] .on {
+  display: none;
+}
+#audio[data-state='starting'] {
+  border-color: var(--warm);
+}
+@media (max-width: 420px) {
+  .brand b {
+    display: none;
+  }
+  .icons {
+    gap: 5px;
+  }
+}
+@media (max-width: 345px) {
+  .brand span {
+    display: none;
+  }
+  .brand b {
+    display: inline;
+    padding-left: 7px;
+  }
+}
+@media (max-height: 540px) and (max-width: 360px) {
+  .brand span {
+    display: none;
+  }
+}
+
+/* A field index for the 20 live camera positions. */
+nav {
+  width: min(60vw, 1030px);
+  min-width: 0;
+}
+.caption {
+  min-width: 0;
+}
+h1 {
+  overflow-wrap: anywhere;
+}
+#strip {
+  min-width: 0;
+  flex: 1;
+  touch-action: pan-x;
+}
+#directory {
+  background: #132932ce;
+  color: #ffdfa0;
+  border-color: #ffdf989c;
+  margin-right: 5px;
+}
+#drift {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 21px;
+  position: absolute;
+  top: calc(var(--upper) + var(--tap) + 18px);
+  left: 50%;
+  transform: translateX(-50%);
+  height: 36px;
+  padding: 0 13px;
+  font-weight: 600;
+  gap: 6px;
+  color: #ffe8bf;
+}
+#drift svg {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+}
+#directorySheet {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #b4e1d037;
+  border-radius: 20px;
+  padding: 0;
+  background: #0f2025;
+  color: #fffaea;
+  width: min(1170px, 94vw);
+  max-width: 94vw;
+  height: min(886px, 93vh);
+  height: min(886px, 93dvh);
+  max-height: 93dvh;
+  box-shadow: 0 20px 70px #040c1596;
+  overflow: hidden;
+  scrollbar-width: thin;
+  touch-action: pan-y;
+  font:
+    14px / 1.35 Arial,
+    sans-serif;
+}
+#directorySheet:not([open]) {
+  display: none;
+}
+#directorySheet::backdrop {
+  background: #08161cb2;
+  backdrop-filter: blur(9px);
+}
+.pageBar {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  border-bottom: 1px solid #bfcbc829;
+  padding: 20px 29px;
+  background: linear-gradient(122deg, #1b333a, #13272d);
+}
+.pageBar > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 29px;
+}
+#directorySheet button,
+#directorySheet a {
+  color: inherit;
+  height: 42px;
+  min-width: 42px;
+  flex-shrink: 0;
+  border: 1px solid #a8c6c944;
+  background: #afccc508;
+  font: inherit;
+  cursor: pointer;
+  touch-action: pan-y;
+  box-shadow: none;
+  text-shadow: none;
+  letter-spacing: 0;
+}
+#directorySheet button:hover,
+#directorySheet a:hover {
+  background: #b5efdf16;
+}
+#directorySheet button:focus-visible,
+#directorySheet a:focus-visible {
+  outline: 2px solid #ffecbb;
+  outline-offset: 2px;
+}
+.pageBar form {
+  margin: 0;
+}
+#directorySheet h2 {
+  font:
+    normal 37px/1 Georgia,
+    serif;
+  margin: 0;
+  letter-spacing: -1px;
+}
+.pageCount {
+  margin-left: auto;
+  color: var(--warm);
+  font: 600 13px/1.5 monospace;
+  letter-spacing: 1.7px;
+}
+#directoryBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(275px, 27.5%);
+  min-height: 0;
+  flex: 1;
+}
+#viewGallery {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 22px 28px 26px;
+  scrollbar-width: thin;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: linear-gradient(#142a30, #132428);
+}
+#viewGallery section {
+  margin: 0;
+}
+#viewGallery h3 {
+  font:
+    600 11.5px/1.2 Arial,
+    sans-serif;
+  letter-spacing: 2.2px;
+  color: #efc98a;
+  margin: 0 0 10px;
+  text-transform: uppercase;
+}
+#viewGallery section > div {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+#directorySheet #viewGallery button {
+  position: relative;
+  margin: 0;
+  border: none;
+  border-radius: 7px;
+  height: auto;
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  flex-flow: column;
+  align-items: start;
+  text-align: left;
+  font:
+    600 13px/1.18 Arial,
+    sans-serif;
+  padding: 0;
+  letter-spacing: -0.17px;
+  background: transparent;
+  color: #e1ece9;
+  transition: none;
+  white-space: normal;
+}
+#viewGallery img {
+  aspect-ratio: 1.59;
+  object-fit: cover;
+  width: 100%;
+  min-height: 0;
+  border-radius: 7px;
+  border: 1px solid #c8ddd738;
+  display: block;
+  filter: brightness(0.92);
+}
+#viewGallery span {
+  padding: 7px 2px 2px;
+}
+#viewGallery small {
+  position: absolute;
+  display: block;
+  top: 5px;
+  left: 5px;
+  color: #fff5d9;
+  background: #091619b8;
+  font: 11px/1 monospace;
+  padding: 3px 4px;
+  border-radius: 4px;
+}
+#viewGallery [aria-pressed='true'] small {
+  background: #ffe1a4;
+  color: #0b2330;
+}
+#viewGallery [aria-pressed='true'] span {
+  color: #ffe4b0;
+}
+#viewGallery [aria-pressed='true'] img {
+  outline: 2px solid #ffdb94;
+  outline-offset: 1px;
+}
+#viewGallery button:hover img,
+#viewGallery [aria-pressed='true'] img {
+  filter: none;
+}
+.viewport {
+  border-left: 1px solid #bfcbc829;
+  background: radial-gradient(ellipse at top left, #2542467a, transparent 76%);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  justify-content: space-between;
+  padding: 36px 28px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+#selectedTag {
+  font:
+    600 11px/1.65 Arial,
+    sans-serif;
+  letter-spacing: 1.56px;
+  color: #ffda98;
+  white-space: normal;
+}
+#selectedName {
+  margin: 14px 0 19px;
+  font:
+    normal clamp(28px, 3.1vw, 44px)/1.08 Georgia,
+    serif;
+  letter-spacing: -0.047em;
+  color: #fff7e4;
+}
+#selectedNotes {
+  font:
+    16px/1.55 Arial,
+    sans-serif;
+  color: #dce7e4;
+  margin: 0;
+}
+.utilities {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+#directorySheet .utilities button,
+#directorySheet .utilities a {
+  display: inline-flex;
+  text-align: center;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  border-radius: 23px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  line-height: 1.04;
+  text-wrap: balance;
+  padding: 0 12px;
+}
+#directorySheet .utilities svg {
+  width: 18px;
+  height: 18px;
+}
+#directorySheet .utilities .useView {
+  background: #f9dc9e;
+  border-color: transparent;
+  color: #1c2e30;
+}
+#directorySheet .utilities .useView:hover {
+  background: #ffeac3;
+}
+#directorySheet .utilities #stepIn {
+  margin-top: 9px;
+  border-color: #85cac865;
+  color: #bcf0e8;
+}
+#alongside {
+  font-size: 11.5px;
+  text-align: center;
+  color: #a9bdbc;
+}
+@media (max-width: 1050px), (max-height: 718px) {
+  #directorySheet h2 {
+    font-size: 29px;
+  }
+  .pageBar {
+    padding: 12px 18px;
+    gap: 12px;
+  }
+  #viewGallery {
+    padding: 17px;
+    gap: 16px;
+  }
+  #viewGallery section > div {
+    gap: 9px;
+  }
+  #directorySheet #viewGallery button {
+    font-size: 12px;
+  }
+  #viewGallery span {
+    padding: 6px 2px 2px;
+  }
+  .viewport {
+    padding: 24px 18px 17px;
+  }
+  #selectedName {
+    font-size: 29px;
+    margin: 8px 0 10px;
+  }
+  #selectedNotes {
+    font-size: 14px;
+  }
+}
+@media (max-width: 950px) {
+  #directoryBody {
+    grid-template-columns: minmax(0, 1fr) minmax(223px, 28%);
+  }
+  #viewGallery section > div {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #directorySheet .utilities button,
+  #directorySheet .utilities a {
+    height: 38px;
+  }
+}
+@media (max-width: 850px) and (min-height: 541px) {
+  nav {
+    width: 100%;
+  }
+}
+@media (max-width: 690px), (max-height: 406px) {
+  .pageBar > div:first-child {
+    gap: 8px;
+  }
+  #directorySheet h2 {
+    font-size: 24px;
+  }
+  .pageBar {
+    padding: 9px 13px;
+  }
+  #directorySheet .overline {
+    font-size: 10px;
+  }
+  .pageCount {
+    font-size: 11px;
+    letter-spacing: 0.84px;
+  }
+  #directorySheet button,
+  #directorySheet a {
+    min-width: 34px;
+    height: 34px;
+  }
+  #selectedTag {
+    line-height: 1.3;
+    letter-spacing: 0.97px;
+  }
+  #selectedName {
+    margin: 4px 0 5px;
+    font-size: 24px;
+  }
+  #selectedNotes {
+    font-size: 13px;
+    line-height: 1.38;
+  }
+  .utilities {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  #directorySheet .utilities button,
+  #directorySheet .utilities a {
+    padding: 0 6px;
+    height: 35px;
+    font-size: 12px;
+    gap: 6px;
+  }
+  #directorySheet .utilities #stepIn {
+    margin: 0;
+  }
+  #directorySheet .utilities svg {
+    width: 15px;
+    height: 15px;
+    flex: none;
+  }
+  #alongside {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 690px) {
+  .pageBar .overline {
+    display: none;
+  }
+  #directoryBody {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(120px, 1fr) auto;
+    overflow: auto;
+  }
+  #viewGallery {
+    padding: 14px 13px;
+    gap: 17px;
+  }
+  #viewGallery section > div {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .viewport {
+    border-left: 0;
+    border-top: 1px solid #bfcbc829;
+    padding: 14px;
+    gap: 12px;
+    max-height: 42dvh;
+  }
+}
+@media (max-width: 372px) {
+  #viewGallery section > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-height: 499px) {
+  #directorySheet {
+    border-radius: 12px;
+  }
+  .pageBar {
+    padding: 6px 12px;
+  }
+  #directoryBody {
+    grid-template-columns: minmax(0, 1fr) minmax(183px, 37%);
+    grid-template-rows: 1fr;
+  }
+  #viewGallery {
+    padding: 12px;
+    gap: 11px;
+  }
+  #viewGallery section > div {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .viewport {
+    max-height: none;
+    border-left: 1px solid #bfcbc829;
+    border-top: 0;
+    padding: 13px 12px;
+    gap: 15px;
+  }
+  #selectedName {
+    font-size: 22px;
+  }
+  #directorySheet .utilities svg {
+    display: none;
+  }
+}
+@media (max-width: 554px) and (max-height: 499px) {
+  #directoryBody {
+    grid-template-columns: 1fr 1fr;
+  }
+  #viewGallery section > div {
+    grid-template-columns: 1fr;
+  }
+  .utilities {
+    display: flex;
+  }
+  #viewGallery small {
+    font-size: 10px;
+  }
+  .pageCount {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 450px) and (max-height: 540px) {
+  nav {
+    width: auto;
+    gap: 3px;
+  }
+  #directory {
+    margin-right: 0;
+  }
+}
+@media (max-width: 1050px) {
+  #directory {
+    margin-right: 2px;
+  }
+}
+</style>
+</head>
+<body>
+<main id="field" tabindex="0" role="region" aria-roledescription="panorama" aria-label="Panoramic view" aria-describedby="description shortcuts">
+ <div id="lens" aria-hidden="true"></div>
+</main>
+<p id="shortcuts" class="assist">Drag or use the arrow keys to turn. Use the plus and minus keys to zoom. Press M for all views or Page Down for the next place. Press the question mark for more controls.</p>
+<p id="description" class="assist"></p>
+<div id="cover" aria-hidden="true"></div>
+<div id="hud">
+ <header>
+   <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16"/><ellipse cx="20" cy="20" rx="9" ry="16" transform="rotate(37 20 20)"/><path d="M4 26C-6 39 21 24 33 15Q43 7 35 9M9 20Q22 20 31 8"/><circle cx="34" cy="14" r="2.4" fill="currentColor"/></svg><span>MERIDIAN</span> <b>360°</b></div>
+   <div id="course" aria-hidden="true">
+    <div id="ticks"></div>
+    <div id="needle"></div>
+   </div>
+   <div class="icons">
+    <button id="audio" data-state="off" aria-pressed="false" aria-label="Enable sound" title="Enable sound (B)"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path class="off" d="M16 9.5l5 5m0-5-5 5"/><path class="on" d="M16 8q3.7 4 0 8M19.5 5.1q6 6.9 0 13.8"/></svg></button>
+    <button id="help" title="Controls (?)" aria-label="Controls"><svg viewBox="0 0 24 24"><path d="M8.3 8.5a3.9 3.9 0 1 1 6.02 3.32C12.8 12.78 12 13.38 12 15"/><circle fill="currentColor" cx="12" cy="19" r=".6"/></svg></button>
+    <button id="hide" title="Hide controls (H)" aria-label="Hide controls"><svg viewBox="0 0 24 24"><path d="M2 12Q12-3.3 22 12Q12 27.3 2 12Z"/><circle cx="12" cy="12" r="3.33"/></svg></button>
+    <button id="full" title="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 24 24"><path id="fullDraw" d="M8 3H3V8 M16 3H21V8 M21 16V21H16 M8 21H3V16"/></svg></button>
+   </div>
+ </header>
+ <div id="lensTools">
+  <button id="up" aria-label="Look straight up" title="Look straight up (U)"><svg viewBox="0 0 24 24"><path d="M6 9.5 12 3l6 6.5M12 3v15"/><path d="M7.5 14.9C4.3 15.5 2 16.4 2 18c0 4.5 20 4.5 20 0 0-1.6-2.3-2.5-5.5-3.1"/></svg></button>
+  <button id="centre" aria-label="Reset view" title="Reset view (Home)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.4"/><circle cx="12" cy="12" r="2.1"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></svg></button>
+  <span class="pair">
+   <button id="plus" title="Zoom in (+)" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></button>
+   <button id="minus" title="Zoom out (−)" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button>
+  </span>
+ </div>
+ <footer>
+  <div class="caption" aria-live="polite" aria-atomic="true">
+   <div class="overline"><i></i><span id="kind"></span></div>
+   <h1 id="name">Meridian</h1>
+   <div class="details"><span id="hour"></span><i></i><span id="elevation"></span><i></i><span id="pin"></span></div>
+  </div>
+  <nav aria-label="Choose a viewpoint">
+    <button id="directory" title="All views (M)" aria-label="All views" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
+        <rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+      </svg>
+    </button>
+    <button id="prev" title="Previous view (Page Up)" aria-label="Previous viewpoint"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+    <div id="strip"></div>
+    <button id="next" title="Next view (Page Down)" aria-label="Next viewpoint"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+  </nav>
+ </footer>
+ <button id="drift" title="Stop turning (Space)" aria-label="Stop turning" hidden><svg viewBox="0 0 24 24"><rect x="6" y="5" width="3" height="14"/><rect x="15" y="5" width="3" height="14"/></svg>Turning</button>
+ <div id="hint">
+   <svg viewBox="0 0 24 24"><path d="M12 2v20m10-10H2m7-7 3-3 3 3m0 14-3 3-3-3M5 9l-3 3 3 3m14 0 3-3-3-3"/></svg>
+   Drag to look around
+ </div>
+</div>
+<div id="status" role="status">Opening panorama</div>
+<dialog id="directorySheet" aria-labelledby="allTitle">
+ <div class="pageBar">
+   <div>
+     <div class="overline"><i></i>Meridian 360°</div>
+     <h2 id="allTitle">All views</h2>
+   </div>
+   <div class="pageCount" id="viewCount"></div>
+   <form method="dialog"><button title="Close" aria-label="Close all views"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></form>
+ </div>
+ <div id="directoryBody">
+   <div id="viewGallery"></div>
+   <article class="viewport">
+    <div class="captionPreview">
+     <div class="overline" id="selectedTag"></div>
+     <h3 id="selectedName"></h3>
+     <p id="selectedNotes"></p>
+    </div>
+    <div class="utilities">
+      <button id="lookAt" class="useView">Look around<svg viewBox="0 0 24 24"><path d="M3 12h18M14 5l7 7-7 7"/></svg></button>
+      <button id="glide"><svg viewBox="0 0 24 24"><path d="M6 4l13 8-13 8z"/></svg>Auto pan</button>
+      <button id="printScene" title="Save the current angle as a photograph (P)"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Save photo</button>
+      <a id="stepIn" hidden>Play here <svg viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+
+    </div>
+   </article>
+ </div>
+</dialog>
+<dialog id="instructions" aria-labelledby="title">
+ <form method="dialog"><button id="close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg></button></form>
+ <div class="overline"><i></i>Meridian 360°</div>
+ <h2 id="title">Look around</h2>
+ <p>These twenty panoramas were taken inside the game. Each captures one moment from a fixed point. Open the gallery and choose <strong>Play here</strong> to move through the world yourself on a computer with WebGL 2. Try headphones to hear the surroundings shift as you turn.</p>
+ <dl>
+  <dt>Turn</dt><dd>Drag or use the arrow keys</dd>
+  <dt>Zoom</dt><dd>Pinch, scroll or press + and −</dd>
+  <dt>All views</dt><dd>M or the grid button</dd>
+  <dt>Change place</dt><dd>Tap a photo or use Page Up or Page Down</dd>
+  <dt>Auto pan</dt><dd>Space to start or stop</dd>
+  <dt>Save photo</dt><dd>P saves this angle</dd>
+  <dt>Look straight up</dt><dd>U</dd>
+  <dt id="soundTip">Directional sound</dt><dd id="soundKey">B or the speaker button</dd>
+  <dt>Reset the view</dt><dd>Home or double-click</dd>
+  <dt>Hide or show controls</dt><dd>Tap the scene or press H</dd>
+  <dt id="fullTip">Full screen</dt><dd id="fullKey">F</dd>
+ </dl>
+ <p class="fine">Heights are measured from the lake surface. Each map number points to the nearest featured stop or the starting point of the trip.</p>
+</dialog>
+<noscript>Enable JavaScript in your browser to turn these panoramas.</noscript>
+<script>// Make a set of mono loops at known directions. The generator runs in a
+// worker and has no dependencies or network access. Different periods let
+// the individual sounds move in and out of coincidence on a long visit.
+function fieldRecordings(slug) {
+  const rate = 24000,
+    tau = 2 * Math.PI
+  const { cos, sin, sqrt, exp, abs, PI } = Math
+  let state = 271821
+  for (const letter of slug) state = (Math.imul(state, 1664525) + letter.charCodeAt(0)) >>> 0
+  const random = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296
+  const white = () => random() * 2 - 1
+  const bank = []
+  function track(azimuth, elevation, duration) {
+    return {
+      azimuth: (azimuth * PI) / 180,
+      elevation: (elevation * PI) / 180,
+      rate,
+      samples: new Float32Array(Math.round(rate * duration)),
+    }
+  }
+  function master(track, db, ceiling = 0.16) {
+    const v = track.samples
+    let p = 0,
+      power = 0
+    for (let i = 0; i < v.length; i++) {
+      p = Math.max(p, abs(v[i]))
+      power += v[i] * v[i]
+    }
+    const gain = Math.min(ceiling / (p || 1), 10 ** (db / 20) / sqrt(power / v.length || 1))
+    for (let i = 0; i < v.length; i++) v[i] *= gain
+    bank.push(track)
+  }
+  function band(low, high) {
+    const l = 1 - exp((-tau * low) / rate),
+      h = 1 - exp((-tau * high) / rate)
+    let a = 0,
+      b = 0,
+      c = 0,
+      d = 0
+    return () => {
+      const x = white()
+      a += l * (x - a)
+      const upper = x - a
+      b += l * (upper - b)
+      c += h * (upper - b - c)
+      d += h * (c - d)
+      return d
+    }
+  }
+  // Start with a warm filter. Fade between equivalent heads with
+  // constant power, avoiding an audible cut in wind and rain.
+  function bed(heading, el, seconds, low, high, db, rough = 0.29, swell = 0.095, tone = 0) {
+    const layer = track(heading, el, seconds)
+    const v = layer.samples,
+      n = v.length
+    const overlap = Math.round(0.547 * rate),
+      noise = band(low, high)
+    const a = random() * tau,
+      b = random() * tau,
+      c = random() * tau
+    for (let j = -850; j < n + overlap; j++) {
+      const t = j / rate
+      const wave =
+        0.65 * sin(t * tau * swell + a) +
+        0.48 * sin(t * tau * swell * 1.641 + b) +
+        0.201 * cos(t * tau * swell * 4.236 + c)
+      let value = noise() * (1 + wave * rough)
+      if (tone) {
+        const motor = tau * tone * t + 0.26 * wave + 0.119 * sin(t * 7.34)
+        value +=
+          0.038 *
+          (sin(motor) + 0.32 * sin(motor * 2 + 0.91) + 0.19 * cos(motor * 4 - 0.28)) *
+          (1 + rough * 0.54 * wave)
+      }
+      if (j < 0) continue
+      if (j < n) v[j] = value
+      else {
+        const i = j - n
+        const f = ((i / (overlap - 1)) * PI) / 2
+        v[i] = v[i] * sin(f) + value * cos(f)
+      }
+    }
+    master(layer, db)
+  }
+  function stroke(layer, time, length, timbre) {
+    const k = Math.round(time * rate),
+      count = Math.round(length * rate)
+    const s = layer.samples
+    for (let i = 0; i < count; i++) {
+      const f = i / count,
+        t = i / rate
+      const fade = Math.min(1, t * 790, (length - t) * 64)
+      s[(k + i) % s.length] += timbre(t, f) * fade
+    }
+  }
+  function strike(layer, time, frequency, tail, amount = 1, sharp = 0.09) {
+    const r = frequency * tau
+    const noise = band(700, 6400)
+    stroke(
+      layer,
+      time,
+      tail * 6,
+      (t) =>
+        amount *
+        ((sin(r * t) + 0.46 * sin(r * 2.671 * t) + 0.18 * sin(r * 4.138 * t)) * exp(-t / tail) +
+          sharp * noise() * exp(-t * 87)),
+    )
+  }
+  function calls(heading, period, hz, offset) {
+    const song = track(heading, 19, period)
+    for (let turn = 0; turn < 4; turn++) {
+      const base = offset + (turn * period) / 4 + 0.71 * random()
+      const root = hz * (0.91 + 0.12 * random())
+      const phrase = turn === 1 ? 5 : turn === 2 ? 2 : 3
+      let gap = 0
+      for (let i = 0; i < phrase; i++) {
+        const dur = 0.091 + 0.151 * random()
+        let cycle = 0
+        const start = root * (0.92 + 0.21 * random())
+        const character = i % 2 ? 0.22 : -0.19
+        stroke(song, base + gap, dur, (t, f) => {
+          const freq =
+            start * (1 + character * sin(PI * f) + 0.061 * sin(f * 8) + 0.039 * sin(t * 241) - 0.086 * f)
+          cycle += (tau * freq) / rate
+          return (sin(cycle) + 0.073 * sin(2 * cycle + 0.18)) * sin(PI * f) ** 2 * (1 - 0.42 * f)
+        })
+        gap += dur + 0.056 + 0.13 * random()
+      }
+    }
+    master(song, -47, 0.04)
+  }
+  // The passing tyre moves between two emitters. Retard the harmonics by
+  // propagation time and pan with the angle subtended by the moving car.
+  function traffic(angle, seconds, wet = false) {
+    const a = track(angle, 0, seconds),
+      b = track(angle + 180, 0, seconds)
+    const tyres = band(wet ? 670 : 220, wet ? 9100 : 4180)
+    const body = band(60, 510)
+    for (const [start, side, speed, pitch] of [
+      [1, 1, 14.3, 73.6],
+      [seconds * 0.516, -1, 20.2, 84.3],
+    ]) {
+      const near = side > 0 ? 6.79 : 11.31
+      const ratio = wet ? 0.47 : 0.31
+      const len = 7.45
+      const begin = Math.floor(start * rate)
+      for (let j = 0; j < Math.floor(rate * len); j++) {
+        const v = j / rate
+        const x = (v - len / 2) * speed
+        const d = sqrt(x * x + near * near)
+        const rise = tau * pitch * (v - d / 343)
+        const rove = sin(rise) + 0.46 * sin(rise * 1.5) + 0.24 * sin(3 * rise)
+        const power =
+          (near / d) ** 1.21 * sin((PI * v) / len) * (ratio * tyres() + 1.42 * body() + 0.05 * rove)
+        const pan = (x / d) * side
+        a.samples[begin + j] += sqrt((1 - pan) * 0.5) * power
+        b.samples[begin + j] += sqrt((1 + pan) * 0.5) * power
+      }
+    }
+    master(a, -38, 0.115)
+    master(b, -38, 0.115)
+  }
+  function rain(az, secs) {
+    const layer = track(az, 39, secs)
+    for (let i = 0; i < 88; i++) {
+      const t = random() * secs
+      const f = 510 + random() ** 2 * 1690
+      strike(layer, t, f, 0.009 + 0.012 * random(), 0.15 + random() ** 3, 3.54)
+    }
+    master(layer, -43, 0.067)
+  }
+  function ripples(az, secs) {
+    const layer = track(az, -21, secs)
+    const foam = band(420, 6800)
+    for (let j = 0; j < 14; j++) {
+      const count = 7 + random() * 21
+      const t = (j * secs) / 14 + random() * 0.47
+      for (let i = 0; i < count; i++) {
+        const f = (380 + 2140 * random()) * tau
+        const weight = 0.2 + 0.8 * random()
+        stroke(
+          layer,
+          t + random() * 0.61,
+          0.036 + 0.048 * random(),
+          (t, x) => weight * (sin(f * t * (1 + x * 0.155)) + 0.78 * foam()) * exp(-6 * x),
+        )
+      }
+    }
+    master(layer, -43, 0.077)
+  }
+  // Each side of the street gets its own timing and reflections. Leave
+  // room between these gestures for the soft continuous bed underneath.
+  function brass(angle, el, period, notes, level = -44) {
+    const layer = track(angle, el, period)
+    const steam = band(900, 3100)
+    for (const [t, hz, d, v = 1] of notes) {
+      const tone = hz * tau,
+        phase = random() * 4
+      stroke(layer, t, d, (s, f) => {
+        const breath = Math.min(1, s * 11, (d - s) * 6)
+        const h = s * tone + 0.93 * sin(5 * s + phase) + 0.03 * sin(s * 36) - 0.13 * sin(f * 21)
+        const reed =
+          sin(h) +
+          0.412 * sin(2 * h + 0.13) +
+          0.183 * sin(3 * h + phase) +
+          0.069 * sin(h * 5.01) +
+          0.071 * steam()
+        return v * breath * (0.86 + 0.14 * sin(f * PI)) * reed
+      })
+    }
+    master(layer, level, 0.091)
+  }
+  function steps(angle, duration, period, level = -45) {
+    const street = track(angle, -15, duration)
+    const grit = band(1430, 9180),
+      sole = band(62, 683)
+    for (let i = 0; i < 21; i++) {
+      const v = i / 21,
+        t = 1.38 + i * period + 0.021 * white()
+      const power = (0.53 + 0.14 * white()) / (1 + 13 * (v - 0.5) ** 2)
+      stroke(street, t, 0.19, (s) => power * (0.437 * grit() + 3.62 * sole()) * exp(-31 * s))
+      stroke(
+        street,
+        t + 0.124,
+        0.213,
+        (s, f) => power * (0.4 * grit() + 0.753 * sole()) * exp(-17 * s) * sin(f * PI * 1.25),
+      )
+    }
+    master(street, level, 0.082)
+  }
+  function chime(angle, el, duration, notes, level = -43) {
+    const tower = track(angle, el, duration)
+    const wall = track(angle + 128, el * 0.4, duration)
+    for (const [t, f, k = 0.36, v = 1] of notes) {
+      strike(tower, t, f, k, v, 0.162)
+      strike(tower, t + 0.004, f * 1.00276, k * 0.94, v * 0.39, 0.045)
+      strike(wall, t + 0.123, f, k * 1.267, v * 0.37, 0.03)
+      strike(wall, t + 0.245, f * 0.9997, k * 1.57, v * 0.22, 0.05)
+    }
+    master(tower, level, 0.081)
+    master(wall, level - 9, 0.044)
+  }
+  function awning(angle) {
+    // Cloth in the wind and a few cutlery taps from the stalls.
+    bed(angle, 29, 12.586, 717, 5400, -42, 0.56, 0.328)
+    const dishes = track(angle + 81, -4, 18.761)
+    for (let i = 0; i < 16; i++) {
+      const t = 0.6 + random() * 17.2
+      const h = 870 + random() * 653
+      strike(dishes, t, h, 0.11, 0.51 + random() * 0.38, 0.571)
+      strike(dishes, t + 0.071, 428 + h * 0.42, 0.073, 0.29, 0.817)
+    }
+    master(dishes, -45, 0.057)
+  }
+  if (slug === 'court') {
+    bed(302, 21, 15.32, 92, 1230, -36, 0.214)
+    bed(73, 12, 11.161, 330, 1816, -38, 0.316)
+    // Fountain ahead. A tram bell behind the left arcade.
+    bed(4, -1, 10.136, 738, 6730, -38, 0.41, 0.13)
+    ripples(7, 18.18)
+    chime(278, 4, 27.161, [
+      [2.25, 486, 0.314],
+      [2.618, 486, 0.356],
+      [16.3, 603, 0.32, 0.52],
+    ])
+    steps(69, 18.097, 0.442, -41)
+    steps(206, 23.931, 0.57)
+  } else if (slug === 'green') {
+    bed(72, 8, 15.28, 110, 1236, -34, 0.246)
+    bed(201, 20, 12.408, 700, 3610, -39, 0.52)
+    bed(132, -10, 11.815, 98, 385, -39, 0.47, 0.14, 118)
+    chime(
+      128,
+      3,
+      22.814,
+      [
+        [1.79, 486],
+        [2.14, 486],
+        [15.26, 486, 0.37, 0.6],
+      ],
+      -41,
+    )
+    traffic(37, 23.81)
+    steps(254, 21, 0.384, -42)
+  } else if (slug === 'glass' || slug === 'citrine') {
+    const quay = slug === 'citrine'
+    bed(63, 0, 10.396, 86, 976, -34, 0.22)
+    bed(222, 19, 15.349, 362, 1828, -37, 0.41)
+    steps(115, 17.218, 0.401, -42)
+    steps(287, 19.121, 0.5, -44)
+    awning(154)
+    if (quay) {
+      ripples(0, 20.954)
+      brass(
+        7,
+        1,
+        25.781,
+        [
+          [8.21, 219, 0.82],
+          [8.264, 275.3, 0.763, 0.661],
+        ],
+        -46,
+      )
+    } else calls(82, 27.12, 1810, 0.571)
+  } else if (slug === 'dawn') {
+    bed(97, -8, 10.42, 68, 980, -35, 0.414)
+    bed(270, 4, 13.664, 322, 2380, -37, 0.37)
+    bed(91, -69, 12.939, 50, 543, -37, 0.493, 0.174, 62.4)
+    chime(
+      132,
+      -27,
+      28.561,
+      [
+        [4.1, 392, 1.3],
+        [5.854, 329.62, 1.1],
+        [7.51, 261.63, 1.512],
+      ],
+      -48,
+    )
+  } else if (slug === 'whale') {
+    bed(296, 3, 13.91, 95, 1230, -35, 0.48)
+    bed(80, 54, 14.113, 180, 1397, -38, 0.45, 0.11, 117.87)
+    bed(128, 4, 11.195, 723, 3217, -39, 0.43)
+    // Three slow exchanges with the lamps above the arch.
+    brass(
+      3,
+      56,
+      39.12,
+      [
+        [0.71, 196, 3.97],
+        [1.826, 293.66, 2.845, 0.51],
+        [10.1, 164.81, 3.71],
+        [10.815, 246.94, 2.769, 0.52],
+        [23.118, 220, 5.43],
+        [24.086, 329.62, 4.284, 0.645],
+      ],
+      -40,
+    )
+    chime(
+      19,
+      64,
+      39.12,
+      [
+        [2.813, 587, 0.89],
+        [11.236, 494, 0.71],
+        [26.738, 659, 0.666],
+        [28.819, 494, 1.11],
+      ],
+      -46,
+    )
+    steps(129, 24.623, 0.493, -48)
+  } else if (slug === 'buoy' || slug === 'watch') {
+    const beam = slug === 'watch'
+    bed(95, 6, 11.309, 66, 890, -36, 0.266)
+    bed(272, 12, 16.778, 258, 3387, -38, 0.42)
+    bed(beam ? 204 : 115, -7, 14.511, 70, 480, -39, 0.217, 0.223, beam ? 68 : 89.13)
+    ripples(233, 16.243)
+    ripples(103, 17.187)
+    brass(
+      beam ? 166 : 117,
+      -5,
+      27.921,
+      [
+        [2.174, 219.21, 0.86],
+        [2.2, 275.71, 0.84, 0.613],
+        [3.763, 219.21, 0.571],
+        [3.78, 275.71, 0.53, 0.61],
+      ],
+      beam ? -45 : -41,
+    )
+    if (beam)
+      chime(
+        18,
+        -17,
+        21.621,
+        [
+          [7.611, 373, 0.61],
+          [8.918, 373, 0.59],
+          [10.19, 373, 0.543],
+        ],
+        -41,
+      )
+    else steps(172, 18.949, 0.456)
+  } else if (slug === 'luna') {
+    bed(256, 4, 10.459, 185, 917, -36, 0.33)
+    bed(84, 11, 12.96, 283, 3126, -39, 0.35)
+    bed(48, 0, 10.323, 529, 6121, -35, 0.28, 0.127)
+    ripples(36, 14.264)
+    ripples(115, 17.783)
+    awning(161)
+    steps(258, 23.593, 0.53)
+  } else if (slug === 'parade' || slug === 'mill') {
+    const works = slug === 'mill'
+    bed(1, 10, 13.641, 95, 915, -35, 0.336)
+    bed(186, 4, 10.192, 286, 3525, -37, 0.449)
+    traffic(90, 23.207)
+    calls(53, 28.768, 1780, 0.612)
+    steps(320, 15.891, 0.521)
+    if (works) bed(211, 12, 13.621, 61, 654, -39, 0.26, 0.27, 54.91)
+    else awning(-36)
+  } else if (slug === 'sunwheel') {
+    bed(28, 11, 11.792, 132, 1390, -34, 0.396)
+    bed(196, -2, 13.937, 634, 2389, -39, 0.35)
+    const song = [
+      0, 4, 7, 12, 9, 7, 4, 2, -3, 0, 5, 9, 7, 5, 4, 0, 2, 5, 9, 14, 12, 11, 9, 5, 7, 4, 2, -1, 0,
+    ]
+    const bars = song.map((k, i) => [
+      0.365 + i * 0.352,
+      261.63 * 2 ** (k / 12),
+      i === 28 ? 1.12 : 0.321,
+      i % 4 ? 0.69 : 1,
+    ])
+    for (let i = 0; i < 7; i++)
+      bars.push([0.31 + i * 1.408, 130.81 * 2 ** ([0, 4, 5, 0, 2, 5, 7][i] / 12), 0.51, 0.621])
+    brass(63, 1, 15.997, bars, -40)
+    chime(
+      -36,
+      0,
+      14.359,
+      [
+        [3.283, 786, 0.153],
+        [5.916, 589, 0.294],
+        [9.14, 719, 0.261],
+      ],
+      -46,
+    )
+    steps(301, 19.3, 0.411)
+  } else if (slug === 'ridge') {
+    bed(304, 0, 11.127, 90, 1520, -36, 0.52)
+    bed(110, 5, 13.64, 430, 4850, -39, 0.51)
+    calls(298, 24.562, 1970, 0.44)
+    const mill = track(16, 8, 15.331)
+    for (let i = 0; i < 6; i++) {
+      const t = 0.11 + i * 2.519
+      strike(mill, t, 379, 0.092, 0.71, 1.2)
+      strike(mill, t + 0.138, 168, 0.069, 0.37, 1.3)
+      stroke(
+        mill,
+        t + 1.41,
+        0.29,
+        (s, f) => 0.33 * sin(tau * s * (648 + 27 * sin(f * 3.1) + 0.44 * sin(58 * s))) * sin(PI * f),
+      )
+    }
+    master(mill, -46, 0.043)
+    traffic(-1, 22.671)
+  } else if (slug === 'dock') {
+    bed(346, -3, 11.825, 87, 1411, -36, 0.61, 0.248)
+    bed(170, -19, 15.492, 463, 3679, -37, 0.58, 0.263)
+    ripples(32, 21.418)
+    ripples(231, 16.143)
+    const rope = track(78, 1, 17.722)
+    for (let i = 0; i < 9; i++) {
+      const t = random() * 17.722
+      strike(rope, t, 690, 0.106, 0.38, 0.3)
+      strike(rope, t + 0.075, 472, 0.148, 0.56, 0.2)
+    }
+    master(rope, -45, 0.041)
+    calls(257, 26.577, 1530, 1.381)
+  } else if (slug === 'hart') {
+    bed(71, 39, 12.411, 256, 4540, -37, 0.553, 0.146)
+    bed(267, 56, 14.212, 83, 2151, -36, 0.476, 0.134)
+    calls(68, 22.354, 2241, 0.71)
+    calls(232, 30.119, 1458, 3.24)
+    const twigs = track(176, -23, 21.612)
+    const crunch = band(785, 5845)
+    for (let i = 0; i < 9; i++) {
+      const start = random() * 21.61
+      stroke(twigs, start, 0.46, (s, f) => crunch() * sin(PI * f) ** 2 * (0.68 + 0.32 * sin(49 * s)))
+      strike(twigs, start + 0.16, 161, 0.05, 0.39, 1.38)
+    }
+    master(twigs, -41, 0.045)
+  } else if (slug === 'cabin') {
+    bed(0, -23, 12.017, 78, 608, -34, 0.215, 0.127, 71.2)
+    bed(180, 24, 9.591, 71, 750, -36, 0.233, 0.152, 106.74)
+    bed(87, 5, 10.732, 489, 3112, -42, 0.15)
+    const trackway = track(266, 56, 8.922)
+    for (let i = 0; i < 5; i++) {
+      const t = 0.17 + i * 1.778
+      strike(trackway, t, 109, 0.093, 0.881, 2.91)
+      strike(trackway, t + 0.092, 124, 0.063, 0.538, 2.73)
+    }
+    master(trackway, -39, 0.113)
+    const bell = track(161, 36, 31.84)
+    strike(bell, 8.8, 658.67, 0.372, 0.85, 0.21)
+    strike(bell, 9.174, 493.44, 0.5, 0.971, 0.219)
+    master(bell, -48, 0.03)
+  } else if (slug === 'lake') {
+    bed(176, 18, 14.683, 106, 1751, -35, 0.483, 0.158)
+    bed(-10, -11, 13.962, 226, 3755, -37, 0.393, 0.153)
+    bed(89, 29, 17.313, 94, 420, -44, 0.58, 0.141, 116.57)
+    traffic(90, 18.59)
+    ripples(309, 19.17)
+  } else if (slug === 'rain') {
+    bed(222, 53, 12.397, 1934, 9410, -34, 0.128, 0.123)
+    bed(6, 43, 11.244, 542, 6736, -36, 0.27, 0.094)
+    bed(18, -1, 9.748, 100, 1192, -35, 0.33, 0.127)
+    rain(241, 15.944)
+    rain(41, 13.445)
+    traffic(91, 20.416, true)
+  } else if (slug === 'flight') {
+    bed(336, 8, 13.654, 49, 864, -33, 0.359, 0.126)
+    bed(166, 0, 17.014, 82, 1326, -36, 0.444, 0.079)
+    bed(76, 28, 14.612, 486, 3617, -41, 0.397, 0.083)
+    bed(287, -47, 19.343, 84, 281, -42, 0.374, 0.161, 73.12)
+  } else if (slug === 'north') {
+    bed(324, 21, 17.641, 44, 379, -35, 0.216, 0.059, 47.82)
+    bed(86, 27, 12.678, 57, 577, -39, 0.189, 0.061, 95.55)
+    bed(201, -19, 15.464, 233, 2612, -43, 0.27, 0.157)
+    const support = track(127, -17, 29.954)
+    for (const t of [3.486, 4.042, 16.62, 27.044]) strike(support, t, 89, 0.39, 0.741, 2.25)
+    master(support, -46, 0.04)
+  }
+  return bank
+}
+
+// Sources stay fixed in the station while the listener turns. A low pass
+// and a small loss of level distinguish sounds behind the listener.
+function siteMix(ctx, destination, bank, yaw, pitch, fade = 0.34) {
+  const bus = ctx.createGain()
+  const listeningLevel = 2.2
+  bus.gain.value = fade ? 0 : listeningLevel
+  bus.connect(destination)
+  const parts = []
+  const now = ctx.currentTime
+  for (const layer of bank) {
+    const buffer = ctx.createBuffer(1, layer.samples.length, layer.rate)
+    buffer.copyToChannel(layer.samples, 0)
+    const src = ctx.createBufferSource(),
+      level = ctx.createGain()
+    const tone = ctx.createBiquadFilter(),
+      position = ctx.createStereoPanner()
+    tone.type = 'lowpass'
+    tone.Q.value = -4
+    src.buffer = buffer
+    src.loop = true
+    src.connect(tone).connect(level).connect(position).connect(bus)
+    parts.push({
+      src,
+      level,
+      tone,
+      position,
+      bearing: layer.azimuth,
+      height: Math.sin(layer.elevation),
+      floor: Math.cos(layer.elevation),
+    })
+  }
+  function aim(heading, tilt, instant = false) {
+    const sp = Math.sin(tilt),
+      cp = Math.cos(tilt)
+    const time = ctx.currentTime
+    const steer = (param, value) => {
+      if (instant) param.value = value
+      else param.setTargetAtTime(value, time, 0.047)
+    }
+    for (const p of parts) {
+      const a = p.bearing - heading
+      const across = Math.sin(a) * p.floor
+      const facing = cp * Math.cos(a) * p.floor + sp * p.height
+      steer(p.position.pan, 0.866 * across)
+      steer(p.level.gain, 0.829 + 0.17 * facing)
+      steer(p.tone.frequency, Math.min(ctx.sampleRate * 0.46, 7240 + 4280 * facing))
+    }
+  }
+  aim(yaw, pitch, true)
+  for (const p of parts) p.src.start(now)
+  if (fade) bus.gain.setTargetAtTime(listeningLevel, now, fade / 3)
+  function release() {
+    const time = ctx.currentTime
+    bus.gain.setTargetAtTime(0, time, 0.094)
+    for (const p of parts) p.src.stop(time + 0.63)
+    parts[0].src.onended = () => bus.disconnect()
+  }
+  return { aim, release }
+}
+
+function panoramaAudio(button, problem) {
+  const audioContext = window.AudioContext || window.webkitAudioContext
+  if (!audioContext || !audioContext.prototype.createStereoPanner) {
+    button.hidden = true
+    document.getElementById('soundTip').hidden = true
+    document.getElementById('soundKey').hidden = true
+    return { turn() {}, switchTo() {}, toggle() {} }
+  }
+  let ctx, volume, worker, url, live
+  let active = false,
+    slug = '',
+    heading = 0,
+    tilt = 0,
+    turnOff = 0
+  function paint() {
+    const current = active ? (live ? 'on' : 'starting') : 'off'
+    button.dataset.state = current
+    button.setAttribute('aria-pressed', String(active))
+    button.title = active ? 'Mute (B)' : 'Enable sound (B)'
+    button.setAttribute('aria-label', active ? 'Mute' : 'Enable sound')
+  }
+  function cancel() {
+    worker?.terminate()
+    worker = null
+    if (url) URL.revokeObjectURL(url)
+    url = null
+  }
+  function error() {
+    active = false
+    cancel()
+    if (live) live.release()
+    live = null
+    paint()
+    problem()
+  }
+  function prepare() {
+    if (!active || !slug || !ctx || worker || live) return
+    const place = slug
+    const supply = (data) => {
+      if (!active || place !== slug) return
+      if (!data.length) throw Error('No sound for ' + place)
+      live = siteMix(ctx, volume, data, heading, tilt)
+      paint()
+    }
+    const local = () => {
+      try {
+        supply(fieldRecordings(place))
+      } catch {
+        error()
+      }
+    }
+    try {
+      const code =
+        'const sources=' +
+        fieldRecordings.toString() +
+        ';self.onmessage=e=>{const bank=sources(e.data);self.postMessage(bank,bank.map(x=>x.samples.buffer))}'
+      url = URL.createObjectURL(new Blob([code], { type: 'application/javascript' }))
+      const instance = (worker = new Worker(url))
+      instance.onmessage = (e) => {
+        if (worker !== instance) return
+        cancel()
+        try {
+          supply(e.data)
+        } catch {
+          error()
+        }
+      }
+      instance.onerror = (e) => {
+        e.preventDefault()
+        if (worker !== instance) return
+        cancel()
+        local()
+      }
+      instance.postMessage(place)
+    } catch {
+      cancel()
+      local()
+    }
+  }
+  function switchTo(place, yaw, pitch) {
+    if (place === slug) return
+    heading = yaw
+    tilt = pitch
+    cancel()
+    live?.release()
+    live = null
+    slug = place
+    paint()
+    prepare()
+  }
+  function turn(yaw, pitch) {
+    if (yaw === heading && pitch === tilt) return
+    heading = yaw
+    tilt = pitch
+    if (active) live?.aim(yaw, pitch)
+  }
+  async function toggle() {
+    active = !active
+    clearTimeout(turnOff)
+    paint()
+    if (!active) {
+      cancel()
+      if (ctx) {
+        volume.gain.setTargetAtTime(0, ctx.currentTime, 0.028)
+        turnOff = setTimeout(() => {
+          if (!active) ctx.suspend().catch(() => {})
+        }, 211)
+      }
+      return
+    }
+    try {
+      if (!ctx) {
+        ctx = new audioContext({ latencyHint: 'playback' })
+        volume = ctx.createGain()
+        volume.gain.value = 0
+        volume.connect(ctx.destination)
+      }
+      await ctx.resume()
+      if (!active) return
+      volume.gain.setTargetAtTime(1, ctx.currentTime, 0.059)
+      live?.aim(heading, tilt)
+      prepare()
+    } catch {
+      error()
+    }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!ctx || !active) return
+    if (document.hidden) ctx.suspend().catch(() => {})
+    else ctx.resume().catch(error)
+  })
+  return { turn, switchTo, toggle }
+}
+
+// A perspective ray per screen pixel. Project to the dominant cube face
+// in the local east-up-north frame. The gutter contains the real scene,
+// so filtering an edge never reads an unrelated pixel or the background.
+function decodeCube(images, plates) {
+  const tmp = document.createElement('canvas')
+  const ctx = tmp.getContext('2d', { willReadFrequently: true, alpha: false })
+  const small =
+    (navigator.deviceMemory && navigator.deviceMemory <= 2) ||
+    (matchMedia('(pointer:coarse)').matches && Math.min(innerWidth, innerHeight) < 600)
+  const full = plates?.n || Math.min(images[0].naturalWidth, small ? 1024 : 2048)
+  const sizes = full > 600 ? [full, Math.round(full / 2)] : [full]
+  const levels = plates
+    ? [plates]
+    : sizes.map((n) => {
+        tmp.width = tmp.height = n
+        ctx.imageSmoothingQuality = 'high'
+        const faces = images.map((img) => {
+          ctx.drawImage(img, 0, 0, n, n)
+          return new Uint32Array(ctx.getImageData(0, 0, n, n).data.buffer)
+        })
+        return { faces, n }
+      })
+  tmp.width = tmp.height = 1
+  const layer = document.createElement('canvas')
+  layer.id = 'box'
+  const paint = layer.getContext('2d', { alpha: false })
+  let target, pixels
+  // Premultiplied colours are opaque. Interpolate channels 0 and 2
+  // together using two independent 16-bit lanes, then do 1 and 3.
+  function mix(a, b, t) {
+    const s = 256 - t,
+      mask = 0xff00ff
+    const lo = (((a & mask) * s + (b & mask) * t + 0x800080) >>> 8) & mask
+    const hi = ((((a >>> 8) & mask) * s + ((b >>> 8) & mask) * t + 0x800080) >>> 8) & mask
+    return lo | (hi << 8)
+  }
+  function sample(img, n, u, v) {
+    const i = u | 0,
+      j = v | 0,
+      a = i + j * n
+    const dx = ((u - i) * 256) | 0,
+      dy = ((v - j) * 256) | 0
+    return mix(mix(img[a], img[a + 1], dx), mix(img[a + n], img[a + n + 1], dx), dy)
+  }
+  // Adjacent faces overlap by a little over a degree. Blend samples of
+  // the same ray to smooth differences in post-processing. At a corner
+  // the third face participates with the same weight as the first two.
+  function soften(colour, side, faces, n, centre, lens, east, up, north, projection, low) {
+    const primary = side >= 4 ? 1 : side & 1 ? 0 : 2
+    let total = 1
+    for (let a = 0; a < 3; a++) {
+      if (a === primary) continue
+      const value = a === 0 ? east : a === 1 ? up : north
+      const magnitude = Math.abs(value)
+      const ratio = magnitude * projection
+      if (ratio <= low) continue
+      const t = Math.min(1, (ratio - low) / (1 - low))
+      const weight = t * t * (3 - 2 * t)
+      const face = a === 0 ? (value > 0 ? 1 : 3) : a === 1 ? (value > 0 ? 4 : 5) : value > 0 ? 0 : 2
+      const u = a === 0 ? (east > 0 ? -north : north) : a === 1 ? east : north > 0 ? east : -east
+      const v = a === 1 ? (up > 0 ? north : -north) : -up
+      const depth = lens / magnitude
+      const value2 = sample(faces[face], n, centre + u * depth, centre + v * depth)
+      total += weight
+      colour = mix(colour, value2, Math.round((256 * weight) / total))
+    }
+    return colour
+  }
+  let budget = 460000
+  function project(cssWidth, cssHeight, focal, yaw, pitch, margin, moving, photo = false) {
+    const start = performance.now()
+    const ratio = Math.min(
+      photo ? 3264 / Math.max(cssWidth, cssHeight) : window.devicePixelRatio || 1,
+      Math.sqrt((moving ? budget : 5308416) / (cssWidth * cssHeight)),
+      3840 / Math.max(cssHeight, cssWidth),
+    )
+    const w = Math.max(1, Math.round(cssWidth * ratio)),
+      h = Math.max(1, Math.round(cssHeight * ratio))
+    let frame, buffer
+    if (photo) {
+      frame = paint.createImageData(w, h)
+      buffer = new Uint32Array(frame.data.buffer)
+    } else if (!target || w !== layer.width || h !== layer.height) {
+      layer.width = w
+      layer.height = h
+      target = paint.createImageData(w, h)
+      pixels = new Uint32Array(target.data.buffer)
+    }
+    if (!photo) {
+      frame = target
+      buffer = pixels
+    }
+    const f = (focal * w) / cssWidth
+    const { faces, n } = levels.length > 1 && f < full * 0.241 ? levels[1] : levels[0]
+    const sy = Math.sin(yaw),
+      cy = Math.cos(yaw),
+      sp = Math.sin(pitch),
+      cp = Math.cos(pitch)
+    const centre = 0.5 * n - 0.5,
+      lens = (0.5 * n) / margin
+    const low = 1 / Math.max(1, margin - 2.5 / n)
+    const cut = low * lens
+    const left = (0.5 - 0.5 * w) / f,
+      de = cy / f,
+      dn = -sy / f
+    let base = 0
+    for (let j = 0; j < h; j++) {
+      const top = (h * 0.5 - 0.5 - j) / f
+      const depth = cp - sp * top,
+        up = sp + cp * top,
+        ay = Math.abs(up)
+      let east = depth * sy + left * cy
+      let north = depth * cy - left * sy
+      for (let i = 0; i < w; i++) {
+        const ax = Math.abs(east),
+          az = Math.abs(north)
+        let side, x, y, k
+        if (ay > ax && ay > az) {
+          const upper = up > 0
+          side = upper ? 4 : 5
+          x = east
+          y = upper ? north : -north
+          k = lens / ay
+        } else if (ax > az) {
+          side = east > 0 ? 1 : 3
+          x = east > 0 ? -north : north
+          y = -up
+          k = lens / ax
+        } else {
+          side = north > 0 ? 0 : 2
+          x = north > 0 ? east : -east
+          y = -up
+          k = lens / az
+        }
+        const colour = sample(faces[side], n, centre + x * k, centre + y * k)
+        buffer[base++] =
+          Math.max(Math.abs(x), Math.abs(y)) * k > cut
+            ? soften(colour, side, faces, n, centre, lens, east, up, north, k / lens, low)
+            : colour
+        east += de
+        north += dn
+      }
+    }
+    if (photo) {
+      const picture = document.createElement('canvas')
+      picture.width = w
+      picture.height = h
+      picture.getContext('2d', { alpha: false }).putImageData(frame, 0, 0)
+      return picture
+    }
+    paint.putImageData(target, 0, 0)
+    layer.dataset.sharp = moving ? 'no' : 'yes'
+    if (moving) {
+      const time = Math.max(1, performance.now() - start)
+      if (time > 37) budget = Math.max(130000, budget * 0.76)
+      else if (time < 15) budget = Math.min(900000, budget * 1.061)
+    }
+  }
+  // The same filter is used for flat JPEGs. Read the top level only.
+  function raster(margin) {
+    const { n, faces } = levels[0],
+      centre = 0.5 * n - 0.5,
+      lens = (0.5 * n) / margin
+    const low = 1 / Math.max(1, margin - 2.5 / n),
+      cut = low * lens
+    return (east, up, north) => {
+      const ax = Math.abs(east),
+        ay = Math.abs(up),
+        az = Math.abs(north)
+      let side, x, y, k
+      if (ay > ax && ay > az) {
+        side = up > 0 ? 4 : 5
+        x = east
+        y = up > 0 ? north : -north
+        k = lens / ay
+      } else if (ax > az) {
+        side = east > 0 ? 1 : 3
+        x = east > 0 ? -north : north
+        y = -up
+        k = lens / ax
+      } else {
+        side = north > 0 ? 0 : 2
+        x = north > 0 ? east : -east
+        y = -up
+        k = lens / az
+      }
+      const colour = sample(faces[side], n, centre + x * k, centre + y * k)
+      return Math.max(Math.abs(x), Math.abs(y)) * k > cut
+        ? soften(colour, side, faces, n, centre, lens, east, up, north, k / lens, low)
+        : colour
+    }
+  }
+  return { layer, project, raster }
+}
+
+
+// A very fast swipe can leave an inertial scroll cancellation pending in
+// a mobile browser. Its next button tap still has a complete touch pair
+// but no compatibility click. Accept one clean, stationary tap directly.
+// Leave actual scrolling, context menus and multitouch to the browser.
+function panoramaButtons(root) {
+  let tap = null
+  root.addEventListener(
+    'touchstart',
+    (e) => {
+      const button = e.target.closest?.('button')
+      const first = e.changedTouches[0]
+      tap =
+        first && button && !button.disabled && e.touches.length === 1
+          ? { button, id: first.identifier, x: first.clientX, y: first.clientY }
+          : null
+    },
+    { passive: true },
+  )
+  root.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!tap) return
+      const t = e.touches[0]
+      if (
+        e.touches.length !== 1 ||
+        t.identifier !== tap.id ||
+        Math.hypot(t.clientX - tap.x, t.clientY - tap.y) > 10
+      )
+        tap = null
+    },
+    { passive: true },
+  )
+  root.addEventListener(
+    'touchcancel',
+    () => {
+      tap = null
+    },
+    { passive: true },
+  )
+  root.addEventListener('contextmenu', () => {
+    tap = null
+  })
+  root.addEventListener(
+    'touchend',
+    (e) => {
+      const start = tap
+      tap = null
+      if (!start || e.touches.length || !e.cancelable || e.defaultPrevented) return
+      const t = e.changedTouches[0]
+      if (!t || t.identifier !== start.id || Math.hypot(t.clientX - start.x, t.clientY - start.y) > 10)
+        return
+      if (!start.button.contains(document.elementFromPoint(t.clientX, t.clientY))) return
+      e.preventDefault()
+      start.button.click()
+    },
+    { passive: false },
+  )
+}
+
+
+// A keyboard and touch index. Only the chosen large cube is ever
+// decoded. Browsing this sheet uses the small, printed thumbnails.
+function photoIndex({
+  get,
+  views,
+  perSector,
+  sectors,
+  image,
+  number,
+  engage,
+  here,
+  focus,
+  stop,
+  pan,
+  save,
+  sky,
+}) {
+  const sheet = get('directorySheet')
+  const board = get('viewGallery')
+  const buttons = []
+  let selected = 0
+  function choose(i, move = false) {
+    selected = i
+    const place = views[i],
+      current = here() === i
+    get('selectedName').textContent = place.name
+    get('selectedNotes').textContent = place.detail
+    const time = Math.round(place.hour * 60)
+    get('selectedTag').textContent =
+      number(i + 1) +
+      '   /   ' +
+      place.type +
+      '   ·   ' +
+      number(Math.floor(time / 60)) +
+      ':' +
+      number(time % 60)
+    get('viewCount').textContent = number(i + 1) + ' / ' + number(views.length)
+    const url = new URLSearchParams({ site: place.pin - 1, look: place.slug })
+    if (current) {
+      const h = sky()
+      url.set('az', h.yaw.toFixed(5))
+      url.set('el', h.pitch.toFixed(5))
+    }
+    const game = get('stepIn')
+    game.hidden = false
+    game.href = '/?' + url
+    for (let j = 0; j < buttons.length; j++) {
+      buttons[j].setAttribute('aria-pressed', String(i === j))
+      buttons[j].tabIndex = i === j ? 0 : -1
+    }
+    const pick = buttons[i]
+    if (move) {
+      pick.focus({ preventScroll: true })
+      const a = board.getBoundingClientRect(),
+        b = pick.getBoundingClientRect()
+      if (b.top < a.top + 8) board.scrollTop += b.top - a.top - 36
+      else if (b.bottom > a.bottom - 5) board.scrollTop += b.bottom - a.bottom + 6
+    }
+  }
+  async function visit(then) {
+    engage()
+    sheet.close()
+    if (selected !== here() && !(await focus(selected))) return
+    then?.()
+  }
+  sectors.forEach((s, k) => {
+    const block = document.createElement('section')
+    const row = document.createElement('div')
+    const label = document.createElement('h3')
+    label.textContent = s
+    block.append(label, row)
+    board.append(block)
+    for (let i = perSector * k; i < Math.min(perSector * (k + 1), views.length); i++) {
+      const q = views[i]
+      const b = document.createElement('button')
+      b.setAttribute('aria-label', number(i + 1) + ' · ' + q.name)
+      b.dataset.place = q.slug
+      const digit = document.createElement('small')
+      digit.textContent = number(i + 1)
+      const title = document.createElement('span')
+      title.textContent = q.name
+      b.append(image(q.preview), digit, title)
+      b.onclick = () => (i === selected ? visit() : choose(i))
+      buttons.push(b)
+      row.append(b)
+    }
+  })
+  get('lookAt').onclick = () => visit()
+  get('glide').onclick = () => visit(pan)
+  get('printScene').onclick = () => visit(save)
+  function open() {
+    if (sheet.open) {
+      sheet.close()
+      return
+    }
+    if (here() < 0) return
+    stop()
+    engage()
+    sheet.showModal()
+    choose(here(), true)
+  }
+  sheet.onclick = (e) => {
+    if (e.target !== sheet) return
+    const b = sheet.getBoundingClientRect()
+    if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom)
+      sheet.close()
+  }
+  sheet.addEventListener('keydown', (e) => {
+    // On touch, Chromium can send the first key after Escape to a button
+    // in the already closed dialog. Let the landscape receive that key.
+    if (!sheet.open || e.altKey || e.metaKey || e.ctrlKey) return
+    const code = e.key
+    const n = views.length
+    // A column can disappear when the final row in a section is short.
+    // Keep the horizontal position as close as possible across the seam.
+    const along = (dir) => {
+      const rows = []
+      for (const b of buttons) {
+        const top = b.offsetTop
+        if (rows.at(-1)?.top !== top) rows.push({ top, items: [] })
+        rows.at(-1).items.push(b)
+      }
+      const pick = buttons[selected],
+        i = rows.findIndex((r) => r.items.includes(pick))
+      const next = rows[(i + dir + rows.length) % rows.length].items
+      return buttons.indexOf(next[Math.min(rows[i].items.indexOf(pick), next.length - 1)])
+    }
+    const amount = {
+      ArrowLeft: -1,
+      ArrowRight: 1,
+      PageDown: perSector,
+      PageUp: -perSector,
+      Home: -selected,
+      End: n - selected - 1,
+    }
+    if (code === 'm' || code === 'M') sheet.close()
+    else if (code === 'Enter' && board.contains(e.target)) visit()
+    else if (code === 'p' || code === 'P') visit(save)
+    else if (code === 'ArrowUp' || code === 'ArrowDown') choose(along(code === 'ArrowUp' ? -1 : 1), true)
+    else if (Object.prototype.hasOwnProperty.call(amount, code))
+      choose((selected + amount[code] + n) % n, true)
+    else return
+    e.preventDefault()
+    e.stopPropagation()
+  })
+  return { open, sheet }
+}
+
+// Standalone viewer. Decode only the selected stop. A new selection
+// supersedes any images which are still waiting to be decoded.
+addEventListener('DOMContentLoaded', () => {
+  panoramaButtons(document.body)
+  const get = (id) => document.getElementById(id)
+  const { views, margin, sectors, perSector } = JSON.parse(get('photographs').textContent)
+  get('photographs').remove()
+  const field = get('field'),
+    lens = get('lens'),
+    strip = get('strip'),
+    notes = get('instructions')
+  const status = get('status'),
+    ticks = get('ticks')
+  const PI = Math.PI,
+    rad = PI / 180,
+    step = PI / 12
+  const clip = (n, lo, hi) => Math.min(Math.max(n, lo), hi)
+  const two = (n) => String(n).padStart(2, '0')
+  const delta = (a) => Math.atan2(Math.sin(a), Math.cos(a))
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  let sharpen = 0
+  let yaw = 0,
+    pitch = 0,
+    angle = 94,
+    focal = 0,
+    current = -1,
+    wanted = 0,
+    generation = 0,
+    box
+  let previousTick = NaN,
+    task = 0,
+    paintTask = 0
+  const sound = panoramaAudio(get('audio'), () => {
+    const ticket = generation
+    status.textContent = 'Sound unavailable on this device'
+    status.hidden = false
+    setTimeout(() => {
+      if (ticket === generation) status.hidden = true
+    }, 2700)
+  })
+  let engaged = false
+  const asleep = () => document.body.classList.contains('minimal')
+  function engage() {
+    if (!engaged) {
+      engaged = true
+      document.body.classList.add('dismissed')
+    }
+  }
+  function minimal(on = !asleep()) {
+    engage()
+    document.body.classList.toggle('minimal', on)
+    get('hud').inert = on
+    field.focus({ preventScroll: true })
+  }
+  function compass() {
+    const offset = Math.round(yaw / step)
+    if (previousTick !== offset) {
+      previousTick = offset
+      const parts = []
+      for (let k = -6; k <= 6; k++) {
+        const i = (((offset + k) % 24) + 24) % 24
+        const label = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][i / 3] || String(i * 15)
+        const item = document.createElement('span')
+        item.textContent = label
+        item.style.left = 39 * k + 'px'
+        parts.push(item)
+      }
+      ticks.replaceChildren(...parts)
+    }
+    ticks.style.transform = 'translateX(' + 39 * (offset - yaw / step) + 'px)'
+  }
+  function show(moving = false) {
+    clearTimeout(sharpen)
+    paintTask = 0
+    if (!box) return
+    yaw = delta(yaw)
+    pitch = clip(pitch, -PI / 2, PI / 2)
+    angle = clip(angle, 28, 114)
+    const w = field.clientWidth,
+      h = field.clientHeight
+    const long = Math.max(w, h),
+      short = Math.min(w, h)
+    focal = Math.max(long * 0.232, (Math.min(long, 1.68 * short) * 0.5) / Math.tan(rad * angle * 0.5))
+    if (w && h) box.project(w, h, focal, yaw, pitch, margin, moving)
+    if (moving) sharpen = setTimeout(() => show(), 129)
+    get('plus').disabled = angle <= 28
+    get('minus').disabled = angle >= 114 || focal <= long * 0.232
+    const raised = pitch > 1.485
+    const label = raised ? 'Look level' : 'Look straight up'
+    get('up').setAttribute('aria-label', label)
+    get('up').title = label + ' (U)'
+    get('up').style.transform = raised ? 'rotate(180deg)' : ''
+    compass()
+    sound.turn(yaw, pitch)
+  }
+  function request() {
+    if (!paintTask) paintTask = requestAnimationFrame(() => show(true))
+  }
+  function cancel() {
+    get('drift').hidden = true
+    cancelAnimationFrame(task)
+    task = 0
+  }
+  function ease(y, p, a, ms = 430) {
+    if (!box) return
+    engage()
+    cancel()
+    const then = performance.now(),
+      start = yaw,
+      vertical = pitch,
+      lens = angle
+    const length = delta(y - start)
+    const frame = (t) => {
+      const f = clip((t - then) / ms, 0, 1)
+      const r = f * f * (3 - 2 * f)
+      yaw = start + length * r
+      pitch = vertical + (p - vertical) * r
+      angle = lens + (a - lens) * r
+      request()
+      if (f < 1) task = requestAnimationFrame(frame)
+    }
+    if (reduced.matches) frame(then + ms)
+    else task = requestAnimationFrame(frame)
+  }
+  function pan() {
+    if (!box) return
+    const on = get('drift').hidden
+    cancel()
+    engage()
+    if (!on) return
+    get('drift').hidden = false
+    let last = performance.now(),
+      built = 0
+    const turn = (t) => {
+      const dt = Math.max(0, Math.min(0.085, (t - last) / 1000))
+      last = t
+      built = Math.min(1, built + dt * 1.23)
+      yaw += 0.117 * dt * built * built * (3 - 2 * built)
+      show(true)
+      task = requestAnimationFrame(turn)
+    }
+    task = requestAnimationFrame(turn)
+  }
+  let printing = false
+  function save() {
+    if (!box || printing || current < 0) return
+    engage()
+    cancel()
+    printing = true
+    const id = generation
+    const message = (text) => {
+      printing = false
+      if (generation !== id) return
+      status.textContent = text
+      status.hidden = false
+      setTimeout(() => {
+        if (generation === id && status.textContent === text) status.hidden = true
+      }, 2560)
+    }
+    try {
+      const loc = views[current]
+      const photo = box.project(
+        field.clientWidth,
+        field.clientHeight,
+        focal,
+        yaw,
+        pitch,
+        margin,
+        false,
+        true,
+      )
+      photo.toBlob(
+        (b) => {
+          if (!b) return message('Could not save the photograph')
+          const link = document.createElement('a')
+          link.download = 'Meridian-' + loc.slug + '.jpg'
+          link.href = URL.createObjectURL(b)
+          document.body.appendChild(link)
+          link.click()
+          link.remove()
+          setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+          message(loc.name + ' · ' + photo.width + ' × ' + photo.height)
+        },
+        'image/jpeg',
+        0.955,
+      )
+    } catch {
+      message('Could not save the photograph')
+    }
+  }
+  function reset() {
+    if (current < 0) return
+    const loc = views[current]
+    ease(loc.yaw, loc.pitch, loc.angle)
+  }
+  function sky() {
+    ease(yaw, pitch > 1.485 ? 0 : PI / 2, Math.max(79, angle), 625)
+  }
+  const image = (bits) => {
+    const img = new Image()
+    img.draggable = false
+    img.alt = ''
+    img.src = bits
+    return img
+  }
+  for (const [index, v] of views.entries()) {
+    const button = document.createElement('button')
+    button.setAttribute('aria-label', v.name)
+    button.title = v.name + ' (' + (index + 1) + ')'
+    button.append(image(v.preview))
+    button.onclick = () => {
+      engage()
+      if (current === index && wanted === current) reset()
+      else visit(index)
+    }
+    strip.append(button)
+  }
+  function centerThumbnail() {
+    const selected = strip.children[current]
+    if (!selected) return
+    const a = selected.getBoundingClientRect(),
+      b = strip.getBoundingClientRect()
+    strip.scrollLeft += a.left + a.width / 2 - b.left - b.width / 2
+  }
+  async function visit(index) {
+    cancel()
+    const ticket = ++generation
+    wanted = (index + views.length) % views.length
+    const loc = views[wanted]
+    status.textContent = 'Opening ' + loc.name
+    status.hidden = false
+    const faces = loc.faces.map(image)
+    try {
+      await Promise.all(faces.map((img) => img.decode()))
+    } catch (e) {
+      if (generation === ticket) {
+        status.textContent = 'Could not load this view. Select a photo to try again.'
+        if (asleep()) minimal(false)
+      }
+      return
+    }
+    if (generation !== ticket) return
+    cancel()
+    current = wanted
+    pitch = loc.pitch
+    yaw = loc.yaw
+    angle = loc.angle
+    box = decodeCube(faces)
+    lens.replaceChildren(box.layer)
+    sound.switchTo(loc.slug, yaw, pitch)
+    get('kind').textContent = two(current + 1) + ' · ' + loc.type
+    get('name').textContent = loc.name
+    get('pin').textContent = 'Map ' + two(loc.pin)
+    get('elevation').textContent = Math.round(loc.height).toLocaleString('en-US') + ' m'
+    const mins = Math.round(loc.hour * 60)
+    get('hour').textContent = two(Math.floor(mins / 60)) + ':' + two(mins % 60)
+    field.setAttribute('aria-label', loc.name)
+    get('description').textContent = loc.detail
+    document.title = loc.name + ' · Meridian 360°'
+    for (const [k, item] of Array.from(strip.children).entries())
+      item.setAttribute('aria-current', String(k === current))
+    status.hidden = true
+    centerThumbnail()
+    show()
+    return true
+  }
+  function change(n) {
+    engage()
+    visit(wanted + n)
+  }
+  const pointers = new Map()
+  let last,
+    drag = false,
+    downAt = 0
+  function reading() {
+    const [a, b] = pointers.values()
+    if (!b) return { x: a.x, y: a.y, span: 0 }
+    return {
+      x: (a.x + b.x) * 0.5,
+      y: (a.y + b.y) * 0.5,
+      span: Math.max(5, Math.hypot(a.x - b.x, a.y - b.y)),
+    }
+  }
+  field.onpointerdown = (e) => {
+    if (!box || e.button !== 0) return
+    cancel()
+    field.setPointerCapture(e.pointerId)
+    if (!pointers.size) {
+      drag = false
+      downAt = performance.now()
+    } else drag = true
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    last = reading()
+  }
+  field.onpointermove = (e) => {
+    if (!pointers.has(e.pointerId)) return
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    const point = reading(),
+      dx = point.x - last.x,
+      dy = point.y - last.y
+    if (!drag && Math.hypot(dx, dy) < 4) return
+    drag = true
+    engage()
+    if (last.span && point.span) {
+      angle = clip((Math.atan((Math.tan(rad * angle * 0.5) * last.span) / point.span) * 2) / rad, 28, 114)
+    }
+    yaw -= Math.atan(dx / focal)
+    pitch = clip(pitch + Math.atan(dy / focal), -PI / 2, PI / 2)
+    last = point
+    request()
+  }
+  function release(e) {
+    if (!pointers.delete(e.pointerId)) return
+    if (pointers.size) last = reading()
+    else if (e.type === 'pointerup' && !drag && performance.now() - downAt < 390 && e.detail < 2) minimal()
+  }
+  field.onpointerup = field.onpointercancel = field.onlostpointercapture = release
+  field.ondblclick = () => {
+    minimal(false)
+    reset()
+  }
+  field.addEventListener(
+    'wheel',
+    (e) => {
+      if (!box || e.ctrlKey || e.metaKey) return
+      e.preventDefault()
+      engage()
+      cancel()
+      const amount = e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? 150 : 1)
+      angle = clip(angle * Math.exp(clip(amount * 0.0013, -0.4, 0.4)), 28, 114)
+      request()
+    },
+    { passive: false },
+  )
+  function zoom(steps) {
+    ease(yaw, pitch, clip(angle * 1.28 ** steps, 28, 114), 185)
+  }
+  const big = document.fullscreenEnabled && document.documentElement.requestFullscreen
+  get('full').hidden = get('fullKey').hidden = get('fullTip').hidden = !big
+  async function toggleScreen() {
+    engage()
+    if (!big) return
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else await document.documentElement.requestFullscreen()
+    } catch {
+      status.textContent = 'Full screen is unavailable in this window'
+      status.hidden = false
+      const ticket = generation
+      setTimeout(() => {
+        if (ticket === generation) status.hidden = true
+      }, 2600)
+    }
+  }
+  document.onfullscreenchange = () => {
+    const active = !!document.fullscreenElement
+    const label = active ? 'Exit full screen' : 'Full screen'
+    get('full').setAttribute('aria-label', label)
+    get('full').title = label + ' (F)'
+    get('fullDraw').setAttribute(
+      'd',
+      active ? 'M3 8H8V3M16 3V8H21M21 16H16V21M8 21V16H3' : 'M8 3H3V8M16 3H21V8M21 16V21H16M8 21H3V16',
+    )
+    request()
+  }
+  function help() {
+    engage()
+    cancel()
+    if (notes.open) notes.close()
+    else notes.showModal()
+  }
+  notes.onclick = (e) => {
+    if (e.target === notes) {
+      const b = notes.getBoundingClientRect()
+      if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom)
+        notes.close()
+    }
+  }
+  const directory = photoIndex({
+    get,
+    views,
+    perSector,
+    sectors,
+    image,
+    number: two,
+    engage,
+    here: () => current,
+    focus: visit,
+    stop: cancel,
+    pan,
+    save,
+    sky: () => ({ yaw, pitch }),
+  })
+  const actions = {
+    directory: directory.open,
+    drift: cancel,
+    prev: () => change(-1),
+    next: () => change(1),
+    help,
+    audio: () => {
+      engage()
+      sound.toggle()
+    },
+    full: toggleScreen,
+    hide: () => minimal(true),
+    up: sky,
+    centre: reset,
+    plus: () => zoom(-1),
+    minus: () => zoom(1),
+  }
+  for (const [name, fn] of Object.entries(actions)) get(name).onclick = fn
+  const keys = {
+    PageUp: 'prev',
+    PageDown: 'next',
+    '?': 'help',
+    h: 'hide',
+    b: 'audio',
+    f: 'full',
+    u: 'up',
+    Home: 'centre',
+    '+': 'plus',
+    '=': 'plus',
+    '-': 'minus',
+  }
+  const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }
+  addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.altKey || e.metaKey || directory.sheet.open) return
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key
+    if (key === '?' && !e.repeat) {
+      e.preventDefault()
+      help()
+      return
+    }
+    if (notes.open) return
+    if (key === ' ' && e.target.tagName !== 'BUTTON') {
+      e.preventDefault()
+      if (!e.repeat) pan()
+      return
+    }
+    if (!e.repeat && key === 'm') return directory.open()
+    if (!e.repeat && key === 'p') return save()
+    if (key in arrows) {
+      e.preventDefault()
+      engage()
+      cancel()
+      const [x, y] = arrows[key],
+        step = angle * rad * (e.shiftKey ? 0.147 : 0.041)
+      yaw += step * x
+      pitch = clip(pitch + step * y, -PI / 2, PI / 2)
+      request()
+    } else if (!e.repeat) {
+      if (key === 'h' || (key === 'Escape' && asleep())) minimal(!asleep())
+      else if (/^[1-9]$/.test(key) && +key <= views.length) {
+        engage()
+        visit(+key - 1)
+      } else if (key in keys) {
+        e.preventDefault()
+        actions[keys[key]]()
+      }
+    }
+  })
+  addEventListener('resize', () => {
+    request()
+    centerThumbnail()
+  })
+  const start = views.findIndex((v) => v.slug === new URLSearchParams(location.search).get('look'))
+  visit(start >= 0 ? start : 0)
+})
+</script>
+<script id="photographs" type="application/json">{"views":[{"slug":"court","name":"Palm Court","type":"Bellwether Central","pin":35,"hour":15.5,"angle":91,"detail":"The iron arches frame the station clock. Turn to the steps, then look up through the palms for farms on the far side of the cylinder.","yaw":0.056,"pitch":0.129,"height":45.29,"preview":"/360/4a5e09a5a4324cfaac4944.webp","faces":["/360/faf751780e791dfbf0866c.webp","/360/3a873ffe8afd0df39ec523.webp","/360/394ea27e7c8972e00e323a.webp","/360/dcfcc22a6ec83a81dbbd42.webp","/360/be262d15219f1d3729d83b.webp","/360/e1f0d0431b8998e18345d5.webp"]},{"slug":"green","name":"Market Street","type":"Lakeside Line","pin":35,"hour":9.42,"angle":79,"detail":"The first car of the morning waits outside Glass Market. Look along the brass track for the other platform.","yaw":2.238202507,"pitch":0.02768,"height":45.052000732421874,"preview":"/360/3bf1ed7b2a51d314aa3362.webp","faces":["/360/31a7c898a1e0a462bb0441.webp","/360/cef62eb6f12de2b1d7a07c.webp","/360/c2790d0819385953f4a500.webp","/360/fa9049a4738abbab05af60.webp","/360/b9ece74c77d1a3c950fe8f.webp","/360/e0774b24a5c98183678434.webp"]},{"slug":"glass","name":"Glass Market","type":"Bellwether","pin":35,"hour":15.197,"angle":91,"detail":"Vendors set out bread and fruit under a vaulted glass roof. Look up through the shadows of the trusses.","yaw":-1.338895,"pitch":0.07408,"height":45.20500061035156,"preview":"/360/bfd6c7f0f3e3b7e68fc49b.webp","faces":["/360/3f3c92a75f9cf20dc99c1c.webp","/360/fde7d45fef88d7d71a2541.webp","/360/e3f4fb23c3b12e30227c0c.webp","/360/4565ad6e41781ec7cbb666.webp","/360/2dcbb119069e2d45dcd9a2.webp","/360/1818b833b4386ab62c1c2c.webp"]},{"slug":"dawn","name":"Above Bellwether","type":"Free flight","pin":35,"hour":7.5,"angle":97,"detail":"Rooftop gardens catch the first light above the Exchange. Follow the line of rooftops to the edge of the city.","yaw":1.917,"pitch":0.025,"height":158.48500061035156,"preview":"/360/1a168183d316e4ee8a49d0.webp","faces":["/360/c5e6c829346754a7772c0f.webp","/360/23a0e923ea8c7c35fd31f3.webp","/360/f68a1042cb30a14aaae5d3.webp","/360/9626a241aa0b47f9a177c4.webp","/360/f95b361b83787c168d0bd5.webp","/360/6a158a179a85d9edb280bc.webp"]},{"slug":"whale","name":"Victory Lawn","type":"After dark","pin":35,"hour":19.782,"angle":76,"detail":"Two whales pass over Victory Arch. Thousands of tiny aircraft trace the flukes, eyes and pleats under the jaw.","yaw":0,"pitch":0.849,"height":45.20500061035156,"preview":"/360/74e9422c95dfa2eb6ae7fd.webp","faces":["/360/921a2a3bc19770feb8fd91.webp","/360/6dc87801e97c99bc6febe3.webp","/360/200a9bbad87cf4bcaffb28.webp","/360/3de84bb284c359eef59212.webp","/360/106701727e7277345644ee.webp","/360/ab9574f857d1751d7c5420.webp"]},{"slug":"buoy","name":"Firecrest","type":"Citrine landing","pin":41,"hour":17.2,"angle":74,"detail":"The red waterbus is coming alongside. Look through the bridge for the long west channel and back at the glass roof of the landing.","yaw":2.0076725763063656,"pitch":-0.10514537151779106,"height":5.068,"preview":"/360/18c9eb015b0553d3b0faea.webp","faces":["/360/4d40967f97c4d5913f0671.webp","/360/18f818cb39e2337bbaaa7a.webp","/360/34b15f2db1fceeb39f2c94.webp","/360/01ced7e8af3233bbd1104a.webp","/360/f1100fdfc21f2240442f49.webp","/360/fd134bcc127432dd2d9e3a.webp"]},{"slug":"parade","name":"Bunting day","type":"Lantern Islands","pin":41,"hour":17.12,"angle":78,"detail":"Paper flags cross the street between the big shop clocks. Look for a bicycle against the pavement and the line of water through the trees.","yaw":1.542635,"pitch":0.043476,"height":4.91,"preview":"/360/48ddf6ab268e2854e539f9.webp","faces":["/360/9eb27dc7976ccd5c65ad93.webp","/360/b037e0e2acacdd3f29c7e9.webp","/360/2301373fe34aaaa46f50fe.webp","/360/599129e55df718173df70d.webp","/360/842b8b50f67efd05ad3c50.webp","/360/fb2817ef4e33d04dcb1daf.webp"]},{"slug":"citrine","name":"Citrine Market","type":"Lantern Islands","pin":41,"hour":16.441,"angle":91,"detail":"Strings of paper lanterns lead down the central aisle. Find tulips, flowers and citrus fruit under the coloured roof.","yaw":3.03670559,"pitch":0.103,"height":4.945,"preview":"/360/25ccf511fb8feaa9e33388.webp","faces":["/360/c58d2f943763cb0344cb8b.webp","/360/c5a7e53b19ec9dd21f42de.webp","/360/775c045945588ca14be4d3.webp","/360/04df8322b37c77dd201d4d.webp","/360/56b8a0f558c6eebd15d620.webp","/360/164ebabf70630f4dea506d.webp"]},{"slug":"watch","name":"Watch Light","type":"North breakwater","pin":41,"hour":19.91,"angle":95,"detail":"An iron staircase winds around the brick daymark. Look past the crown towards the quays, or down into the channel below the footbridge.","yaw":0.492486,"pitch":-0.196,"height":31.793,"preview":"/360/99819413b616ef13e1f403.webp","faces":["/360/d85a732d944e1a54c88772.webp","/360/f6078326c563d2905cd6b1.webp","/360/79e1810427784699011cfc.webp","/360/d3f4d993a16c532c1afbc8.webp","/360/7ac146d0d67bdb9f8f9681.webp","/360/f04f83fe57bffda5c4104a.webp"]},{"slug":"luna","name":"Garden of moons","type":"Lantern Islands","pin":41,"hour":20.38,"angle":90,"detail":"Water arcs into a circular basin. Above it, a little ring of moons circles the amber lamp.","yaw":0.876058,"pitch":0.24105,"height":4.905,"preview":"/360/e43236daf3fca985921240.webp","faces":["/360/a6433c2aecab3a87324a02.webp","/360/a6f4fd4f54f5d4180e7a54.webp","/360/e4ceac184e2d09f8b06d86.webp","/360/32188b35fbaf48cb9cadba.webp","/360/53eae56c90862f46b008bc.webp","/360/fdba6e53e5470e8d3fdde7.webp"]},{"slug":"ridge","name":"Haven Ridge","type":"Farmstead","pin":1,"hour":16.54,"angle":98,"detail":"A farm road descends past wheat fields and a wind pump. Whole valleys rise overhead on the far side of the cylinder.","yaw":-0.12,"pitch":0.115,"height":143.050259299672,"preview":"/360/45d833f49821fe3c406c9c.webp","faces":["/360/db85122ebf8f27059c6b0f.webp","/360/2570f9b3be377834a638f5.webp","/360/55bca4150d117a7713d4d0.webp","/360/a2d8fbf351f56480278dfa.webp","/360/90581ced7ea02ab4b6eb71.webp","/360/7974a8a64d254c0856a00d.webp"]},{"slug":"hart","name":"Alder Trail","type":"Woodland","pin":32,"hour":10.51,"angle":77,"detail":"A stag stands in a glade at the edge of the trees. Look across the grass for the rest of the herd.","yaw":-3.164,"pitch":-0.024,"height":25.47171487633014,"preview":"/360/b7e4d04f10f791f4413778.webp","faces":["/360/8b471cc7064810ce934e13.webp","/360/57c78ae0fb2b0dc2627dae.webp","/360/96b8498c09d40dcb26ed8a.webp","/360/aef4c13615d46badd367b3.webp","/360/cd8ee9dbcc4800116fb1cd.webp","/360/eb0818e911cff5822be647.webp"]},{"slug":"dock","name":"Haven Air Dock","type":"Lakeside","pin":30,"hour":14.15,"angle":96,"detail":"A yellow floatplane is moored at the landing. A narrow road runs out over the water.","yaw":0.418,"pitch":0.003,"height":2.76,"preview":"/360/02b95219c36e25d9ba35e1.webp","faces":["/360/df322eea148321501e2c0e.webp","/360/3829e77026f8494f7fded7.webp","/360/bfcdab5d137208c6541874.webp","/360/65e7dd70098db66047e6bb.webp","/360/589fad8270c800b09890f8.webp","/360/22cb7e93b75f6a4855b8e6.webp"]},{"slug":"mill","name":"Peach Oaks","type":"Elevator road","pin":40,"hour":15.04,"angle":81,"detail":"The Crown grain elevator towers over the shop signs. The railway on the tall concrete piers makes a full circuit of the habitat.","yaw":-2.39617,"pitch":0.249,"height":112.47338765080424,"preview":"/360/869da967cf69c66f7fb8a0.webp","faces":["/360/acfacfd7d64cac19b39902.webp","/360/c1fe8eadfb96d2d6fe4ec5.webp","/360/850cf67480657181dc6f53.webp","/360/4e03de49133c000f478c91.webp","/360/1aa94656c2f4e476ce9182.webp","/360/dcc22d51b023383b012501.webp"]},{"slug":"sunwheel","name":"Peach Oaks Fair","type":"The midway","pin":40,"hour":20.777,"angle":94,"detail":"A glowing circle of lights rises above the midway. Turn from the wheel to the gold stars of the balloon stand and the rows of bottles at Ring Toss.","yaw":-0.148,"pitch":0.34,"height":112.20095846887007,"preview":"/360/7ef8bc6514b1d2aa675d8a.webp","faces":["/360/18a3a43678370a8caba7af.webp","/360/6ddc174321c1e0bcc33aa4.webp","/360/620105388133f7eda2ff03.webp","/360/664d394212d7ba59a8a374.webp","/360/e4bea57cdf3f668b0ba74f.webp","/360/8fdebd9b806af8da9f67e0.webp"]},{"slug":"lake","name":"Glasswater","type":"Causeway","pin":3,"hour":17.43,"angle":93,"detail":"Four roads meet in the middle of a lake. Fine cables climb to the red towers of the suspension bridge.","yaw":1.5707963267948966,"pitch":0.135,"height":4.72,"preview":"/360/1e2e08e58422ae74c9ef1f.webp","faces":["/360/4e2e955637143c5624de2c.webp","/360/fbfb9955f12803a9f9c32b.webp","/360/3e5005a07cb81d43e1eae6.webp","/360/5b543003526863e42a142c.webp","/360/c67999a4a095f40cc2af40.webp","/360/782a3e247d3856aa047e4d.webp"]},{"slug":"rain","name":"Port Aurora","type":"Waterfront","pin":2,"hour":21.47,"angle":92,"detail":"After dark in Port Aurora, reflections of the shopfronts and towers stretch across the rain-soaked tarmac.","yaw":1.57,"pitch":0.148,"height":26.9015505244853,"preview":"/360/4ad3ccfaded3cc1bcbc369.webp","faces":["/360/d0f3caadfcd6e90b1325f6.webp","/360/df9714bc5bcf024357971e.webp","/360/480b33e286bfe611600359.webp","/360/15b61c9ee43464f29265c7.webp","/360/b23c39f2f4e4a32b028efc.webp","/360/c67847720f708e1a06166a.webp"]},{"slug":"cabin","name":"Zenith Tram","type":"In transit","pin":27,"hour":14.28,"angle":95,"detail":"Halfway across a 34.5 kilometre cable ride, the curved landscape passes beneath a window in the floor.","yaw":2.784,"pitch":-0.124,"height":10954.09777086063,"preview":"/360/46d737eb55934b34631913.webp","faces":["/360/93036bfd6cccebe7b61bcd.webp","/360/a190206a62865440f40beb.webp","/360/fd765a639b0bcb7a891ee5.webp","/360/115c9cb673018a6419f2ca.webp","/360/3ceb74bcd5861fde85bb6f.webp","/360/4d8ec0786bd1e88f3ff4f1.webp"]},{"slug":"flight","name":"Above Haven","type":"Free flight","pin":1,"hour":13.43,"angle":99,"detail":"Almost nine kilometres above the farm, a belt of cloud traces the curve of the habitat. Look down for the blue lake.","yaw":0.417,"pitch":-0.228,"height":8987.796399293793,"preview":"/360/3b180fac12ed0a8bf7a879.webp","faces":["/360/4af58184926adc0f2a0f91.webp","/360/d7177497e06e5b1c5756d4.webp","/360/306e2e778ad93732bc73b7.webp","/360/dd3df2867497a2ad803748.webp","/360/06ff0923cc279350d3c361.webp","/360/0636ea3c1953822f202daa.webp"]},{"slug":"north","name":"North Aperture","type":"End wall","pin":8,"hour":21.47,"angle":85,"detail":"Saturn hangs beyond the round end wall. Turn around to look down the length of the station at night.","yaw":-0.265,"pitch":0.38,"height":9853,"preview":"/360/df7627def921dba3fb8e91.webp","faces":["/360/3edd7d01e676581ded006e.webp","/360/926a6a0d1b7955a37d82aa.webp","/360/3abcc893514272e0e82363.webp","/360/c30cbbbed10420e4639096.webp","/360/0987ee667c1273b5177eb9.webp","/360/579cabb74dbf5da85bd7eb.webp"]}],"margin":1.0234375,"sectors":["Bellwether","Lantern Islands","The countryside","Far horizons"],"perSector":5}</script>
+</body>
+</html>
