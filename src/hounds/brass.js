@@ -30,7 +30,7 @@ export function ribbon(d,field){
      ${round('Leave','close','Back to the park (X)')}
    </div>
  </div>
- <div class="pd-record"><span id="pdType">${d.type}</span><b id="pdStats"></b></div>
+ <div class="pd-record"><span id="pdType">${d.type}</span><b id="pdStats"></b><button type="button" id="pdWalk" aria-label="Go for a walk together" aria-keyshortcuts="J">Walk <kbd>J</kbd></button></div>
  <div class="pd-bottom">
    <div id="pdStatus" role="status"></div>
    <div id="pdMeter" hidden><i><b></b></i><output></output></div>

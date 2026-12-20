@@ -38,9 +38,10 @@ export function yip(id=0) {
     const growl=.31*sin(.496*phase+1.47*shudder)+.19*sin(.747*phase)
     const wave=(.861+.196*sin(153.41*t))*(growl+click)
     const pulse=voice*wave+(.421*voice+.663*edge)*raw
-    const vocal=low(pulse)*.341+throat(pulse)*(.291+.46*swell)+mouth(pulse)*(.361+.742*edge)+nose(pulse)*(.143+.71*edge)
+    const larynx=throat(pulse),formant=mouth(pulse)
+    const vocal=low(pulse)*.341+larynx*(.291+.46*swell)+formant*(.361+.742*edge)+nose(pulse)*(.143+.71*edge)
     const wind=rasp(raw)*(.64*edge+.231*voice)
-    const chest=(.379*throat(0)+.111*mouth(0))
+    const chest=(.379*larynx+.111*formant)
     pressure=.176*pressure+.824*(vocal+wind+chest)
     v[i]=Math.tanh(pressure*1.47)*timed(t,.003,.274,.336)
     peak=max(peak,abs(v[i]))

@@ -1,4 +1,5 @@
 import { nearestGame } from '../borough/gardens/pastimes.js'
+import { walkAction } from '../hounds/stroll.js'
 import { activity } from '../borough/gardens/picnic.js'
 import { lineAction } from '../borough/lakeside/passage.js'
 import { suiteAction } from '../borough/suites/visit.js'
@@ -62,6 +63,6 @@ export function action(p, settings) {
     barrel.action(p) ||
     sample(p) ||
     atPerformance(p) ||
-    null
+    walkAction(p)
   )
 }

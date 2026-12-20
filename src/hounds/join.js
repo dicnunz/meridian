@@ -1,5 +1,6 @@
 import {playStation} from '../borough/gardens/pastimes.js'
 import {installYards,waiting} from './yards.js'
+import {takeAlong} from './stroll.js'
 import {ribbon,icon} from './brass.js'
 import {meet} from './fetch.js'
 import {aimDots,view} from './view.js'
@@ -42,6 +43,13 @@ function join({spot,p,root,$,input,leave,text,savePrint,reduced}){
  const meter=$('pdMeter'),power=meter.querySelector('b'),line=$('pdLine')
  const toggle=$('pdKind'),serve=$('pdThrow')
  const opts=Array.from(root.querySelectorAll('[data-trick]'))
+ function walk(){
+   if(m.busy||m.phase!=='home')return
+   const dog={...d}
+   leave()
+   takeAlong(p,s,dog)
+ }
+ $('pdWalk').onclick=walk
  const legend=$('pdStatus')
  const coarse=matchMedia('(pointer:coarse)').matches
  const help=coarse?'Hold Throw, drag to aim and release':'Hold Space to throw  ·  A D to aim'
@@ -98,6 +106,7 @@ function join({spot,p,root,$,input,leave,text,savePrint,reduced}){
        toggle.setAttribute('aria-pressed',String(m.loft))
        $('pdCamera').setAttribute('aria-pressed',String(!m.still))
        for(let el of opts)el.disabled=m.busy
+       $('pdWalk').disabled=m.busy||m.phase!=='home'
        toggle.disabled=serve.disabled=m.busy&&state!=='aim'
        serve.querySelector('span').textContent=state==='aim'?'Release':'Throw'
        meter.hidden=state!=='aim'
@@ -123,6 +132,7 @@ function join({spot,p,root,$,input,leave,text,savePrint,reduced}){
     return true
  }
  function press(k){
+    if(k==='KeyJ')return walk()
     if(k==='KeyH')return hide()
     if(k==='KeyK')return photo()
     if(k==='Space') {

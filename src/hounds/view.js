@@ -51,12 +51,12 @@ export function aimDots(line,m,eye,c) {
 // Stay eye-to-eye on greeting. The tracking shot runs parallel
 // to the throw, then drifts back to the original handoff point.
 export function view(m,eye,c,reduced=false) {
- const {s,d,up,close,shot:q,reach}=m
+ const {s,d,up,close=0,shot:q,reach}=m
  const narrow=1-smooth(.634,1.616,c.aspect)
  const high=narrow*(1-smooth(.54,1.23,c.aspect))
  const tiny=innerHeight<489
  const still=m.still||reduced
- const chase=still?0:m.chase
+ const chase=still?0:(m.chase||0)
  const angle=m.phase==='home'?0:q?.angle??m.aim
  const sweep=angle*up
  const gate=lawn(s,0,s.gate)
