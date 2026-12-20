@@ -136,6 +136,21 @@ try {
       [...document.querySelectorAll('#viewGallery img')].every((im) => im.naturalWidth > 0),
     ),
   )
+  if (process.env.MERIDIAN_KEYS) {
+    await page.evaluate(() => {
+      window.keyLog = []
+      const capture = (e) =>
+        window.keyLog.push([
+          e.key,
+          document.getElementById('directorySheet').open,
+          e.target.tagName,
+          e.target.id,
+          e.target.dataset.place,
+          e.defaultPrevented,
+        ])
+      for (const capturePhase of [true, false]) window.addEventListener('keydown', capture, capturePhase)
+    })
+  }
   const before = await address(locations[0], true)
   await key('ArrowDown')
   assert.equal(await q('selectedName').textContent(), locations[5].name)
@@ -147,12 +162,19 @@ try {
   await key('ArrowRight')
   assert.equal(await q('selectedName').textContent(), locations[0].name)
   await key('Escape')
+  // Escape uses Chromium's native dialog dismissal. Its close request can
+  // complete after keyup, especially while other tabs compile shaders.
+  await q('directorySheet').waitFor({ state: 'hidden' })
   await key('ArrowUp')
   await key('ArrowRight')
   await key('m')
+  await q('directorySheet').waitFor()
   const after = await address(locations[0], true)
+  console.log('New heading and elevation', after.yaw - before.yaw, after.pitch - before.pitch)
+  if (process.env.MERIDIAN_KEYS) console.log(await page.evaluate(() => window.keyLog))
   assert(after.pitch > before.pitch + 0.02 && after.yaw > before.yaw + 0.02)
   await key('Escape')
+  await q('directorySheet').waitFor({ state: 'hidden' })
   await key('m')
   await q('glide').tap()
   await q('drift').waitFor()

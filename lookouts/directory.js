@@ -108,7 +108,9 @@ function photoIndex({
       sheet.close()
   }
   sheet.addEventListener('keydown', (e) => {
-    if (e.altKey || e.metaKey || e.ctrlKey) return
+    // On touch, Chromium can send the first key after Escape to a button
+    // in the already closed dialog. Let the landscape receive that key.
+    if (!sheet.open || e.altKey || e.metaKey || e.ctrlKey) return
     const code = e.key
     const n = views.length
     // A column can disappear when the final row in a section is short.

@@ -11,7 +11,10 @@ import { strict as assert } from 'node:assert'
 import path from 'node:path'
 import fs from 'node:fs'
 
-const [folder = 'qa/unpacked/Meridian', out = 'qa/portableSession'] = process.argv.slice(2)
+const [folder = 'qa/unpacked/Meridian', out = 'qa/portableSession', entry = 'both'] = process.argv.slice(2)
+assert(['both', 'gallery', 'game'].includes(entry))
+const throughGallery = entry !== 'game'
+const directLaunch = entry !== 'gallery'
 fs.mkdirSync(out, { recursive: true })
 const errors = [],
   requests = [],
@@ -19,6 +22,7 @@ const errors = [],
 const browser = await chromium.launch(launchOptions())
 try {
   for (const launchViewer of [true, false]) {
+    if (launchViewer ? !throughGallery : !directLaunch) continue
     let viewer = launchViewer,
       followURL = ''
     const file = viewer ? 'Meridian-360.html' : 'Meridian.html'
@@ -257,9 +261,12 @@ try {
       }
     }
   }
-  assert.deepEqual(requests, ['Meridian-360.html', 'Playable viewpoint', 'Meridian.html'])
+  assert.deepEqual(requests, [
+    ...(throughGallery ? ['Meridian-360.html', 'Playable viewpoint'] : []),
+    ...(directLaunch ? ['Meridian.html'] : []),
+  ])
   assert.deepEqual(errors, [])
-  console.log('Both launch modes and the market link passed with no external requests.')
+  console.log('Launch test passed with no external requests.', entry)
 } finally {
   fs.writeFileSync(out + '/report.json', JSON.stringify({ requests, errors, stages }, null, 2))
   await browser.close()
