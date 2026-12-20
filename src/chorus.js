@@ -1,3 +1,4 @@
+import { poseVisible } from './poseBounds.js'
 // Store many independently posed, skinned figures in one draw. Geometry
 // lives in slots, reassigned only when outfits or visible LODs change.
 // A pose occupies one row in an RGBA32F texture. The first 60 texels
@@ -245,7 +246,7 @@ export function chorus(capacity = sections) {
     stamp++
     return current
   }
-  function screen(eye, fast, planes, sphere, detail, light = null, streets = null) {
+  function screen(eye, fast, planes, sphere, detail, light = null, streets = null, poseCull = false) {
     let mask = 0
     for (let r of rows) {
       r.mask = 0
@@ -267,7 +268,12 @@ export function chorus(capacity = sections) {
           sphere.radius = 1.483
         }
       }
-      if (planes.intersectsSphere(sphere) && !streets?.covered(sphere, 0.425)) r.mask |= 1
+      if (
+        planes.intersectsSphere(sphere) &&
+        !streets?.covered(sphere, 0.425) &&
+        (!poseCull || !actor.userData.boundPose || poseVisible(actor, eye, planes))
+      )
+        r.mask |= 1
       mask |= r.mask
     }
     return mask

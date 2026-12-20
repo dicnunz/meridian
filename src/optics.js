@@ -133,6 +133,7 @@ export function optics(renderer, U, floatDepth = false) {
   const light = new T.WebGLRenderTarget(1, 1, { depthBuffer: false, count: 2 })
   light.textures[0].generateMipmaps = true
   light.textures[0].minFilter = T.LinearMipmapLinearFilter
+  const travelLight = light.clone()
   const volume = new T.WebGLRenderTarget(1, 1, { depthBuffer: false })
   const moving = new T.WebGLRenderTarget(1, 1, { depthTexture: new T.DepthTexture(1, 1) })
   const film = new T.Scene()
@@ -152,6 +153,10 @@ export function optics(renderer, U, floatDepth = false) {
     cloudNoise: U.cloudNoise,
     volume: U.volume,
     motionFilter: U.motionResolve,
+    movingLens: U.movingLens,
+    fastFrame: { value: new T.Matrix3() },
+    fastOrigin: { value: new T.Vector4(0, 0, 0, 0) },
+    floorEye: U.floorEye,
     motionTuning: { value: new T.Vector4(0.838, 0.31, 1, 0.39) },
     uplight: U.uplight,
     viewToWorld: { value: new T.Matrix3() },
@@ -201,6 +206,26 @@ export function optics(renderer, U, floatDepth = false) {
   screen.frustumCulled = false
   film.add(screen)
   const still = photographicPlate(renderer, uniforms, quad, decodeDepth)
+  function dust(habitat) {
+    const eye = U.eye.value
+    function room(x, y, z, a, b, h) {
+      if (Math.abs(eye.y - y - h * 0.5) > h * 0.5 + 1) return 0
+      const edge = Math.min(a - Math.abs(eye.x - x), b - Math.abs(eye.z - z), h + y - eye.y)
+      return smooth(-1, 0.66, edge)
+    }
+    const house = U.focusHouse.value,
+      shop = U.arcade.value,
+      span = U.hallSpan.value
+    uniforms.dust.value = habitat
+      ? Math.max(
+          0.62 * room(house.x, house.y, house.z, 4.6, 6.33, 4.34),
+          0.69 * room(shop.x, shop.y, shop.z, span.x, span.y, shop.w),
+          0.77 * room(32, 135.785, homeZ - 37, 5.4, 4.4, 3.61),
+          0.87 * room(40, 132.1, homeZ - 76, 7.1, 12.2, 10.7),
+          U.airDust?.value || 0,
+        )
+      : 0
+  }
   return {
     uniforms,
     still,
@@ -209,6 +234,10 @@ export function optics(renderer, U, floatDepth = false) {
         sun = new Map()
       if (volume) sun.set(atmosphere, screen.geometry)
       if (fast) {
+        if (U.motionResolve.value && U.motionLens.value) {
+          sun.set(shade, screen.geometry)
+          sun.set(expose.pass, screen.geometry)
+        }
         if (volume || U.motionResolve.value) view.set(mobile, screen.geometry)
         if (U.motionHistory.value && U.motionResolve.value) {
           sun.set(mobile, screen.geometry)
@@ -232,6 +261,17 @@ export function optics(renderer, U, floatDepth = false) {
         moving.samples = samples
       }
       moving.setSize(width, height)
+      U.movingLens.value = U.motionResolve.value && U.motionLens.value
+      if (U.movingLens.value) {
+        travelLight.setSize(Math.ceil(width * 0.5), Math.ceil(height * 0.5))
+        uniforms.light.value = travelLight.texture
+        uniforms.exchange.value = travelLight.textures[1]
+        uniforms.reduced.value = true
+        uniforms.habitat.value = 1
+        uniforms.fastFrame.value.copy(U.fastFrame.value)
+        uniforms.fastOrigin.value.copy(U.fastOrigin.value)
+        dust(true)
+      }
       uniforms.texel.value.set(1 / width, 1 / height)
       uniforms.compactDepth.value = true
       uniforms.inverseZ.value = false
@@ -250,6 +290,12 @@ export function optics(renderer, U, floatDepth = false) {
     finishMotion() {
       history.restore()
       renderer.info.autoReset = false
+      if (U.movingLens.value) {
+        screen.material = shade
+        renderer.setRenderTarget(travelLight)
+        renderer.render(film, camera)
+        expose(renderer, screen, film, camera)
+      }
       if (U.volume.value) {
         screen.material = atmosphere
         renderer.setRenderTarget(volume)
@@ -264,6 +310,9 @@ export function optics(renderer, U, floatDepth = false) {
         renderer.render(film, camera)
       }
       renderer.info.autoReset = true
+      U.movingLens.value = false
+      uniforms.light.value = light.texture
+      uniforms.exchange.value = light.textures[1]
       uniforms.compactDepth.value = false
       uniforms.colour.value = buffer.texture
       uniforms.depthMap.value = buffer.depthTexture
@@ -275,24 +324,7 @@ export function optics(renderer, U, floatDepth = false) {
       uniforms.viewToWorld.value.setFromMatrix4(cam.matrixWorld)
       uniforms.reduced.value = !!balanced
       uniforms.habitat.value = habitat ? 1 : 0
-      const eye = U.eye.value
-      function room(x, y, z, a, b, h) {
-        if (Math.abs(eye.y - y - h * 0.5) > h * 0.5 + 1) return 0
-        const edge = Math.min(a - Math.abs(eye.x - x), b - Math.abs(eye.z - z), h + y - eye.y)
-        return smooth(-1, 0.66, edge)
-      }
-      const house = U.focusHouse.value,
-        shop = U.arcade.value,
-        span = U.hallSpan.value
-      uniforms.dust.value = habitat
-        ? Math.max(
-            0.62 * room(house.x, house.y, house.z, 4.6, 6.33, 4.34),
-            0.69 * room(shop.x, shop.y, shop.z, span.x, span.y, shop.w),
-            0.77 * room(32, 135.785, homeZ - 37, 5.4, 4.4, 3.61),
-            0.87 * room(40, 132.1, homeZ - 76, 7.1, 12.2, 10.7),
-            U.airDust?.value || 0,
-          )
-        : 0
+      dust(habitat)
       uniforms.inverseZ.value = inverse
       const { width, height } = renderer.domElement
       const samples =

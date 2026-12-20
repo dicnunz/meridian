@@ -124,6 +124,9 @@ Travertine concourse(vec2 p,float d,bool outside){
  outStone.moisture=puddle;
  return outStone;
 }
+float mirrorWeight(float rough,float wet,float fresnel){
+ return (.049+fresnel*.393+.146*wet)*(1.07-.859*rough);
+}
 vec3 floorGloss(vec3 nr,vec3 view,float rough,float wet,float fresnel){
  vec3 ray=reflect(-view,nr);
  vec3 light=air(ray);
@@ -143,7 +146,7 @@ vec3 floorGloss(vec3 nr,vec3 view,float rough,float wet,float fresnel){
    fallback=mix(fallback,t,border);
  }
  #endif
- float factor=(.049+fresnel*.393+.146*wet)*(1.07-.859*rough);
+ float factor=mirrorWeight(rough,wet,fresnel);
  return fallback*fallback*factor;
 }
 `

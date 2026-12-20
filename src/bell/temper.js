@@ -189,7 +189,7 @@ export const foundry =
 uniform sampler2D lucent,gallery;
 uniform sampler2D atrium,mirrorMap,letterpress,bark_brown_02,gravel_road,soil;
 uniform bool deckMirror;
-uniform float hallLight;
+uniform float hallLight,floorEye;
 uniform vec4 waterClock;
 ` +
   stonework +
@@ -494,5 +494,10 @@ void main(){
  }
  if(local.y<.387&&d<142.)result=streetcarPool(result,local.xz,view,wet);
  finish(atmos(result,vPos),1.);
+ #ifdef ECONOMY
+ // Store the exact specular weight. Alpha tending toward one (a
+ // sleeve in front of the floor, or the rim of a pane) fades it out.
+ if(floorEye>.0&&m==9.)gl_FragColor.a=1.-1.489*mirrorWeight(rough,wet,fresnel);
+ #endif
 }
 `

@@ -610,7 +610,7 @@ export function residents(forms = new Map()) {
           ? shadowBounds(U.sun.value, U.lightGrid.value, true, false)
           : null
       troupe.layers.mask = troupe.visible
-        ? members.screen(eye, fast, planes, sphere, U.hasDetail.value, fineLight, streets)
+        ? members.screen(eye, fast, planes, sphere, U.hasDetail.value, fineLight, streets, U.poseCull.value)
         : 0
     }
     troupe.onBeforeRender = () => {
@@ -704,6 +704,7 @@ export function residents(forms = new Map()) {
     obj.userData.shoulders = body.userData.shoulders
     if (obj.userData.headView) obj.userData.headView.visible = false
     blendSkin(obj.userData.skinMix, g, body)
+    obj.userData.boundPose = !crew && !!busy && !pose?.act
     obj.userData.number = id
     obj.userData.joints.grasp = 0
     obj.userData.hiddenHead = pose?.hiddenHead

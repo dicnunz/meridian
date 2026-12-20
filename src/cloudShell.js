@@ -1,3 +1,6 @@
+import { travelResponse, travelResolve, opticalResolve } from './photometry.js'
+import { darkAdaptation } from './afterdark.js'
+import { movingGlass } from './bell/movingGlass.js'
 import { resolveHistory } from './travelLens.js'
 import { reconstruction } from './reconstruction.js'
 // Reproject a reduced grid of volume rays onto the moving image. Keep
@@ -12,11 +15,15 @@ uniform bool motionFilter;
 uniform vec4 motionTuning;
 ${reconstruction}
 ${resolveHistory}
+${movingGlass}
+${darkAdaptation}
+${travelResponse}
 void main(){
  vec2 src=st+motionPhase;
  vec3 sampled=motionFilter?enlarge(src,motionTuning):texture2D(colour,src).rgb;
  vec3 c=sampled;
  float z=decodeZ(texture2D(depthMap,src).r);
+ if(floorEye>.0)c=glimpse(c,src,z);
  if(volume>0.&&z>3.){
    vec2 u=.498*volumeTexel;
    vec4 fog=.25*(texture2D(volumeColor,st+u)+texture2D(volumeColor,st-u)+
@@ -24,10 +31,16 @@ void main(){
    float mask=smoothstep(3.,92.,z);
    c+=mask*(fog.rgb-c*fog.a);
  }
- c=max(c,vec3(0.));
- c+=c*(1.-c)*(c-.405)*.17*(1.-.54*storm);
- vec2 q=st*(1.-st);
- c*=1.-.048*(1.-smoothstep(.01,.0625,q.x*q.y));
+ if(movingLens){
+   ${travelResolve}
+   ${opticalResolve}
+   c=stock(c,st);
+ }else{
+   c=max(c,vec3(0.));
+   c+=c*(1.-c)*(c-.405)*.17*(1.-.54*storm);
+   vec2 q=st*(1.-st);
+   c*=1.-.048*(1.-smoothstep(.01,.0625,q.x*q.y));
+ }
  if(motionFilter)c=stableMotion(c,c-sampled,z);
  gl_FragColor=vec4(c,writeHistory?packDistance(z):1.);
 }

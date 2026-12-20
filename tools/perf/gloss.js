@@ -1,0 +1,158 @@
+// Fixed cameras. Inspect changes on the floor against the actual second
+// camera, never against a synthetic proxy of it. All comparisons in RGB8.
+import { chromium } from 'playwright'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { strict as assert } from 'node:assert'
+import { launchOptions } from '../chromium.js'
+import { oneFile } from '../isolated.js'
+import { bell } from '../../src/bell/survey.js'
+const [root = 'dist', out = 'qa/gloss', select = '', size = '832', toggles = 'motionGlass'] =
+  process.argv.slice(2)
+const cases = [
+  ['centre', 2.41, 26.35, -0.096, 0.119, 15.5, 0],
+  ['night', 0.398, 21.105, -0.074, -0.08, 20.31, 0],
+  ['rain', -3.66, -25.042, 2.821, -0.118, 17.67, 3],
+  ['fountain', 2.272, 6.143, 0.613, -0.071, 13.61, 1],
+  ['pillars', -7.63, 31.201, 0.588, -0.234, 7.401, 1],
+  ['dome', 17.8, -6.138, -1.519, -0.57, 11.785, 1, 7.913],
+  ['brass', 2.12, 34.162, 1.62, -0.143, 18.15, 1],
+  ['side', 15.363, -32.714, -1.461, -0.053, 18.16, 5],
+  ['steps', 3.496, 1.74, 0.075, -0.29, 14.211, 0],
+  ['tickets', -16.116, 4.231, -0.831, -0.32, 11.17, 0],
+  ['bakery', -1.11, 16.412, 0.932, -0.12, 13.08, 0],
+  ['paving', 2.414, 12.445, -0.195, -0.729, 16.2, 0],
+]
+const rows = [],
+  errors = []
+const choose = select.split(',')
+for (const place of choose.filter((name) => /^map\d+(@[.\d]+){0,2}$/.test(name))) {
+  const [site, hr = '15.5', weather = '0'] = place.slice(3).split('@')
+  cases.push([place, 0, 0, 0, 0, +hr, +weather, 0, +site])
+}
+const w = +size
+const browser = await chromium.launch(launchOptions())
+try {
+  mkdirSync(out, { recursive: true })
+  const page = await browser.newPage({ viewport: { width: w, height: Math.round((w * 9) / 16) } })
+  page.setDefaultTimeout(440000)
+  const local = await oneFile(page, root + '/index.html')
+  page.on('pageerror', (e) => {
+    console.error(e.message)
+    errors.push(e.message)
+  })
+  page.on('console', (m) => {
+    if (m.type() === 'error') {
+      errors.push(m.text().slice(-1730))
+      console.error(errors.at(-1))
+    }
+  })
+  await page.goto(local.root + '?still&site=34', { waitUntil: 'commit' })
+  await page.waitForFunction(
+    () => window.ready || document.querySelector('#loadmsg')?.textContent.includes('Could not load'),
+  )
+  assert.deepEqual(errors, [])
+  for (let pose of cases.filter(([name]) => !select || choose.includes(name))) {
+    const row = await page.evaluate(
+      ({ pose, bell, switches }) => {
+        const [name, x, z, yaw, pitch, hour, weather, height = 1.688, site] = pose
+        const { p, landAt, settings, frame, U, renderer: r } = check
+        if (site !== undefined) check.visit(check.places[site])
+        else {
+          landAt(bell.x + x, bell.z + z, yaw, pitch, 1)
+          p.y = bell.top + height
+        }
+        Object.assign(settings, { hour, weather, fov: 64 })
+        const gl = r.getContext()
+        const imgs = {},
+          stats = { name }
+        const defaults = switches.map((f) => U[f].value)
+        function render(level, on, key) {
+          settings.scale = level
+          for (const f of switches) U[f].value = on
+          const a = performance.now()
+          frame(a, undefined, 8.26)
+          const w = gl.drawingBufferWidth,
+            h = gl.drawingBufferHeight
+          const buf = new Uint8Array(w * h * 4)
+          gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, buf)
+          if (gl.getError() || gl.isContextLost()) throw Error('WebGL failed')
+          if (U.floorEye.value !== 0 || U.movingLens.value) throw Error('Motion uniforms leaked')
+          if (key) {
+            stats[key] = Math.round(performance.now() - a)
+            imgs[key] = r.domElement.toDataURL('image/png').split(',')[1]
+          }
+          return buf
+        }
+        render('.55', true)
+        const full = render('1', true, 'full')
+        const before = render('.55', false, 'old')
+        const now = render('.55', true, 'new')
+        const again = render('.55', false)
+        for (let k = 0; k < defaults.length; k++) U[switches[k]].value = defaults[k]
+        let n = 0,
+          delta = 0,
+          delta2 = 0,
+          orig = 0,
+          update = 0,
+          top = 0,
+          min = 0,
+          max = 0,
+          varying = 0
+        if (before.length !== full.length || now.length !== before.length)
+          throw Error('Different camera sizes')
+        for (let i = 0; i < before.length; i += 4) {
+          if (now[i + 3] !== 255) throw Error('Mask on display')
+          let change = 0,
+            control = 0,
+            err = 0,
+            rem = 0
+          for (let j = i; j < i + 3; j++) {
+            change = Math.max(change, Math.abs(before[j] - now[j]))
+            control = Math.max(control, Math.abs(before[j] - again[j]))
+            err += Math.abs(before[j] - full[j]) / 3
+            rem += Math.abs(now[j] - full[j]) / 3
+          }
+          if (control) varying++
+          if (!change || control) continue
+          orig += err
+          update += rem
+          delta += change
+          delta2 += change * change
+          max = Math.max(max, change)
+          if (i > before.length * 0.72) top++
+          if (rem < err) min++
+          n++
+        }
+        if (varying !== 0) throw Error('Control changed in ' + name + ': ' + varying + ' pixels')
+        const frac = (n) => Math.round(n * 100) / 100
+        Object.assign(stats, {
+          n,
+          varying,
+          top,
+          max,
+          mean: frac(delta / n),
+          rms: frac(Math.sqrt(delta2 / n)),
+          referenceBefore: frac(orig / n),
+          referenceAfter: frac(update / n),
+          closer: frac(min / n),
+        })
+        return { stats, imgs }
+      },
+      { pose, bell, switches: toggles.split(',') },
+    )
+    assert.deepEqual(errors, [])
+    const { stats, imgs } = row
+    for (let [key, data] of Object.entries(imgs))
+      writeFileSync(out + '/' + stats.name + '-' + key + '.png', Buffer.from(data, 'base64'))
+    rows.push(stats)
+    writeFileSync(out + '/stats.json', JSON.stringify(rows, null, 2))
+    console.log(JSON.stringify(stats))
+  }
+  assert.deepEqual(local.requests, [local.root])
+  assert(
+    rows.some((s) => s.n > 50),
+    'No measurable change',
+  )
+} finally {
+  await browser.close()
+}

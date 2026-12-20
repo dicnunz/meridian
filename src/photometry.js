@@ -8,6 +8,9 @@ uniform vec2 texel,tanHalf;
 uniform vec3 eye,sun;
 uniform mat3 viewToWorld;
 uniform mat4 sunProjection;
+uniform mat3 fastFrame;
+uniform vec4 fastOrigin;
+uniform vec2 motionPhase;
 uniform float day,storm,gold,occlusion,shafts,habitat,indirect,dust;
 uniform bool reduced;
 layout(location=1) out vec4 diffuseAndMist;
@@ -16,7 +19,8 @@ float linearZ(vec2 xy){
 }
 vec3 point(vec2 xy){
   xy=(floor(xy/texel+.25)+.5)*texel;
-  return vec3((2.*xy-1.)*tanHalf,-1.)*linearZ(xy);
+  vec2 delta=compactDepth?motionPhase:vec2(.0);
+  return vec3((2.*(xy-delta)-1.)*tanHalf,-1.)*linearZ(xy);
 }
 vec3 derivative(vec3 p,vec2 delta){
   vec3 up=point(st+delta)-p,down=p-point(st-delta);
@@ -36,16 +40,24 @@ float sunPath(vec3 p,float jitter){
  strength*=day*(1.-.81*storm)*phase*shafts;
  strength*=mix(.68,1.,low);
  if(strength*depth<.00293)return .0;
- vec3 origin=sunProjection[3].xyz*.5+.5;
- vec3 delta=(mat3(sunProjection)*ray)*.5;
+ // In motion, reconstruct travel inside the cached fixed-geometry
+ // light image. The cache moves less often than the observer.
+ vec3 origin=compactDepth?fastOrigin.xyz:sunProjection[3].xyz*.5+.5;
+ vec3 delta=compactDepth?fastFrame*ray:(mat3(sunProjection)*ray)*.5;
+ if(compactDepth&&fastOrigin.w<.5)return .0;
  float travel=0.;
- int samples=reduced?9:18;
+ int samples=compactDepth?7:reduced?9:18;
  float stepLength=depth/float(samples);
  vec3 q=origin+delta*(jitter*stepLength);
  for(int i=0;i<18;i++){
    if(i>=samples)break;
    float shadow=texture2D(solarDepth,q.xy).r;
-   travel+=step(q.z-.000057,shadow);
+   float visible=step(q.z-.000057,shadow);
+   if(compactDepth){
+     vec2 reach=abs(q.xy-.5);
+     visible*=1.-smoothstep(.411,.479,max(reach.x,reach.y));
+   }
+   travel+=visible;
    q+=delta*stepLength;
  }
  float tau=strength*travel*stepLength;
@@ -65,7 +77,7 @@ vec4 gather(vec3 p,float jitter){
   vec2 dir=vec2(cos(angle),sin(angle));
   float total=0.;
   vec3 irradiance=vec3(0.);
-  int samples=reduced?11:17;
+  int samples=compactDepth?7:reduced?11:17;
   for(int i=0;i<17;i++){
     if(i>=samples)break;
     dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
@@ -84,7 +96,7 @@ vec4 gather(vec3 p,float jitter){
     }
   }
   float fade=1.-smoothstep(93.,428.,d);
-  float lift=min(.64,total*(3.27/float(samples)));
+  float lift=min(.64,total*((compactDepth?2.82:3.27)/float(samples)));
   vec3 reflected=sqrt(irradiance*(2./float(samples))*fade);
   return vec4(reflected*indirect,1.-lift*fade*occlusion);
 }
@@ -106,7 +118,7 @@ void main(){
 }
 `
 
-export const printResponse = `
+const printStock = `
 uniform sampler2D exchange;
 uniform float printWeight,chromaticity,clarity;
 uniform bool reduced;
@@ -134,6 +146,10 @@ vec3 stock(vec3 c,vec2 uv){
   float edge=1.-smoothstep(.0,.058,q.x*q.y);
   return mix(c,emulsion,printWeight*mix(.76,.985,day))*(1.-.078*edge);
 }
+`
+export const printResponse =
+  printStock +
+  `
 // Multi-scale, approximately energy-preserving lens diffusion. Sampling
 // a mip pyramid keeps the angular size consistent between viewports.
 vec3 halo(vec2 uv){
@@ -154,6 +170,32 @@ vec3 microContrast(vec3 centre){
   float weight=1.-smoothstep(.044,.159,energy);
   return centre+residual*weight*clarity*mix(.62,1.,filterEdge);
 }
+`
+
+// Three bilinear luma rings and a short bilateral gather. The exposure
+// and pigment response stay identical while the camera moves.
+export const travelResponse =
+  printStock +
+  `
+uniform sampler2D light;
+uniform float bloom;
+uniform bool movingLens;
+vec4 contactSample(vec2 p,vec2 d){
+ return .25*(texture2D(exchange,p+d)+texture2D(exchange,p-d)+
+              texture2D(exchange,p+d*vec2(1.,-1.))+texture2D(exchange,p+d*vec2(-1.,1.)));
+}
+vec3 shortHalo(vec2 p) {
+  float base=max(.0,log2(1./(texel.y*705.)));
+  return textureLod(light,p,base+.38).rgb*.45+
+         textureLod(light,p,base+2.43).rgb*.342+
+         textureLod(light,p,base+4.47).rgb*.208;
+}
+`
+export const travelResolve = `
+  vec4 centre=texture2D(exchange,src);
+  vec4 transfer=mix(centre,contactSample(src,texel*1.79),.59);
+  float contact=textureLod(light,src,.691).a;
+  vec3 b=shortHalo(src);
 `
 
 export const indirectResolve = `

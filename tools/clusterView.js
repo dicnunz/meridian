@@ -80,6 +80,12 @@ try {
       ({ site, scale, turns, toggle, bell }) => {
         const { p, frame, settings, visit, places, renderer, landAt, U } = check
         const point = {
+          steps: [bell.x + 3.496, bell.z + 1.74, 0.075, -0.29],
+          tickets: [bell.x - 16.116, bell.z + 4.231, -0.831, -0.32],
+          bakery: [bell.x - 1.11, bell.z + 16.412, 0.932, -0.12],
+          approach: [bell.x - 7.63, bell.z + 31.201, 0.588, -0.234],
+          brass: [bell.x + 2.12, bell.z + 34.162, 1.62, -0.143],
+          fountain: [bell.x + 2.272, bell.z + 6.143, 0.613, -0.071],
           morning: [bell.x - 30.567, bell.z - 82.22, -0.158, 0.031],
           arcade: [bell.x + 42.28, bell.z + 82.64, 3.32, -0.1],
           printer: [bell.x - 293.459, bell.z + 81.053, 3.281, -0.207],
@@ -103,6 +109,14 @@ try {
           p.x += 13.25
         }
         const gl = renderer.getContext()
+        const original = renderer.renderBufferDirect
+        let submissions = 0
+        renderer.renderBufferDirect = function (...args) {
+          const was = renderer.info.render.triangles
+          const v = original.apply(this, args)
+          submissions += renderer.info.render.triangles - was
+          return v
+        }
         renderer.info.autoReset = false
         const yaw = p.yaw,
           initial = p.pitch
@@ -110,6 +124,7 @@ try {
         const draw = (value, clock) => {
           U[toggle].value = value
           renderer.info.reset()
+          submissions = 0
           const t = performance.now()
           frame(performance.now(), undefined, clock)
           const w = gl.drawingBufferWidth,
@@ -117,7 +132,7 @@ try {
           const rgba = new Uint8Array(4 * w * h)
           gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, rgba)
           if (gl.isContextLost() || gl.getError()) throw Error('WebGL error')
-          return { rgba, t: performance.now() - t, tri: renderer.info.render.triangles }
+          return { rgba, t: performance.now() - t, tri: submissions }
         }
         Object.assign(settings, { scale, hour: 13.84, weather: 1, fov: 66 })
         draw(true, 22.84)
@@ -166,6 +181,7 @@ try {
           })
         }
         renderer.info.autoReset = true
+        renderer.renderBufferDirect = original
         return { site, views }
       },
       { site, scale, turns: +turns, toggle, bell },

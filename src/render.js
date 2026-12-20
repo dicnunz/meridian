@@ -1,3 +1,5 @@
+import { poseVisible } from './poseBounds.js'
+import { skyLight } from './skyLight.js'
 import { cityScreen } from './borough/occlusion.js'
 import { deckBottom, trimMirror } from './mirrorGate.js'
 import { texturePlan, decodeMaps, fitMap } from './texturePlan.js'
@@ -88,6 +90,7 @@ uni('deckMirror', false)
 uni('mirrorMap', null)
 uni('mirrorCrop', true)
 uni('crowdContours', true)
+uni('poseCull', true)
 uni('tramContours', true)
 uni('reflectance', 0)
 uni('wetMirror', 0)
@@ -96,6 +99,10 @@ uni('pixels', new T.Vector2())
 uni('motionResolve', !new URLSearchParams(location.search).has('rawmotion'))
 uni('motionSize', new T.Vector2(1, 1))
 uni('motionSamples', new URLSearchParams(location.search).has('msaamotion'))
+uni('floorEye', 0)
+uni('motionGlass', true)
+uni('motionLens', !new URLSearchParams(location.search).has('quicklens'))
+uni('movingLens', false)
 uni('motionHistory', !new URLSearchParams(location.search).has('nohistory'))
 const leafMasks = []
 uni('aboard', 0)
@@ -480,7 +487,8 @@ function visibility(fast, strip = 0) {
       if (
         (!ob.userData.shadowOnly || U.mirroring.value) &&
         frustum.intersectsSphere(sphere) &&
-        !streets?.covered(sphere, 0.451)
+        !streets?.covered(sphere, 0.451) &&
+        (!ob.userData.boundPose || !U.poseCull.value || poseVisible(ob, eye, frustum))
       )
         ob.layers.enable(0)
       continue
@@ -710,6 +718,14 @@ export function draw(fast = false, balanced = false, driver = null) {
   if (U.guildWindow?.value > 0) scene.userData.guildMirror?.(frustum, inverseZ && !fast, fast)
   const motionPass = fast && (U.volume.value > 0 || U.motionResolve.value)
   if (motionPass) {
+    if (
+      U.motionGlass.value &&
+      U.motionResolve.value &&
+      inGarden(eye.x, eye.z, 13) &&
+      eye.y > bell.top + 0.26 &&
+      eye.y < bell.top + 17
+    )
+      U.floorEye.value = eye.y - bell.top
     lens.captureMotion(camera)
     if (U.coverage.value) for (const material of leafMasks) material.alphaToCoverage = true
   } else if (fast) renderer.setRenderTarget(null)
@@ -725,6 +741,7 @@ export function draw(fast = false, balanced = false, driver = null) {
   if (motionPass) {
     if (U.coverage.value) for (const material of leafMasks) material.alphaToCoverage = false
     lens.finishMotion()
+    U.floorEye.value = 0
     U.coverage.value = false
   } else if (!fast) lens.resolve()
 }
@@ -768,6 +785,7 @@ const frag =
 varying vec3 vPos;
 varying float depth;
 uniform sampler2D shade,detailShade;
+uniform bool movingLens;
 float filteredSun(sampler2D map,vec3 q,float size,float bias,vec2 slope){
  // Compare to the receiving plane at each sampled texel, not to the
  // center depth. This avoids repeating bands on grazing surfaces.
@@ -808,21 +826,7 @@ float direct(vec3 p){
  }
  return mix(1.,.506+.494*o,(1.-fade)*(.6+.4*day)*(1.-storm*.76));
 }
-vec3 air(vec3 ray){
- float glow=pow(max(0.,dot(ray,sun)),5.);
- vec3 c=mix(vec3(.83,.89,.91),vec3(.28,.57,.8),smoothstep(-.04,.83,ray.y));
- c+=glow*vec3(.47,.34,.19)+gold*vec3(.18,.015,-.125)*(1.-ray.y);
- c=mix(c,vec3(1.28,.61,.34)+glow*.53,smoothstep(.64,.99,gold)*exp(-max(.0,ray.y)*4.)*.61);
- c=mix(c,vec3(.41,.485,.555)+.059*glow,storm*.88);
- c=mix(c,vec3(.58,.624,.638),smoothstep(.57,1.,storm)*.95);
- vec3 light=mix(vec3(.034,.061,.127)+.072*glow,c,day);
- if(stormPulse.w>.0001){
-   float center=max(0.,dot(normalize(stormPulse.xyz),ray));
-   float flare=.056+.156*pow(center,3.)+.273*pow(center,17.);
-   light+=vec3(.689,.757,.994)*stormPulse.w*flare;
- }
- return light;
-}
+${skyLight}
 ${inversionNoise}
 vec3 atmos(vec3 col,vec3 p){
  float d=max(.001,length(p));vec3 dir=p/d;
@@ -885,7 +889,7 @@ void finish(vec3 rgb,float a){
  gl_FragDepth=casting?gl_FragCoord.z:log2(max(depth,.000001))*.0581575;
  #endif
  #ifdef ECONOMY
- if(day<.51&&eye.y>=0.){
+ if(!movingLens&&day<.51&&eye.y>=0.){
    vec3 k=clamp(1.-rgb,0.,1.);
    rgb*=1.+(1.-smoothstep(.084,.51,day))*k*k*vec3(.592,.532,.423);
  }

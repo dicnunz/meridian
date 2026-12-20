@@ -1,3 +1,4 @@
+import { passingShade } from './passingShade.js'
 // The ambient part of a pedestrian's shadow narrows under either
 // shoe as the gait transfers weight. Use the two ankle joints, not
 // the character root. The directional silhouettes are a separate pass.
@@ -47,6 +48,7 @@ void main(){
    finish(vec3(.024,.023,.031),min(.623,dark)*pressure.z);
 }`
 export function contacts() {
+  const shades = passingShade()
   const g = new InstancedBufferGeometry()
   g.setAttribute('position', new Float32BufferAttribute([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1], 3))
   g.setIndex([0, 2, 1, 0, 3, 2])
@@ -72,6 +74,7 @@ export function contacts() {
     const p = person.position
     const level = p.y - bell.top
     if (!street && level > 0.002 && level < bell.gallery - 0.002) return
+    shades.take(person, d, street, slope)
     const { x: w, y: h } = person.scale
     const j = person.userData.joints
     const a = j[5].elements,
@@ -87,6 +90,7 @@ export function contacts() {
     n++
   }
   function end() {
+    shades.end()
     g.instanceCount = n
     o.visible = n > 0
     if (n) incline.needsUpdate = stand.needsUpdate = feet.needsUpdate = weight.needsUpdate = true

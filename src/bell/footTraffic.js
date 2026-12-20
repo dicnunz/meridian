@@ -160,7 +160,8 @@ export function stationGuests(p, t, people, fast) {
   visitor.z = p.z - bell.z
   for (let a of house.simulate(t)) {
     const { id, index, seed, k } = a.person
-    if (fast && index % 3 === 2) continue
+    // The same walkers must remain present through a quality change.
+    // Their individual outfits and silhouettes already have motion LOD.
     const pose = (a.pose ??= {
       shop: 413100 + index,
       item: passengerItem(k, index),
