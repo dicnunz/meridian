@@ -43,9 +43,15 @@ if (duration === 125) {
   assert.equal(picture.color_primaries, 'bt709')
   assert.equal(picture.color_transfer, 'iec61966-2-1')
   assert.equal(picture.level, 41)
-  const head=fs.readFileSync(file).subarray(0,307200)
+  const head = Buffer.alloc(307200),
+    fd = fs.openSync(file, 'r')
+  try {
+    fs.readSync(fd, head)
+  } finally {
+    fs.closeSync(fd)
+  }
   assert(head.indexOf('moov') > 0 && head.indexOf('moov') < head.indexOf('mdat'))
-  assert(head.includes(Buffer.from('636f6c726e636c780001000d000100','hex')))
+  assert(head.includes(Buffer.from('636f6c726e636c780001000d000100', 'hex')))
 }
 assert(Math.abs(Number(sound.duration) - duration) < 0.03)
 assert(picture.width === (long ? 1920 : 1280) && picture.height === (long ? 1080 : 720))
@@ -164,9 +170,16 @@ const contrast = sorted('sd'),
 function limits(key, series) {
   return [series[0][key], series.at(-1)[key]]
 }
+const digest = createHash('sha256')
+for await (const block of fs.createReadStream(file)) digest.update(block)
+fs.writeFileSync(path.join(folder, 'English.srt'), srt + '\n')
+fs.writeFileSync(
+  path.join(folder, 'English.vtt'),
+  'WEBVTT\n\n' + srt.replaceAll(/(\d\d:\d\d:\d\d),(\d\d\d)/g, '$1.$2') + '\n',
+)
 const report = {
   file: path.basename(file),
-  sha256: createHash('sha256').update(fs.readFileSync(file)).digest('hex'),
+  sha256: digest.digest('hex'),
   width: picture.width,
   height: picture.height,
   seconds: duration,
