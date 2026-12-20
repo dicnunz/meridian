@@ -11,10 +11,8 @@ try {
     if (m.type() === 'error') errors.push(m.text())
   })
   page.setDefaultTimeout(420000)
-  const preview = process.env.MERIDIAN_BUILD
-    ? await oneFile(page, process.env.MERIDIAN_BUILD + '/index.html')
-    : null
-  await page.goto((preview?.root || 'http://127.0.0.1:3000/') + '?still')
+  const preview = await oneFile(page, (process.env.MERIDIAN_BUILD || 'dist') + '/index.html')
+  await page.goto(preview.root + '?still', { waitUntil: 'commit' })
   await page.waitForFunction(() => window.ready)
   const steps = await page.evaluate(() => {
     const { p, landAt, keys, move, mode, cruise, ground, frame, settings } = check
@@ -172,7 +170,16 @@ try {
     visit(places[1])
     settings.hour = 21.1
     draw()
-    ok.push(!p.snow && check.U.streetLights.value.x === 1)
+    // Port Aurora has measured local lamps in addition to the base street light.
+    const { streetLights, streetEmitters } = check.U
+    const lamps = streetEmitters.value.filter((v) => v.w > 0 && Math.hypot(v.x - p.x, v.z - p.z) < 90)
+    console.log('Port Aurora night', p.x, p.z, streetLights.value.x, streetLights.value.y, lamps.length)
+    ok.push(
+      !p.snow &&
+        streetLights.value.x === 2 &&
+        Math.abs(streetLights.value.y - check.ground(p.x, p.z)) < 0.001 &&
+        lamps.length > 0,
+    )
     mode('rail')
     tick(3)
     draw()

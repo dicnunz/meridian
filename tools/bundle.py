@@ -11,34 +11,35 @@ NOTICES = ("CREDITS.md", "THREE-LICENSE.txt", "FFLATE-LICENSE.txt")
 
 
 def sources():
-    manifest = [
-        ".gitignore", ".prettierrc.json", "package.json", "package-lock.json", "README.md", "TESTING.md",
-        "START-HERE.txt", "play.py", "fetch.py", "test.json", *NOTICES,
-        "guide/atlas.json", "guide/relief.jpg", "guide/README.md", "guide/plates.txt",
-        "guide/book.py", "guide/check.py", "guide/crossing.py", "lookouts/PHOTOSPHERES.txt",
-        "flightlog/lap.html", "flightlog/lap.js", "flightlog/circuit24.mjs",
-        "flightlog/makeLap.py", "flightlog/testLap.mjs"
-    ]
-    if (ROOT / "verification.json").is_file():
-        manifest.append("verification.json")
-    for plate in (ROOT / "guide" / "plates.txt").read_text().splitlines():
-        manifest.append("guide/plates/" + plate)
-    for name in manifest:
+    # The full source tree includes nested modules, shader assets, credit
+    # notices and tests. Never include local QA, personal work notes, build
+    # output, repository metadata, a private checkpoint or browser data.
+    for name in (".gitignore", ".prettierrc.json", "package.json", "package-lock.json",
+                 "README.md", "TESTING.md", "VALIDATION.md", "START-HERE.txt", "BELLWETHER.md", "DESIGN.md",
+                 "play.py", "fetch.py", "build.js", "film.js", "independent.js", "verify.js",
+                 "survey.js", "test.js", "test.json", *NOTICES):
         yield name, ROOT / name
-    for pattern in ("*.js", "src/*.js", "src/*.css", "src/*.html", "assets/*.*",
-                    "assets/landmarks/*.webp", "assets/postcards/*.jpg",
-                    "tools/*.js", "tools/*.py", "tools/*.cpp", "tools/*.sh", "tools/chamber.json",
-                    "lookouts/*.js", "lookouts/*.html", "lookouts/*.css", "lookouts/plates/*.webp",
-                    "lookouts/plates/*.json"):
-        for file in ROOT.glob(pattern):
-            if file.name not in ("grove.cpp", "grove.png", "leafy_grass.jpg"):
-                yield file.relative_to(ROOT).as_posix(), file
+    suffixes = {".js", ".mjs", ".py", ".cpp", ".hpp", ".sh", ".json", ".html", ".css",
+                ".txt", ".md", ".png", ".jpg", ".webp", ".mp3", ".webm", ".dat"}
+    for tree in ("src", "assets", "tools", "lookouts", "guide", "reports"):
+        for file in (ROOT / tree).rglob("*"):
+            name = file.relative_to(ROOT)
+            if any(part.startswith(".") or part in {"proof", "__pycache__", "node_modules"} for part in name.parts):
+                continue
+            if not file.is_file() or file.is_symlink() or file.suffix not in suffixes or file.name == "Meridian-field-guide.html":
+                continue
+            yield name.as_posix(), file
 
 
-def portable(guide, viewer):
+def portable(guide, viewer, film, captions):
     yield "Meridian.html", ROOT / "dist" / "index.html"
     yield "Meridian-Field-Guide.pdf", guide
+    yield "Meridian-Field-Guide.html", guide.with_suffix(".html")
     yield "Meridian-360.html", viewer
+    if film:
+        yield "Meridian-Travel.mp4", film
+        for ext in (".srt", ".vtt"):
+            yield "Meridian-Travel" + ext, captions.with_suffix(ext)
     yield "START-HERE.txt", ROOT / "START-HERE.txt"
     yield "play.py", ROOT / "play.py"
     for name in NOTICES:
@@ -64,7 +65,7 @@ def sphere_metadata(payload):
             tags = {k[len(prefix):]: v for k, v in attributes.items() if k.startswith(prefix)}
         i += 2 + length
     assert tags and tags['ProjectionType'] == 'equirectangular' and tags['UsePanoramaViewer'] == 'True'
-    assert size == (6144, 3072)
+    assert size == (8192, 4096)
     for key in ('FullPano', 'CroppedAreaImage'):
         assert size == tuple(int(tags[key + dim + 'Pixels']) for dim in ('Width', 'Height'))
     assert int(tags['CroppedAreaLeftPixels']) == int(tags['CroppedAreaTopPixels']) == 0
@@ -75,7 +76,7 @@ def sphere_metadata(payload):
 
 def spheres(folder):
     data = json.loads((folder / 'results.json').read_text())
-    assert len(data) == 8 and len(set(d['game'] for d in data)) == 1
+    assert len(data) == 20 and len(set(d['game'] for d in data)) == 1
     for i, record in enumerate(data, 1):
         name = record['file']
         assert Path(name).name == name and name.startswith(f'{i:02}-') and name.endswith('.jpg')
@@ -86,6 +87,7 @@ def spheres(folder):
         assert len(record['check']['faces']) == 6
         yield name, file
     yield 'START-HERE.txt', ROOT / 'lookouts' / 'PHOTOSPHERES.txt'
+    yield 'CREDITS.md', ROOT / 'CREDITS.md'
 
 
 def assemble(files, output, prefix):
@@ -96,9 +98,9 @@ def assemble(files, output, prefix):
             assert arc not in records
             payload = source.read_bytes()
             records[arc] = sha256(payload).digest()
-            item = ZipInfo(arc, (2026, 12, 13, 0, 0, 0))
+            item = ZipInfo(arc, (2026, 12, 20, 0, 0, 0))
             item.create_system = 3
-            mode = 0o100755 if name.endswith(".sh") or name == "play.py" else 0o100644
+            mode = source.stat().st_mode & 0o100777
             item.external_attr = mode << 16
             archive.writestr(item, payload, compress_type=ZIP_DEFLATED, compresslevel=6)
     with ZipFile(output) as archive:
@@ -115,10 +117,13 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--guide", type=Path, default=ROOT / "guide/Meridian-field-guide.pdf")
     parser.add_argument("--viewer", type=Path, default=ROOT / "Meridian-360.html")
+    parser.add_argument("--film", type=Path, help="Include the optional compact 1080p tour.")
+    parser.add_argument("--captions", type=Path, default=ROOT / "Meridian-The-Hours-Between.srt",
+                        help="Base path for matching SRT and WebVTT captions.")
     parser.add_argument("--spheres", type=Path, default=ROOT / "qa" / "spheres")
     opts = parser.parse_args()
     if opts.kind == "portable":
-        assemble(portable(opts.guide, opts.viewer), opts.output, "Meridian/")
+        assemble(portable(opts.guide, opts.viewer, opts.film, opts.captions), opts.output, "Meridian/")
     elif opts.kind == "spheres":
         assemble(spheres(opts.spheres), opts.output, "Meridian-photospheres/")
     else:

@@ -7,15 +7,20 @@ from shutil import copyfileobj
 import webbrowser
 
 
-def locate_game(panoramas):
+def locate_game(panoramas, guide):
     here = Path(__file__).resolve().parent
+    if guide:
+        book = here / "Meridian-Field-Guide.html"
+        if book.is_file() and not book.is_symlink():
+            return book
+        raise SystemExit("Extract Meridian-Field-Guide.html first.")
     if panoramas:
         viewer = here / "Meridian-360.html"
-        if viewer.is_file():
+        if viewer.is_file() and not viewer.is_symlink():
             return viewer
         raise SystemExit("Extract Meridian-360.html first or run node lookouts/assemble.js.")
     for candidate in (here / "Meridian.html", here / "dist" / "index.html"):
-        if candidate.is_file():
+        if candidate.is_file() and not candidate.is_symlink():
             return candidate
     raise SystemExit("Extract the offline package first or build the game with npm run build.")
 
@@ -24,13 +29,23 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8765, help="Keep the same port to find your local saves.")
     parser.add_argument("--no-browser", action="store_true", help="Print the address without opening it.")
-    parser.add_argument("--panoramas", action="store_true", help="Open the 360 degree gallery instead of the game.")
+    start = parser.add_mutually_exclusive_group()
+    start.add_argument("--guide", action="store_true", help="Open the illustrated guide with playable stops.")
+    start.add_argument("--panoramas", action="store_true", help="Open the 360 degree gallery instead of the game.")
     args = parser.parse_args()
-    game = locate_game(args.panoramas)
-    filename = "Meridian-360.html" if args.panoramas else "Meridian.html"
+    game = locate_game(args.panoramas, args.guide)
+    filename = game.name if args.guide or args.panoramas else "Meridian.html"
+
+    documents = {"/": game, "/" + filename: game, "/index.html": game}
+    if args.panoramas or args.guide:
+        # Only exact, adjacent, non-symlinked destinations linked from
+        # the guide or photo index. There is no general file serving.
+        for name in (["Meridian.html", "Meridian-360.html"] if args.guide else ["Meridian.html"]):
+            neighbour = game.with_name(name)
+            if not neighbour.is_symlink() and neighbour.is_file():
+                documents["/" + name] = neighbour
 
     class Player(BaseHTTPRequestHandler):
-        # Limit responses to the one portable game file. Never serve the user's folder.
         def do_HEAD(self):
             self.serve_game(head=True)
 
@@ -39,12 +54,13 @@ def main():
 
         def serve_game(self, head):
             page = self.path.partition("?")[0]
-            if page not in ("/", "/" + filename, "/index.html"):
+            document = documents.get(page)
+            if document is None:
                 self.send_error(404)
                 return
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(game.stat().st_size))
+            self.send_header("Content-Length", str(document.stat().st_size))
             self.send_header("Cache-Control", "no-cache")
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header(
@@ -56,7 +72,7 @@ def main():
             self.end_headers()
             if not head:
                 try:
-                    with game.open("rb") as stream:
+                    with document.open("rb") as stream:
                         copyfileobj(stream, self.wfile, length=262144)
                 except (ConnectionResetError, BrokenPipeError):
                     pass

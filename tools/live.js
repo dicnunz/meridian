@@ -5,7 +5,9 @@ import { strict as assert } from 'node:assert'
 import { chromium } from 'playwright'
 import { launchOptions } from './chromium.js'
 import { oneFile } from './isolated.js'
+import { presentationScale } from '../src/quality.js'
 import fs from 'node:fs'
+import { createHash } from 'node:crypto'
 const [root = 'dist', folder = 'qa/live'] = process.argv.slice(2)
 fs.mkdirSync(folder, { recursive: true })
 const browser = await chromium.launch(launchOptions())
@@ -77,7 +79,16 @@ try {
     const debug = gl.getExtension('WEBGL_debug_renderer_info')
     return debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)
   })
-  const report = { renderer, viewport: [1280, 720], startupMs, errors, results }
+  const report = {
+    game: createHash('sha256')
+      .update(fs.readFileSync(root + '/index.html'))
+      .digest('hex'),
+    renderer,
+    viewport: [1280, 720],
+    startupMs,
+    errors,
+    results,
+  }
   const save = () => fs.writeFileSync(folder + '/results.json', JSON.stringify(report, null, 2))
   console.log('Startup', renderer, startupMs)
   save()
@@ -148,23 +159,28 @@ try {
     await page.locator('#menu').waitFor({ state: 'hidden' })
   }
   await press('b')
-  const auto = await measured('01-farm-adaptive', 'walk', ['w'])
+  const auto = await measured('01-court-adaptive', 'walk', ['w'])
   assert.equal(auto.quality, 'auto')
   for (const [label, value] of [
     ['01b-farm-ultra', '1.5'],
     ['01c-farm-high', '1'],
     ['01d-farm-balanced', '.75'],
+    ['01e-farm-smooth', '.55'],
   ]) {
     await adjust(value)
     await visit(1)
     const setting = await measured(label, 'walk', ['w'])
     assert.equal(setting.quality, value)
-    assert(setting.samples.some((sample) => sample.w === Math.round(1280 * Number(value))))
+    // At the two movement settings the final canvas is larger than the
+    // internal colour buffer. Check the reconstructed presentation size.
+    const scale = presentationScale(1280, 720, Number(value))
+    assert(setting.samples.some((s) => s.w === Math.round(1280 * scale) && s.h === Math.round(720 * scale)))
   }
   await adjust('.4')
   await visit(1)
   const low = await measured('02-farm-low', 'walk', ['w'])
   assert.equal(low.quality, '.4')
+  assert(low.samples.some((s) => s.w === 1024 && s.h === 576))
   await press('f')
   await measured('03-climb', 'fly', ['Shift', 'e'])
   await measured('04-over-the-lake', 'fly', ['d'])
@@ -180,6 +196,14 @@ try {
   await adjust('.4', 3, 21.47)
   const city = await measured('07-rain', 'walk', ['ArrowLeft'])
   assert.equal(city.weather, 'Rain')
+  await visit(40)
+  await adjust('.55', 1, 19.05)
+  const fair = await measured('07b-fair', 'walk', ['ArrowRight'])
+  assert.equal(fair.quality, '.55')
+  await visit(41)
+  await adjust('auto', 1, 9.5)
+  const port = await measured('07c-harbour', 'walk', ['ArrowLeft'])
+  assert.equal(port.quality, 'auto')
   await adjust('auto')
   await visit(34)
   await page.waitForFunction(() => document.getElementById('liftlabel').textContent.includes('Balloon'))
@@ -199,8 +223,8 @@ try {
   report.returned = true
   report.requests = local.requests.length
   save()
-  assert.equal(results.length, 11)
-  console.log('All eleven production samples complete. Returned to Haven.')
+  assert.equal(results.length, 14)
+  console.log('All fourteen production samples complete. Returned to Haven.')
 } finally {
   await browser.close()
 }

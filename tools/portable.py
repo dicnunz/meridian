@@ -8,12 +8,13 @@ import sys
 from urllib.parse import urlsplit
 
 
-def check(folder, panoramas):
+def check(folder, mode):
     args = [sys.executable, str(folder / "play.py"), "--no-browser", "--port", "0"]
-    if panoramas:
-        args.append("--panoramas")
-    filename = "Meridian-360.html" if panoramas else "Meridian.html"
-    other = "Meridian.html" if panoramas else "Meridian-360.html"
+    if mode:
+        args.append(mode)
+    names = ["Meridian.html", "Meridian-360.html", "Meridian-Field-Guide.html"]
+    index = {None: 0, "--panoramas": 1, "--guide": 2}[mode]
+    filename = names[index]
     process = subprocess.Popen(args, stdout=subprocess.PIPE, text=True)
     try:
         uri = urlsplit(process.stdout.readline().split()[-1])
@@ -30,11 +31,20 @@ def check(folder, panoramas):
                 assert "default-src 'none'" in reply.headers["Content-Security-Policy"]
                 content = reply.read()
                 assert content == (payload if method == "GET" else b"")
-        for path in ("/" + other, "/play.py", "/START-HERE.txt", "/Credits/CREDITS.md", "/Meridian-Field-Guide.pdf"):
+        hidden = ["/play.py", "/START-HERE.txt", "/Meridian-Travel.mp4", "/Meridian-Travel.srt", "/Credits/CREDITS.md", "/Meridian-Field-Guide.pdf",
+                  "/unrelated", "/Meridian.html.zip", "/%2e%2e/", "/Meridian%2ehtml", "/dist/index.html"]
+        for other in names[:index]:
+            with closing(HTTPConnection(uri.hostname, uri.port, timeout=45)) as http:
+                http.request("GET", "/" + other + "?site=40&look=watch")
+                reply = http.getresponse()
+                assert reply.status == 200
+                assert reply.read() == (folder / other).read_bytes()
+        hidden.extend("/" + other for other in names[index + 1:])
+        for path in hidden:
             with closing(HTTPConnection(uri.hostname, uri.port, timeout=15)) as http:
                 http.request("GET", path)
                 assert http.getresponse().status == 404
-        print(f"Loopback only. {filename} matches. Companion files kept private.")
+        print(f"Loopback only. {filename} matches. Unrelated files kept private.")
         print(sha256(payload).hexdigest())
     finally:
         process.terminate()
@@ -42,6 +52,6 @@ def check(folder, panoramas):
 
 
 if __name__ == "__main__":
-    for panoramas in (False, True):
-        check(Path(sys.argv[1]).resolve(), panoramas)
+    for mode in (None, "--panoramas", "--guide"):
+        check(Path(sys.argv[1]).resolve(), mode)
 
