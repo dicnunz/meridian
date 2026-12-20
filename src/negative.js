@@ -27,6 +27,7 @@ const depthRead = `
 `
 const develop = `
   uniform sampler2D stillImage;
+  uniform bool spherical;
   uniform vec2 texel,focusPlane;
   uniform vec4 settings;
   const vec3 luma=vec3(.239,.657,.104);
@@ -168,6 +169,7 @@ const develop = `
       vec3 grains=1.13*vec3(g)+mix(tri,vec3(tri.x),.453+.547*mono)*.51;
       rgb+=grains*grainLevel*.067*(.421+2.38*mask*(1.-mask));
     }
+    if(spherical)return rgb;
     vec2 edge=(st-.5)*1.46;
     return rgb*(1.-.078*pow(dot(edge,edge),1.46));
   }
@@ -219,6 +221,7 @@ export function photographicPlate(renderer, uniforms, quad, decode) {
     stillImage: { value: plate.texture },
     crosshair: { value: new T.Vector2() },
     preview: { value: true },
+    spherical: { value: false },
     cockpit: { value: false },
     settings: { value: new T.Vector4() },
     focusPlane: { value: new T.Vector2() },
@@ -239,6 +242,7 @@ export function photographicPlate(renderer, uniforms, quad, decode) {
   const point = new Uint8Array(4)
   return {
     active: false,
+    spherical: false,
     target() {
       if (!this.active) return null
       plate.setSize(renderer.domElement.width, renderer.domElement.height)
@@ -261,6 +265,7 @@ export function photographicPlate(renderer, uniforms, quad, decode) {
       const { width, height } = renderer.domElement
       const power = defocus(height, width / height, opt.mm, opt.f, opt.focus)
       parameters.preview.value = !printing
+      parameters.spherical.value = this.spherical
       parameters.focusPlane.value.set(power / (height * 0.036), inverseFocus(opt.focus))
       parameters.settings.value.set(opt.ev, (opt.wb - 5500) / 2700, opt.profile, opt.grain)
       screen.material = process
@@ -268,7 +273,7 @@ export function photographicPlate(renderer, uniforms, quad, decode) {
       renderer.render(scene, camera)
     },
     release() {
-      this.active = false
+      this.active = this.spherical = false
       plate.setSize(1, 1)
     },
   }

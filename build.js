@@ -31,6 +31,18 @@ const workshop = await build({
   legalComments: 'inline',
   target: 'es2020',
 })
+// The little panorama that visitors can take home is a second, self-contained
+// HTML document. Its inline program has no game resources or external requests.
+const enclosed = await build({
+  entryPoints: ['lookouts/enclosure.js'],
+  bundle: true,
+  write: false,
+  minify: true,
+  target: 'es2020',
+})
+const panoramaPage = fs
+  .readFileSync('lookouts/enclosure.html', 'utf8')
+  .replace('/*__SPHERE__*/', () => enclosed.outputFiles[0].text.replace(/<\/script/gi, '<\\/script'))
 const symbols = !!process.env.MERIDIAN_SYMBOLS
 const res = await build({
   ...(symbols ? { sourcemap: 'external', sourcesContent: false, outfile: 'meridian.js' } : {}),
@@ -39,6 +51,7 @@ const res = await build({
   banner: { js: 'const WORKSHOP_SOURCE=' + JSON.stringify(workshop.outputFiles[0].text) + ';' },
   plugins: process.env.MERIDIAN_PROFILE ? [(await import('./tools/instrument.js')).instrument()] : [],
   entryPoints: ['src/main.js'],
+  define: { SPHERE_PAGE: JSON.stringify(panoramaPage) },
   bundle: true,
   write: false,
   minify: true,

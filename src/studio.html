@@ -5,6 +5,10 @@
     </button>
     <h2 id="studioTitle">Photo mode</h2>
     <span id="freezeLocation"></span>
+    <button id="wholeSky" title="Make a 360° photograph (O)" aria-haspopup="dialog" aria-label="360 degree panorama">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+      360°
+    </button>
     <button id="takePhoto" title="Save photograph (P)">
       <svg viewBox="0 0 24 24">
         <path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z" />
@@ -88,5 +92,56 @@
   <div id="cameraGuide">
     <span>Drag to frame</span><span>Tap to focus</span><span>Scroll to zoom</span>
     <span id="filmCounter"></span>
+  </div>
+</dialog>
+
+<dialog id="wideStudio" aria-labelledby="wideTitle">
+  <div id="wideTop">
+    <button type="button" id="wideBack" aria-label="Back to Photo mode" title="Back to Photo mode (Esc)">
+      <svg viewBox="0 0 24 24"><path d="M20 12H4m6-6-6 6 6 6"/></svg>
+    </button>
+    <h2 id="wideTitle">360° panorama</h2>
+    <span id="wideCaption"></span>
+    <span id="wideHeading"></span>
+  </div>
+  <div id="wideScene">
+    <canvas id="wideBackground" aria-hidden="true"></canvas>
+    <div id="wideLook" hidden tabindex="0" role="region" aria-label="Panorama. Drag or use arrows to turn, pinch or press plus or minus to zoom."></div>
+    <div id="wideReticle" hidden></div>
+    <section id="wideSetup">
+      <svg class="wideIcon" viewBox="0 0 92 66" aria-hidden="true">
+        <circle cx="46" cy="33" r="29"/><ellipse cx="46" cy="33" rx="14" ry="29"/>
+        <path d="M18.7 23c11 4 42 4 54.6 0M19 44c11-4 42-4 54 0"/>
+        <path class="wideGold" d="M11 26q-8 3-8 7c0 11 86 11 86 0q0-4-8-7M41 36l7 5-7 5"/>
+      </svg>
+      <h3>Every direction at once</h3>
+      <p>Keep your exposure, color and heading. We’ll level the camera, use deep focus and stitch six views into one.</p>
+      <label for="wideSize">Image size
+        <select id="wideSize">
+          <option value="2048">2048 × 1024</option>
+          <option value="4096" selected>4096 × 2048</option>
+          <option value="5120">5120 × 2560</option>
+        </select>
+      </label>
+      <button type="button" id="wideStart" class="wideAccent">Take panorama</button>
+      <p id="wideError" role="alert"></p>
+    </section>
+    <section id="wideBusy" hidden>
+      <h3 id="wideAction" role="status">Preparing the lens…</h3>
+      <progress id="wideProgress" value="0" max="100" aria-labelledby="wideAction"></progress>
+      <div id="wideStrips" aria-hidden="true"></div>
+      <button type="button" id="wideCancel">Cancel</button>
+    </section>
+    <div id="wideCompose" hidden>
+      <button type="button" id="wideHome">Reset</button>
+      <button type="button" id="wideSpin" aria-pressed="false">Auto</button>
+    </div>
+  </div>
+  <div id="wideBottom">
+    <span id="wideAdvice">Save a 360° JPEG or a page that opens in any modern browser.</span>
+    <div id="wideExports" hidden>
+      <button type="button" id="wideHTML" title="Download a self-contained HTML panorama with drag and zoom controls">Save viewer</button>
+      <button type="button" id="wideJPG" class="wideAccent" title="Download an equirectangular JPEG with GPano metadata">Save 360° JPG</button>
+    </div>
   </div>
 </dialog>

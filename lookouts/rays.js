@@ -1,23 +1,25 @@
 // A perspective ray per screen pixel. Project to the dominant cube face
 // in the local east-up-north frame. The gutter contains the real scene,
 // so filtering an edge never reads an unrelated pixel or the background.
-function decodeCube(images) {
+function decodeCube(images, plates) {
   const tmp = document.createElement('canvas')
   const ctx = tmp.getContext('2d', { willReadFrequently: true, alpha: false })
   const small =
     (navigator.deviceMemory && navigator.deviceMemory <= 2) ||
     (matchMedia('(pointer:coarse)').matches && Math.min(innerWidth, innerHeight) < 600)
-  const full = Math.min(images[0].naturalWidth, small ? 1024 : 2048)
+  const full = plates?.n || Math.min(images[0].naturalWidth, small ? 1024 : 2048)
   const sizes = full > 600 ? [full, Math.round(full / 2)] : [full]
-  const levels = sizes.map((n) => {
-    tmp.width = tmp.height = n
-    ctx.imageSmoothingQuality = 'high'
-    const faces = images.map((img) => {
-      ctx.drawImage(img, 0, 0, n, n)
-      return new Uint32Array(ctx.getImageData(0, 0, n, n).data.buffer)
-    })
-    return { faces, n }
-  })
+  const levels = plates
+    ? [plates]
+    : sizes.map((n) => {
+        tmp.width = tmp.height = n
+        ctx.imageSmoothingQuality = 'high'
+        const faces = images.map((img) => {
+          ctx.drawImage(img, 0, 0, n, n)
+          return new Uint32Array(ctx.getImageData(0, 0, n, n).data.buffer)
+        })
+        return { faces, n }
+      })
   tmp.width = tmp.height = 1
   const layer = document.createElement('canvas')
   layer.id = 'box'
@@ -154,5 +156,40 @@ function decodeCube(images) {
       else if (time < 15) budget = Math.min(900000, budget * 1.061)
     }
   }
-  return { layer, project }
+  // The same filter is used for flat JPEGs. Read the top level only.
+  function raster(margin) {
+    const { n, faces } = levels[0],
+      centre = 0.5 * n - 0.5,
+      lens = (0.5 * n) / margin
+    const low = 1 / Math.max(1, margin - 2.5 / n),
+      cut = low * lens
+    return (east, up, north) => {
+      const ax = Math.abs(east),
+        ay = Math.abs(up),
+        az = Math.abs(north)
+      let side, x, y, k
+      if (ay > ax && ay > az) {
+        side = up > 0 ? 4 : 5
+        x = east
+        y = up > 0 ? north : -north
+        k = lens / ay
+      } else if (ax > az) {
+        side = east > 0 ? 1 : 3
+        x = east > 0 ? -north : north
+        y = -up
+        k = lens / ax
+      } else {
+        side = north > 0 ? 0 : 2
+        x = north > 0 ? east : -east
+        y = -up
+        k = lens / az
+      }
+      const colour = sample(faces[side], n, centre + x * k, centre + y * k)
+      return Math.max(Math.abs(x), Math.abs(y)) * k > cut
+        ? soften(colour, side, faces, n, centre, lens, east, up, north, k / lens, low)
+        : colour
+    }
+  }
+  return { layer, project, raster }
 }
+export { decodeCube }

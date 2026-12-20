@@ -30,6 +30,7 @@ uniform bool underLights;
 uniform vec2 texel;
 uniform float gold,storm,bloom,filterEdge;
 uniform vec3 spray;
+uniform bool panoramic;
 ${printResponse}
 ${reconstruction}
 ${resolveHistory}
@@ -78,7 +79,7 @@ void main(){
     c=c*(1.-over.a*mask)+over.rgb*mask;
   }
   ${opticalResolve}
-  if(spray.y>.008){
+  if(!panoramic && spray.y>.008){
     // Condensation in the spray cone. Each bead slowly slides and
     // refracts its own copy of the scene. Clear the middle first.
     float aspect=texel.y/texel.x;
@@ -120,7 +121,8 @@ void main(){
       }
     }
   }
-  c=stock(c,st);
+  // A sphere has no frame edges. Keep all six faces on one exposure.
+  c=stock(c,panoramic?vec2(.5):st);
   if(writeHistory){
     float z=decodeZ(texture2D(depthMap,src).r);
     c=stableMotion(c,c-baseColour,z);
@@ -204,6 +206,7 @@ export function optics(renderer, U, floatDepth = false) {
     reduced: { value: false },
     occlusion: { value: 0.95 },
     spray: { value: new T.Vector3() },
+    panoramic: { value: false },
     bloom: { value: 1 },
     filterEdge: { value: 0 },
     macroPlane: { value: 0 },
@@ -405,7 +408,8 @@ export function optics(renderer, U, floatDepth = false) {
         renderer.setRenderTarget(volume)
         renderer.render(film, camera)
       }
-      expose(renderer, screen, film, camera)
+      uniforms.panoramic.value = still.spherical
+      if (!still.spherical) expose(renderer, screen, film, camera)
       screen.material = display
       if (uniforms.macroPlane.value > 0 && uniforms.macroIris.value > 0) {
         if (!proof) {

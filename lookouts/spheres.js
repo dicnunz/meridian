@@ -1,6 +1,7 @@
 // Offline globe renderer. Trace four evenly spaced directions per pixel
 // into the same game cubemap used by the drag-to-look panorama viewer.
 // Positive longitude rotates clockwise from local north to local east.
+import { packet } from './panorama.js'
 import fs from 'node:fs'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -163,46 +164,9 @@ function save(name, config, info, rgb) {
     rgb,
   )
   assert.equal(jpeg.readUInt16BE(0), 0xffd8)
-  const heading = (((info.yaw / radians) % 360) + 360) % 360
-  const tags = {
-    UsePanoramaViewer: 'True',
-    ProjectionType: 'equirectangular',
-    CaptureSoftware: 'Meridian',
-    StitchingSoftware: 'Meridian',
-    PoseHeadingDegrees: heading.toFixed(6),
-    PosePitchDegrees: 0,
-    PoseRollDegrees: 0,
-    InitialViewHeadingDegrees: heading.toFixed(6),
-    InitialViewPitchDegrees: (info.pitch / radians).toFixed(6),
-    InitialViewRollDegrees: 0,
-    InitialHorizontalFOVDegrees: config.angle,
-    FullPanoWidthPixels: width,
-    FullPanoHeightPixels: height,
-    CroppedAreaImageWidthPixels: width,
-    CroppedAreaImageHeightPixels: height,
-    CroppedAreaLeftPixels: 0,
-    CroppedAreaTopPixels: 0,
-    SourcePhotosCount: 6,
-  }
-  const fields = Object.entries(tags)
-    .map(([k, v]) => ' GPano:' + k + '="' + v + '"')
-    .join('\n')
-  const markup = [
-    '<?xpacket begin="\ufeff" id="W5M0MpCehiHzreSzNTczkc9d"?>',
-    '<x:xmpmeta xmlns:x="adobe:ns:meta/">',
-    '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">',
-    '<rdf:Description rdf:about="" xmlns:GPano="http://ns.google.com/photos/1.0/panorama/"',
-    fields + '/>',
-    '</rdf:RDF>',
-    '</x:xmpmeta>',
-    '<?xpacket end="w"?>',
-  ].join('\n')
-  const xmp = Buffer.from('http://ns.adobe.com/xap/1.0/\0' + markup)
-  const prefix = Buffer.alloc(4)
-  prefix.writeUInt16BE(0xffe1, 0)
-  prefix.writeUInt16BE(xmp.length + 2, 2)
+  const xmp = packet(width, height, info.yaw, info.pitch, config.angle)
   const pos = jpeg.readUInt16BE(2) === 0xffe0 ? 4 + jpeg.readUInt16BE(4) : 2
-  const image = Buffer.concat([jpeg.subarray(0, pos), prefix, xmp, jpeg.subarray(pos)])
+  const image = Buffer.concat([jpeg.subarray(0, pos), xmp, jpeg.subarray(pos)])
   fs.writeFileSync(name, image)
   return { file: path.basename(name), bytes: image.length, sha256: sha(image) }
 }

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1720">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<link rel="icon" href="data:,">
+<title>Meridian · 360°</title>
+<style>
+*{box-sizing:border-box}body{--space:clamp(14px,3vw,42px);margin:0;background:#0a1720;color:#fff;font:14px system-ui,sans-serif;overflow:hidden}
+#view,#view canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:none;user-select:none}
+#view canvas:active{cursor:grabbing}
+header{pointer-events:none;position:fixed;inset:0 0 auto;padding:max(var(--space),env(safe-area-inset-top)) var(--space) 64px max(var(--space),env(safe-area-inset-left));background:linear-gradient(180deg,#061019b0,transparent);text-shadow:0 1px 5px #001324}
+h1{margin:.2em 60px 0 0;font:500 clamp(19px,3vw,34px)/1.16 Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+small{font:600 11px system-ui;letter-spacing:.18em;text-transform:uppercase}#angle{font-variant-numeric:tabular-nums;color:#ffdb98;margin-left:9px}
+nav,#clean{border:1px solid #ffffff2e;background:#08171edb;position:fixed;border-radius:29px;box-shadow:0 3px 18px #0002}
+nav{bottom:max(var(--space),env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;padding:4px;gap:2px}
+button{font:600 13px system-ui;border:0;color:#fff;background:transparent;cursor:pointer;border-radius:25px;min-height:39px;min-width:38px;padding:0 clamp(6px,1.7vw,19px)}
+button:hover,button:focus-visible{background:#284050}button:focus-visible{outline:2px solid #ffdb98}
+button[aria-pressed=true],#print{background:#ffdb98;color:#14232c}
+#clean{right:max(var(--space),env(safe-area-inset-right));top:max(var(--space),env(safe-area-inset-top));padding:0 14px}
+#note{position:fixed;bottom:calc(max(var(--space),env(safe-area-inset-bottom)) + 60px);left:50%;transform:translateX(-50%);background:#08171edb;color:#e0edee;max-width:90vw;width:max-content;padding:9px 14px;border-radius:9px;font-size:13px;pointer-events:none;text-align:center}
+.quiet nav,.quiet header,.quiet #note{display:none}.quiet #clean{opacity:.35}.quiet #clean:focus-visible,.quiet #clean:hover{opacity:1}
+@media(max-height:365px){#note{display:none}header{padding-bottom:28px}}
+@media(max-width:325px){button{padding:0 6px;min-width:33px;font-size:12px}}
+</style>
+<body>
+<main id="view" tabindex="0" aria-label="Panorama. Drag or use the arrows to turn. Zoom with plus or minus. Press Space to turn automatically."></main>
+<header><small>Meridian · 360° <span id="angle"></span></small><h1 id="location"></h1></header>
+<button id="clean" title="Show or hide controls (H)">Hide</button>
+<div id="note" role="status">Opening photograph…</div>
+<nav aria-label="Panorama controls">
+<button id="far" aria-label="Zoom out">−</button><button id="near" aria-label="Zoom in">+</button>
+<button id="home" title="Return to first view (R)">Reset</button><button id="pan" aria-pressed="false">Auto</button>
+<button id="print" title="Save current framing (P)">Save JPG</button>
+</nav>
+<script id="memory" type="application/json">__PHOTOGRAPH__</script>
+<script>/*__SPHERE__*/</script>
+</body></html>

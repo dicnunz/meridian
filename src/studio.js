@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { filmNames, lensCase } from './filmstock.js'
+import { sphereStudio } from './photosphere.js'
 import { mountedPrint } from './photoTags.js'
 import {
   stops,
@@ -246,9 +247,58 @@ export function photoStudio(p, redraw, resume, record, resetKeys) {
   })
   function lock(yes) {
     busy = yes
-    save.disabled = returnButton.disabled = yes
+    save.disabled = returnButton.disabled = $('wholeSky').disabled = yes
     $('cameraTools').inert = yes
     shell.setAttribute('aria-busy', String(yes))
+  }
+  const captureAll = sphereStudio(
+    (n, [yaw, pitch], margin) => {
+      camera.aspect = initial.aspect
+      camera.fov = initial.fov
+      camera.updateProjectionMatrix()
+      renderer.setSize(n, n, false)
+      plate.spherical = true
+      try {
+        redraw(() => {
+          camera.aspect = 1
+          camera.fov = (2 * Math.atan(margin) * 180) / Math.PI
+          camera.rotation.set(pitch, -yaw, 0, 'YXZ')
+          camera.updateProjectionMatrix()
+          camera.updateMatrixWorld()
+        })
+        plate.develop({ ...opt, f: 0, grain: false }, true)
+        if (renderer.getContext().isContextLost()) throw Error('Lost graphics context')
+        return source
+      } finally {
+        plate.spherical = false
+      }
+    },
+    (changed) => {
+      if (changed) lastSample = null
+      lock(false)
+      dimensions()
+      request(true)
+      $('wholeSky').focus({ preventScroll: true })
+    },
+  )
+  $('wholeSky').onclick = () => {
+    if (!ready()) return
+    cancelAnimationFrame(renderId)
+    renderId = 0
+    pointers.clear()
+    tap = null
+    if (!lastSample || renderNeeded) {
+      try {
+        paint(false)
+      } catch (err) {
+        processing('')
+        status('Could not render. Try a smaller frame.')
+        return
+      }
+    }
+    processing('')
+    lock(true)
+    captureAll(opt, canvas)
   }
   save.onclick = async () => {
     if (!ready()) return
@@ -378,6 +428,11 @@ export function photoStudio(p, redraw, resume, record, resetKeys) {
     if (e.code === 'Tab' || e.code === 'Escape') return
     if (busy) {
       e.preventDefault()
+      return
+    }
+    if (e.code === 'KeyO') {
+      e.preventDefault()
+      if (!e.repeat) $('wholeSky').click()
       return
     }
     if (e.code === 'KeyP') {

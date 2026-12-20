@@ -10,7 +10,10 @@ export function assemble(views) {
   return read('template.html')
     .replace('/*__STYLE__*/', () => read('style.css') + '\n' + read('directory.css'))
     .replace('/*__CODE__*/', () =>
-      ['record.js', 'listening.js', 'rays.js', 'directory.js', 'view.js'].map(read).join('\n'),
+      ['record.js', 'listening.js', 'rays.js', 'directory.js', 'view.js']
+        .map(read)
+        .join('\n')
+        .replace('export { decodeCube }', ''),
     )
     .replace('__PLATES__', () =>
       JSON.stringify({ views, margin, sectors, perSector }).replaceAll('<', '\\u003c'),

@@ -69,8 +69,20 @@
   overflow: hidden;
   font-size: 13px;
 }
-#takePhoto {
+#wholeSky {
   margin-left: auto;
+  gap: 7px;
+  background: #203039;
+  border-radius: 6px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #f5f9fa;
+  white-space: nowrap;
+  flex: none;
+}
+#takePhoto {
+  flex: none;
   gap: 9px;
   background: #ffcf84;
   padding: 0 19px;
@@ -403,5 +415,443 @@
   }
   #cameraTools select {
     max-width: 52%;
+  }
+}
+
+#wideStudio {
+  --inset: clamp(12px, 2.7vw, 36px);
+  grid-template-columns: minmax(0, 1fr);
+  position: fixed;
+  inset: 0;
+  max-width: none;
+  max-height: none;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  background: #0c151a;
+  color: #ecf1f2;
+  font:
+    14px/1.38 Arial,
+    sans-serif;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+#wideStudio[open] {
+  display: grid;
+}
+#wideStudio::backdrop {
+  background: #0a1419;
+  backdrop-filter: none;
+}
+#wideStudio [hidden] {
+  display: none !important;
+}
+#wideStudio #wideTop,
+#wideStudio #wideBottom,
+#wideExports,
+#wideCompose {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#wideStudio #wideTop,
+#wideStudio #wideBottom {
+  z-index: 2;
+  padding: 11px max(var(--inset), env(safe-area-inset-right)) 11px
+    max(var(--inset), env(safe-area-inset-left));
+  background: #101a20;
+}
+#wideStudio #wideTop {
+  padding-top: max(11px, env(safe-area-inset-top));
+  border-bottom: 1px solid #ffffff1c;
+}
+#wideStudio #wideBottom {
+  padding-bottom: max(11px, env(safe-area-inset-bottom));
+  border-top: 1px solid #ffffff1c;
+  min-height: 60px;
+}
+#wideStudio h2,
+#wideStudio h3 {
+  font:
+    500 20px/1.14 Arial,
+    sans-serif;
+  margin: 0;
+  letter-spacing: -0.32px;
+}
+#wideStudio h2 {
+  white-space: nowrap;
+}
+#wideCaption,
+#wideAdvice {
+  min-width: 0;
+  color: #abbfc9;
+  font-size: 13px;
+}
+#wideCaption {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border-left: 1px solid #ffffff40;
+  padding-left: 14px;
+}
+#wideHeading {
+  font:
+    500 15px ui-monospace,
+    monospace;
+  color: #ffcf84;
+  min-width: 4ch;
+  text-align: right;
+}
+#wideExports,
+#wideHeading {
+  margin-left: auto;
+}
+#wideStudio button,
+#wideStudio select {
+  font:
+    600 14px Arial,
+    sans-serif;
+  color: #f9fcff;
+  background: #1a2b35;
+  border-radius: 7px;
+  cursor: pointer;
+  border: 1px solid #cde7f338;
+  white-space: nowrap;
+  padding: 0 16px;
+  min-height: 39px;
+}
+#wideStudio button:is(:hover, :focus-visible) {
+  filter: brightness(1.14);
+}
+#wideStudio button:is(.wideAccent, [aria-pressed='true']) {
+  background: #ffcf84;
+  color: #101c24;
+}
+#wideStudio :focus-visible {
+  outline: 2px solid #ffcf84;
+  outline-offset: 2px;
+}
+#wideStudio #wideBack {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  flex: none;
+  width: 39px;
+  border-radius: 50%;
+  background: transparent;
+}
+#wideScene {
+  position: relative;
+  display: flex;
+  align-items: safe center;
+  justify-content: safe center;
+  overflow: auto;
+  isolation: isolate;
+}
+#wideBackground {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.68;
+  filter: blur(4px);
+}
+#wideScene:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(ellipse at center, #0c151a0d, #0c151a90);
+}
+#wideSetup,
+#wideBusy {
+  max-width: min(100% - 26px, 378px);
+  width: 100%;
+  margin: 14px auto;
+  padding: clamp(18px, 3vw, 30px);
+  background: #102029fa;
+  border: 1px solid #e7fafc24;
+  border-radius: 16px;
+  box-shadow: 0 9px 44px #0004;
+  text-align: center;
+}
+#wideSetup .wideIcon {
+  height: auto;
+  width: 80px;
+  margin: 0 auto 18px;
+  fill: none;
+  stroke: #d7e8f8ab;
+  stroke-width: 1.3;
+  display: block;
+}
+#wideSetup .wideGold {
+  stroke: #ffcf84;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+}
+#wideSetup p {
+  margin: 12px 0 18px;
+  color: #bed0d9;
+  line-height: 1.48;
+}
+#wideSetup label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px solid #cee9ee21;
+  padding: 18px 0;
+}
+#wideSetup select {
+  padding: 0 8px;
+  min-width: 0;
+  max-width: 66%;
+  font-size: 13px;
+}
+#wideStart {
+  width: 100%;
+}
+#wideSetup #wideError {
+  color: #ffcf84;
+  margin: 14px 0 0;
+}
+#wideError:empty {
+  display: none;
+}
+#wideLook {
+  position: absolute;
+  inset: 0;
+  outline: none !important;
+  touch-action: none;
+  cursor: grab;
+  overflow: hidden;
+  background: #0c151a;
+  user-select: none;
+}
+#wideLook canvas {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+#wideLook:active {
+  cursor: grabbing;
+}
+#wideLook:focus-visible:after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border: 2px solid #ffcf846e;
+  pointer-events: none;
+}
+#wideReticle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 7px;
+  height: 7px;
+  box-shadow: 0 1px 3px #0007;
+  border: 1.5px solid #fff9;
+  border-radius: 50%;
+  pointer-events: none;
+}
+#wideProgress {
+  display: block;
+  appearance: none;
+  accent-color: #ffcf84;
+  border: none;
+  width: 100%;
+  height: 4px;
+  margin: 20px auto;
+  border-radius: 5px;
+  overflow: hidden;
+}
+#wideProgress::-webkit-progress-bar {
+  background: #2b414c;
+}
+#wideProgress::-webkit-progress-value {
+  background: #ffcf84;
+}
+#wideStrips {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0 0 18px;
+  min-height: 30px;
+}
+#wideStrips canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+  background: #1b333d;
+}
+#wideCompose {
+  position: absolute;
+  bottom: 14px;
+  gap: 4px;
+  background: #08151edb;
+  border: 1px solid #ffffff36;
+  border-radius: 24px;
+  padding: 4px;
+}
+#wideCompose button {
+  border: none;
+  background: transparent;
+  min-height: 32px;
+  font-size: 13px;
+  border-radius: 18px;
+}
+@media (max-width: 635px) {
+  #wideCaption {
+    display: none;
+  }
+  #wideStudio #wideBottom {
+    flex-direction: column;
+    text-align: center;
+    gap: 7px;
+    padding-block: 9px max(9px, env(safe-area-inset-bottom));
+    min-height: 44px;
+  }
+  #wideStudio #wideTop {
+    gap: 10px;
+  }
+  #wideExports {
+    margin: auto;
+    gap: 8px;
+  }
+  #wideAdvice {
+    font-size: 12px;
+  }
+  #wideStudio h2 {
+    font-size: 17px;
+  }
+  #wideExports button {
+    font-size: 13px;
+    padding: 0 clamp(9px, 4vw, 16px);
+  }
+  #wideStudio #wideBack {
+    width: 34px;
+    min-height: 34px;
+  }
+}
+@media (max-height: 562px) {
+  #wideSetup .wideIcon {
+    display: none;
+  }
+  #wideSetup,
+  #wideBusy {
+    margin: 8px auto;
+    padding: 14px 17px;
+    max-width: min(100% - 16px, 510px);
+  }
+  #wideSetup label {
+    padding: 8px 0;
+  }
+  #wideSetup p {
+    margin: 7px 0;
+    font-size: 13px;
+  }
+  #wideStudio #wideTop,
+  #wideStudio #wideBottom {
+    padding-block: 6px;
+  }
+  #wideStudio #wideBottom {
+    min-height: 0;
+  }
+  #wideStudio #wideTop {
+    padding-top: max(6px, env(safe-area-inset-top));
+  }
+  #wideStudio #wideBottom {
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+  }
+  #wideStudio h3 {
+    font-size: 17px;
+  }
+  #wideProgress {
+    margin: 13px 0;
+  }
+  #wideStrips {
+    max-width: 288px;
+    margin: 0 auto 10px;
+  }
+}
+@media (max-height: 404px) and (min-width: 510px) {
+  #wideSetup {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    column-gap: 20px;
+    text-align: left;
+  }
+  #wideSetup h3 {
+    align-self: end;
+  }
+  #wideSetup p {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  #wideSetup label {
+    grid-column: 2;
+    grid-row: 1;
+    border-top: none;
+  }
+  #wideSetup button {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: center;
+  }
+  #wideSetup #wideError {
+    grid-column: 1/-1;
+  }
+  #wideStudio[data-mode='setup'] #wideBottom {
+    display: none;
+  }
+}
+@media (max-width: 445px) {
+  #studioHeader {
+    gap: 8px;
+  }
+  #wholeSky {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+  #wholeSky svg {
+    display: none;
+  }
+  #takePhoto {
+    padding: 0 10px;
+  }
+}
+@media (max-width: 364px) {
+  #studioHeader {
+    gap: 7px;
+  }
+  #takePhoto svg {
+    display: none;
+  }
+  #studioTitle {
+    font-size: 15px;
+  }
+}
+@media (max-width: 327px) {
+  #studioTitle {
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    position: absolute;
+    overflow: hidden;
+  }
+  #wideExports button {
+    font-size: 12px;
+    padding: 0 9px;
+  }
+  #wideStudio h2 {
+    font-size: 16px;
   }
 }
