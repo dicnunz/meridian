@@ -206,6 +206,7 @@ export function highrise(B, frontages, lot, i, j, level, selected) {
       level && ledge ? null : roofing(width, depth, key, roof),
     )
     B.block(x, cy, z, width, top - lo, depth)
+    B.overview?.mass(a + x, y + lo, b + z, width, top - lo, depth, shade, 0x767878, 0, key)
     if (level && ledge)
       B.box(
         x,
@@ -224,6 +225,7 @@ export function highrise(B, frontages, lot, i, j, level, selected) {
     dz = d
   if (type === 3 && level) {
     cap = crown(B, w, d, h, key, level, selected)
+    B.overview?.mass(a, y, b, w, h, d, color, 0x637278, 0, key)
   } else if (type === 0 && h >= 32) {
     // Limestone setback tower. Keep floor rows aligned through both steps.
     const podium = 14.2,

@@ -1,3 +1,4 @@
+import { arable } from './agronomy.js'
 import { railSpan } from './railLight.js'
 import { contactSheet } from './counties/underfoot.js'
 import { avenueSurface } from './counties/paving.js'
@@ -22,6 +23,7 @@ export const landCover =
   trailCover +
   gardenSurvey +
   countryside +
+  arable +
   district +
   turningArcs +
   contactSheet +
@@ -259,9 +261,10 @@ vec3 driveway(vec2 p,vec3 c,float grain,float distance){
    return mix(c,gravelColor,fade*clamp(weight,.0,1.)*(1.-smoothstep(1.887,2.892,edge)));
 }
 uniform highp sampler3D cloudNoise;
+uniform bool motionSurvey,motionTowns;
 uniform float volume;
 float cloudCover(vec2 p, float h){
-  if(volume<.5||fast||storm>.62)return 1.;
+  if(volume<.5||(fast&&!motionSurvey)||storm>.62)return 1.;
   // Project the broad weather field onto the ground in survey metres.
   vec2 at=p+sun.xz*vec2(R/13490.,1.)*(1510.-h)/max(.371,sun.y);
   float phi=at.x/R-clock*.000245;
@@ -311,6 +314,7 @@ vec3 winter(vec3 c,vec2 p){
 // beaches and streams across large triangles in the outer LOD rings.
 vec3 distantLand(vec2 p,vec2 relief,vec2 r,vec3 base,vec3 clumps,vec3 normal,vec3 ray,float d){
  float h=relief.x;
+ float pixel=onGround(dFdx(uvw),dFdy(uvw));
  float n=noise(p*.0023);
  float vein=noise(p*.0091);
  float light=noise(p*.00043+clock*.001);
@@ -320,13 +324,13 @@ vec3 distantLand(vec2 p,vec2 relief,vec2 r,vec3 base,vec3 clumps,vec3 normal,vec
  vec3 up=normalize(vec3(-vPos.x,R-vPos.y-eye.y,0.));
  if(h<=.0){
    c=highWater(p,h,up,ray,d,n,vein,light);
-   vec2 lane=abs(r);
-   float causeway=1.-smoothstep(2.8,11.,min(lane.x,lane.y));
-   c=mix(c,vec3(.456,.452,.42),.68*causeway);
+   c=lakeCrossing(c,p,r,pixel,d);
  }else{
-   if(d<6300.&&h<341.){
+   if((d<6300.&&h<341.)||(fieldAtlas&&h<358.&&h>3.&&relief.y<.65&&pixel<121.&&d<53940.)){
      vec2 q=fieldGrid(p);
-     base=cultivation(base,p,q,fieldID(q),h,relief.y,min(abs(r.x),abs(r.y)),d,clumps);
+     float k=fieldID(q), road=min(abs(r.x),abs(r.y));
+     if(d<6300.)base=cultivation(base,p,q,k,h,relief.y,road,d,clumps);
+     if(fieldAtlas)base=smallholding(base,relief,q,k,road,n,vein,clumps,pixel,d);
    }
    c=winter(base,p);
    c=wooded(c,p,relief,vein,clumps,min(abs(r.x),abs(r.y)),d);
@@ -338,7 +342,7 @@ vec3 distantLand(vec2 p,vec2 relief,vec2 r,vec3 base,vec3 clumps,vec3 normal,vec
    c=mix(c,vec3(.672,.602,.411),1.-smoothstep(.3,4.6,h+2.*(vein-.37)));
    vec2 coord=abs(r);
    float dist=min(coord.x,coord.y);
-   float road=1.-smoothstep(1.9,10.,dist);
+   float road=fieldAtlas?windrow(dist,5.62,clamp(pixel+2.392,4.768,93.)):(1.-smoothstep(1.9,10.,dist));
    float habitat=step(.5,texture2D(towns,floor((p-r)/vec2(X,Z)+.5)/64.+.5078125).r);
    float center=length(r*vec2(.96,1.09));
    float density=1.-smoothstep(.41,1.,center/(329.+(n-.4)*223.+127.*vein));
@@ -372,13 +376,13 @@ vec3 distantLand(vec2 p,vec2 relief,vec2 r,vec3 base,vec3 clumps,vec3 normal,vec
      float cap=1.-smoothstep(-aa,aa,edge);
      float hood=1.-smoothstep(-7.,-2.,edge);
      roof*=.79+.241*spots+.312*hood;
-     cap*=smoothstep(6840.,10480.,d);
+     cap*=fast&&!motionTowns?smoothstep(1174.,2311.,d):smoothstep(6840.,10480.,d);
      vec2 lightDir=sun.xz/max(.265,sun.y);
      float track=1.-smoothstep(3.6,7.32,min(32.-abs(yard.x),28.-abs(yard.y)));
      vec3 hard=mix(vec3(.281,.356,.191)*(.69+.64*clumps.r),vec3(.272,.271,.268),track);
      vec2 ds=abs(yard+lightDir*min(13.17,tower.z*.42))-footprint;
      float shade=1.-smoothstep(-1.7,4.61,max(ds.x,ds.y));
-     hard*=1.-.392*shade*built*day*smoothstep(7440.,14440.,d);
+     hard*=1.-.392*shade*built*day*(fast&&!motionTowns?smoothstep(1580.,3520.,d):smoothstep(7440.,14440.,d));
      hard=mix(hard,roof,cap*built);
      city=max(.37*city,built);
      c=mix(c,hard,city*(.87+.13*street));

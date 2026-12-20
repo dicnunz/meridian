@@ -1,3 +1,4 @@
+import { horizon } from './counties/valley.js'
 import { nearbyBounds } from './nearbyBounds.js'
 import { footlights } from './downtown/paving.js'
 import { dial } from './downtown/clocks.js'
@@ -552,6 +553,7 @@ export function architecture() {
   const homes = interiors(mat),
     shops = commercial(mat)
   const detail = streetDetail(mat)
+  const views = horizon()
   let edges = stream(128, 3, roadside, mat, 0)
   let water = stream(512, 4, bridges, mat, 0, false)
   return (p) => {
@@ -672,5 +674,6 @@ export function architecture() {
     deferred = jobs.length > 0
     workshop.replace(jobs)
     cells = next
+    views(cells)
   }
 }

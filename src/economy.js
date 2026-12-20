@@ -86,8 +86,20 @@ void main(){
  if(dot(normal,ray)>0.)normal=-normal;
  // A direct survey read at distance keeps the shoreline independent
  // of the coarser elevation lattice. The close-up path stays analytic.
- if(d>260.)h=mix(h,elevation(p).x,smoothstep(260.,510.,d));
+ vec2 detail=terr.xy;
+ if(d>260.){
+   detail=elevation(p);
+   h=mix(h,detail.x,smoothstep(260.,510.,d));
+ }
  if(d>490.&&(!motionWater||h>.0||d>1840.)){
+   if(motionSurvey&&(h>.0||motionWater)){
+     vec3 map=aerial(p);
+     vec3 clumps=canopyUV(p);
+     vec3 far=distantLand(p,detail,r,map,clumps,normal,ray,d);
+     float light=min(min(receiverShadow(vPos),civilShade(p,h,d)),min(townShade(p,r,d),linenShade(vPos)));
+     finish(atmos(light*far+nightRoutes(p,r,h,d),vPos),1.);
+     return;
+   }
    if(h<=.0){
      vec3 up=normalize(vec3(-vPos.x,R-vPos.y-eye.y,0.));
      float light=motionWater?noise(p*.00043+clock*.001):.5;

@@ -19,6 +19,11 @@ export function loadCargo(parts) {
       transfer.push(g.userData.curveIndex.buffer)
       bytes += g.userData.curveIndex.byteLength
     }
+    if (g.userData.district) {
+      const { buffer } = g.userData.district.data
+      transfer.push(buffer)
+      bytes += buffer.byteLength
+    }
     if (g.userData.lawn) {
       transfer.push(g.userData.lawn.bytes.buffer)
       bytes += g.userData.lawn.bytes.byteLength

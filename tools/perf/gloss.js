@@ -58,6 +58,36 @@ for (const stop of choose.filter((name) => /^pier\d+$/.test(name))) {
     height - bell.top,
   ])
 }
+for (const stop of choose.filter((name) => /^survey\d+$/.test(name))) {
+  const [x, z, y, yaw, pitch, hour] = [
+    [-18684, 10150, 2781, 3.123, -0.557, 14.78], // 0 · cover
+    [-8476, -10172, 930, 1.281, -0.221, 16.8], // 1 · pass
+    [-1411, -26118, 3219, 1.164, -0.84, 15.4], // 2 · ridges
+    [182, -25010, 571, 1.49, -0.293, 15.216], // 3 · summer
+    [-17901, 7522, 5841, -0.558, -0.984, 16.21], // 4 · interstate
+    [-1268, -22412, 958, -0.388, -0.454, 13.467], // 5 · fields
+    [-1183, -25017, 2717, 1.387, -1.142, 13.245], // 6 · downs
+    [-18504, 8469, 4118, -0.437, -1.343, 14.065], // 7 · central
+    [-18002, 6776, 5239, 1.649, -0.983, 16.411], // 8 · harvest
+    [-33343, 9272, 2144, 0.317, -0.552, 16.2], // 9 · alpine
+    [-30334, 6461, 1772, -0.713, -0.184, 17.194], // 10 · sunset
+    [-29673, -33765, 5211, -0.483, -0.641, 15.901], // 11 · lake
+    [-20270, 10381, 973, 0.861, -0.567, 14.32], // 12 · waterfront
+    [37114, 5023, 1751, 1.624, -0.66, 15.336], // 13 · maple
+    [19166, 7414, 881, 1.221, -0.628, 12.887], // 14 · canopy
+    [5335, 34851, 1568, 2.333, -0.551, 13.28], // 15 · mirror
+    [-45914, -10561, 2874, -1.421, -0.317, 11.84], // 16 · seam
+    [-21214, 29352, 422, -0.91, -0.421, 15.257], // 17 · drive
+    [-19462, 6452, 4102, 2.874, -0.997, 20.088], // 18 · neon
+    [1043, -27154, 3311, 1.724, -0.318, 22.64], // 19 · electric
+    [-8022, -11135, 1243, 0.314, -0.311, 20.189], // 20 · country
+    [36841, 3967, 2561, 2.191, -0.921, 18.626], // 21 · twilight
+    [-19158, 8173, 11967, 1.662, -0.32, 11.55], // 22 · far
+    [-18367, 7612, 969, -1.73, 0.028, 14.17], // 23 · valley
+    [-18153, 8994, 801, 2.076, 0.413, 15.887], // 24 · overhead
+  ][+stop.slice(6)]
+  cases.push([stop, x - bell.x, z - bell.z, yaw, pitch, hour, 0, y - bell.top])
+}
 const w = +size
 const browser = await chromium.launch(launchOptions())
 try {
@@ -89,6 +119,10 @@ try {
         if (site !== undefined) check.visit(check.places[site])
         else {
           landAt(bell.x + x, bell.z + z, yaw, pitch, 1)
+          if (name.startsWith('survey')) {
+            check.mode('fly')
+            Object.assign(p, { pitch, yaw, landing: false })
+          }
           p.y = bell.top + height
         }
         Object.assign(settings, { hour, weather, fov: 64 })

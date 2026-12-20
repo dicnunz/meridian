@@ -167,6 +167,20 @@ function building(B, b, level) {
   const x = w * 0.5,
     z = d * 0.5
   place(B, b)
+  B.overview?.mass(
+    b.x,
+    b.min,
+    b.z,
+    w,
+    b.y + h + rise(b) * 0.67 - b.min,
+    d,
+    c.wall,
+    c.roof,
+    1,
+    seed,
+    b.a,
+    b.b,
+  )
   if (level) {
     band(B, b, b.min - b.y, 0, stone, 61, 1, true)
     if (shop) {

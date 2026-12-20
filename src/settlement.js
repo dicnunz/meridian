@@ -1,3 +1,4 @@
+import { blockBook } from './counties/outline.js'
 import { gardenWalk, gardenRail } from './downtown/skywalk.js'
 import { concourses } from './cityPlans.js'
 import { crests, capital } from './downtown/capitals.js'
@@ -277,6 +278,10 @@ function aurora(B, x, z) {
   }
   B.tube(0, -9, 0, 14, 311, steel, 9, 28, 11)
   B.block(0, 159, 0, 26, 318, 26)
+  B.overview.mass(a, B.y - 9, b, 27, 267, 27, steel)
+  B.overview.mass(a, B.y + 258, b, 65, 67, 65, 0x546f7a, cream, 2)
+  B.overview.mass(a, B.y + 325, b, 32, 20, 32, cream)
+  B.overview.mass(a, B.y + 345, b, 5, 94, 5, steel, cream, 3)
   for (let i = 0; i < 5; i++) {
     B.tube(0, 258 + i * 13, 0, 33 - i * 2.3, 12, 0x546f7a, 5, 36, 31 - i * 2.3)
     B.tube(0, 256 + i * 13, 0, 37 - i * 2.3, 3.7, cream, 0, 36)
@@ -290,6 +295,7 @@ function aurora(B, x, z) {
     B.origin(x + 654, ground(x + 654, z + k * 112), z + k * 112)
     B.box(0, 9, 0, 113, 25, 127, 0x68818a, 6)
     B.block(0, 9, 0, 113, 25, 127)
+    B.overview.mass(B.x, B.y - 3.5, B.z, 113, 35, 127, 0x68818a, cream)
     for (let j = -4; j <= 4; j++) {
       B.beam([-69, 21, j * 14], [-6, 28, j * 14], 11, cream)
       B.beam([-6, 28, j * 14], [77, 62 - Math.abs(j) * 6, j * 14], 11, cream)
@@ -303,6 +309,7 @@ function solstice(B, x, z) {
     B.origin(x + k * 92, ground(x + k * 92, z + 426), z + 426)
     for (let j = 0; j < 9; j++) {
       let w = 53 - j * 2
+      B.overview.mass(B.x + k * j * 2, B.y + j * 32 - 5, B.z, w, 34, w, 0x66818c, copper, 2, j)
       B.box(k * j * 2, j * 32 + 12, 0, w, 34, w, 0x66818c, 6)
       B.box(k * j * 2, j * 32 + 28, 0, w + 2, 2, w + 2, copper)
       for (let a of [-1, 1]) {
@@ -316,11 +323,13 @@ function solstice(B, x, z) {
       }
     }
     B.block(0, 144, 0, 51, 296, 51)
+    B.overview.mass(B.x + k * 16, B.y + 285, B.z, 28, 22, 28, copper)
     B.tube(k * 16, 285, 0, 16, 22, copper, 9, 12, 12)
   }
   B.origin(x, ground(x, z + 426), z + 426)
   for (let h of [106, 231]) {
     B.box(0, h, 0, 206, 12, 14, 0x6a8287, 6)
+    B.overview.mass(B.x, B.y + h - 6, B.z, 206, 13, 14, 0x6a8287, stone)
     if (h === 106) {
       for (let j = -10; j <= 10; j++) B.box(j * 10, h + 5.91, 0, 10, 1.82, 16, stone)
     } else B.box(0, h + 6, 0, 206, 2, 16, stone)
@@ -334,6 +343,7 @@ export function settlement(i, j, level, layout = atlas) {
     r = townSeed(i, j),
     x = i * X,
     z = j * Z
+  B.overview = blockBook()
   if (i === -12 && j === -25 && level === 2) yards.push(...furniture())
   if (mod(i, 64) === 4 && j === -13) glasswater(B, x + shift(z), z)
   if (mod(i, 64) === 49 && j === 19) {
@@ -431,7 +441,10 @@ export function settlement(i, j, level, layout = atlas) {
       }
       const planned = landmarks.get(lot)
       highrise(B, extra, lot, i, j, level, planned)
-      if (planned) capital(B, planned, level)
+      if (planned) {
+        B.overview.landmark(planned)
+        capital(B, planned, level)
+      }
     }
     for (const d of concourses(i, j).values())
       if (d.link && d.side === -1) {
@@ -466,7 +479,9 @@ export function settlement(i, j, level, layout = atlas) {
         } else shape(B, false)
       }
   }
-  const lots = [[B.build(), null], ...yards]
+  const shell = B.build()
+  B.overview.finish(shell)
+  const lots = [[shell, null], ...yards]
   for (let [close, shell] of blocks.values()) lots.push([buildRow(close), shell.build()])
   return lots
 }
