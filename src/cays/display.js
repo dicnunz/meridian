@@ -1,3 +1,6 @@
+import { creepers } from './creepers.js'
+import { shindig } from './shindig.js'
+import { rentals } from './hire.js'
 import { kiosks } from './kiosks.js'
 import { orrery } from './orrery.js'
 import { bloom } from './bloom.js'
@@ -33,6 +36,7 @@ export function islands() {
   let active = false,
     set,
     fleet,
+    dock,
     planetarium,
     tick,
     lift
@@ -63,6 +67,9 @@ export function islands() {
     bloom(add)
     planetarium = orrery(add)
     kiosks(add)
+    dock = rentals(add)
+    shindig(add)
+    creepers(add)
     port.link()
   }
   return (p, time) => {
@@ -78,6 +85,7 @@ export function islands() {
     if (near) {
       tick(U.civicHour.value)
       lift(time)
+      dock(p)
       planetarium(time)
       fleet(U.eye.value, time, U.storm.value)
     }

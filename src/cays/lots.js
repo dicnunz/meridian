@@ -1,3 +1,4 @@
+import { strips } from './strips.js'
 import { plazas } from './almanac.js'
 import { tables } from './crosshall.js'
 import { docks } from './capacity.js'
@@ -324,7 +325,9 @@ export function streets() {
   const freight = docks({ parcels, pose, offset, block, lamp })
   const mercato = tables({ pose, block, chair, tree, lamp, bollard })
   const gardens = plazas({ parcels, pose, block, chair, lamp, offset })
+  const fittings = strips({ lamps, pose, offset, retail, block })
   book = {
+    fittings,
     gardens,
     mercato,
     freight,

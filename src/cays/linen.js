@@ -69,6 +69,15 @@ void main(){
     else surface*=clay.xyz;
   }
   if(k==72.)tex=vec2(point.x*.613+point.z*.417,point.y);
+  if(k==75.){
+    float gust=sin(point.x*1.676+name*1.141+2.261*clock);
+    float curl=sin(4.321*clock-point.x*4.58+name);
+    point.z+=uv.y*(.194*gust+.067*curl);
+    point.y+=uv.y*uv.y*(.023*gust+.079*curl*curl);
+    point.x+=uv.y*gust*.056;
+    k=11.;
+  }
+  if(k==76.)k=14.;
   if(k==13.){
     float wind=.692*sin(clock*2.637+name+point.x*1.106)+.298*sin(4.732*clock+point.z*5.813+name*.159);
     point.z+=.159*wind*uv.x*uv.x;

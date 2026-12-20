@@ -1,3 +1,4 @@
+import { canalName, portAction } from '../cays/actions.js'
 import { rideAction } from '../peach/ticket.js'
 import { grounds } from '../peach/bearings.js'
 import { nearestGame } from '../borough/gardens/pastimes.js'
@@ -22,6 +23,8 @@ import { byWheel, actuation, turnWheel } from './pressure.js'
 import { bell, inBorough, inGarden } from './survey.js'
 
 export function localName(p) {
+  const cay = canalName(p)
+  if (cay) return cay
   if (grounds(p.x, p.z) && p.y < 254) return 'Peach Oaks Fair'
   if (p.streetcar) return 'Lakeside Line'
   if (p.deck?.suite) return p.deck.name
@@ -37,7 +40,7 @@ export function localName(p) {
 }
 export function action(p, settings) {
   if (p.tasting) return sample(p) || null
-  if (!inBorough(p.x, p.z)) return rideAction(p) || null
+  if (!inBorough(p.x, p.z)) return rideAction(p) || portAction(p)
   if (p.deck?.suite) return suiteAction(p, settings) || null
   if (p.deck?.observatory) return sunReader(p, settings) || springAction(p)
   const line = lineAction(p)

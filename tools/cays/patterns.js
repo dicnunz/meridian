@@ -1,3 +1,6 @@
+import { creepers } from '../../src/cays/creepers.js'
+import { shindig } from '../../src/cays/shindig.js'
+import { rentals } from '../../src/cays/hire.js'
 import { kiosks } from '../../src/cays/kiosks.js'
 import { orrery } from '../../src/cays/orrery.js'
 import { bloom } from '../../src/cays/bloom.js'
@@ -104,6 +107,9 @@ function add(name, draw, pop, range, quick = range) {
   if (!/^wall|^link/.test(name)) cut.push({ name, count: pop.length, group, radius: +reach.toFixed(2) })
 }
 for (const fn of [
+  creepers,
+  shindig,
+  rentals,
   kiosks,
   orrery,
   bloom,
