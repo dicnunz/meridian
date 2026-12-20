@@ -5,11 +5,12 @@ import {
   DynamicDrawUsage,
   AdditiveBlending,
 } from 'three'
-import { mesh, shader, U, geo } from '../render.js'
+import { camera, mesh, shader, U, geo } from '../render.js'
 import { roomToBuild, charge } from '../streaming.js'
 import { R } from '../land.js'
 import { harbour } from './book.js'
 import { Joiner } from './joiner.js'
+import { shaft, mist } from './prisms.js'
 import { vertex, fragment, lights, corona } from './linen.js'
 const { abs, min, max, cos, sin, sqrt } = Math
 function centre(a, o) {
@@ -102,7 +103,12 @@ function group(name, draw, actors, ranges, quick, settings, materials, all) {
       all.push(ob)
       return ob
     }
-    const walls = instanced(solid, settings.material || materials.sand, '', settings.order || 0.085)
+    const walls = instanced(
+      solid,
+      settings.fogLight ? materials.fogLight : settings.material || materials.sand,
+      '',
+      settings.order || 0.085,
+    )
     const lamps = instanced(dots, materials.gold, '-bulb', 4.2)
     if (walls && !settings.active && !settings.noCast) walls.userData.fixedShade = 'local'
     let count = 0,
@@ -170,10 +176,13 @@ function group(name, draw, actors, ranges, quick, settings, materials, all) {
   const radius = extent + 0.412
   return (eye, fast, view, sphere) => {
     const range = fast ? quick : ranges
+    // At a 7° bearing the copper clock subtends the same angle as
+    // it would from the next quay. Keep its hands and window frames.
+    const optic = camera.fov < 42 ? max(fast ? 0.219 : 0.118, camera.fov / 42) : 1
     for (const cut of cuts) cut?.start()
     const x0 = eye.x - harbour.x,
       z0 = eye.z - harbour.z
-    if (abs(z0) > 848 + far || abs(x0) > 656 + far || eye.y > 250 + far) return
+    if (abs(z0) > 848 + far / optic || abs(x0) > 656 + far / optic || eye.y > 250 + far / optic) return
     const cast = !settings.noCast && eye.y < 341 && !U.mirroring.value
     const n = actors.length
     for (let j = 0; j < n; j++) {
@@ -190,7 +199,8 @@ function group(name, draw, actors, ranges, quick, settings, materials, all) {
         ;[x, y, z] = centre(centre0, actor)
         r = radius * max(actor.sx, actor.sy, actor.sz)
       }
-      const maxDist = range.at(-1) + r
+      const limit = range.at(-1)
+      const maxDist = (optic < 1 && limit < 905 ? min(905, limit / optic) : limit) + r
       if (abs(z - z0) > maxDist || abs(y - eye.y) > maxDist || abs(x - x0) > 1.11 * maxDist) continue
       const a = (x - x0) / R
       const cx = (R - y) * sin(a),
@@ -208,7 +218,7 @@ function group(name, draw, actors, ranges, quick, settings, materials, all) {
         if (fast && !settings.active && d2 < (r + 95) ** 2) bits |= 8
       }
       if (!bits) continue
-      const adjusted = max(0.001, sqrt(d2) - r)
+      const adjusted = max(0.001, sqrt(d2) - r) * (seen ? optic : 1)
       let i = 0
       while (i < range.length && adjusted > range[i]) i++
       ;(cuts[i] || select(i))?.push(actor, bits)
@@ -221,6 +231,12 @@ export function slips() {
     batches = []
   const materials = {
     sand: shader(vertex, fragment, { mask: 'void main(){gl_FragColor=vec4(.0);}' }),
+    fogLight: shader(shaft, mist, {
+      blending: AdditiveBlending,
+      transparent: true,
+      forceSinglePass: true,
+      depthWrite: false,
+    }),
     gold: shader(lights, corona, { blending: AdditiveBlending, transparent: true, depthWrite: false }),
   }
   function add(name, draw, actors, ranges, quick = ranges, settings = {}) {

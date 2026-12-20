@@ -1,3 +1,5 @@
+import { bellRope } from './sunken.js'
+import { watchAction } from './visitor.js'
 import { local, shore, quay, span, beacon, harbour } from './book.js'
 import { streets } from './lots.js'
 import { citrine } from './crosshall.js'
@@ -21,7 +23,7 @@ export function canalName(p) {
   if (abs(x + 82.5) < 41 && p.y < 39) return 'The Reach'
   return 'Lantern Islands'
 }
-export function portAction(p) {
+export function portAction(p, settings) {
   if (
     !local(p.x, p.z) ||
     p.mode !== 'walk' ||
@@ -46,6 +48,8 @@ export function portAction(p) {
   const x = p.x - harbour.x,
     z = p.z - harbour.z
   if (abs(p.y - quay - 1.68) > 0.73) return null
+  const lighthouse = watchAction(x, z) || bellRope(p, x, z, settings?.hour ?? 12)
+  if (lighthouse) return lighthouse
   for (let rack of streets().fittings.racks) {
     const u = x - rack.x,
       v = z - rack.z

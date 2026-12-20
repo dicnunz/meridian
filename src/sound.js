@@ -1,3 +1,5 @@
+import { chartSound, harbourSound } from './cays/estuary.js'
+let bySea
 import { fairEar, fairSound } from './peach/music.js'
 let atFair
 import { performanceAudio } from './nocturne/voices.js'
@@ -354,6 +356,8 @@ export function ambience(time, weather, day, ear = p) {
   if (!audio.on || score.mixed) {
     if (p.pastime?.throwing) p.pastime.sounds.length = 0
     atFair?.(null, p)
+    bySea?.(null, p)
+    spouts?.(p, ctx?.currentTime ?? 0, null)
     p.resultBell = null
     jazzPlayer?.(null, time)
     if (p.pastime?.fetch && p.pastime.sounds) p.pastime.sounds.length = 0
@@ -409,7 +413,10 @@ export function ambience(time, weather, day, ear = p) {
   const motorSignal = trolleyTone(p, time, ear)
   if (motorSignal && !machinery) machinery = induction(ctx, master, noise, oscillator)
   machinery?.(motorSignal, t)
-  const spring = gardenWater(ear, p.yaw)
+  const port = chartSound(p, ear, weather, day)
+  if (port && !bySea) bySea = harbourSound(ctx, master)
+  bySea?.(port, p, t)
+  const spring = port?.spring || gardenWater(ear, p.yaw)
   if (!spouts && spring) spouts = mistAudio(ctx, master, noise)
   if (spouts) spouts(p, t, spring)
   if (!passers && voicesNear(ear)) passers = streetVoices(ctx, master)

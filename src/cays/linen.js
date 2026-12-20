@@ -282,6 +282,79 @@ void main(){
    rgb*=.937+.111*cos(field.y*291.+a);
    rough=.127; shine=.874;
    glow+=rgb*(.059+.792*night);
+ }else if(k==80.){
+   // The revolved prisms each have a genuine annular lip. Coat them
+   // with a slight blue transmission tint and a low sun reflection.
+   vec2 axis=vec2(sin(id.y),cos(id.y));
+   float direct=abs(dot(normalize(vec3(axis.x,.0,axis.y)),ray));
+   float lamp=pow(clamp(direct,.0,1.),34.);
+   float bull=smoothstep(.985,.9997,direct);
+   float b=.5+.5*sight;
+   float gash=.46+.24*b+.18*sin(4.18*uv.y+q.y*21.+q.x*15.+q.z*13.);
+   rgb=mix(vec3(.421,.733,.689),sky,.497*fresnel);
+   glow+=mix(vec3(.531,.728,.764),vec3(1.,.759,.352),.42+.51*lamp)*(.16+.51*night)*(.71+.29*gash);
+   glow+=vec3(1.,.845,.568)*(lamp*.828+bull*2.224)*(.11+.89*night)*gash;
+   shine=1.721+.647*gash;
+   rough=.055;
+ }else if(k==84.){
+   float spin=fract((q.y+g*.006)*51.);
+   float scratch=.528+.491*cos(6.283*spin);
+   float sheen=smoothstep(.63,.9,noise(samplePos*5.2));
+   float ring=pow(abs(sin(4.73*r.y+.86)),16.);
+   rgb*=.891+.083*scratch+.102*g;
+   glow+=rgb*(.189+.572*ring+.13*scratch)*env*(.67+.33*day);
+   shine=1.841-.529*sheen;rough=.113+.082*sheen;
+   metal=.991;
+ }else if(k==82.){
+   vec2 lattice=q.xz*12.584;
+   vec2 stones=fract(lattice);
+   vec2 ridge=min(stones,1.-stones);
+   float fine=fwidth(lattice.x)+fwidth(lattice.y);
+   float cut=1.-smoothstep(.029,.069+fine*.35,min(ridge.x,ridge.y));
+   float shade=noise(floor(lattice)*.212);
+   rgb*=.84+.216*shade+.14*g;
+   rgb*=1.-.32*cut*(1.-smoothstep(.073,.36,fine));
+   rough=.23;
+   shine=.44+wet*.32;
+ }else if(k==83.){
+    rgb=mix(rgb,vec3(1.,.794,.461),.174);
+    glow+=vec3(.836,.432,.128)*night*.51;
+    shine=.702;
+    rough=.142;
+ }else if(k==77.){
+   vec2 column=q.xz-vec2(-421.,-124.5);
+   float u=atan(column.x,column.y)*4.;
+   float dry=noise(vec2(9.17*u,.927*q.y));
+   float damp=noise(vec2(3.549*u,.26*q.y));
+   float chip=smoothstep(.649,.93,dry*.46+damp*.34+g*.38);
+   float stain=smoothstep(.42,.938,noise(vec2(1.316*u,.274*q.y))+.11*g);
+   float p=1.-smoothstep(11.,74.,d);
+   rgb*=1.053-.041*stain+p*(.293*(g-.5)+.12*(damp-.5)-.072*stain);
+   rgb=mix(rgb,vec3(.446,.383,.283),p*chip*.553);
+   shine=.121+wet*.222; rough=.557;
+ }else if(k==78.){
+   vec2 tread=vec2(uv.x+uv.y,uv.x-uv.y)*26.;
+   vec2 aa=fwidth(tread);
+   vec2 stamp=abs(fract(tread)-.5);
+   float emboss=1.-smoothstep(.016,.13,min(stamp.x,stamp.y));
+   emboss*=1.-smoothstep(.117,.642,max(aa.x,aa.y));
+   rgb*=.91+.243*g;
+   glow+=rgb*vec3(.651,.477,.285)*night;
+   rgb+=vec3(.106,.12,.099)*emboss;
+   rough=.238;shine=.26+.383*emboss;
+ }else if(k==79.){
+   vec2 column=q.xz-vec2(-421.,-124.5);
+   float u=length(column);
+   vec2 p=vec2(u*5.12,atan(column.x,column.y)*12.);
+   float grain=noise(p*vec2(23.,1.6));
+   float joint=1.-smoothstep(.018,.049+fwidth(p.x),abs(fract(p.x)-.5));
+   rgb*=.755+.369*grain+.093*g;
+   rgb*=1.-joint*.48;
+   rough=.32;shine=.271+wet*.334;
+ }else if(k==81.){
+   rgb*=.38;
+   glow+=vec3(1.,.784,.402)*(.72+2.47*night);
+   shine=.871;rough=.082;
  }else if(k==6.){
    rgb=seawall(rgb,uv,q.y,g,d);
    ao=.783+.209*smoothstep(.0,1.37,q.y);
@@ -408,6 +481,12 @@ void main(){
  float gleam=pow(max(.0,dot(r,sun)),mix(487.,11.,sqrt(rough)));
  vec3 spill=vec3(.072,.093,.123)*day*(1.-broad);
  vec3 albedo=lit(rgb*diffuse)*(mix(.281,1.036,shading)+spill);
+ if(night>.01&&q.x<-413.&&abs(q.z+124.5)<8.&&q.x>-429.){
+   vec2 u=q.xz-vec2(-421.,-124.5);
+   float a=atan(u.x,u.y);
+   float field=smoothstep(.02,1.,.5+.5*cos(2.461*a+1.0472*(q.y-5.46)));
+   albedo+=night*rgb*vec3(.441,.279,.122)*(.501+.61*field);
+ }
  float bounce=(.123+.283*groundLight.b)*night*low;
  albedo+=rgb*(bounce+.065*night)*warm;
  albedo*=ao*(1.-.105*storm);
@@ -415,6 +494,15 @@ void main(){
  float gloss=(.154+.338*fresnel+.381*metal)*shine;
  albedo+=refl*gloss*max(.074,day)*(.56+.44*broad);
  albedo+=((shine+.636*edge)*gleam+.097*edge)*sunlit*broad;
+ if(q.y>47.&&abs(q.x+421.)<8.5&&abs(q.z+124.5)<8.5){
+   vec3 lens=vec3(-421.,55.522,-124.5)-q;
+   float rad=length(lens);
+   vec3 l=lens/max(.01,rad);
+   float a=6.2831853*(.17+clock/17.26);
+   float blink=pow(abs(dot(vec2(sin(a),cos(a)),l.xz)),18.);
+   float litZone=night*(.776+.628*blink)*max(.03,dot(n,l))/(.31+.094*rad*rad);
+   albedo+=vec3(1.,.642,.324)*(rgb+.064)*litZone;
+ }
  albedo+=glow+emissive*rgb*(night+.141)*vec3(1.,.973,.927);
  if(middle>.0)albedo+=passingLights(vPos)*rgb;
  finish(atmos(albedo,vPos),1.);

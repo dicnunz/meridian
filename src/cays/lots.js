@@ -1,3 +1,4 @@
+import { terraces, watchRail } from './sunken.js'
 import { strips } from './strips.js'
 import { plazas } from './almanac.js'
 import { tables } from './crosshall.js'
@@ -112,14 +113,14 @@ export function streets() {
     treeBays.insert(o, x, z, 1, 1)
     block(x, z, 0.223 + h * 0.004, 0.223 + h * 0.004, h, true)
   }
-  function lamp(x, z, a, kind = 0) {
-    let o = pose(x, quay, z, a, 0xffcf84, lamps.length)
+  function lamp(x, z, a, kind = 0, h = quay) {
+    let o = pose(x, h, z, a, 0xffcf84, lamps.length)
     o.kind = kind
     lamps.push(o)
     block(x, z, 0.157, 0.157, 4.31, true)
   }
-  function chair(x, z, a, kind = 0) {
-    let o = pose(x, quay, z, a, 0xafffff, furniture.length)
+  function chair(x, z, a, kind = 0, h = quay) {
+    let o = pose(x, h, z, a, 0xafffff, furniture.length)
     o.kind = kind
     furniture.push(o)
     const turn = abs(o.s) > 0.5
@@ -326,6 +327,7 @@ export function streets() {
   const mercato = tables({ pose, block, chair, tree, lamp, bollard })
   const gardens = plazas({ parcels, pose, block, chair, lamp, offset })
   const fittings = strips({ lamps, pose, offset, retail, block })
+  terraces(block, chair, lamp)
   book = {
     fittings,
     gardens,
@@ -383,6 +385,7 @@ export function wallAt(x, y, z, r = 0.28) {
     }
   }
   if (abs(b - beacon.z) < 51 && abs(a - beacon.x) < 23) {
+    if (watchRail(a, b, y, r)) return true
     if (waterLine(a, b, r) && abs(abs(a - beacon.x) - 2.33) < 0.147 + r && y > 2.471 && y < 6.413)
       return true
     if ((a - beacon.x) ** 2 + (b - beacon.z) ** 2 < (beacon.tower + r) ** 2 && y < 84) return true

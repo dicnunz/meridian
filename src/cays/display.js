@@ -1,3 +1,7 @@
+import { admiralty } from './admiralty.js'
+import { lanternRoom } from './fresnel.js'
+import { ironSteps } from './winding.js'
+import { watchHouse } from './keep.js'
 import { creepers } from './creepers.js'
 import { shindig } from './shindig.js'
 import { rentals } from './hire.js'
@@ -38,6 +42,8 @@ export function islands() {
     fleet,
     dock,
     planetarium,
+    chime,
+    ray,
     tick,
     lift
   function start() {
@@ -70,6 +76,10 @@ export function islands() {
     dock = rentals(add)
     shindig(add)
     creepers(add)
+    watchHouse(add)
+    ironSteps(add)
+    ray = lanternRoom(add)
+    chime = admiralty(add)
     port.link()
   }
   return (p, time) => {
@@ -84,9 +94,11 @@ export function islands() {
     if (lines) lines(U.eye.value)
     if (near) {
       tick(U.civicHour.value)
+      ray(time, U.day.value)
       lift(time)
       dock(p)
       planetarium(time)
+      chime(p, time)
       fleet(U.eye.value, time, U.storm.value)
     }
   }

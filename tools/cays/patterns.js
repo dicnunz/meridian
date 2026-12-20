@@ -1,3 +1,7 @@
+import { admiralty } from '../../src/cays/admiralty.js'
+import { lanternRoom } from '../../src/cays/fresnel.js'
+import { ironSteps } from '../../src/cays/winding.js'
+import { watchHouse } from '../../src/cays/keep.js'
 import { creepers } from '../../src/cays/creepers.js'
 import { shindig } from '../../src/cays/shindig.js'
 import { rentals } from '../../src/cays/hire.js'
@@ -107,6 +111,10 @@ function add(name, draw, pop, range, quick = range) {
   if (!/^wall|^link/.test(name)) cut.push({ name, count: pop.length, group, radius: +reach.toFixed(2) })
 }
 for (const fn of [
+  admiralty,
+  lanternRoom,
+  ironSteps,
+  watchHouse,
   creepers,
   shindig,
   rentals,

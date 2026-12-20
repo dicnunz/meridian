@@ -80,7 +80,13 @@ export function waiting() {
   const papers = ['paperback', 'newspaper', 'device', null, 'paperback', null, null]
   for (let seat of streets().furniture) {
     if (random() > 0.444) {
-      chairs.push({ ...seat, h: 1.325, yaw: PI - seat.a, pitch: -0.07, quayside: 'Sit on bench' })
+      chairs.push({
+        ...seat,
+        h: 1.325 + seat.y - quay,
+        yaw: PI - seat.a,
+        pitch: -0.07,
+        quayside: 'Sit on bench',
+      })
       continue
     }
     const paper = papers[floor(random() * papers.length)]

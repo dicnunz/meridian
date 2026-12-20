@@ -93,7 +93,7 @@ export function lanternChart() {
   }
   for (const o of streets().lamps) place(o.x, o.z, 0, 0, 0, 1)
   for (const o of streets().trees) place(o.x, o.z, 0, 0, 0, 2)
-  place(beacon.x, beacon.z, 5.41, 5.41, 51)
+  place(beacon.x, beacon.z, 4.36, 4.36, 62)
   const map = new DataTexture(data, w, h)
   map.minFilter = LinearMipmapLinearFilter
   map.magFilter = LinearFilter

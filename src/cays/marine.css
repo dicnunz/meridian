@@ -1,0 +1,194 @@
+/* Daymarks on vellum and enamel-rimmed dials for both water routes. */
+#pastime.peach.mariner {
+  --letter: #ffde9d;
+  --paper: #fffaec;
+  --enamel: #08273bed;
+  --line: 1px solid #d7ede862;
+}
+#pastime.peach.mariner .pk-seal {
+  background: linear-gradient(109deg, #fffbefed, #fff1d4f2);
+  color: #0a3240;
+}
+#pastime.peach.mariner .pk-seal svg {
+  color: #b03a20;
+  stroke-width: 1.4;
+}
+#pastime.peach.mariner .pk-seal i {
+  color: #8d321f;
+}
+#pastime.peach.mariner .pk-tools button,
+#pastime.peach.mariner #pkShow {
+  background: #052434d9;
+}
+#pastime.peach.mariner #pkGear {
+  font-size: 14px;
+}
+#pastime.peach.mariner #pkPhoto {
+  background: #b03421;
+}
+#pastime.peach.mariner #pkPhoto:hover {
+  background: #d4432b;
+}
+#pastime.peach.mariner #pkView {
+  min-width: 130px;
+}
+#pastime.peach.mariner #pkPause svg {
+  stroke-width: 1.98;
+}
+#pastime.peach.watch #wlScope {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  bottom: calc(var(--bottom) + var(--unit) + 70px);
+  right: var(--right);
+  gap: 14px;
+  background: var(--enamel);
+  box-shadow: var(--ornament);
+  border: var(--line);
+  padding: 5px 6px 5px 18px;
+  border-radius: 8px;
+}
+#wlPlace {
+  font:
+    bold 19px/1.2 Georgia,
+    serif;
+  display: block;
+}
+#wlSpecs {
+  display: block;
+  color: var(--letter);
+  font-size: 12px;
+  margin-top: 3px;
+}
+#pastime.watch #pkLog {
+  border: 1px solid #adc9c761;
+  border-radius: 7px;
+  background: #356d73;
+  padding: 0 10px;
+  gap: 6px;
+}
+#pastime.watch #pkLog:hover {
+  background: #3d8180;
+}
+#pastime.watch #wlMarks {
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  background: radial-gradient(ellipse closest-side, #03131e00 66%, #03131e34 110%, #03131ec7 179%);
+  color: #ffecca;
+}
+#wlMarks:before,
+#wlMarks:after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: #fffedaeb;
+  height: 12px;
+  width: 1px;
+  box-shadow: 0 1px 3px #1427387d;
+}
+#wlMarks:after {
+  width: 12px;
+  height: 1px;
+}
+#wlMarks i {
+  position: absolute;
+  left: calc(50% - min(24vw, 34vh));
+  top: calc(50% - min(15vw, 23vh));
+  width: 22px;
+  height: 22px;
+  border: solid;
+  border-width: 2px 0 0 2px;
+  filter: drop-shadow(0 1px 2px #0725399e);
+}
+#wlMarks.locked {
+  color: #d3ffc3;
+}
+#wlMarks i:nth-child(even) {
+  left: calc(50% + min(24vw, 34vh) - 22px);
+  border-width: 2px 2px 0 0;
+}
+#wlMarks i:nth-child(3) {
+  top: calc(50% + min(15vw, 23vh) - 22px);
+  border-width: 0 0 2px 2px;
+}
+#wlMarks i:nth-child(4) {
+  top: calc(50% + min(15vw, 23vh) - 22px);
+  border-width: 0 2px 2px 0;
+}
+#pastime.peach.mariner #pkMessage {
+  max-width: calc(100vw - 2 * var(--pad) - 6px);
+  white-space: normal;
+}
+@media (max-width: 600px) {
+  #pastime.peach.mariner #pkView {
+    min-width: 102px;
+  }
+  #pastime.peach.mariner .pk-seal strong {
+    font-size: 17px;
+  }
+  #pastime.peach.watch #wlScope {
+    left: var(--left);
+    width: max-content;
+    bottom: calc(var(--bottom) + var(--unit) + 85px);
+  }
+  #wlPlace {
+    font-size: 16px;
+  }
+  #wlSpecs {
+    font-size: 11px;
+  }
+  #pastime.watch #pkLog {
+    font-size: 12px;
+    padding: 0 7px;
+  }
+}
+@media (max-width: 412px) {
+  #pastime.peach.watch #wlScope {
+    bottom: calc(var(--bottom) + 191px);
+  }
+}
+@media (max-height: 530px) {
+  #pastime.peach.watch #wlScope {
+    top: calc(var(--top) + 70px);
+    bottom: auto;
+    left: var(--left);
+    width: max-content;
+    padding: 3px 4px 3px 9px;
+    gap: 7px;
+  }
+  #wlPlace {
+    font-size: 15px;
+  }
+  #wlSpecs {
+    font-size: 10px;
+  }
+  #pastime.peach.mariner .pk-position {
+    display: none;
+  }
+}
+@media (max-height: 413px) and (max-width: 569px) {
+  #pastime.peach.mariner .pk-tools {
+    gap: 4px;
+  }
+  #pastime.peach.mariner .pk-tools button {
+    min-width: 35px;
+    height: 35px;
+    padding: 0 5px;
+  }
+  #pastime.peach.mariner #pkMessage {
+    font-size: 10px;
+  }
+  #pastime.peach.watch #wlScope {
+    top: calc(var(--top) + 56px);
+  }
+  #pastime.peach.mariner .pk-bar {
+    gap: 4px;
+  }
+  #pastime.peach.mariner #pkView {
+    min-width: 97px;
+    padding: 0 6px;
+  }
+}

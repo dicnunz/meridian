@@ -40,7 +40,7 @@ export function localName(p) {
 }
 export function action(p, settings) {
   if (p.tasting) return sample(p) || null
-  if (!inBorough(p.x, p.z)) return rideAction(p) || portAction(p)
+  if (!inBorough(p.x, p.z)) return rideAction(p) || portAction(p,settings)
   if (p.deck?.suite) return suiteAction(p, settings) || null
   if (p.deck?.observatory) return sunReader(p, settings) || springAction(p)
   const line = lineAction(p)
