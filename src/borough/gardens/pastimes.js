@@ -49,7 +49,7 @@ export function nearestGame(p) {
   for (let s of stations) {
     if (abs(s.y - p.y) > 1.61 || abs(s.x - p.x) > 7 || abs(s.z - p.z) > 7) continue
     const r = hypot(s.x - p.x, s.z - p.z)
-    if (r < (s.range ?? 2.183) && r < distance) {
+    if (r < (s.range ?? 2.183) && r < distance && (!s.available || s.available(p))) {
       choice = s
       distance = r
     }
@@ -214,6 +214,7 @@ export function galleryGames(p, reset, savePrint) {
       input.flush()
     }
     q.pad = (hit, hold, lx, ly, rx, ry, lt, rt) => {
+      input.active = !!hold
       if (!hold) {
         input.pad = [0, 0]
         input.right = [0, 0]
@@ -234,6 +235,7 @@ export function galleryGames(p, reset, savePrint) {
       else if (hit(9)) q.press?.('Enter')
       else if (hit(4)) q.press?.('KeyQ')
       else if (hit(5)) q.press?.('KeyE')
+      else q.padButton?.(hit)
     }
     q.display?.()
     root.focus({ preventScroll: true })

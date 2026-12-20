@@ -1,3 +1,4 @@
+import { walkingDog } from './hounds/stroll.js'
 import { workingDogs } from './hounds/pack.js'
 import { localTraffic } from './counties/flow.js'
 import { paintLanding } from './parkway/landfalls.js'
@@ -345,6 +346,7 @@ async function init() {
     },
     true,
   )
+  let stroll
   function frame(t, manual, freeze) {
     if (studio.active) {
       last = t
@@ -414,7 +416,9 @@ async function init() {
     liveLine(p)
     panorama(p)
     if (p.mode === 'rail') trainDisplay(p, settings.hour)
+    stroll = walkingDog(p, clock)
     const moving =
+      (stroll && (stroll.route.returning || stroll.d.sit < 0.985)) ||
       p.shopUntil > clock ||
       (p.courier && clock - p.courier.at < 0.8) ||
       (p.delivery && clock - p.delivery.at < 0.8) ||
@@ -674,7 +678,7 @@ async function init() {
       wheat(p, fast)
       raceDay(motorway, p)
       actors(p, clock)
-      dogs(p,clock,fast)
+      dogs(p, clock, fast, stroll)
       matches(p, clock, fast)
       steam(p)
       fibres(fast, underGlass(U.eye.value, 0.75) ? hallAir : null)

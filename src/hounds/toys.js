@@ -1,9 +1,9 @@
 import * as T from 'three'
-import {mesh,shader} from '../render.js'
-import {radius} from './toss.js'
+import { mesh, shader } from '../render.js'
+import { radius } from './toss.js'
 // Equally curved seams around both halves of a fluorescent felt ball.
 // Evaluate in object space to keep the colour and the flecks spinning.
-const shape=`
+const shape = `
 varying vec3 surface,panel;
 void main(){
  surface=mat3(modelMatrix)*normal;
@@ -16,7 +16,7 @@ void main(){
  depth=gl_Position.w+1.;
  placeDepth();
 }`
-const felt=`
+const felt = `
 varying vec3 surface,panel;
 void main(){
  vec3 n=normalize(surface),view=normalize(-vPos),p=normalize(panel);
@@ -31,7 +31,7 @@ void main(){
  c+=rim*vec3(.21,.214,.047);
  finish(atmos(lit(c)*direct(vPos),vPos),1.);
 }`
-const biscuit=`
+const biscuit = `
 varying vec3 surface,panel;
 void main(){
  vec3 n=normalize(surface);
@@ -44,26 +44,33 @@ void main(){
  c*=.561+.179*n.y+.493*max(0.,dot(n,sun));
  finish(atmos(lit(c)*direct(vPos),vPos),1.);
 }`
-function cookie(){
- const p=new T.Shape()
- p.moveTo(-.015,.006)
- p.lineTo(.015,.006)
- p.bezierCurveTo(.023,.017,.035,.009,.03,0)
- p.bezierCurveTo(.036,-.009,.024,-.017,.015,-.006)
- p.lineTo(-.015,-.006)
- p.bezierCurveTo(-.024,-.017,-.036,-.009,-.03,0)
- p.bezierCurveTo(-.035,.009,-.023,.017,-.015,.006)
- return new T.ExtrudeGeometry(p,{depth:.007,steps:1,curveSegments:12,bevelSize:.00136,bevelThickness:.0013,bevelSegments:4})
+function cookie() {
+  const p = new T.Shape()
+  p.moveTo(-0.015, 0.006)
+  p.lineTo(0.015, 0.006)
+  p.bezierCurveTo(0.023, 0.017, 0.035, 0.009, 0.03, 0)
+  p.bezierCurveTo(0.036, -0.009, 0.024, -0.017, 0.015, -0.006)
+  p.lineTo(-0.015, -0.006)
+  p.bezierCurveTo(-0.024, -0.017, -0.036, -0.009, -0.03, 0)
+  p.bezierCurveTo(-0.035, 0.009, -0.023, 0.017, -0.015, 0.006)
+  return new T.ExtrudeGeometry(p, {
+    depth: 0.007,
+    steps: 1,
+    curveSegments: 12,
+    bevelSize: 0.00136,
+    bevelThickness: 0.0013,
+    bevelSegments: 4,
+  })
 }
-export function playthings(){
- function item(g,frag,key){
-    const o=mesh(g,shader(shape,frag,{mask:'void main(){gl_FragColor=vec4(1.);}'}),1)
-    o.userData.kind=key
-    o.userData.rigidRadius=.067
-    o.visible=false
+export function playthings() {
+  function item(g, frag, key) {
+    const o = mesh(g, shader(shape, frag, { mask: 'void main(){gl_FragColor=vec4(1.);}' }), 1)
+    o.userData.kind = key
+    o.userData.rigidRadius = 0.067
+    o.visible = false
     return o
- }
- const ball=item(new T.SphereGeometry(radius,44,24),felt,'felt')
- const treat=item(cookie(),biscuit,'biscuit')
- return {ball,treat}
+  }
+  const ball = item(new T.SphereGeometry(radius, 44, 24), felt, 'felt')
+  const treat = item(cookie(), biscuit, 'biscuit')
+  return { ball, treat }
 }

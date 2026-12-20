@@ -1,32 +1,60 @@
 import * as T from 'three'
-import {shader,mesh,U,uni} from '../render.js'
+import { shader, mesh, U, uni } from '../render.js'
 // The loop, line and snap have their own radii. Their centres share a
 // tangential frame, so no rings come apart as the lead goes slack.
 function webbing() {
- const positions=[], faces=[]
- const n=8
- let serial=0
- function strip(list,k) {
-  for(let j=0;j<list.length;j++){
-   const [s,r]=list[j]
-   for(let i=0;i<n;i++){
-    positions.push(s+k,r,2*Math.PI*i/n)
-    const v=serial+i,w=serial+(i+1)%n
-    if(j)faces.push(v-n,w-n,v,w-n,w,v)
-   }
-   serial+=n
+  const positions = [],
+    faces = []
+  const n = 8
+  let serial = 0
+  function strip(list, k) {
+    for (let j = 0; j < list.length; j++) {
+      const [s, r] = list[j]
+      for (let i = 0; i < n; i++) {
+        positions.push(s + k, r, (2 * Math.PI * i) / n)
+        const v = serial + i,
+          w = serial + ((i + 1) % n)
+        if (j) faces.push(v - n, w - n, v, w - n, w, v)
+      }
+      serial += n
+    }
   }
- }
- strip(Array.from({length:21},(_,i)=>[i/20,.0078]),0)
- strip([[0,.0079],[.15,.014],[.26,.011],[.68,.011],[.74,.014],[.89,.014],[1,.009]],2)
- strip(Array.from({length:17},(_,i)=>[i/16,.0084]),4)
- strip([[0,.004],[.16,.0124],[.26,.0096],[.94,.0096],[1,.0061]],6)
- const g=new T.BufferGeometry()
- g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
- g.setIndex(faces)
- return g
+  strip(
+    Array.from({ length: 21 }, (_, i) => [i / 20, 0.0078]),
+    0,
+  )
+  strip(
+    [
+      [0, 0.0079],
+      [0.15, 0.014],
+      [0.26, 0.011],
+      [0.68, 0.011],
+      [0.74, 0.014],
+      [0.89, 0.014],
+      [1, 0.009],
+    ],
+    2,
+  )
+  strip(
+    Array.from({ length: 17 }, (_, i) => [i / 16, 0.0084]),
+    4,
+  )
+  strip(
+    [
+      [0, 0.004],
+      [0.16, 0.0124],
+      [0.26, 0.0096],
+      [0.94, 0.0096],
+      [1, 0.0061],
+    ],
+    6,
+  )
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  g.setIndex(faces)
+  return g
 }
-const line=`
+const line = `
 uniform vec4 dogLead,leadPalm;
 varying vec3 mark,fn;
 void main(){
@@ -64,7 +92,7 @@ void main(){
  depth=gl_Position.w+1.;
  placeDepth();
 }`
-const flax=`
+const flax = `
 uniform vec4 dogLead;
 varying vec3 mark,fn;
 void main(){
@@ -84,41 +112,43 @@ void main(){
   }
   finish(atmos(c,vPos),1.);
 }`
-export function leads(){
- const g=webbing()
- uni('dogLead',new T.Vector4())
- uni('leadPalm',new T.Vector4())
- const mat=shader(line,flax,{mask:'void main(){gl_FragColor=vec4(1.);}'})
- const pool=[],p=new T.Vector3()
- function make(){
-   const obj=mesh(g,mat,1)
-   obj.userData.kind='lead'
-   obj.userData.rigidRadius=2.849
-   const palm=obj.userData.palm=new T.Vector4()
-   const tag=obj.userData.tag=new T.Vector4()
-   obj.onBeforeRender=(r,s,c,g,m)=>{
-       U.dogLead.value=tag
-       U.leadPalm.value=palm
-       m.uniformsNeedUpdate=true
-   }
-   return obj
- }
- let n=0
- function draw(d,body,t) {
-    const obj=pool[n]??=make()
+export function leads() {
+  const g = webbing()
+  uni('dogLead', new T.Vector4())
+  uni('leadPalm', new T.Vector4())
+  const mat = shader(line, flax, { mask: 'void main(){gl_FragColor=vec4(1.);}' })
+  const pool = [],
+    p = new T.Vector3()
+  function make() {
+    const obj = mesh(g, mat, 1)
+    obj.userData.kind = 'lead'
+    obj.userData.rigidRadius = 2.849
+    const palm = (obj.userData.palm = new T.Vector4())
+    const tag = (obj.userData.tag = new T.Vector4())
+    obj.onBeforeRender = (r, s, c, g, m) => {
+      U.dogLead.value = tag
+      U.leadPalm.value = palm
+      m.uniformsNeedUpdate = true
+    }
+    return obj
+  }
+  let n = 0
+  function draw(d, body, t) {
+    const obj = (pool[n] ??= make())
     n++
-    obj.visible=true
-    const s=Math.sin(body.rotation.y),c=Math.cos(body.rotation.y)
-    p.set(0,.607,.152).applyMatrix4(body.userData.joints[2])
+    obj.visible = true
+    const s = Math.sin(body.rotation.y),
+      c = Math.cos(body.rotation.y)
+    p.set(0, 0.607, 0.152).applyMatrix4(body.userData.joints[2])
     p.multiplyScalar(d.size).applyQuaternion(body.quaternion).add(body.position)
     obj.position.copy(p)
-    const w=Math.sin(t*4.53+d.actor)
-    obj.userData.tag.set(c*w,-s*w,(d.seed+.18)%1,-s)
-    obj.userData.palm.set(d.grip.x-p.x,d.grip.y-p.y,d.grip.z-p.z,c)
- }
- function finish(){
-    for(let i=n;i<pool.length;i++)pool[i].visible=false
-    n=0
- }
- return {draw,finish}
+    const w = Math.sin(t * 4.53 + d.actor)
+    obj.userData.tag.set(c * w, -s * w, (d.seed + 0.18) % 1, -s)
+    obj.userData.palm.set(d.grip.x - p.x, d.grip.y - p.y, d.grip.z - p.z, c)
+  }
+  function finish() {
+    for (let i = n; i < pool.length; i++) pool[i].visible = false
+    n = 0
+  }
+  return { draw, finish }
 }

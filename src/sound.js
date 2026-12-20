@@ -343,7 +343,7 @@ export function ambience(time, weather, day, ear = p) {
   if (!audio.on) {
     p.resultBell = null
     jazzPlayer?.(null, time)
-    if(p.pastime?.fetch&&p.pastime.sounds)p.pastime.sounds.length=0
+    if (p.pastime?.fetch && p.pastime.sounds) p.pastime.sounds.length = 0
     if (p.sailing) p.sailing.noises.length = 0
     if (p.pastime?.football || p.pastime?.chess || p.pastime?.mural) p.pastime.sounds.length = 0
     pitchCalls.length = 0
@@ -352,12 +352,12 @@ export function ambience(time, weather, day, ear = p) {
     if (p.derby) p.derby.events.length = 0
     return
   }
-  if (p.pastime?.fetch || (p.canine && !p.pod && !p.dive && p.mode==='walk')){
-    if(!canines||canineBus!==master){
-      canines=playfield(ctx,master)
-      canineBus=master
+  if (p.pastime?.fetch || (p.canine && !p.pod && !p.dive && p.mode === 'walk')) {
+    if (!canines || canineBus !== master) {
+      canines = playfield(ctx, master)
+      canineBus = master
     }
-    canines(p,ctx.currentTime,ear)
+    canines(p, ctx.currentTime, ear)
   }
   if ((p.pastime?.football && p.pastime.sounds.length) || pitchCalls.length) {
     if (!spotSounds) spotSounds = matchDay(ctx, master, noise, oscillator)

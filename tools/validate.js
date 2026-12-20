@@ -10,11 +10,11 @@ const geometry =
     ' ',
   )
 const additional =
-  'commute express driver journey packed itinerary lens buoyancy logbook sidestep valve booths tasting concert wardrobe concourseFlow chorus ensemble seamstress handwork pavementTurn cityCruise cityFlow crossers railWatch placement filmstocks townwear servings teaGrip household lightPlates chess matinee'.split(
+  'commute express driver journey packed itinerary lens buoyancy logbook sidestep valve booths tasting concert wardrobe concourseFlow chorus ensemble seamstress handwork pavementTurn cityCruise cityFlow crossers railWatch placement filmstocks townwear servings teaGrip household lightPlates chess matinee perf/test hounds/pace hounds/trail hounds/ramble hounds/turf'.split(
     ' ',
   )
 const browser =
-  'play cafe inlet surveycraft guides garage tour riding traveller match nearby lounge listen balcony score roadtrip diving houseTour television arcadeWalk prints local parking reflection crossing hello market seaplaneUI outdoors squall viewfinder portrait regatta ramble nightFlight fauna terminal departures portUI skyline motoring clusterView mail verandaUI balloonUI handbook reader duet roundTrip darkroom yardUI bellDrive streetsUI dawnUI fieldUI gardenUI verify independent map gamepad arrival winchAudio courtAudio startup antipodes lengthwise walkIn showcase filmUI outfitUI brewUI passageUI guildUI cabinetUI homeUI dwellingUI suiteAudio streetcarUI ticketsUI pilotUI carAudio promenadeUI pavementAudio stripesUI picnicUI craneUI clubUI fairAudio opticUI tennisUI penaltyUI warwickUI jazzUI butterfliesUI ghostsUI daysUI civicMapUI roadAtlasUI pavementAtlasUI motorwayUI coachUI touringUI laneUI landUI motorClubUI motorSound gardenWalkUI circulationUI'.split(
+  'play cafe inlet surveycraft guides garage tour riding traveller match nearby lounge listen balcony score roadtrip diving houseTour television arcadeWalk prints local parking reflection crossing hello market seaplaneUI outdoors squall viewfinder portrait regatta ramble nightFlight fauna terminal departures portUI skyline motoring clusterView mail verandaUI balloonUI handbook reader duet roundTrip darkroom yardUI bellDrive streetsUI dawnUI fieldUI gardenUI verify independent map gamepad arrival winchAudio courtAudio startup antipodes lengthwise walkIn showcase filmUI outfitUI brewUI passageUI guildUI cabinetUI homeUI dwellingUI suiteAudio streetcarUI ticketsUI pilotUI carAudio promenadeUI pavementAudio stripesUI picnicUI craneUI clubUI fairAudio opticUI tennisUI penaltyUI warwickUI jazzUI butterfliesUI ghostsUI daysUI civicMapUI roadAtlasUI pavementAtlasUI motorwayUI coachUI touringUI laneUI landUI motorClubUI motorSound gardenWalkUI circulationUI hounds/ears hounds/play hounds/companions'.split(
     ' ',
   )
 const world = [...geometry, ...additional]
@@ -59,6 +59,8 @@ for (const name of tests) {
     if (full && ['localService', 'yieldChecks', 'ringDrive'].includes(name)) args.push('--all')
     if (name === 'coach') args.push(path.join(output, 'coach.json'))
     if (full && (name === 'arcades' || name === 'carshare' || name === 'catchments')) args.push('--all')
+  } else if (full && name === 'hounds/trail') {
+    args.push('720', '2160')
   } else if (name === 'driver' || name === 'journey') {
     args.push(survey)
     if (full) args.push(name === 'driver' ? '--matrix' : '--full')
@@ -81,6 +83,7 @@ for (const name of tests) {
       args.push(survey)
     if (name === 'startup') args.push('--local')
   }
+  fs.mkdirSync(path.dirname(path.join(output, name)), { recursive: true })
   const stream = fs.openSync(path.join(output, name + '.log'), 'w')
   const result = spawnSync(process.execPath, [script, ...args], {
     stdio: ['ignore', stream, stream],

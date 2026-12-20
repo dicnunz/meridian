@@ -1,3 +1,4 @@
+import { walkAction } from './hounds/stroll.js'
 import { highWalks } from './downtown/atlas.js'
 import { over } from './downtown/link.js'
 import { steeringPreference } from './parkway/steering.js'
@@ -1047,7 +1048,11 @@ export function input() {
       say(p.belt ? 'Moving walkway · Move to step off' : 'Walkway disengaged')
       return
     }
-    if (!deckAction(p)) return
+    if (!deckAction(p)) {
+      const dog = walkAction(p)
+      if (dog) say(dog.use())
+      return
+    }
     const on = p.deck,
       skip = p.lift
     takeLift(p)
@@ -2139,7 +2144,9 @@ export function hud(dt) {
   const balloon = p.aerostat
   const local = !onRun(p) && photoClub?.ready() ? { label: 'Take photo' } : bellAction(p, settings)
   const onCoach = p.cruise?.passenger
+  const dog = walkAction(p)
   $('elevator').hidden =
+    !dog &&
     !onCoach &&
     !local &&
     !balloon &&
@@ -2282,6 +2289,7 @@ export function hud(dt) {
               ? 'Skybridge lift'
               : 'Observation lift',
     )
+  else if (dog) text('liftlabel', dog.label)
   text('orbiter', p.pod ? 'Return to habitat' : 'Survey flight')
   text('diving', deep ? 'Surface' : canDive ? 'Dive here' : 'Sunfish Shoal')
   text('skiff', boat ? 'Return to pier' : 'Lake skiff')
