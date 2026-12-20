@@ -1,3 +1,4 @@
+import { prepareStreets, cityScreen } from './occlusion.js'
 import { installPaintings } from './signshop/wall.js'
 import { installElevations } from './upstairs/view.js'
 import { registerSurvey } from './guides/paper.js'
@@ -85,7 +86,7 @@ export function localMesh(g, material, tag) {
         ? cascadeCache.bounds
         : shadowBounds(U.sun.value, U.lightGrid.value, U.detailCast.value, U.fast.value)
       : view
-    if (volume) sections.select(U.eye.value, volume, casting ? min(far, 252) : far, skip)
+    if (volume) sections.select(U.eye.value, volume, casting ? min(far, 252) : far, skip, cityScreen(U))
   }
   return o
 }
@@ -113,6 +114,7 @@ export async function placeCity(parts, yieldToPage) {
   await yieldToPage()
   const plate = shadowPlate(renderer, U)
   uni('guildWindow', 0)
+  uni('cityOcclusion', true)
   const brick = shader(elevationVertex, elevationSurface, {
     side: FrontSide,
     mask: 'void main(){gl_FragColor=vec4(.0);}',
@@ -129,6 +131,7 @@ export async function placeCity(parts, yieldToPage) {
         collection.stairs = g.userData.stairs
         delete g.userData.stairs
         for (let block of collection.blocks) skin(block)
+        prepareStreets(collection.stock)
         for (let b of collection.stock) b.solid = streets.prism(b.ring, b.low - 0.483, b.top)
         // Heights came from the same footprint set in the worker.
         receiveExposure(collection.stock, illumination)

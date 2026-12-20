@@ -42,11 +42,16 @@ export function subdivide(g, pitch = 53) {
     r.w = max(r.w, points[a + 2], points[b + 2], points[c + 2])
   }
   const records = new Float32Array(groups.size * stride)
+  const extent = new Float32Array(3 * groups.size)
   const at = new Uint32Array(groups.size)
   let n = 0,
     j = 0
   for (let r of [...groups.values()].sort((a, b) => a.k - b.k)) {
     at[r.id] = n
+    const q = j / 2
+    extent[q] = (r.u - r.x) * 0.5
+    extent[q + 1] = (r.v - r.y) * 0.5
+    extent[q + 2] = (r.w - r.z) * 0.5
     records[j++] = (r.u + r.x) * 0.5
     records[j++] = (r.v + r.y) * 0.5
     records[j++] = (r.w + r.z) * 0.5
@@ -66,13 +71,15 @@ export function subdivide(g, pitch = 53) {
   }
   g.index.array.set(sorted)
   g.userData.plat = records
+  g.userData.extent = extent
   return g
 }
 // WebGL draws from the compacted buffer. Keep the immutable array for
 // floor queries, tests and the next drawing, even on a second pass.
 export function drawCells(g, padding = 1.21) {
   const source = g.index.array
-  const k = g.userData.plat
+  const k = g.userData.plat,
+    extent = g.userData.extent
   const work = new source.constructor(source.length)
   const attr = new BufferAttribute(work, 1)
   attr.setUsage(DynamicDrawUsage)
@@ -80,7 +87,7 @@ export function drawCells(g, padding = 1.21) {
   const mask = new Uint8Array(k.length / stride)
   let count = 0,
     ready = false
-  function select(eye, frustum, reach = 1e9, skip = 0) {
+  function select(eye, frustum, reach = 1e9, skip = 0, screen = null) {
     const planes = frustum.planes
     let ox = bell.x - eye.x,
       oz = bell.z - eye.z
@@ -107,6 +114,18 @@ export function drawCells(g, padding = 1.21) {
               on = 0
               break
             }
+          }
+          if (on && screen && extent) {
+            // Bound the radial shear over the entire tile. Horizontal
+            // offset bends into elevation and height bends into east.
+            const n = i / 2,
+              dx = extent[n],
+              dy = extent[n + 1]
+            const slope = (Math.abs(x) + dx) / R
+            const chord = (dx * (radius + dy)) / R
+            const ex = chord + dy * slope + 0.08,
+              ey = dy + chord * slope + 0.08
+            if (screen.hidden(u, v, z, ex, ey, extent[n + 2] + 0.08)) on = 0
           }
         }
       }

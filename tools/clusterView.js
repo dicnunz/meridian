@@ -1,3 +1,4 @@
+import { bell } from '../src/bell/survey.js'
 import { oneFile } from './isolated.js'
 // Render A/B/A with the clock and camera fixed. The second control image
 // identifies changes caused by other systems with their own frame state.
@@ -76,9 +77,17 @@ try {
   ]
   for (const site of (selected || sites).slice(0, +count)) {
     const record = await page.evaluate(
-      ({ site, scale, turns, toggle }) => {
+      ({ site, scale, turns, toggle, bell }) => {
         const { p, frame, settings, visit, places, renderer, landAt, U } = check
         const point = {
+          morning: [bell.x - 30.567, bell.z - 82.22, -0.158, 0.031],
+          arcade: [bell.x + 42.28, bell.z + 82.64, 3.32, -0.1],
+          printer: [bell.x - 293.459, bell.z + 81.053, 3.281, -0.207],
+          passage: [bell.x - 75.86, bell.z + 219.605, Math.PI / 2, 0.015],
+          plaza: [bell.x - 61.14, bell.z + 49.775, 1.7, -0.157],
+          dogwood: [-18579.6, 7997.29, -0.39, -0.395],
+          seam: [-18596.85316, 8676.21319, 0.0868, 0.3166],
+          court: [bell.x - 70.34, bell.z - 87.22, 2.841, -0.539, 11.53],
           barn: [40.49, -25251.84, 3.17, -0.041],
           pier: [36896.81, 49947.27, 2.956, 0.271],
           gallery: [-22053, 29668, 1.839, -0.134],
@@ -156,7 +165,7 @@ try {
         }
         return { site, views }
       },
-      { site, scale, turns: +turns, toggle },
+      { site, scale, turns: +turns, toggle, bell },
     )
     rows.push(record)
     fs.writeFileSync(out + '/report.json', JSON.stringify(rows))

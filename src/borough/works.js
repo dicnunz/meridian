@@ -17,7 +17,7 @@ export function roadworks(field) {
     parts.push([g, null, { surface: 'street', kind, reach, quick, order: 0.081 + parts.length * 0.002 }])
     if (floor) return tiles(g, g.userData.steps)
   }
-  const paved = job(slab, 'slab', 3220, 1540, true, 83)
+  const paved = job(slab, 'slab', 3220, 1540, true, 57)
   job(kerb, 'cornice', 378, 201, false, 49)
   const { track, iron } = railDeck(paved)
   const railway = job(track, 'rails', 843, 440, true)
@@ -25,7 +25,7 @@ export function roadworks(field) {
   const plan = gardens()
   const fabric = groundworks(plan.city, plan)
   fabric.userData.civic = pave(plan)
-  const open = job(fabric, 'courtyard', 3220, 1540, true, 91)
+  const open = job(fabric, 'courtyard', 3220, 1540, true, 72)
   const surface = (x, z) => open(x, z, railway(x, z, paved(x, z, grade(x, z))))
   return parts.concat(cityShell(surface))
 }

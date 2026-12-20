@@ -6,6 +6,7 @@ import * as T from 'three'
 import { R } from '../land.js'
 import { U, mesh, scene, cascadeCache } from '../render.js'
 import { shadowBounds } from '../cluster.js'
+import { cityScreen } from '../borough/occlusion.js'
 import { widen } from './swath.js'
 
 const { ceil, min, max, sin, cos, sqrt } = Math
@@ -112,6 +113,7 @@ export function roadwayScene(swath) {
     minimum = d
   }
   function select(limit) {
+    const screen = cityScreen(U)
     count = 0
     for (let g of groups) {
       const range = g.radius + limit
@@ -120,6 +122,11 @@ export function roadwayScene(swath) {
         const b = zones[i].bounds
         const v = radius(b)
         if (v > (b.radius + limit) ** 2 || !planes.intersectsSphere(sphere)) continue
+        if (screen) {
+          const { x, y, z } = sphere.center,
+            extent = sphere.radius + 0.1
+          if (screen.hidden(x, y, z, extent, extent, extent)) continue
+        }
         indices[count] = i
         distances[count] = max(0, sqrt(v) - b.radius) / zoom
         count++
