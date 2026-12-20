@@ -64,7 +64,7 @@ await excursion('days', async ({ page, key, shot, click, out, options }) => {
   await key('5')
   await page.waitForFunction(() => document.getElementById('menu').open)
   await view('open')
-  assert.equal(await tally(), '0 / 24')
+  assert.equal(await tally(), '0 / 30')
   await key('ArrowRight')
   await key('ArrowDown')
   assert.equal(await page.locator('#dayName').innerText(), 'Giant chess')
@@ -78,10 +78,10 @@ await excursion('days', async ({ page, key, shot, click, out, options }) => {
   await click('dayBook')
   await view('empty')
   await click('dayBack')
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < 30; i++) {
     await select(i)
     const name = await page.locator('#dayName').innerText()
-    await view(i === 3 || i === 12 || i === 18 ? 'card' + i : '')
+    await view(i === 3 || i === 12 || i === 18 || i === 24 || i === 27 ? 'card' + i : '')
     await click('dayVisit')
     const status = await arrive()
     if (!options.includes('fast')) await shot('spot' + i, { name, status })
@@ -89,8 +89,10 @@ await excursion('days', async ({ page, key, shot, click, out, options }) => {
     const count = await tally()
     console.log(i, name, JSON.stringify(status), count)
     if (!loose) {
-      assert.equal(count, i + 1 + ' / 24')
-      if (i !== 23) assert(status[3], name)
+      assert.equal(count, i + 1 + ' / 30')
+      if (i !== 23 && i < 28) assert(status[3], name)
+      if (i >= 24 && i < 27) assert.equal(status[3], name)
+      if (i === 27) assert.equal(status[3], 'Restore Meadowgold')
       if (i === 4) assert.equal(status[3], 'Dawn express')
     }
   }
@@ -101,7 +103,7 @@ await excursion('days', async ({ page, key, shot, click, out, options }) => {
   await click('dayCollect')
   await (await download).saveAs(out + '/passport.jpg')
   assert(statSync(out + '/passport.jpg').size > 200000)
-  if (!loose) assert.equal(await page.locator('#dayMarks button.embossed').count(), 24)
+  if (!loose) assert.equal(await page.locator('#dayMarks button.embossed').count(), 30)
   for (let [width, height] of [
     [1024, 710],
     [852, 647],

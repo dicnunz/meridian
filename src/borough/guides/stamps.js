@@ -28,8 +28,19 @@ export const dies = [
   'M3 9h15v4q0 6-7 6h-1q-7 0-7-6zM18 10q7-1 3 4l-4 1M4 21h16M7 6Q9 5 7 3m4 3q2-1 0-3m4 3q2-1 0-3',
   ring(12, 12, 8) + 'M12 4q-9 8 0 16 9-8 0-16M6 7q6 4 12 0M4 12h16M6 17q6-4 12 0M12 2v2m0 16v2',
   'M5 21h14M7 21l2-10 3-4 3 4 2 10M11 21v-5h2v5M12 10l-8-3 2-3zM12 10l4-8 3 2zM12 10l8 4 2-3zM12 10l-8 4 1 3z',
+  // Outdoors. A paw, a ball in flight, the shepherd, roller, arch and moon.
+  'M6 15c2-2 3-5 6-5s4 3 6 5c3 4 0 7-3 6q-3-1-6 0c-3 1-6-2-3-6z' +
+    ring(4, 10, 1.72) +
+    ring(9.12, 5.63, 2) +
+    ring(15, 5.63, 2) +
+    ring(20, 10, 1.72),
+  ring(15.7, 9, 5.8) + 'M10 8q5 3 5-4M17 14q-3-6 4-6M2 13l5-5m-4 10 6-6M5 21l6-6m-1 6 4-4',
+  'M4 4l5 4q3-1 6 0l5-4-1 9-3 5-4 3-4-3-3-5zM8 11l1 1m7-1-1 1M8 18l4-6 4 6m-5-1 1 1 1-1z',
+  'M3 4h15v7H3zM18 7h3v6l-10 2v2m-2 0h4v4H9zM5 7v1m2-4v1m6 6V9m3 2v-1',
+  'M2 5h20v3H2zM4 5V3h16v2M3 8v13h5v-6a4 4 0 0 1 8 0v6h5V8M3 18h5m8 0h5M3 13h3q6-8 12 0h3',
+  'M5 21h14m-12-3h10m-5-3v3M14 3q-6 7 4 9a6.4 6.4 0 1 1-4-9M18 3v5m-2-3h4M2 12l2-2',
 ]
-export const inkpot = ['#a03828', '#0e6c63', '#98422b', '#305682']
+export const inkpot = ['#a03828', '#0e6c63', '#98422b', '#305682', '#526628']
 export const seal = (i) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + dies[i] + '"/></svg>'
 export const dateLabel = (v) => {
   const date = new Date(v)
@@ -47,8 +58,8 @@ export async function passportPrint(sheet, book, map) {
   const photo = new Image()
   photo.src = sheet
   await photo.decode()
-  const w = (page.width = 2560),
-    h = (page.height = 2990)
+  const w = (page.width = 3718),
+    h = (page.height = 532 + sections.length * 475)
   const ctx = page.getContext('2d', { alpha: false })
   const green = '#123c37',
     muted = '#5b6550',
@@ -97,16 +108,25 @@ export async function passportPrint(sheet, book, map) {
   type(census + ' of ' + book.length + ' stamps', w - 133, 220, 'italic 64px Georgia,serif', green, 'right')
   line(134, 288, w - 134, 288, brass, 4)
   line(134, 298, w - 134, 298, brass, 1)
+  for (const [row, heading] of sections.entries()) {
+    const y = 366 + row * 475
+    const color = inkpot[row]
+    box(134, y - 22, 35, 5, color)
+    ctx.font = 'bold 26px Arial'
+    const text = heading.toUpperCase().split('').join(' ')
+    type(text, 193, y - 10, ctx.font, color)
+    line(222 + ctx.measureText(text).width, y - 19, w - 134, y - 19, '#d8cbb1', 2)
+  }
   for (const { id: i, name, area } of book) {
-    const x = 134 + (i % 4) * 581,
-      y = 340 + Math.floor(i / 4) * 408
+    const x = 134 + (i % 6) * 581,
+      y = 378 + Math.floor(i / 6) * 475
     ctx.save()
     ctx.translate(x, y)
     if (!map[i]) {
       ctx.globalAlpha = 0.69
       ctx.filter = 'grayscale(90%) sepia(22%)'
     }
-    ctx.drawImage(photo, (i % 4) * 640, Math.floor(i / 4) * 360, 640, 360, 0, 0, 545, 306)
+    ctx.drawImage(photo, (i % 6) * 640, Math.floor(i / 6) * 360, 640, 360, 0, 0, 545, 306)
     ctx.filter = 'none'
     ctx.globalAlpha = 1
     box(0, 0, 70, 55, green)
@@ -139,9 +159,11 @@ export async function passportPrint(sheet, book, map) {
     ctx.restore()
   }
   line(134, h - 128, w - 134, h - 128, brass, 2)
-  type(sections.join('   /   ').toUpperCase(), 134, h - 81, 'bold 22px Arial', muted)
+  type('B E L L W E T H E R    /    C I T Y   G U I D E', 134, h - 81, 'bold 22px Arial', muted)
   type(
-    census === book.length ? 'Complete edition   •   All 24 outings' : 'Bellwether Visitor Office',
+    census === book.length
+      ? 'Complete edition   •   All ' + book.length + ' outings'
+      : 'Bellwether Visitor Office',
     w - 134,
     h - 81,
     'italic 32px Georgia',

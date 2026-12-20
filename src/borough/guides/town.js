@@ -9,9 +9,11 @@ import { entrance, dawn } from '../dawn/design.js'
 import { stopOutside } from '../suites/census.js'
 import { waypoint } from '../stores/directory.js'
 import { suggestTray } from '../gardens/picnic.js'
+import { terraces } from './gardens.js'
 import { stationList } from '../gardens/pastimes.js'
 const { PI } = Math
-export const sections = ['In town', 'Games', 'Arts', 'Discovery']
+export const sections = ['In town', 'Games', 'Arts', 'Discovery', 'Outdoors']
+export const totalDays = sections.length * 6
 const hall = (x, z, yaw, pitch, up = false) => pin('', '', x, z, yaw, pitch, { upper: up, walkup: 1.687 })
 function counter(fit, x, z, angle = 0, pitch = -0.143) {
   const [u, , v, a] = hallPt(fit, x, 0, z)
@@ -235,6 +237,51 @@ export function surveyDays({ service, stops, courts }) {
     'Walk through the mill',
     'Pass beneath the sails to see the drive shaft and stones. Walk straight through the building to the door on the far side.',
     5.23,
+  )
+  // Earlier editions saved positions 0–23. Append the new pages so an
+  // existing passport always keeps the original places and visit dates.
+  const lawns = [
+    [
+      'Basil',
+      'This golden retriever waits in the long grass. Aim across the lawn, hold the throw to build power and let go.',
+    ],
+    [
+      'Kite',
+      'Try a low throw for the collie. Watch those ears as you offer a biscuit, then take a portrait for the gallery.',
+    ],
+    [
+      'Penny',
+      'Take the shepherd for a walk past the mill. Choose Walk together, then send her home when you’re ready to part.',
+    ],
+  ]
+  for (const [name, copy] of lawns) {
+    const lawn = near('Fetch', (q) => q.field.wait.name === name)
+    place('Meet ' + name, lawn.name, here(lawn, -0.437), 'X   Play with ' + name, copy, 3.526)
+  }
+  const wall = near('Ghost Signs', (q) => q.wall.i === 0)
+  place(
+    'Ghost Signs',
+    wall.wall.address,
+    wall.at,
+    'X   Ride the lift',
+    'Wash the dust off an old pear label high above the pavement. Make a postcard, then open Ghost Signs for fifteen more walls.',
+    4.188,
+  )
+  place(
+    'Victory Arch',
+    'Victory Lawn',
+    terraces[0].here,
+    'Walk through the arch',
+    'Read the two inscriptions at the foot of the piers. Look up as you walk between them to see the gold ribs of the vault.',
+    4.5,
+  )
+  place(
+    'The moon dial',
+    'Selene Steps',
+    terraces[1].here,
+    'Climb the marble steps',
+    'Climb eleven steps to the brass ring. Return after dusk to see the dark plains of the Moon lit from within.',
+    4.123,
   )
   index = book
   return book

@@ -10,13 +10,12 @@ import {
   pad,
   paintedEnough,
 } from '../src/borough/signshop/conservation.js'
-import { restorationSpots } from '../src/borough/signshop/bench.js'
 import { stories } from '../src/borough/signshop/stories.js'
 import { inks, sets } from '../src/borough/signshop/palette.js'
-const { stock, get, solid, days } = surveyWorld(process.argv[2], process.argv[3])
 const memory = new Map()
 const disk = () => ({ getItem: (key) => memory.get(key), setItem: (k, v) => memory.set(k, v) })
 const book = ledgers(disk)
+const { stock, get, solid, days, restorations: spots } = surveyWorld(process.argv[2], process.argv[3], book)
 const walls = []
 for (let b of stock) {
   for (let q of b.shape) {
@@ -35,7 +34,10 @@ for (let b of stock) {
 assert.equal(walls.filter(Boolean).length, 16)
 assert.equal(stories.length, 16)
 assert.equal(commissions.length, 16)
-const spots = restorationSpots(walls, () => {}, book)
+assert.deepEqual(
+  spots.map((s) => s.wall),
+  walls,
+)
 let rays = 0
 for (let i = 0; i < walls.length; i++) {
   const w = walls[i]
@@ -86,7 +88,8 @@ for (let i = 0; i < walls.length; i++) {
 for (let d of days) {
   const { x, z } = d.pin
   const visit = nearestGame({ x, z, y: get(x - bell.x, z - bell.z) + 1.72, mode: 'walk' })
-  assert(!visit?.pastime.wall)
+  if (d.pin.mural != null) assert.equal(visit?.pastime.wall.i, d.pin.mural)
+  else assert(!visit?.pastime.wall)
 }
 const fail = ledgers(() => {
   throw Error('Closed')

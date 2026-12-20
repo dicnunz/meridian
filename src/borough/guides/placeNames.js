@@ -5,7 +5,7 @@ import { atRail, fleet, platforms } from '../line.js'
 import { lineTime, departureBoard } from '../lakeside/conductor.js'
 import { serviceEvent } from '../lakeside/intervals.js'
 import { arms, livery } from './paper.js'
-import { walks } from './town.js'
+import { walks, totalDays } from './town.js'
 import { dies } from './stamps.js'
 import { guilds } from '../trades.js'
 const { PI, abs, max, round, floor, min, sin, cos, hypot } = Math
@@ -25,7 +25,7 @@ export function stopTime(p, i) {
   )
 }
 export const districtLabels = {
-  outings: 'Select an outing. Open City guide for its page. Zoom in for all 24.',
+  outings: 'Select an outing. Open City guide for its page. Zoom in for all ' + totalDays + '.',
   transit: 'Green streets show the Lakeside Line. Select a platform for the next car.',
   shops: 'Select a coloured shop for its street entrance. Zoom in for names.',
   cars: 'P marks shared cars. Select a car and travel to its door. Gold shows where you parked.',

@@ -6,7 +6,8 @@ const $ = (id) => document.getElementById(id)
 const file = 'meridian.bellwether.passport.v1'
 const { abs, hypot, floor, round } = Math
 const slot = (i) => floor(i / 6)
-const photo = (e, i) => (e.style.backgroundPosition = ((i % 4) * 100) / 3 + '% ' + floor(i / 4) * 20 + '%')
+const photo = (e, i) =>
+  (e.style.backgroundPosition = (i % 6) * 20 + '% ' + (slot(i) * 100) / (sections.length - 1) + '%')
 export const inGallery = (p) =>
   p.mode === 'walk' && !p.deck && inGarden(p.x, p.z) && abs(p.y - (bell.top + bell.gallery + 1.72)) < 1.42
 export function passport(entries, get = () => localStorage) {
@@ -37,8 +38,10 @@ export function passport(entries, get = () => localStorage) {
 }
 // The menu and the on-foot visit share one entry. The real floor
 // matters at the Exchange, where shops sit below the upper gallery.
-export function fieldGuide({ p, service, stops, courts, go, set, map, say, ground, wrap }) {
-  const entries = surveyDays({ service, stops, courts })
+export function fieldGuide(city) {
+  return bindDays(surveyDays(city), city)
+}
+export function bindDays(entries, { p, go, set, map, say, ground, wrap }) {
   const book = passport(entries)
   const sheet = typeof files !== 'undefined' && files['outingCards.webp']
   const grid = $('days'),
@@ -74,7 +77,7 @@ export function fieldGuide({ p, service, stops, courts, go, set, map, say, groun
       if (!p.chimes && !p.lift && !p.match && !p.pastime && !p.derby && !p.errand)
         say(
           full
-            ? 'All 24 stamps · Print your passport in the city guide'
+            ? 'All ' + entries.length + ' stamps · Print your passport in the city guide'
             : d.name + '  ·  Stamp ' + book.count() + ' of ' + entries.length,
         )
       break
@@ -163,8 +166,8 @@ export function fieldGuide({ p, service, stops, courts, go, set, map, say, groun
     $('dayPages').hidden = flag
     if (!flag) return
     const explanation = full
-      ? 'All four chapters complete. Every stamp below leads back to its place.'
-      : 'Visit each place on foot or use Visit to collect a stamp. Choose a stamp to open its page.'
+      ? 'You’ve filled your passport. Choose any stamp to return to its page.'
+      : 'Walk to a place or choose Visit to earn a stamp. Choose any stamp to open its page.'
     $('dayDetails').textContent = explanation + (book.onDisk() ? '' : ' Stamps are kept for this session.')
     $('dayNext').textContent = full ? 'Surprise me' : 'Next outing'
     for (const [i, b] of marks.entries()) {
@@ -176,6 +179,12 @@ export function fieldGuide({ p, service, stops, courts, go, set, map, say, groun
         entries[i].name + (time ? ' · Visited ' + dateLabel(time) : ' · Unvisited'),
       )
     }
+    const ledger = $('dayMarks')
+    // On narrow screens the whole register scrolls under the fixed actions.
+    ledger.scrollTop = 0
+    const active = marks[selected]
+    if (active.offsetTop + active.offsetHeight > ledger.clientHeight)
+      ledger.scrollTop = Math.max(0, active.offsetTop - (ledger.clientHeight - active.offsetHeight) / 2)
   }
   function open(i = selected) {
     if (sheet && !grid.style.getPropertyValue('--cards'))

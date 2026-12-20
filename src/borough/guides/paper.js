@@ -27,7 +27,7 @@ export const livery = [
   '#844575',
 ]
 export const houses = ['#a8a49a', '#b1a099', '#a19c93', '#aaa69c', '#9c9c93', '#a4a7a1']
-export const arms = ['#156864', '#19477b', '#a5442e', '#684279']
+export const arms = ['#156864', '#19477b', '#a5442e', '#684279', '#526628']
 export function registerSurvey(stock, garden, trade, courts, stops) {
   // Only keep the footprints. Window, light and ornament records
   // may be released by the scene builder.

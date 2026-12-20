@@ -1,15 +1,17 @@
 import { strict as assert } from 'node:assert'
 import { passport } from '../src/borough/guides/days.js'
-import { dies } from '../src/borough/guides/stamps.js'
+import { dies, inkpot } from '../src/borough/guides/stamps.js'
 import { ground } from '../src/land.js'
 import { bell } from '../src/bell/survey.js'
 import { nearestGame } from '../src/borough/gardens/pastimes.js'
 import { surveyWorld } from './outingSetup.js'
 const { days, get, solid } = surveyWorld(process.argv[2], process.argv[3])
 const lengths = [...new Set(days.map((d) => d.name))].length
-assert.equal(days.length, 24)
+assert.equal(days.length, 30)
 assert.equal(lengths, days.length)
 assert.equal(dies.length, days.length)
+assert.equal(new Set(dies).size, days.length)
+assert.equal(inkpot.length * 6, days.length)
 const stopsHere = []
 let save = null
 const disk = () => ({ getItem: () => save, setItem: (k, v) => (save = v) })
@@ -38,8 +40,20 @@ assert.deepEqual(stopsHere, [
   [14, 'Piano session'],
   [18, 'Camera club'],
   [19, 'Optical relay'],
+  [24, 'Fetch'],
+  [25, 'Fetch'],
+  [26, 'Fetch'],
+  [27, 'Ghost Signs'],
 ])
 assert.deepEqual(passport(days, disk).dates, book.dates)
+const oldEdition = book.dates.slice(0, 24)
+save = JSON.stringify(oldEdition)
+const update = passport(days, disk)
+assert.equal(update.count(), 24)
+assert.deepEqual(update.dates.slice(0, 24), oldEdition)
+assert(update.mark(29))
+assert.equal(passport(days, disk).count(), 25)
+assert.deepEqual(passport(days, disk).dates.slice(0, 24), oldEdition)
 const fail = passport(days, () => {
   throw Error('No storage')
 })

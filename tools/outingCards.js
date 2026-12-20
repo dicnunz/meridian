@@ -30,11 +30,17 @@ const photos = [
   'bun',
   'light',
   'millhouse',
+  'basil',
+  'kite',
+  'penny',
+  'meadowgold',
+  'victory',
+  'selene',
 ].map((p) => {
   const [dir, name] = typeof p === 'string' ? [scenes, p] : p
   return path.join(dir, name + '.jpg')
 })
-const args = ['-background', '#15302c', '-tile', '4x6', '-geometry', '640x360+0+0', '-quality', '85']
+const args = ['-background', '#15302c', '-tile', '6x5', '-geometry', '640x360+0+0', '-quality', '85']
 const pairs = photos.flatMap((f) => [
   '(',
   f,

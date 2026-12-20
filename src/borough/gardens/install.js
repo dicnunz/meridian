@@ -1,3 +1,4 @@
+import { gatherIn } from '../guides/gardens.js'
 import { playFetch } from '../../hounds/join.js'
 import { naturalists } from './macro.js'
 import { butterflies } from './papillon.js'
@@ -67,6 +68,7 @@ export async function installParks(plan, signs, yieldToPage) {
   civicDraw(draw, plan, signs, repeat)
   townBills(uni)
   playFetch(plan)
+  gatherIn(plan)
   await yieldToPage()
   pavilionsDraw(draw)
   backlineDraw(draw)

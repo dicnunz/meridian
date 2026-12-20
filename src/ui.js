@@ -16,7 +16,7 @@ import { navigation } from './borough/guides/roadScreen.js'
 import { cityPair } from './borough/guides/itinerary.js'
 import { cityDrive } from './borough/driving.js'
 import { stopTime } from './borough/guides/placeNames.js'
-import { walks as outingsList } from './borough/guides/town.js'
+import { walks as outingsList, totalDays } from './borough/guides/town.js'
 import { fieldGuide, inGallery } from './borough/guides/days.js'
 import { galleryGames } from './borough/gardens/pastimes.js'
 import { invitations } from './borough/gardens/invitations.js'
@@ -330,7 +330,7 @@ const bindings = [
   ['Walk · Drive · Rail · Fly', 'G V N F'],
   ['Cruise or change rail view', 'R'],
   ['Garage', 'Y'],
-  ['City guide · 24 outings & passport', '5'],
+  ['City guide · ' + totalDays + ' outings & passport', '5'],
   ['Ghost Signs · Restore a wall and print it', '6'],
   ['Road book · Scenic drives, bridges and coaches', '7'],
   ['Coach · Change seat, stand, skip ahead', 'C, X, R'],
@@ -438,6 +438,22 @@ export function input() {
       say('Pinned · ' + site.name)
     },
   })
+  showSigns = signShop({
+    go: (v) => {
+      target = null
+      visit(v)
+      say(v.name + '   ·   X to ride the lift')
+    },
+    set: (v) => {
+      if (p.cruise?.guide) p.cruise = null
+      if (p.pod) visit(p.pod.home || places[10])
+      target = v
+      pin()
+      if (target) say('Pinned · ' + v.name)
+    },
+    press: (id) => show('signs', { id, printing: true }),
+    days: () => show('days'),
+  })
   guideBook = fieldGuide({
     p,
     wrap,
@@ -459,22 +475,6 @@ export function input() {
     },
     map: (v) =>
       show('atlas', { ...v, zoom: Math.hypot(v.x - station.x, v.z - station.z) < 62 ? 301 : 129 }),
-  })
-  showSigns = signShop({
-    go: (v) => {
-      target = null
-      visit(v)
-      say(v.name + '   ·   X to ride the lift')
-    },
-    set: (v) => {
-      if (p.cruise?.guide) p.cruise = null
-      if (p.pod) visit(p.pod.home || places[10])
-      target = v
-      pin()
-      if (target) say('Pinned · ' + v.name)
-    },
-    press: (id) => show('signs', { id, printing: true }),
-    days: () => show('days'),
   })
   $('gsOpen').onclick = $('gsShelves').onclick = () => {
     menu.close()
@@ -1683,7 +1683,7 @@ function openMap(local = null) {
         ' km circuit' +
         (p.plane?.port === v.air ? ' · Home dock' : ' · X to board')
     if (v.zenith != null) level = 'To ' + terminal(1 - v.zenith) + ' · 34.5 km · X to board'
-    if (v === exchange) level = 'Glass Quarter · 24 outings'
+    if (v === exchange) level = 'Glass Quarter · ' + totalDays + ' outings'
     if (v.trade != null && v.civic) level = v.kind + ' · ' + v.address
     if (v.guildId != null) level = 'Guild Rooms · X for the lift'
     if (v.stop != null) level = stopTime(p, v.stop)
