@@ -1,3 +1,5 @@
+import { kiosks } from './kiosks.js'
+import { orrery } from './orrery.js'
 import { bloom } from './bloom.js'
 import { bakeryRows } from './bread.js'
 import { pantry } from './pantry.js'
@@ -31,6 +33,7 @@ export function islands() {
   let active = false,
     set,
     fleet,
+    planetarium,
     tick,
     lift
   function start() {
@@ -58,6 +61,8 @@ export function islands() {
     pantry(add)
     bakeryRows(add)
     bloom(add)
+    planetarium = orrery(add)
+    kiosks(add)
     port.link()
   }
   return (p, time) => {
@@ -73,6 +78,7 @@ export function islands() {
     if (near) {
       tick(U.civicHour.value)
       lift(time)
+      planetarium(time)
       fleet(U.eye.value, time, U.storm.value)
     }
   }

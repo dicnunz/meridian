@@ -13,7 +13,7 @@ import { carBlocks } from '../../src/carshare.js'
 import { contents } from '../../src/cays/supply.js'
 import { clearHearing } from '../../src/borough/footways/ears.js'
 setHeightMap(readFileSync(process.argv[2]))
-const { hypot, sin, cos, ceil, abs, min, max } = Math
+const { hypot, cos, ceil, abs, min, max } = Math
 const { routes, people, steps, meters, departures } = strand()
 const bench = waiting()
 const { mercato, trees } = streets()
@@ -71,7 +71,7 @@ for (let w of bench) {
   }
 }
 for (let p of pins) dry(p.x, p.z, 0.384, p.name)
-for (let [k, items] of Object.entries(sections)) {
+for (let items of Object.values(sections)) {
   for (let item of items) {
     const { x, z, y, code } = item
     assert(inArcade({ x: x + harbour.x, z: z + harbour.z, y }))
@@ -147,7 +147,8 @@ console.log({
   steps,
   meters,
   checks,
-  readers: bench.length - marks - customers.length,
+  benches: bench.filter((p) => p.kind === 'bench').length,
+  coffee: bench.filter((p) => p.kind === 'café').length,
   vendors: marks,
   customers: customers.length,
   stock,

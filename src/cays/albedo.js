@@ -82,6 +82,15 @@ export function lanternChart() {
         quay + 1.017,
       )
     }
+  const garden = streets().gardens
+  for (const o of garden.basins) {
+    place(o.x, o.z, 0.75, 0.75, quay + 5.8)
+    place(o.x, o.z, 2.8, 2.8, 0, 1)
+  }
+  for (const o of garden.tables) {
+    place(o.x, o.z, 0.384, 0.384, quay + 2.839)
+    place(o.x, o.z, 0, 0, 0, 1)
+  }
   for (const o of streets().lamps) place(o.x, o.z, 0, 0, 0, 1)
   for (const o of streets().trees) place(o.x, o.z, 0, 0, 0, 2)
   place(beacon.x, beacon.z, 5.41, 5.41, 51)

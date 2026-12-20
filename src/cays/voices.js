@@ -34,7 +34,10 @@ const assigned = [
   'Hattie',
 ]
 const outfits = [2, 0, 11, 6, 18, 14, 10, 17, 13, 8, 4, 5, 16, 3, 20, 23]
+let chairs = []
+const court = { x: harbour.x, z: harbour.z, floor: quay }
 export function waiting() {
+  chairs = []
   const random = toss(586432)
   const visitors = []
   function visit(x, z, a, base, kind, tag, pose, prop) {
@@ -76,7 +79,10 @@ export function waiting() {
   }
   const papers = ['paperback', 'newspaper', 'device', null, 'paperback', null, null]
   for (let seat of streets().furniture) {
-    if (random() > 0.444) continue
+    if (random() > 0.444) {
+      chairs.push({ ...seat, h: 1.325, yaw: PI - seat.a, pitch: -0.07, quayside: 'Sit on bench' })
+      continue
+    }
     const paper = papers[floor(random() * papers.length)]
     const p = offset(seat, 0.752 * (random() - 0.5), 0.027)
     visit(
@@ -90,8 +96,49 @@ export function waiting() {
       paper,
     )
   }
+  for (let seat of streets().gardens.seats) {
+    if (seat.order > 0.531) {
+      chairs.push({
+        ...seat,
+        h: 1.281,
+        yaw: PI - seat.a + 0.261 * seat.side,
+        pitch: -0.169,
+        quayside: 'Garden table',
+      })
+      continue
+    }
+    visit(seat.x, seat.z, seat.a, quay, 'café', floor(24 * random()), {
+      role: seat.side > 0 ? 'chat' : 'listen',
+    })
+  }
   return visitors
 }
+export function quaySeat(p) {
+  if (!local(p.x, p.z) || p.y < quay || p.y > quay + 2.47) return null
+  company ??= waiting()
+  const x = p.x - harbour.x,
+    z = p.z - harbour.z
+  let spot,
+    best = 3.87
+  for (let chair of chairs) {
+    const u = x - chair.x,
+      v = z - chair.z
+    const d = u * u + v * v
+    if (d >= best || d > (chair.table ? 2.194 : 3.87)) continue
+    // Approach from the side or the aisle. Don't pass through a
+    // parasol post, the other place setting or a mooring post.
+    if (chair.table && u * chair.s + v * chair.c > 0.711) continue
+    if (
+      wallAt(chair.x + harbour.x + u * 0.612, quay + 1.41, chair.z + harbour.z + v * 0.612, 0.157) &&
+      d > 2.237
+    )
+      continue
+    best = d
+    spot = chair
+  }
+  return spot ? { spot, c: court } : null
+}
+
 const sidewalk = (x, z) => harbourFloor(x, z) ?? quay
 let walks, company
 const passers = (hour) => (hour > 23.6 || hour < 4.661 ? 0.274 : hour > 21.75 || hour < 6.284 ? 0.669 : 1)
@@ -126,7 +173,7 @@ export function portCompany(p, time, people, U) {
   }
   for (let q of company) {
     const pose = q.pose
-    const seated = q.kind === 'bench'
+    const seated = q.kind === 'bench' || q.kind === 'café'
     const dx = eye.x - q.x,
       dz = eye.z - q.z
     const d = dx * dx + dz * dz + (eye.y - pose.base - 1.531) ** 2

@@ -160,7 +160,14 @@ export function lamplight(add) {
   add(
     'grate',
     grate,
-    trees.map((o) => pose(o.x, quay, o.z)),
+    trees
+      .filter(
+        (o) =>
+          !streets().gardens.lawns.some(
+            (p) => Math.abs(o.x - p.x) < p.sx * 10 && Math.abs(o.z - p.z) < p.sz * 10,
+          ),
+      )
+      .map((o) => pose(o.x, quay, o.z)),
     [45, 132],
     [17, 61],
     { noCast: true },

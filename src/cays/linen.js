@@ -68,6 +68,7 @@ void main(){
     }
     else surface*=clay.xyz;
   }
+  if(k==72.)tex=vec2(point.x*.613+point.z*.417,point.y);
   if(k==13.){
     float wind=.692*sin(clock*2.637+name+point.x*1.106)+.298*sin(4.732*clock+point.z*5.813+name*.159);
     point.z+=.159*wind*uv.x*uv.x;
@@ -210,6 +211,12 @@ void main(){
      rgb*=mix(vec3(.78,.824,.62),vec3(1.26,1.046,.859),mixGrass);
      float rake=cos(3.19*q.x+.381*q.z);
      rgb*=.748+.586*g+.042*rake;
+     if(d<24.){
+       float rake0=noise(q.xz*vec2(38.,21.)+vec2(sin(q.z*2.),.83));
+       float blades=noise(q.xz*vec2(83.,28.)-q.zx*41.);
+       float local=1.-smoothstep(5.,18.,d);
+       rgb*=1.+local*(.56*(blades-.5)+.48*(rake0-.5));
+     }
      rain=.114;
    }else rgb=trunkRoad(rgb,uv,g,d,k,rain);
    if(d<59.)ao*=roadContact(vPos);
@@ -221,6 +228,51 @@ void main(){
    rgb*=1.-rain*.29;
    rough=.58-rain*.42;
    shine=.126+.593*rain;
+ }else if(k==74.){
+    rgb*=.794+.44*uv.y;
+    shine=.021;
+ }else if(k==73.){
+    vec2 s=sin(vec2(q.x+q.z,q.x-q.z)*137.);
+    float gingham=mix(.471,.141+.277*dot(vec2(1.),smoothstep(-.16,.16,s)),1.-smoothstep(4.,12.,d));
+    rgb=mix(rgb,vec3(.969,.907,.794),gingham);
+    rgb*=.916+.159*noise((q.xz+q.yy)*176.);
+    shine=.051;
+ }else if(k==69.){
+   vec2 p=vec2((q.x+q.z)*9.,h*12.);
+   vec2 cuts=abs(fract(p)-.5);
+   float grout=smoothstep(.391,.472,max(cuts.x,cuts.y));
+   float bits=noise(floor(p)*.317);
+   rgb*=.68+bits*.59;
+   rgb=mix(rgb,vec3(.174,.204,.162),grout*(1.-smoothstep(.12,.771,max(fwidth(p.x),fwidth(p.y)))));
+   shine=.667;rough=.147;
+ }else if(k==70.){
+   float t=clock*.492+id.x*1.321;
+   float a=noise(q.xz*4.217-vec2(t,.539*t));
+   float b=noise(vec2(q.x-q.z,q.z+q.x)*2.563+vec2(-t,.341*t));
+   float wave=sin(37.*a+13.*b);
+   float glint=smoothstep(.734,.957,cos(21.*a+10.*b)*wave);
+   rgb=vec3(.026,.334,.309)*(.583+.614*(a*b+glint)+.101*wave);
+   glow+=vec3(.086,.262,.311)*(night+.018)*(.763+.779*glint);
+   shine=.73+.62*glint+.118*wave;
+   rough=.092;
+ }else if(k==71.){
+   float t=clock+id.x;
+   float beads=.5+.5*sin(67.*h+5.271*q.x+3.993*q.z+71.641*t);
+   float spark=noise(q.xz*31.+vec2(h*63.+t*47.,t*31.981));
+   shine=.361+spark*.739;
+   float glitter=smoothstep(.688,.87,spark)*(.471+.529*beads);
+   rgb=mix(vec3(.141,.39,.415),rgb,.221+.447*beads+.302*spark);
+   glow+=vec3(.484,.886,1.)*(.073+.475*night)*(.52+beads*.417)+glitter;
+   rough=.112;
+ }else if(k==72.){
+   float a=smoothstep(-.477,.258,uv.y)+.461*noise(uv*3.4+id.x*1.127);
+   vec2 field=vec2(uv.x+a*.041,uv.y+sin(uv.x*12.+a)*.028+a*.119);
+   float band=.674*noise(field*vec2(2.41,9.))+noise(field*vec2(5.63,108.))*.337;
+   rgb=mix(rgb*vec3(.512,.49,.364),rgb*1.281,band);
+   rgb=mix(rgb,vec3(1.,.876,.697),smoothstep(.476,.93,band)*.817);
+   rgb*=.937+.111*cos(field.y*291.+a);
+   rough=.127; shine=.874;
+   glow+=rgb*(.059+.792*night);
  }else if(k==6.){
    rgb=seawall(rgb,uv,q.y,g,d);
    ao=.783+.209*smoothstep(.0,1.37,q.y);

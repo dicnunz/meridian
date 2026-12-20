@@ -1,3 +1,5 @@
+import { kiosks } from '../../src/cays/kiosks.js'
+import { orrery } from '../../src/cays/orrery.js'
 import { bloom } from '../../src/cays/bloom.js'
 import { bakeryRows } from '../../src/cays/bread.js'
 import { pantry } from '../../src/cays/pantry.js'
@@ -102,6 +104,8 @@ function add(name, draw, pop, range, quick = range) {
   if (!/^wall|^link/.test(name)) cut.push({ name, count: pop.length, group, radius: +reach.toFixed(2) })
 }
 for (const fn of [
+  kiosks,
+  orrery,
   bloom,
   bakeryRows,
   pantry,

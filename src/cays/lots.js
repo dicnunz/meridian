@@ -1,3 +1,4 @@
+import { plazas } from './almanac.js'
 import { tables } from './crosshall.js'
 import { docks } from './capacity.js'
 import { anchored } from './moorings.js'
@@ -322,7 +323,9 @@ export function streets() {
   const parcels = islands.flatMap((o) => o.areas)
   const freight = docks({ parcels, pose, offset, block, lamp })
   const mercato = tables({ pose, block, chair, tree, lamp, bollard })
+  const gardens = plazas({ parcels, pose, block, chair, lamp, offset })
   book = {
+    gardens,
     mercato,
     freight,
     parcels,

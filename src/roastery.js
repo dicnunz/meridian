@@ -1,3 +1,4 @@
+import { quaySeat } from './cays/voices.js'
 import { freeChair } from './borough/gardens/terrace.js'
 import { suiteSeat } from './borough/suites/visit.js'
 import { gardenSeat } from './borough/dawn/grove.js'
@@ -52,6 +53,7 @@ export function seating(p) {
   const c = nearCafe(p)
   if (!c)
     return (
+      quaySeat(p) ||
       guestSeat(p) ||
       freeChair(p) ||
       publicSeat(p) ||

@@ -2213,23 +2213,25 @@ export function hud(dt) {
       'liftlabel',
       p.cafeSeat
         ? 'Stand up'
-        : refreshment.spot.swing
-          ? 'Porch swing'
-          : refreshment.spot.suite
-            ? refreshment.spot.index === 3
-              ? 'Sit in armchair'
-              : 'Sit on sofa'
-            : refreshment.spot.terrace != null && p.picnic?.list.length === 3
-              ? 'Serve picnic'
-              : refreshment.spot.market
-                ? 'Take a seat'
-                : refreshment.spot.sofa
-                  ? 'Sit on sofa'
-                  : refreshment.spot.rail || refreshment.spot.trail
-                    ? 'Sit on bench'
-                    : refreshment.spot.bar
-                      ? 'Sit at bar'
-                      : 'Window seat',
+        : refreshment.spot.quayside
+          ? refreshment.spot.quayside
+          : refreshment.spot.swing
+            ? 'Porch swing'
+            : refreshment.spot.suite
+              ? refreshment.spot.index === 3
+                ? 'Sit in armchair'
+                : 'Sit on sofa'
+              : refreshment.spot.terrace != null && p.picnic?.list.length === 3
+                ? 'Serve picnic'
+                : refreshment.spot.market
+                  ? 'Take a seat'
+                  : refreshment.spot.sofa
+                    ? 'Sit on sofa'
+                    : refreshment.spot.rail || refreshment.spot.trail
+                      ? 'Sit on bench'
+                      : refreshment.spot.bar
+                        ? 'Sit at bar'
+                        : 'Window seat',
     )
   else if (plate) text('liftlabel', 'Batting practice')
   else if (rung) text('liftlabel', rung === 2 ? 'Skip climb' : rung > 0 ? 'Climb to loft' : 'Climb down')
