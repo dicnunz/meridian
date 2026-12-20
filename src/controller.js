@@ -101,6 +101,21 @@ export function gamepad({ p, open, toast, swing, musical, tabletop }) {
     }
     if (hit(8)) return openPanel('atlas')
     if (hit(9)) return openPanel('settings')
+    if ($('weekend') && !$('weekend').hidden) {
+      const order = hit(4) ? -1 : hit(5) ? 1 : 0
+      if (order || (dir && (hor || vert))) {
+        $('weekend').dispatchEvent(
+          new CustomEvent('wkMove', {
+            detail: { row: dir && !hor ? vert : 0, column: dir ? hor : 0, order },
+          }),
+        )
+      }
+      if (hit(0)) click('wkGo')
+      else if (hit(2)) click('wkHeart')
+      else if (hit(3) && !$('wkPin').hidden) click('wkPin')
+      else if (hit(11) && !$('wkLight').hidden) click('wkLight')
+      return
+    }
     if ($('signs') && !$('signs').hidden) {
       const press = !$('gsStudio').hidden
       const delta = dir ? hor || vert * (press ? 1 : 4) : 0

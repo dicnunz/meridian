@@ -112,8 +112,18 @@ for (const token of [
 const shell = template
   .replace('<!--PASS-->', () => fs.readFileSync('src/borough/lakeside/card.html', 'utf8'))
   .replace('/*PASS*/', () => fs.readFileSync('src/borough/lakeside/card.css', 'utf8'))
-  .replace('<!--HANDBOOK-->', () => fs.readFileSync('src/handbook.html', 'utf8'))
-  .replace('/*HANDBOOK*/', () => fs.readFileSync('src/handbook.css', 'utf8'))
+  .replace(
+    '<!--HANDBOOK-->',
+    () =>
+      fs.readFileSync('src/handbook.html', 'utf8') +
+      '\n' +
+      fs.readFileSync('src/weekend/desk.html', 'utf8'),
+  )
+  .replace(
+    '/*HANDBOOK*/',
+    () =>
+      fs.readFileSync('src/handbook.css', 'utf8') + '\n' + fs.readFileSync('src/weekend/desk.css', 'utf8'),
+  )
   .replace('<!--YARD-->', () => fs.readFileSync('src/bell/yard/panel.html', 'utf8'))
   .replace('/*PASTIME*/', () =>
     [

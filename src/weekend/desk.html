@@ -1,0 +1,75 @@
+<section class="panel" id="weekend" aria-labelledby="wkTitle" hidden>
+  <div class="wkHead">
+    <div class="wkMark">
+      <i data-i="logo"></i>
+      <h2 id="wkTitle">Highlights</h2>
+    </div>
+    <nav id="wkTopics" aria-label="Collections"></nav>
+    <button id="wkClose" data-close title="Close (Esc)" aria-label="Close highlights">
+      <i data-i="close"></i>
+    </button>
+  </div>
+  <div id="wkSplit">
+    <article class="wkLead">
+      <div id="wkCover">
+        <div id="wkPhoto" aria-hidden="true"></div>
+        <div class="wkTools">
+          <div id="wkIndex"></div>
+          <button id="wkDownload" title="Save postcard (P)" aria-label="Save illustrated postcard">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
+            </svg>
+          </button>
+          <button
+            id="wkHeart"
+            title="Save for later (S)"
+            aria-label="Save for later"
+            aria-pressed="false"
+          ></button>
+        </div>
+        <div class="wkCaption" aria-live="polite" aria-atomic="true">
+          <div id="wkArea"></div>
+          <h3 id="wkHeadline"></h3>
+        </div>
+      </div>
+      <div class="wkBody">
+        <div class="wkUse"><kbd id="wkKey"></kbd><strong id="wkAct"></strong></div>
+        <p id="wkStory"></p>
+        <div class="wkTravel">
+          <button id="wkGo" class="wkPrimary">Visit <i data-i="point"></i></button>
+          <button id="wkPin" title="Follow a bearing from here (G)">
+            <i data-i="locate"></i>Set bearing
+          </button>
+          <button
+            id="wkLight"
+            aria-label="Use the suggested time and clear weather"
+            title="Use the suggested time and clear weather (L)"
+            aria-pressed="true"
+          >
+            <i data-i="sun"></i><span></span>
+          </button>
+        </div>
+      </div>
+    </article>
+    <aside id="wkList">
+      <div class="wkRibbon">
+        <div id="wkGroup"></div>
+        <div id="wkCounter"></div>
+        <button id="wkBack" title="Previous stop" aria-label="Previous stop"><i data-i="up"></i></button>
+        <button id="wkAdvance" title="Next stop" aria-label="Next stop"><i data-i="down"></i></button>
+      </div>
+      <nav id="wkPlaces" aria-label="Highlights in this collection"></nav>
+      <div id="wkArrange" hidden>
+        <span>Move stop</span>
+        <button id="wkEarlier" aria-label="Earlier in saved list"><i data-i="up"></i></button>
+        <button id="wkLater" aria-label="Later in saved list"><i data-i="down"></i></button>
+        <button id="wkPrint">Trip card</button>
+      </div>
+    </aside>
+  </div>
+  <div id="wkFoot">
+    <span class="wkHint">← → Collection &nbsp; ↑ ↓ Stop &nbsp; S Save &nbsp; Enter Visit</span>
+    <span id="wkStatus" aria-live="polite"></span>
+    <span id="wkReturn">Return with 9</span>
+  </div>
+</section>

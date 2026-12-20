@@ -1,3 +1,4 @@
+import { highlights } from './weekend/desk.js'
 import { pin as portAurora, local as inPort } from './cays/book.js'
 import { landmark as countyFair } from './peach/bearings.js'
 import { villageOf } from './mill/plan.js'
@@ -204,6 +205,7 @@ export function resetInputs() {
 }
 export let roadBook
 let showHelp,
+  showWeekend,
   showGarage,
   showPhotos,
   showLetters,
@@ -228,6 +230,7 @@ function show(id, local = null) {
   if (id === 'atlas') openMap(local)
   if (id === 'settings') $('tod').value = settings.hour
   menu.showModal()
+  if (id === 'weekend') showWeekend()
   if (id === 'garage') showGarage()
   if (id === 'album') showPhotos(local)
   if (id === 'club') photoClub.show()
@@ -318,6 +321,7 @@ function travelMode(m) {
   )
 }
 const bindings = [
+  ['Highlights · Visit & save places', '9'],
   ['Move', 'W A S D'],
   ['Look', '↑ ← ↓ →'],
   ['Stroll on foot', 'Q'],
@@ -593,6 +597,37 @@ export function input() {
   derbyKeys(p)
   installMatch(p)
   showHelp = handbook(places, bindings, icon, show)
+  showWeekend = highlights({
+    places,
+    plates: files['weekend.webp'],
+    close: () => menu.close(),
+    go: (dest, c, light) => {
+      target = null
+      if (light) {
+        settings.hour = c.hour
+        settings.weather = 0
+        $('weather').selectedIndex = 0
+        $('tod').value = c.hour
+      }
+      if (dest.express) return roadBook.fast(dest)
+      visit(dest)
+      say(c.button + '  ·  ' + c.action + '     /     9  ·  Highlights')
+    },
+    bearing: (dest, c) => {
+      if (p.cruise?.guide) p.cruise = null
+      if (p.pod) visit(p.pod.home || places[10])
+      target = { ...dest, name: c.title }
+      pin()
+      if (target) say('Pinned · ' + c.title)
+    },
+  })
+  $('wkHelp').onclick =
+    $('wkOpen').onclick =
+    $('wkSettings').onclick =
+      () => {
+        if (menu.open) menu.close()
+        show('weekend')
+      }
   for (let b of document.querySelectorAll('[data-close]')) b.onclick = () => menu.close()
   menu.onclick = (e) => {
     if (e.target === menu) menu.close()
@@ -1285,6 +1320,9 @@ export function input() {
     }
     playerInput.press(e.code, e.timeStamp)
     switch (e.code) {
+      case 'Digit9':
+        show('weekend')
+        break
       case 'Digit8':
         navigatorControl.toggle(roadBook.cue.visible())
         break
