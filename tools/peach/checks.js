@@ -67,7 +67,8 @@ export function fairTools({ page, shot, key, options }) {
         for (let j = 0; j < n; j++) move(1 / 60)
         frame(performance.now(), undefined, p.now)
         const gl = renderer.getContext(),
-          c = p.pastime?.fair
+          c = p.pastime?.fair,
+          game = p.pastime?.throwing
         const count = (kind) =>
           scene.children
             .filter((o) => o.visible && o.layers.isEnabled(0) && o.userData.kind?.startsWith(kind))
@@ -83,6 +84,17 @@ export function fairTools({ page, shot, key, options }) {
           place: document.getElementById('place').textContent,
           open: !!p.pastime,
           ride: c?.ride,
+          contest: game?.index,
+          holding: game?.holding,
+          energy: game?.current,
+          live: game?.moving?.age,
+          points: game?.points,
+          done: game?.done,
+          high: game?.best,
+          assisted: game?.assist,
+          remaining: game?.left,
+          recent: game?.shots.at(-1)?.target,
+          award: game?.medal,
           gear: c?.factor,
           clock: c?.clock,
           pose: c?.view,

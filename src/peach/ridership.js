@@ -1,3 +1,4 @@
+import { fairVoices } from './sunday.js'
 import { roundTrip } from './equestrian.js'
 import { wheel, common, cabinAt, cabinPoint } from './bearings.js'
 import { rideTime } from './riding.js'
@@ -9,6 +10,7 @@ export function fairCompany(p, time, people, U) {
     z = e.z - common.z
   if (abs(x) > 178 || abs(z) > 156 || e.y > 284) return
   roundTrip(p, time, people, U)
+  fairVoices(p, time, people, U)
   const speed = U.fast.value,
     c = p.pastime?.fair
   const privateSeat = c?.ride === 0 ? c.slot : -1

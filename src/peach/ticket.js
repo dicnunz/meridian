@@ -1,77 +1,19 @@
+import { icon, choose, numeral, mast, room, rideLight } from './decals.js'
+import { ringing } from './play.js'
+import { stalls, toBooth } from './sites.js'
+import { names } from './press.js'
 import { controls } from '../controls.js'
 import { common, grounds, wheel, roundabout, platform } from './bearings.js'
 import { rideState, rideView, rideAngle, rideTime, saveDial } from './riding.js'
 import { art } from '../nocturne/console.js'
-const { abs, sin, cos, round, max, hypot } = Math
-const icon = (d) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'
-const night = icon('M20.9 14.8A9 9 0 0 1 9 3.1a9.2 9.2 0 1 0 11.9 11.7ZM18 3v5M15.5 5.5h5')
-const noon = icon(
-  'M16.4 12a4.4 4.4 0 1 1-8.8 0 4.4 4.4 0 0 1 8.8 0M12 2v2M19.1 4.9l-1.4 1.4M22 12h-2M19.1 19.1l-1.4-1.4M12 22v-2M4.9 19.1l1.4-1.4M2 12h2M4.9 4.9l1.4 1.4',
-)
+const { abs, round, max, hypot } = Math
 const hold = icon('M8 5v14M16 5v14')
 const run = icon('M7 4v16l12-8z')
 const back = icon('M5 5v14M19 5 9 12l10 7Z')
 const forward = icon('M19 5v14M5 5l10 7-10 7Z')
 const center = icon('M5 12h3m8 0h3M12 5v3m0 8v3m-7-7a7 7 0 1 0 14 0 7 7 0 1 0-14 0')
 const shot = icon('M3 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM15 10l6-4v12l-6-4')
-const numeral = (n) => String(n).padStart(2, '0')
-const suns = Array.from({ length: 20 }, (_, i) => {
-  const a = (i * Math.PI) / 10,
-    t = sin(a),
-    b = -cos(a)
-  const line = (x, y) => round((24 + x * y) * 100) / 100
-  return (
-    '<path d="M' +
-    line(8, t) +
-    ' ' +
-    line(8, b) +
-    'L' +
-    line(i % 2 ? 15 : 19, t) +
-    ' ' +
-    line(i % 2 ? 15 : 19, b) +
-    '"/>'
-  )
-}).join('')
-const rosette =
-  '<svg viewBox="0 0 48 48" aria-hidden="true">' +
-  suns +
-  '<circle cx="24" cy="24" r="19.5"/><circle cx="24" cy="24" r="5.9" fill="currentColor"/></svg>'
-export const choose = (id, label, body, key = '') => {
-  const tip = key ? label + ' (' + key + ')' : label
-  return (
-    '<button type="button" id="pk' +
-    id +
-    '" aria-label="' +
-    tip +
-    '" title="' +
-    tip +
-    '">' +
-    body +
-    '</button>'
-  )
-}
 export const titles = ['The Sun Wheel', 'Flying Mares']
-export function mast(title, line) {
-  return (
-    '<div class="pk-seal"><div>' +
-    rosette +
-    '</div><section><i>' +
-    line +
-    '</i><strong>' +
-    title +
-    '</strong></section></div>'
-  )
-}
-export function room() {
-  return (
-    '<aside class="pk-tools">' +
-    choose('Sun', 'Night view', night, 'L') +
-    choose('Audio', 'Sound', art.sound, 'B') +
-    choose('Hide', 'Hide controls', art.hide, 'H') +
-    choose('End', 'Leave ride', art.out, 'X') +
-    '</aside>'
-  )
-}
 function panel(c) {
   const n = c.ride
   return (
@@ -117,6 +59,14 @@ export function rideAction(p) {
     return
   const x = p.x - common.x,
     z = p.z - common.z
+  if (z > 16.887 && z < 23.644) {
+    const index = x < wheel.x ? 4 : 5
+    const [u, v] = toBooth(stalls[index], x, z)
+    if (abs(u) < 3.015 && v > 1.629 && v < 5.734) {
+      const name = names[index]
+      return { label: 'Play ' + name, sound: true, pastime: { name, index, launch: ringing } }
+    }
+  }
   const dx = abs(x - wheel.x),
     dz = z - wheel.z
   if ((dz > 1.68 && dz < 8.3 && dx < 11.547) || (dz > 7.7 && dz < 14.31 && dx < 4.912)) return action(0)
@@ -125,42 +75,6 @@ export function rideAction(p) {
 export function action(index) {
   const label = index ? 'Ride carousel' : 'Ride wheel'
   return { label, sound: true, pastime: { launch: startRide, name: titles[index], index } }
-}
-export function rideLight(env) {
-  const { settings, $ } = env
-  const initial = { hour: settings.hour, cycle: settings.cycle, weather: settings.weather }
-  let override = false
-  function dark() {
-    return settings.hour > 19.25 || settings.hour < 5.7
-  }
-  function toggle() {
-    settings.hour = dark() ? 16.671 : 20.617
-    settings.weather = 0
-    settings.cycle = 0
-    override = true
-    update()
-  }
-  const lamp = $('pkSun'),
-    audio = $('pkAudio')
-  let isDark, silent
-  function update() {
-    if (isDark !== dark()) {
-      isDark = dark()
-      lamp.innerHTML = isDark ? noon : night
-      lamp.title = (isDark ? 'Daylight' : 'Night view') + ' (L)'
-      lamp.setAttribute('aria-label', lamp.title)
-    }
-    const muted = $('audio').getAttribute('aria-pressed') !== 'true'
-    if (muted !== silent) {
-      silent = muted
-      audio.setAttribute('aria-pressed', String(!muted))
-      audio.innerHTML = muted ? art.quiet : art.sound
-    }
-  }
-  function restore() {
-    if (override) Object.assign(settings, initial)
-  }
-  return { toggle, update, restore }
 }
 export function startRide(env) {
   const { p, spot, input, root, $, text, savePrint, leave, reduced } = env

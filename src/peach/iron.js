@@ -23,6 +23,12 @@ export const finish = {
   tint: -1,
   plaque: -2,
   cloudTint: -3,
+  velvetTint: -4,
+  canvasTint: -5,
+  portraits: -6,
+  stall: -7,
+  menu: -8,
+  script: -9,
 }
 export const ink = {
   ivory: 0xfce8bb,

@@ -11,6 +11,10 @@ const vec3 grounds=vec3(${common.x},0.,${common.z}.);
 vec3 turnPart(vec3 q){
    vec2 p=crank.xy;
    if(anchor.w<.5)return vec3(mat2(p.x,p.y,-p.y,p.x)*q.xy,q.z);
+   if(anchor.w>1.5){
+      float c=cos(crank.z),s=sin(crank.z);
+      q.yz=mat2(c,s,-s,c)*q.yz;
+   }
    return vec3(dot(q.xz,p),q.y,dot(q.xz,vec2(-p.y,p.x)));
 }
 vec3 midway(vec3 p){return turnPart(p*crank.w)+anchor.xyz+grounds;}
@@ -45,7 +49,14 @@ void main(){
       else if(material> -5.5){c*=livery;material=14.;}
       else{
          material=11.;
-         faceUv+=vec2(mod(crank.z,4.)*256.,-mod(floor(crank.z/4.),2.)*160.)/2048.;
+         if(tint.a> -6.5)
+            faceUv+=vec2(mod(crank.z,4.)*256.,-mod(floor(crank.z/4.),2.)*160.)/2048.;
+         else if(tint.a> -7.5)
+            faceUv+=vec2(mod(crank.z,4.)*512.,-floor(crank.z/4.)*160.)/2048.;
+         else if(tint.a> -8.5)
+            faceUv+=vec2(mod(crank.z,8.)*256.,-floor(crank.z/8.)*320.)/2048.;
+         else
+            faceUv+=vec2(mod(crank.z,4.)*512.,-floor(crank.z/4.)*80.)/2048.;
       }
    }
    colour=vec4(c,material);

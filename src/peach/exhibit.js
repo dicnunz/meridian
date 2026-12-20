@@ -1,3 +1,7 @@
+import { playPlan } from './games.js'
+import { goodsPlan } from './wares.js'
+import { marketPlan } from './midway.js'
+import { gateway } from './gateway.js'
 import { carrousel } from './carrousel.js'
 import { rideTime } from './riding.js'
 import { bookingPlan } from './booking.js'
@@ -20,9 +24,12 @@ const at = (s, o, e) => {
   let x, y, z
   const { c, s: v } = o
   if (o.flat) {
-    x = c * s.x + v * s.z
-    y = s.y
-    z = c * s.z - v * s.x
+    const e = o.tilt ? sin(o.tilt) : 0,
+      h = o.tilt ? cos(o.tilt) : 1
+    const depth = e * s.y + h * s.z
+    x = c * s.x + v * depth
+    y = h * s.y - e * s.z
+    z = c * depth - v * s.x
   } else {
     x = c * s.x - v * s.y
     y = v * s.x + c * s.y
@@ -41,7 +48,7 @@ export function countyFair() {
   let ready = false,
     open = false,
     frameObjects = []
-  let wheel, booking, carousel
+  let wheel, booking, carousel, midway
   function openGrounds() {
     ready = true
     U.fairType.value = posters()
@@ -114,8 +121,8 @@ export function countyFair() {
             const seen = view.intersectsSphere(sphere)
             const cast = !fast && !config.noCast && box && d < (r + 141) ** 2 && eye.y < 321
             if (!seen && !cast) continue
-            frame.setXYZW(n, o.x, o.y, o.z, o.flat ? 1 : 0)
-            roll.setXYZW(n, o.c, o.s, o.index ?? 0, o.scale || 1)
+            frame.setXYZW(n, o.x, o.y, o.z, o.tilt ? 2 : o.flat ? 1 : 0)
+            roll.setXYZW(n, o.c, o.s, o.tilt || o.index || 0, o.scale || 1)
             const c = o.ink || 0xffffff
             colour.setXYZ(n, ((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255)
             if (seen) live = true
@@ -151,6 +158,10 @@ export function countyFair() {
     wheel = wheelPlan(add)
     booking = bookingPlan(add)
     carousel = carrousel(add)
+    gateway(add)
+    marketPlan(add)
+    goodsPlan(add)
+    midway = playPlan(add)
   }
   return (p, time) => {
     const near = abs(p.z - common.z) < 2511 && abs(p.x - common.x) < 2511 && p.y < 2770
@@ -165,5 +176,6 @@ export function countyFair() {
     wheel(clock)
     booking(clock)
     carousel(rideTime(p, time, 1))
+    midway(p.pastime?.throwing, time)
   }
 }

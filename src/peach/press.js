@@ -30,10 +30,123 @@ export const names = [
   'Lucky Star',
   'Popcorn',
   'Blue Ribbon',
-  'Fair Tickets',
+  'Cherry Pies',
   'Souvenirs',
   'Hot Pretzels',
   'Postcards',
+]
+// Letterpress menus and short boards are all drawn into the same
+// sheet as the wheel numbers and paintings. The type survives zoom
+// without loading web fonts or making a network request.
+export const boards = [
+  [
+    'Freshly squeezed',
+    'Shaved Ice',
+    'Meyer lemon',
+    'Lime & honey',
+    'Raspberry',
+    'Double scoop',
+    'Dipped in cane sugar',
+  ],
+  [
+    'From the copper bowl',
+    'Candy Floss',
+    'Rose & vanilla',
+    'Pink lemonade',
+    'Sea blue',
+    'Two colours',
+    'Spun to order',
+  ],
+  [
+    'Bottled in Peach Oaks',
+    'Soda Works',
+    'Root beer',
+    'Cherry cola',
+    'Orange peel',
+    'Sparkling lime',
+    'Return the bottle',
+  ],
+  [
+    'Hand dipped',
+    'The Dog Cart',
+    'Original',
+    'Honey batter',
+    'Spicy pickle',
+    'Corn fritters',
+    'Mustard on the side',
+  ],
+  [
+    'Five rings per turn',
+    'Ring Toss',
+    'Aim for a neck',
+    'Watch the arc',
+    'Throw the ring',
+    'Gold scores 3',
+    'Five rings  ·  High score wins',
+  ],
+  [
+    'Prizes for a clear run',
+    'Lucky Star',
+    'Aim your dart',
+    'Pop a balloon',
+    'Hit a gold star',
+    'Score a triple',
+    'Six darts  ·  Gold scores 3',
+  ],
+  [
+    'Popped on the midway',
+    'Kettle Corn',
+    'Salt & butter',
+    'White cheddar',
+    'Caramel',
+    'Party bucket',
+    'Served hot',
+  ],
+  [
+    'The county winners',
+    'Blue Ribbon',
+    'Cherry jam',
+    'Comb honey',
+    'Pear jelly',
+    'Oat bread',
+    'This year’s best',
+  ],
+  [
+    'Made in the valley',
+    'Pie Shop',
+    'Sour cherry',
+    'Peach',
+    'Blueberry',
+    'Apple crumble',
+    'Baked each morning',
+  ],
+  [
+    'Midway souvenirs',
+    'The Toy Box',
+    'Brown bear',
+    'Snow hare',
+    'Pup in a bow',
+    'Blue bird',
+    'Stitched by hand',
+  ],
+  [
+    'Hot from the oven',
+    'The Bakery',
+    'Malted barley',
+    'Rock salt',
+    'Cinnamon',
+    'Mustard dip',
+    'Twisted by hand',
+  ],
+  [
+    'On the road',
+    'Postcards',
+    'The Sun Wheel',
+    'Local views',
+    'City lights',
+    'Aerial views',
+    'Send a little sunshine',
+  ],
 ]
 function press(p) {
   const red = '#a82025',
@@ -181,6 +294,29 @@ function press(p) {
   for (let i = 0; i < names.length; i++) {
     const title = names[i].toUpperCase()
     const bg = [green, wine, navy, red, sea, navy, red, wine, navy, red, green, sea][i]
+    const [line, label, ...items] = boards[i]
+    const caps = '800 91px sans-serif'
+    panel(tickets.strip(i), light, (w, h) => {
+      frame(w, h, bg, 7, 3)
+      for (let x of [26, w - 26]) star(x, h / 2, 11, bg)
+      const msg = items[4].toUpperCase()
+      glyph(msg, w / 2, h / 2, Math.min(w - 84, msg.length * 18), 31, bg, caps)
+    })
+    panel(tickets.list(i), light, (w, h) => {
+      trim(w, h, bg, 9)
+      glyph(label, w / 2, 53, 183, 32, bg)
+      glyph(line.toUpperCase(), w / 2, 88, Math.min(196, line.length * 8), 11, bg, caps)
+      p.fillStyle = gold
+      p.fillRect(38, 107, w - 76, 4)
+      for (let j = 0; j < 4; j++) {
+        const str = items[j],
+          y = 137 + 34 * j
+        glyph(str, w / 2, y, Math.min(197, str.length * 13.1), 19, navy)
+      }
+      p.fillStyle = gold
+      p.fillRect(38, 263, w - 76, 4)
+      for (let j = 0; j < 3; j++) star(w / 2 + (j - 1) * 23, 282, j === 1 ? 12 : 7, bg)
+    })
     panel(tickets.booth(i), bg, (w, h) => {
       sky(w, h, '#ffce7321', 31)
       trim(w, h, gold, 11)

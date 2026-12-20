@@ -1,3 +1,4 @@
+import { boothWall } from './sites.js'
 import { common, grounds, wheel, platform, roundabout } from './bearings.js'
 export const apron = {
   left: -11.426,
@@ -53,5 +54,5 @@ export function fairBlock(x, y, z, r) {
   const u = x - common.x,
     v = z - common.z
   if ((u - roundabout.x) ** 2 + (v - roundabout.z) ** 2 < (7.582 + r) ** 2) return true
-  return wheelWall(u - wheel.x, v - wheel.z, r)
+  return boothWall(u, v, r) || wheelWall(u - wheel.x, v - wheel.z, r)
 }
