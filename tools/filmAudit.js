@@ -38,6 +38,15 @@ const duration = Number(picture.duration),
   fps = n / d
 const long = duration === 175 || duration === 125
 assert(long || duration === 36)
+if (duration === 125) {
+  assert.equal(picture.color_range, 'tv')
+  assert.equal(picture.color_primaries, 'bt709')
+  assert.equal(picture.color_transfer, 'iec61966-2-1')
+  assert.equal(picture.level, 41)
+  const head=fs.readFileSync(file).subarray(0,307200)
+  assert(head.indexOf('moov') > 0 && head.indexOf('moov') < head.indexOf('mdat'))
+  assert(head.includes(Buffer.from('636f6c726e636c780001000d000100','hex')))
+}
 assert(Math.abs(Number(sound.duration) - duration) < 0.03)
 assert(picture.width === (long ? 1920 : 1280) && picture.height === (long ? 1080 : 720))
 assert(fps === (long ? 30 : 24) && Number(picture.nb_frames) === fps * duration)
@@ -164,6 +173,10 @@ const report = {
   fps,
   decodedFrames: values.length,
   codec: picture.codec_name,
+  range: picture.color_range,
+  matrix: picture.color_space,
+  primaries: picture.color_primaries,
+  transfer: picture.color_transfer,
   audio: sound.codec_name,
   channels: sound.channels,
   sampleRate: Number(sound.sample_rate),

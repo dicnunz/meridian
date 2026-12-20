@@ -62,6 +62,14 @@ def picture_summary(clip, span):
             'sha256': hashlib.sha256(clip.read_bytes()).hexdigest()}
 
 
+# Chromium's JPEG frames carry an sRGB display profile. An unqualified
+# stream copy would keep a profile box and two 'unspecified' SPS values.
+# State the primaries, sRGB transfer and HD YCbCr matrix in both places.
+colour = ['-bsf:v','h264_metadata=colour_primaries=1:transfer_characteristics=13:matrix_coefficients=1:video_full_range_flag=0',
+          '-color_primaries','bt709','-color_trc','iec61966-2-1','-colorspace','bt709','-color_range','tv',
+          '-movflags','+faststart+write_colr']
+
+
 def finish(folder, sound, target):
     names, span = names_and_span()
     assert span == 5 and len(names)==25
@@ -86,7 +94,7 @@ def finish(folder, sound, target):
             '-metadata:s:s:0','language=eng','-metadata:s:s:0','handler_name=Locations and sounds',
             '-disposition:s:0','0','-metadata:s:a:0','language=und',
             '-metadata:s:a:0','handler_name=The Hours Between',
-            '-metadata:s:v:0','handler_name=Meridian','-movflags','+faststart',part)
+            '-metadata:s:v:0','handler_name=Meridian',*colour,part)
     command('node',Path(__file__).with_name('movieTrack.js'),part,optional)
     data = probe(optional)
     picture = data['streams'][0]
@@ -95,6 +103,8 @@ def finish(folder, sound, target):
                for i,c in enumerate(data['chapters']))
     assert int(picture['nb_frames'])==duration*30
     assert float(picture['duration'])==duration
+    assert picture['color_range']=='tv' and picture['color_primaries']=='bt709'
+    assert picture['color_transfer']=='iec61966-2-1' and picture['color_space']=='bt709'
     assert not data['streams'][2]['disposition']['default']
     assert data['streams'][2]['codec_name']=='mov_text'
     assert data['format']['tags']['title'].endswith('The Hours Between')
