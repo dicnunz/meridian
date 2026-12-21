@@ -1,0 +1,365 @@
+import {pigmentsGL,M} from './material.js'
+import {shoreline} from './bounds.js'
+export const pipeVertex=`
+attribute vec4 pigment;
+attribute vec2 receipt;
+varying vec3 wPoint,wNormal;
+varying vec4 wPaint;
+varying vec4 wTex;
+void main(){
+  vec3 p=position;
+  wPoint=p;
+  wNormal=normal;
+  wPaint=pigment;
+  wTex=vec4(uv,receipt);
+  #ifdef TEST_PLANT
+   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+  #else
+   vec3 delta=p+(vec3(${shoreline.x}.0,${shoreline.y},${shoreline.z}.0)-eye);
+   float a=delta.x/R,si=sin(a*.5),rad=R-eye.y-delta.y;
+   vPos=vec3(rad*sin(a),delta.y+2.*rad*si*si,delta.z);
+   if(casting){
+     gl_Position=vec4(shadowLoc(vPos),1.);depth=1.;
+   }else{
+     gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.);
+     depth=1.+gl_Position.w;
+     placeDepth();
+   }
+  #endif
+}
+`
+const site=`
+precision highp sampler2DArray;
+precision highp sampler2DShadow;
+varying vec3 wPoint,wNormal;
+varying vec4 wPaint,wTex;
+uniform vec3 worksEye;
+uniform vec4 siteMetric,worksState;
+uniform mat4 foundryFrame,quayProject;
+uniform sampler2DShadow quaySun;
+uniform sampler2DArray worksScan;
+uniform sampler2D basinImage,foundryBounce,foundryGas,foundryLamp,plateGlass;
+uniform bool worksMirror;
+uniform float switchTime;
+#ifdef TEST_PLANT
+uniform vec3 sun;
+uniform float clock,storm,gold,day;
+#endif
+${pigmentsGL()}
+const float TAU_SITE=6.2831853;
+const float K_PI=3.14159265;
+float lim(float a){return clamp(a,0.,1.);}
+float grit(vec2 p){
+  vec3 c=fract(p.xyx*vec3(.1031,.1030,.0973));
+  c+=dot(c,c.yzx+33.33);
+  return fract((c.x+c.y)*c.z);
+}
+float crease(vec2 p){
+  vec2 i=floor(p),f=fract(p);
+  f=f*f*(3.-2.*f);
+  return mix(mix(grit(i),grit(i+vec2(1.,0.)),f.x),
+    mix(grit(i+vec2(0.,1.)),grit(i+1.),f.x),f.y);
+}
+float luminaire(vec3 col){return dot(col,vec3(.231,.693,.076));}
+float pow5w(float v){float k=v*v;return v*k*k;}
+float directPlant(vec3 pos,vec3 N,float diff){
+  float nl=lim(diff);
+  float offset=(.414+1.115*sqrt(max(.0,1.-nl*nl)))*siteMetric.z;
+  vec3 loc=(foundryFrame*vec4(pos+N*offset,1.)).xyz;
+  if(any(greaterThan(abs(loc-.5),vec3(.499))))return 1.;
+  loc.z-=.000018;
+  vec2 delta=siteMetric.xy;
+  #ifdef ECONOMY
+    return texture(quaySun,loc);
+  #else
+    // A small kernel covers the projected penumbra of the sun. A
+    // separate contact solution remains fixed under moving light.
+    float vis=texture(quaySun,loc)*.25;
+    vec3 k=vec3(delta,0.);
+    vis+=texture(quaySun,loc+vec3(k.x*.961,k.y*.331,0.))*.1875;
+    vis+=texture(quaySun,loc-vec3(k.x*.961,k.y*.331,0.))*.1875;
+    vis+=texture(quaySun,loc+vec3(-k.x*.331,k.y*.961,0.))*.1875;
+    vis+=texture(quaySun,loc-vec3(-k.x*.331,k.y*.961,0.))*.1875;
+    return vis;
+  #endif
+}
+float insideWorks(vec3 p){
+ float main=(1.-smoothstep(10.407,11.281,abs(p.x)))*(1.-smoothstep(24.81,25.67,abs(p.z)));
+ return main*(1.-smoothstep(11.18,12.,p.y-.425*(10.9-abs(p.x))));
+}
+vec3 skyWorks(vec3 dir){
+ float above=smoothstep(-.09,.87,dir.y);
+ vec3 v=mix(vec3(.864,.894,.959),vec3(.334,.554,.886),above);
+ float phase=lim(dot(dir,sun));
+ v+=vec3(1.,.842,.638)*(.57*pow(phase,6.)+2.03*pow(phase,72.)+33.*pow(phase,1056.));
+ v=mix(v,vec3(.081,.109,.094),1.-smoothstep(-.046,.023,dir.y));
+ return v*mix(.022,1.,day)*(1.-.68*storm);
+}
+vec3 tintedSun(){
+ return mix(vec3(1.228,.969,.771),vec3(1.463,.735,.343),gold*gold);
+}
+float shaftVisibility(vec3 p) {
+ vec3 q=(foundryFrame*vec4(p,1.)).xyz;
+ return texture(quaySun,q);
+}
+vec3 siteMist(vec3 rgb,vec3 p,vec3 I,float d){
+ float envelope=insideWorks(worksEye);
+ if(d<.347||envelope<.002||worksMirror)return rgb;
+ float span=min(d,52.);
+ float direction=lim(dot(I,sun));
+ float depth=1.-exp(-.0124*span);
+ float scatter=(.197+.44*direction+.462*pow(direction,11.))*(1.-.822*storm);
+ vec3 glowIn=vec3(.024,.031,.047)*(.37+.63*day);
+ float jitter=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.005837))));
+ #ifdef ECONOMY
+ const int STEPS=8;
+ #else
+ const int STEPS=23;
+ #endif
+ float l=0.;
+ float dt=span/float(STEPS);
+ vec3 pos=worksEye+I*(.114+.787*jitter)*dt;
+ vec3 q=(foundryFrame*vec4(pos,1.)).xyz;
+ vec3 delta=mat3(foundryFrame)*I*dt;
+ for(int j=0;j<STEPS;j++){
+   float v=texture(quaySun,q);
+   // Integrate only the dust suspended inside the building.
+   vec3 z=pos+I*(float(j)*dt);
+   float inWindow=step(abs(z.x),10.76)*step(abs(z.z),25.1)*step(z.y,15.21);
+   l+=v*inWindow;
+   q+=delta;
+ }
+ float optical=l*dt*.0179;
+ vec3 halo=(1.-exp(-optical))*tintedSun()*day*scatter;
+ return rgb*(1.-depth*.632*envelope)+envelope*(glowIn*depth+halo);
+}
+mat3 plantFrame(vec3 N,vec3 dp,vec3 dq,vec2 dx,vec2 dy) {
+ vec3 a=cross(dq,N),b=cross(N,dp);
+ vec3 t=a*dx.x+b*dy.x,v=a*dx.y+b*dy.y;
+ return mat3(t*inversesqrt(max(dot(t,t),1.e-23)),v*inversesqrt(max(dot(v,v),1.e-23)),N);
+}
+`
+const film=`
+vec3 testPrint(vec3 c){
+ c=clamp(c,vec3(0.),vec3(19.));
+ vec3 m=c*(2.491*c+.112)/(c*(2.343*c+.694)+.157);
+ return pow(clamp(m,vec3(.0),vec3(1.)),vec3(.474));
+}
+void exposePlant(vec3 c,float alpha,vec3 eyeRay,float d){
+ vec3 col=siteMist(max(vec3(.0),c),wPoint,eyeRay,d)*worksState.x;
+ #ifdef TEST_PLANT
+    gl_FragColor=vec4(worksMirror?col:testPrint(col),alpha);
+ #else
+    col=sqrt(col);
+    finish(atmos(col,vPos),alpha);
+ #endif
+}
+`
+const material=`
+const vec3 neutral[12]=vec3[](
+ vec3(.528,.427,.338),vec3(.281,.262,.221),vec3(.647,.575,.488),vec3(.514,.494,.447),
+ vec3(.232,.284,.191),vec3(.240,.221,.189),vec3(.481,.460,.421),vec3(.374,.221,.122),
+ vec3(.428,.402,.359),vec3(.308,.267,.209),vec3(.388,.334,.234),vec3(.549,.400,.344));
+struct Skin{
+ vec3 base;
+ vec3 normal;
+ float rough;
+ float metal;
+ float water;
+ float cavity;
+};
+Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
+ vec4 ink=inks[code];
+ int layer=clamp(int(ink.x+.5),0,11);
+ vec2 uv=wTex.xy;
+ vec2 dx=dFdx(uv),dy=dFdy(uv);
+ mat3 frame=plantFrame(normW,dFdx(p),dFdy(p),dx,dy);
+ vec3 view=vec3(dot(V,frame[0]),dot(V,frame[1]),max(.146,dot(V,normW)));
+ #ifndef ECONOMY
+ if(distance<14.1&&ink.w>.005&&view.z<.933){
+   float scale=(1.-smoothstep(8.,14.1,distance))*ink.w;
+   vec2 travel=view.xy*scale/(.14+view.z);
+   float f=clamp(length(travel)*177.,.142,1.);
+   // Two taps near a perpendicular ray, additional samples where the
+   // eye actually sees the side of a brick or the lip of a tile.
+   float layers=3.+floor(9.*f),dz=1./layers;
+   vec2 delta=travel*dz;
+   vec2 h=uv+travel*.402;
+   float above=1.,lastGap=0.;
+   for(int j=0;j<13;j++){
+     float t=textureGrad(worksScan,vec3(h,float(layer+12)),dx,dy).b;
+     float gap=above-t;
+     if(gap<=.0){h+=delta*lim(-gap/(lastGap-gap+.00001));break;}
+     lastGap=gap;
+     h-=delta;
+     above-=dz;
+   }
+   uv=h;
+ }
+ #endif
+ vec4 tex=textureGrad(worksScan,vec3(uv,float(layer)),dx,dy);
+ vec3 micro=textureGrad(worksScan,vec3(uv,float(layer+12)),dx,dy).rgb;
+ vec3 ratio=tex.rgb/neutral[layer];
+ float relief=clamp(ink.w*112.,.048,1.04);
+ vec2 deviation=(micro.xy-.502)*(1.452*relief);
+ vec3 surface=normalize(frame*vec3(deviation,sqrt(max(.113,1.-dot(deviation,deviation)))));
+ float r=clamp(ink.y*(.56+.592*tex.a)+.08*(.561-micro.b),.094,.968);
+ vec3 base=wPaint.rgb;
+ vec2 weather=p.xz+vec2(p.y*.348,p.y*.257);
+ vec3 dyed=mix(vec3(luminaire(ratio)),ratio,layer==0?.721:.24);
+ float variation=ink.z>.457?.284:layer==4?.488:.901;
+ base*=clamp(mix(vec3(1.),dyed,variation),.34,1.927);
+ float oxide=0.;
+ float metal=ink.z;
+ float nearGround=1.-smoothstep(.0,.813,p.y);
+ float vertical=1.-abs(normW.y);
+ vec2 dirt=vec2(p.x+p.z*.331,p.y+p.z*.057);
+ if(abs(normW.x)>.698)dirt.x=p.z;
+ if(abs(normW.y)>.689)dirt=p.xz;
+ vec3 macro=texture(worksScan,vec3(dirt*vec2(.173,.191),3.)).rgb;
+ float stain=luminaire(macro);
+ float aging=.775+.364*stain;
+ float cavity=clamp(.754+.41*micro.b,.656,1.);
+ base*=mix(1.,aging,ink.z>.801?.414:1.);
+ if(layer==4||layer==7||layer==5||layer==10){
+   float edge=crease(dirt*5.86)*.166+.356*(1.-stain)+.477*(1.-micro.b);
+   float coefficient=(1.-smoothstep(.14,.937,metal));
+   oxide=coefficient*smoothstep(.517,.621,edge+nearGround*.084);
+   base=mix(base,vec3(.447,.216,.085)*(.891+.28*ratio),oxide);
+   metal*=1.-.898*oxide;
+   r=mix(r,.79,oxide);
+ }else if(layer==0||layer==2||layer==3||layer==6){
+   float leaks=crease(dirt*vec2(1.348,.324)+.611*stain);
+   float salt=smoothstep(.721,.86,leaks+.157*(stain-.51));
+   base*=1.-.281*vertical*leaks-.167*nearGround;
+   base+=vec3(.142,.136,.111)*salt*(1.-nearGround);
+ }
+ float moisture=.0;
+ if(normW.y>.94&&abs(p.y)<.055&&(layer==1||layer==9)){
+  float pool=texture(worksScan,vec3(p.xz*vec2(.094,.134)+vec2(.321,.546),9.)).r;
+  float runoff=1.-smoothstep(1.1,4.314,abs(p.x-1.684));
+  float mask=2.53*(.327-pool)+.31*crease(p.xz*.661)+.142*stain+.168*runoff+.072*storm;
+  moisture=smoothstep(.179,.354,mask-.186*micro.b);
+  base*=1.-.422*moisture;
+  surface=normalize(mix(surface,normW,moisture*.941));
+  r=mix(r,.088+.148*tex.a,moisture);
+ }
+ return Skin(max(vec3(.003),base*base),surface,r,metal,moisture,cavity);
+}
+vec3 ggxCoat(vec3 N,vec3 V,vec3 L,float roughness,vec3 F){
+  vec3 H=normalize(L+V);
+  float NV=max(.014,dot(N,V)),NL=max(.0,dot(N,L));
+  float NH=lim(dot(N,H)),VH=lim(dot(V,H));
+  float a=roughness*roughness,a2=a*a;
+  float m=NH*NH*(a2-1.)+1.;
+  float D=a2/(K_PI*m*m+.000001);
+  float vis=.5/(NL*sqrt(NV*NV*(1.-a2)+a2)+NV*sqrt(NL*NL*(1.-a2)+a2)+.00001);
+  return (F+(1.-F)*pow5w(1.-VH))*min(9.3,D*vis)*NL;
+}
+vec3 waterMirror(vec3 p,vec3 n,float rough,vec3 fallback){
+ vec4 clip=quayProject*vec4(p,1.);
+ vec2 v=clip.xy/(max(.013,clip.w))*.5+.5;
+ v+=n.xz*vec2(.056,.036);
+ vec2 edge=min(v,1.-v);
+ float f=smoothstep(.0,.037,min(edge.x,edge.y));
+ if(f<.001||worksMirror)return fallback;
+ float lod=clamp(rough*5.35-.661,.0,4.6);
+ vec3 a=textureLod(basinImage,v,lod).rgb;
+ return mix(fallback,a,f);
+}
+vec3 incidentEnvironment(vec3 p,vec3 R){
+ float near=insideWorks(p);
+ vec3 radiance=skyWorks(R);
+ if(near>0.){
+   // Analytic projection only supplies the missing offscreen directions.
+   // Polished floors reflect the rendered hall at the true virtual eye.
+   vec3 hit=(sign(R)*vec3(10.68,7.6,24.91)-vec3(p.x,p.y-7.4,p.z))/max(abs(R),vec3(.0001))*sign(R);
+   float t=min(hit.x,min(hit.y,hit.z));
+   vec3 spot=p+R*t;
+   float edge=abs(mod(spot.z+3.6,7.2)-3.6);
+   float window=1.-smoothstep(2.36,2.66,edge);
+   window*=smoothstep(1.7,2.12,spot.y)*(1.-smoothstep(9.177,10.418,spot.y));
+   window*=(t==hit.x?1.:.0);
+   vec3 indoor=(vec3(.074,.072,.066)+vec3(.774,.698,.554)*window)*day;
+   radiance=mix(radiance,indoor+vec3(.008,.006,.005),near);
+ }
+ return radiance;
+}
+vec3 indirectPlant(vec3 p,vec3 N){
+ float interior=insideWorks(p);
+ float dayPower=mix(.034,1.,day)*(1.-.286*storm);
+ vec3 sky=vec3(.338,.421,.536)*(.715+.285*N.y)*dayPower;
+ float side=clamp(abs(p.x*.072),.0,1.);
+ float room=.055+.074*side+.027*N.y+.054*smoothstep(4.,9.68,p.y);
+ vec3 bounce=vec3(.861,.943,1.017)*room*dayPower;
+ bounce+=vec3(.013,.008,.004);
+ return mix(sky,bounce,interior);
+}
+void main(){
+ #ifndef TEST_PLANT
+ if(casting){finish(vec3(1.),1.);return;}
+ #endif
+ if(worksMirror&&wPoint.y<-.019)discard;
+ vec3 p=wPoint;
+ vec3 V=worksEye-p;
+ float d=max(.001,length(V));
+ V/=d;
+ vec3 n=normalize(wNormal);
+ n*=dot(n,V)<.0?-1.:1.;
+ int code=int(wPaint.a+.5);
+ Skin skin=siteSample(p,n,V,d,code);
+ vec3 N=skin.normal;
+ float cosSun=dot(n,sun);
+ float shade=cosSun>.0?directPlant(p,n,cosSun):.0;
+ vec3 key=tintedSun()*(3.61*shade*day*(1.-.899*storm));
+ vec3 returnLight=indirectPlant(p,N);
+ vec3 R=reflect(-V,N);
+ float nl=max(.0,dot(N,sun));
+ float rough=skin.rough;
+ vec3 f0=mix(vec3(.034+.019*skin.water),skin.base,skin.metal);
+ vec3 fresnel=f0+(1.-f0)*pow5w(1.-lim(dot(V,N)));
+ vec3 kd=(1.-fresnel)*(1.-skin.metal);
+ vec3 diffuse=skin.base*kd*(key*nl+returnLight*skin.cavity);
+ vec3 coat=ggxCoat(N,V,sun,rough,f0)*key;
+ vec3 reflected=incidentEnvironment(p,R);
+ #ifdef POLISHED
+   if(!worksMirror)reflected=waterMirror(p,N,rough,reflected);
+ #endif
+ vec3 skyLobe=reflected*fresnel*(1.-.83*rough)*skin.cavity;
+ vec3 c=diffuse+coat+skyLobe;
+ if(code==${M.globe.id}||code==${M.lamp.id})c+=wPaint.rgb*wPaint.rgb*vec3(3.37,3.168,2.89);
+ if(worksState.z>.5){
+  if(worksState.z<1.5)c=.125*(1.+N);
+  else if(worksState.z<2.5)c=vec3(shade);
+  else if(worksState.z<3.5)c=returnLight;
+  else if(worksState.z<4.5)c=vec3(skin.water);
+  else c=skin.base;
+ }
+ exposePlant(c,1.,-V,d);
+}
+`
+const glass=`
+void main(){
+ vec3 p=wPoint;
+ vec3 delta=p-worksEye;
+ float d=max(.013,length(delta));
+ vec3 I=delta/d;
+ vec3 N=normalize(wNormal);
+ float nv=abs(dot(N,I));
+ vec2 u=wTex.xy;
+ vec3 cloud=texture(worksScan,vec3(u,3.)).rgb;
+ vec3 dust=texture(worksScan,vec3(u*1.717,6.)).rgb;
+ float age=clamp(1.318-1.418*luminaire(cloud),.091,.744);
+ float key=luminaire(wPaint.rgb);
+ float peak=lim(dot(I,sun));
+ vec3 source=skyWorks(I);
+ vec3 glass=source*(.73+.486*key)+tintedSun()*(.048+pow(peak,8.)*1.81)*day;
+ vec3 grunge=mix(vec3(.092,.084,.067),dust,.37);
+ vec3 c=glass*wPaint.rgb*wPaint.rgb*(1.23-.376*age)+grunge*age*.214;
+ float opaque=clamp(.209+.356*age+.566*pow5w(1.-nv)+.731*(1.-key),.265,.973);
+ if(worksMirror){gl_FragColor=vec4(c,opaque);return;}
+ exposePlant(c,opaque,I,d);
+}
+`
+export const workSurface=site+film+material
+export const workGlass=site+film+glass

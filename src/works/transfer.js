@@ -1,0 +1,55 @@
+// Packing shared by the QA cameras, the habitat renderer and the light
+// solver. Local positions and normals remain unaffected by projection.
+import * as T from 'three'
+import {stride} from './casting.js'
+export function worksGeometry(part){
+ const g=new T.BufferGeometry()
+ const vertices=new T.InterleavedBuffer(part.data,stride)
+ const put=(id,n,offset)=>g.setAttribute(id,new T.InterleavedBufferAttribute(vertices,n,offset))
+ put('position',3,0);put('normal',3,3);put('uv',2,6);put('pigment',4,8);put('receipt',2,12)
+ g.setIndex(new T.BufferAttribute(part.indices,1))
+ g.computeBoundingBox();g.computeBoundingSphere()
+ g.name=part.name
+ return g
+}
+export function worksUniforms(){
+ const u={
+  plateGlass:null, worksScan:null, quaySun:null, basinImage:null,
+  foundryFrame:new T.Matrix4(),quayProject:new T.Matrix4(),
+  worksEye:new T.Vector3(),worksMirror:false,
+  siteMetric:new T.Vector4(1/3072,1/3072,.026,0),
+  worksState:new T.Vector4(1,0,0,1), // exposure, bake weight, debug, local density
+  switchTime:0, foundryBounce:null, foundryGas:null, foundryLamp:null
+ }
+ return Object.fromEntries(Object.entries(u).map(([key,value])=>[key,{value}]))
+}
+export function orthographicSun(size=3072){
+ const cam=new T.OrthographicCamera(-40,40,40,-40,4,150)
+ const target=new T.WebGLRenderTarget(size,size,{
+  minFilter:T.NearestFilter,magFilter:T.NearestFilter,
+  depthTexture:new T.DepthTexture(size,size,T.UnsignedIntType),stencilBuffer:false,
+ })
+ const depth=target.depthTexture
+ depth.name='Foundry sun'
+ depth.compareFunction=T.LessEqualCompare
+ depth.magFilter=depth.minFilter=T.LinearFilter
+ const center=new T.Vector3(-2.4,6,2.1),point=new T.Vector3()
+ const bias=new T.Matrix4().makeScale(.5,.5,.5).setPosition(.5,.5,.5)
+ function fit(dir,u){
+   cam.position.copy(center).addScaledVector(dir,88)
+   cam.lookAt(center)
+   cam.updateMatrixWorld()
+   let x=0,y=0
+   for(let i=0;i<8;i++){
+     point.set(i&1?19:-25,i&2?18:-6,i&4?41:-34)
+     point.applyMatrix4(cam.matrixWorldInverse)
+     x=Math.max(x,Math.abs(point.x));y=Math.max(y,Math.abs(point.y))
+   }
+   cam.left=-(x+1);cam.right=-cam.left;cam.top=y+1;cam.bottom=-cam.top
+   cam.updateProjectionMatrix()
+   u.foundryFrame.value.copy(bias).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse)
+   u.quaySun.value=depth
+   u.siteMetric.value.set(1/size,1/size,(x+y+2)/size,0)
+ }
+ return {cam,target,fit,dispose:()=>target.dispose()}
+}

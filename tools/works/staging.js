@@ -1,0 +1,115 @@
+import * as T from 'three'
+import { construct } from '../../src/works/design.js'
+import { scanArray } from '../../src/works/scans.js'
+import { worksGeometry,worksUniforms,orthographicSun } from '../../src/works/transfer.js'
+import { pipeVertex,workSurface,workGlass } from '../../src/works/light.js'
+const v3=(a)=>new T.Vector3(...a)
+export async function stage({quality=0,size=2560,w=1024,h=576,scale=1,debug=0}={}){
+ const renderer=new T.WebGLRenderer({antialias:scale===1,preserveDrawingBuffer:true,powerPreference:'high-performance'})
+ renderer.setSize(Math.floor(w*scale),Math.floor(h*scale))
+ const env=new T.Scene(),cam=new T.PerspectiveCamera(62,w/h,.025,180)
+ const shadow=orthographicSun(size)
+ const u=Object.assign(worksUniforms(),{
+  sun:{value:v3([1,1,-.48]).normalize()},storm:{value:0},gold:{value:0},
+  day:{value:1},clock:{value:5.04}
+ })
+ const url=file=>'https://works.test/assets/'+file
+ const maps=scanArray(url,quality)
+ const source=construct()
+ const defs={ TEST_PLANT:1,...(quality?{ECONOMY:1}:{}) }
+ const materials=new Map()
+ const things=[]
+ const depth=new T.MeshBasicMaterial({colorWrite:false,side:T.DoubleSide})
+ const reflection=new T.WebGLRenderTarget(Math.max(w,848),Math.max(h,477),{
+  minFilter:T.LinearMipMapLinearFilter,magFilter:T.LinearFilter,generateMipmaps:true,
+  type:T.HalfFloatType,format:T.RGBAFormat,
+ })
+ const mirror=new T.PerspectiveCamera()
+ for(let part of source){
+  const options=part.options
+  const key=options.glass?'glass':options.polished?'floor':options.liquid?'liquid':'solid'
+  let mat=materials.get(key)
+  if(!mat){
+   mat=new T.ShaderMaterial({
+     uniforms:u,defines:{...defs,...(options.polished?{POLISHED:1}:{})},
+     side:T.DoubleSide,vertexShader:pipeVertex,fragmentShader:options.glass?workGlass:workSurface,
+     transparent:!!options.transparent,depthWrite:!options.transparent,
+     forceSinglePass:true,
+   })
+   materials.set(key,mat)
+  }
+  let object=new T.Mesh(worksGeometry(part),mat)
+  object.name=part.name
+  env.add(object)
+  object.userData.options=options
+  things.push(object)
+ }
+ u.worksScan.value=await maps
+ const errors=[]
+ renderer.debug.onShaderError=(gl,program,vs,fs)=>{
+   let v=gl.getShaderInfoLog(vs),f=gl.getShaderInfoLog(fs)
+   errors.push(v+' '+f)
+   console.error('GLSL',v,f)
+ }
+ renderer.info.autoReset=false
+ let previousHour=-1
+ const clear=new T.Color()
+ const target=document.createElement('canvas')
+ target.width=w;target.height=h
+ const two=target.getContext('2d',{alpha:false})
+ two.imageSmoothingQuality='high'
+ globalThis.paint=({pose,time=2.2,weather=0,level=1,contrast=debug})=>{
+  const [eye,aim,fov,hour]=pose
+  const t=(hour-12.5)*Math.PI/12
+  u.sun.value.set(Math.sin(t),Math.max(.14,Math.cos(t)*.76),-.48).normalize()
+  u.clock.value=time
+  u.gold.value=1-T.MathUtils.smoothstep(Math.cos(t),0,.99)
+  u.storm.value=weather
+  u.day.value=T.MathUtils.smoothstep(Math.cos(t),-.24,.29)
+  u.worksState.value.set(level,0,contrast,1)
+  const start=performance.now()
+  renderer.info.reset()
+  if(previousHour!==hour){
+    shadow.fit(u.sun.value,u)
+    for(const p of things)p.visible=!p.userData.options.transparent&&!p.userData.options.liquid
+    env.overrideMaterial=depth
+    renderer.setRenderTarget(shadow.target)
+    renderer.render(env,shadow.cam)
+    env.overrideMaterial=null
+    previousHour=hour
+  }
+  cam.position.fromArray(eye)
+  cam.fov=fov
+  cam.lookAt(v3(aim))
+  cam.updateMatrixWorld()
+  cam.updateProjectionMatrix()
+  mirror.copy(cam)
+  mirror.position.y=-eye[1]
+  mirror.up.set(0,-1,0)
+  mirror.lookAt(v3([aim[0],-aim[1],aim[2]]))
+  mirror.updateMatrixWorld()
+  u.quayProject.value.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse)
+  u.worksMirror.value=true
+  u.worksEye.value.copy(mirror.position)
+  u.basinImage.value=null
+  renderer.setRenderTarget(reflection)
+  clear.setRGB(.867,.952,1.072).multiplyScalar(u.day.value)
+  renderer.setClearColor(clear)
+  for(const p of things)p.visible=!p.userData.options.polished&&!p.userData.options.liquid
+  renderer.render(env,mirror)
+  for(const p of things)p.visible=true
+  u.worksMirror.value=false
+  u.worksEye.value.copy(cam.position)
+  renderer.setRenderTarget(null)
+  u.basinImage.value=reflection.texture
+  renderer.setClearColor(clear.clone().multiplyScalar(.94))
+  renderer.render(env,cam)
+  const gl=renderer.getContext()
+  if(errors.length)throw Error(errors.join('\n').slice(0,2000))
+  const end=performance.now()
+  two.drawImage(renderer.domElement,0,0,w,h)
+  const jpg=target.toDataURL('image/jpeg',.973).split(',')[1]
+  return {jpg,gl:gl.getError(),lost:gl.isContextLost(),time:[end-start,performance.now()-end],...renderer.info.render}
+ }
+ return {mem:renderer.info.memory,parts:things.length}
+}
