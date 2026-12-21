@@ -1,3 +1,4 @@
+import {verdure} from './growth.js'
 import {construct} from './design.js'
 import {sheet} from './sheet.js'
 import {parcelLight} from './charts.js'
@@ -9,10 +10,11 @@ export function constructPlant(){
  if(!matches)throw Error('Rebuild Haven irradiance before using the edited drawings')
  const parts=[],buffers=[]
  let bytes=0
- for(let {name,indices,data,options} of geometry){
+ for(let {name,indices,data,options} of verdure(geometry)){
   parts.push({name,indices,data,options})
-  buffers.push(data.buffer,indices.buffer)
-  bytes+=data.byteLength+indices.byteLength
+  buffers.push(data.buffer)
+  if(indices)buffers.push(indices.buffer)
+  bytes+=data.byteLength+(indices?.byteLength||0)
  }
  return {parts,buffers,bytes}
 }

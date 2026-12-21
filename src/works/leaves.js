@@ -1,0 +1,161 @@
+// A rolled, five-pointed blade. The same outline is rasterised for
+// the window shadows, the player and the mirror in the wet tiles.
+import * as T from 'three'
+const margin=[
+ [.181,-.082],[.313,-.041],[.457,.068],[.311,.135],[.396,.22],
+ [.462,.296],[.55,.452],[.32,.392],[.255,.371],[.214,.45],
+ [.16,.587],[.077,.713],[0,.973]
+]
+const rim=[...margin,...margin.slice(0,-1).reverse().map(([x,y])=>[-x,y])]
+const advance=.26
+const data=[]
+for(const [x,y] of [[0,0],...rim,[-.014,0],[-.012,-advance],[.012,-advance],[.014,0]]){
+ const z=y>-.12?.134*Math.abs(x)+.043*Math.sin(y*4.719)*Math.sin(x*18.7):0
+ data.push(x,y,z)
+}
+const contour=steps=>{
+ const selected=[...steps,...steps.filter(i=>i!==margin.length).reverse().map(i=>margin.length*2-i)]
+ const tri=[]
+ for(let i=1;i<selected.length;i++)tri.push(0,selected[i-1],selected[i])
+ return tri
+}
+const rich=contour(margin.map((_,i)=>i+1))
+const simple=contour([1,3,4,7,9,13])
+const stem=rim.length+1
+rich.push(stem,stem+1,stem+2,stem+2,stem+3,stem)
+const points=new Float32Array(data)
+const order=new Uint16Array([...rich,...simple])
+const normals=(()=>{
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.BufferAttribute(points,3))
+ geo.setIndex(new T.BufferAttribute(new Uint16Array(rich),1))
+ geo.computeVertexNormals()
+ return geo.attributes.normal.array
+})()
+
+export function hedgeGeometry(part){
+ const g=new T.InstancedBufferGeometry()
+ g.name=part.name
+ g.setAttribute('position',new T.BufferAttribute(points,3))
+ g.setAttribute('normal',new T.BufferAttribute(normals,3))
+ g.setIndex(new T.BufferAttribute(order,1))
+ const groups=new T.InstancedInterleavedBuffer(part.data,16,1)
+ for(const [i,key] of ['leafRoot','leafAxis','leafGuide','leafTint'].entries()){
+    g.setAttribute(key,new T.InterleavedBufferAttribute(groups,4,i*4,false))
+ }
+ g.instanceCount=part.data.length/16
+ g.boundingBox=new T.Box3()
+ const pt=new T.Vector3()
+ for(let i=0;i<part.data.length;i+=16)g.boundingBox.expandByPoint(pt.fromArray(part.data,i))
+ g.boundingBox.expandByScalar(.552)
+ g.boundingSphere=g.boundingBox.getBoundingSphere(new T.Sphere())
+ detailLeaf(g,true)
+ return g
+}
+export function detailLeaf(geo,richly){
+ geo.setDrawRange(richly?0:rich.length,richly?rich.length:simple.length)
+}
+
+export const leafProjector=`
+attribute vec4 leafRoot,leafAxis,leafGuide,leafTint;
+vec3 bladePoint(inout vec3 N){
+ vec3 g=leafRoot.xyz;
+ vec3 a=leafAxis.xyz,b=leafGuide.xyz;
+ vec3 z=cross(a,b);
+ float var=leafGuide.w;
+ vec3 p=position;
+ float h=max(.0,p.y+.26);
+ float arc;
+ if(leafTint.w>.0){
+   float wind=sin(1.486*clock+g.z*.813+g.y*.314);
+   float flutter=sin(3.14*clock+leafTint.w+g.y*4.17+g.z);
+   float lean=(.033+.102*max(0.,wind))*flutter+.16*wind;
+   // Bend with the weather, without moving the stem off the wood.
+   arc=.117-.388*var+lean*(.37+var*.83);
+   p.z+=h*h*arc;
+   p.x+=h*.103*(wind+flutter*.466);
+   N.y-=2.*h*arc*N.z;
+ }else{
+   p.z=max(.0,p.z*.616)+(.014+var*.077)*h*h;
+   N.y-=h*.24*N.z;
+ }
+ p.x*=leafAxis.w;
+ p.y=h;
+ N=normalize(a*N.x+b*N.y+z*N.z);
+ return g+(a*p.x+b*p.y+z*p.z)*leafRoot.w;
+}
+`
+export const hedgeCaster=`
+uniform float clock;
+${leafProjector}
+void main(){
+ vec3 n=normal;
+ gl_Position=projectionMatrix*viewMatrix*vec4(bladePoint(n),1.);
+}
+`
+export const bladeColour=`
+// Distances to the three middle nerves and their laterals. Fine
+// markings fall away with the projected diameter of the blade.
+float venation(vec2 p,vec2 q){
+ float along=clamp(dot(p,q)/dot(q,q),.0,1.);
+ float x=length(p-along*q);
+ float aa=.008+fwidth(x)*.65;
+ return (1.-smoothstep(.001,aa*2.,x))*(1.-along*.811)*(.012/aa);
+}
+void main(){
+ #ifndef TEST_PLANT
+ if(casting){finish(vec3(1.),1.);return;}
+ #endif
+ vec3 V=worksEye-wPoint;
+ float dist=max(.001,length(V));V/=dist;
+ vec3 n=normalize(wNormal);
+ vec3 N=n*(dot(n,V)>.0?1.:-1.);
+ float forward=dot(sun,N);
+ float ndv=lim(dot(N,V));
+ float back=lim(-forward);
+ vec2 st=wTex.xy;
+ vec2 p=vec2(abs(st.x),st.y);
+ float a=wTex.z;
+ float dried=1.-step(.0,wTex.w);
+ vec3 dye=wPaint.rgb;
+ float stem=step(st.y,-.012)*step(p.x,.015);
+ dye=mix(dye,vec3(.483,.349,.117),stem);
+ float fold=1.-.221*exp(-.53*dot(st,st))-.073*sin(st.x*23.+st.y*2.);
+ float scale=1.-smoothstep(.122,.354,length(fwidth(st)));
+ vec3 colour=dye*dye;
+ #ifndef ECONOMY
+ if(scale>.003){
+    vec3 varied=texture(worksScan,vec3(st*.319+a*2.17,6.)).rgb;
+    float margin=dot(varied,vec3(.33,.44,.23));
+    float along=venation(p,vec2(.0,.973));
+    float f=venation(p,vec2(.55,.452));
+    float g=venation(p,vec2(.457,.068));
+    float grain=lim((margin-.451)*2.94);
+    float dimple=crease(vec2(st.x*28.+a*33.,st.y*22.));
+    float side=pow(.5+.5*cos((st.y-p.x*.427)*52.+dimple*.816),9.);
+    float filaments=(along+f+g)*.41+side*.087;
+    colour*=1.+(.454*(margin-.692)+.146*(dimple-.51))*scale;
+    colour+=vec3(.176,.183,.046)*filaments*scale;
+    float lesion=lim(1.-(dimple+grain)*3.142)*scale;
+    colour=mix(colour,vec3(.171,.091,.012),lesion*.67);
+ }
+ #endif
+ float lit=directPlant(wPoint,forward>.0?N:-N,abs(forward));
+ float outdoors=smoothstep(10.293,11.649,wPoint.x);
+ vec3 irradiance=vec3(.58,.721,1.)*(.134+.353*outdoors)*(.431+.57*day)*(.672+.328*N.y);
+ irradiance*=mix(.092,1.,day);
+ vec3 specTint=mix(vec3(.393,.464,.52),vec3(1.),outdoors);
+ float glint=pow(lim(dot(reflect(-sun,N),V)),38.);
+ float glossy=.142*glint*max(.0,forward);
+ vec3 key=tintedSun()*day*(1.-.842*storm)*lit;
+ float through=.201+.736*pow(lim(dot(-V,sun)),3.);
+ vec3 thin=colour*vec3(.921,1.03,.545)*(1.-dried*.834);
+ vec3 solar=key*(colour*(2.56*lim(forward)+.121)+thin*back*(1.074+through*2.623));
+ vec3 rgb=fold*(solar+colour*irradiance)+specTint*key*glossy;
+ float rim=pow5w(1.-ndv)*.117;
+ rgb+=vec3(.75,.834,1.)*rim*irradiance;
+ rgb*=1.-dried*.273;
+ if(worksMirror){gl_FragColor=vec4(rgb,1.);return;}
+ exposePlant(rgb,1.,-V,dist);
+}
+`

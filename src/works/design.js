@@ -1,3 +1,4 @@
+import {growth} from './growth.js'
 import {plumb} from './delivery.js'
 import {circuits} from './circuits.js'
 import {typography} from './indicators.js'
@@ -16,6 +17,7 @@ export function construct(){
  plumb(g)
  typography(g)
  circuits(g)
+ growth(g)
  const parts=g.finish()
  prepareMotion(parts)
  return parts

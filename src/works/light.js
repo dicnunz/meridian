@@ -1,3 +1,4 @@
+import {leafProjector,bladeColour} from './leaves.js'
 import {flumeVertex,flumeFragment} from './flow.js'
 import {blackbody} from './radiometry.js'
 import {needles,instrumentResponse} from './readout.js'
@@ -19,7 +20,11 @@ export const pipeVertex=`
 #ifdef TEST_PLANT
  uniform float clock;
 #endif
+#ifdef VINE
+${leafProjector}
+#else
 ${machineTransform}
+#endif
 #ifdef FLUME
 ${flumeVertex}
 #endif
@@ -31,13 +36,19 @@ varying vec4 wTex;
 void main(){
   vec3 p=position;
   wNormal=normal;
+  #ifdef VINE
+    p=bladePoint(wNormal);
+    wPaint=leafTint;
+    wTex=vec4(position.xy,leafGuide.w,leafTint.w);
+  #else
   engineTrack(p,wNormal,receipt,clock);
   #ifdef FLUME
     flume(p,wNormal,uv,pigment,clock);
   #endif
-  wPoint=p;
   wPaint=pigment;
   wTex=vec4(uv,receipt);
+  #endif
+  wPoint=p;
   #ifdef TEST_PLANT
    gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
   #else
@@ -403,3 +414,4 @@ void main(){
 export const workSurface=site+film+material
 export const workGlass=site+film+glass
 export const workLiquid=site+film+flumeFragment
+export const workLeaf=site+film+bladeColour

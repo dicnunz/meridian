@@ -34,6 +34,10 @@ export function pumpBlocks(x,y,z,r=.29){
  if(over(apron.west-.12,apron.west+.12,apron.top,apron.bottom)||
     over(apron.east-.12,apron.east+.12,apron.top,apron.bottom)||
     over(apron.west,apron.east,apron.top-.12,apron.top+.12))return true
+ if(x>W+.931-r&&Math.abs(x-12.091)<.302+r&&y<2.18){
+   const j=Math.round(z/B+3.5)
+   if(j>0&&j<7&&Math.hypot(x-12.091,z-(j-3.5)*B)<.302+r)return true
+ }
  if(Math.abs(x)>W+2+r||Math.abs(z)>L+2+r)return false
  if(Math.abs(Math.abs(z)-L)<.584+r&&Math.abs(x)<W+.37+r){
    const half=z>0?3.256:1.935

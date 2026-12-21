@@ -1,9 +1,10 @@
+import {hedgeCaster,hedgeGeometry,detailLeaf} from './leaves.js'
 import {dustGeometry,fleckVertex,fleckFragment} from './dust.js'
 import {serviceWay} from './road.js'
 import * as T from 'three'
 import {renderer,U,mesh,shader,scene,camera} from '../render.js'
 import {worksGeometry,worksUniforms,orthographicSun} from './transfer.js'
-import {workSurface,workGlass,workLiquid,casterVertex,pipeVertex} from './light.js'
+import {workSurface,workGlass,workLiquid,casterVertex,pipeVertex,workLeaf} from './light.js'
 import {plantAtmosphere} from './atmosphere.js'
 import {constructPlant} from './packet.js'
 import {sheet} from './sheet.js'
@@ -122,6 +123,7 @@ function spawn(parts,u,plan){
  })
  const depth=new T.ShaderMaterial({colorWrite:false,side:T.DoubleSide,
    uniforms:{clock:u.clock},vertexShader:casterVertex,fragmentShader:'void main(){gl_FragColor=vec4(1.);}'})
+ const leafDepth=depth.clone();leafDepth.uniforms=depth.uniforms;leafDepth.vertexShader=hedgeCaster
  const fog=plantAtmosphere(u,plan.level?194:320,plan.level?114:184,plan.level?3:5,hdr)
  // Common uniforms may be created later during world streaming. Only
  // this district owns the decal plate and secondary lighting targets.
@@ -140,23 +142,27 @@ function spawn(parts,u,plan){
  }
  const shade=(key,opts)=>{
    if(paint.has(key))return paint.get(key)
-   const suffix=opts.glass?workGlass:opts.liquid?workLiquid:opts.proxy?distanceSurface:workSurface
+   const suffix=opts.leaf?workLeaf:opts.glass?workGlass:opts.liquid?workLiquid:opts.proxy?distanceSurface:workSurface
    const mat=shader(pipeVertex,suffix,{
      transparent:!!opts.transparent,depthWrite:!opts.transparent,forceSinglePass:true,
      mask:opts.glass||opts.liquid?null:'void main(){gl_FragColor=vec4(1.);}'
    })
    mat.uniforms=mat.economy.uniforms=siteUniforms
    if(mat.caster)mat.caster.uniforms=siteUniforms
+   if(opts.leaf){
+     mat.defines.VINE=mat.economy.defines.VINE=1
+     if(mat.caster)mat.caster.defines.VINE=1
+   }
    if(opts.liquid){mat.defines.FLUME=1;mat.economy.defines.FLUME=1}
    if(opts.polished){mat.defines.POLISHED=1;mat.economy.defines.POLISHED=1}
    paint.set(key,mat)
    return mat
  }
  const localMat=opts=>{
-  const key=opts.glass?'glass':'solid'
+  const key=opts.leaf?'leaf':opts.glass?'glass':'solid'
   if(reflectionMaterials.has(key))return reflectionMaterials.get(key)
   const mat=new T.ShaderMaterial({side:T.DoubleSide,vertexShader:pipeVertex,
-   fragmentShader:opts.glass?workGlass:workSurface,defines:{TEST_PLANT:1,ECONOMY:1},
+   fragmentShader:opts.leaf?workLeaf:opts.glass?workGlass:workSurface,defines:{TEST_PLANT:1,ECONOMY:1,...(opts.leaf?{VINE:1}:{})},
    transparent:!!opts.glass,depthWrite:!opts.glass,forceSinglePass:true,uniforms:u})
   reflectionMaterials.set(key,mat)
   return mat
@@ -165,8 +171,8 @@ function spawn(parts,u,plan){
  parts.push(quayLanding(),silhouette())
  for(let part of parts){
    const opts=part.options
-   const key=opts.glass?'glass':opts.proxy?'far':opts.polished?'floor':opts.liquid?'water':'solid'
-   const geometry=worksGeometry(part)
+   const key=opts.leaf?'leaf':opts.glass?'glass':opts.proxy?'far':opts.polished?'floor':opts.liquid?'water':'solid'
+   const geometry=opts.leaf?hedgeGeometry(part):worksGeometry(part)
    const material=shade(key,opts)
    const solid=mesh(geometry,material,opts.glass?1.77:.171)
    solid.name='Waterworks '+part.name
@@ -191,6 +197,7 @@ function spawn(parts,u,plan){
    if(!opts.proxy){
      const proxy=new T.Mesh(geometry,localMat(opts))
      proxy.userData.options=opts
+     proxy.userData.base=proxy.material
      proxy.name=part.name
      proxy.frustumCulled=!opts.animated
      local.add(proxy)
@@ -222,11 +229,12 @@ function spawn(parts,u,plan){
     for(const o of covered){
       const opt=o.userData.options
       o.visible=!opt.transparent&&!opt.liquid
+      if(opt.leaf)detailLeaf(o.geometry,!fast&&plan.level===0)
+      o.material=opt.leaf?leafDepth:depth
     }
-    local.overrideMaterial=depth
     renderer.setRenderTarget(shadow.target)
     renderer.render(local,shadow.cam)
-    local.overrideMaterial=null
+    for(const o of covered)o.material=o.userData.base
     sunDir.copy(u.sun.value)
     lastLight=now
   }
@@ -251,6 +259,7 @@ function spawn(parts,u,plan){
     for(const o of covered){
       const opt=o.userData.options
       o.visible=!opt.polished&&!opt.liquid
+      if(opt.leaf)detailLeaf(o.geometry,false)
     }
     renderer.getClearColor(prevColor)
     const alpha=renderer.getClearAlpha()
@@ -263,6 +272,7 @@ function spawn(parts,u,plan){
     eye.copy(closePose)
     lastImage=now;lastPosition.copy(eye);lastPose.copy(camera.quaternion)
   }
+  for(const o of covered)if(o.userData.options.leaf)detailLeaf(o.geometry,plan.level<2&&distance<43)
   renderer.setRenderTarget(previous)
   if(indoors)fog.update(renderer,camera)
  }

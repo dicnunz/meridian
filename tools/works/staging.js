@@ -1,11 +1,13 @@
 import * as T from 'three'
+import {verdure} from '../../src/works/growth.js'
+import {hedgeCaster,hedgeGeometry,detailLeaf} from '../../src/works/leaves.js'
 import {dustGeometry,fleckVertex,fleckFragment} from '../../src/works/dust.js'
 import { construct } from '../../src/works/design.js'
 import { scanArray,plateImage } from '../../src/works/scans.js'
 import { worksGeometry,worksUniforms,orthographicSun } from '../../src/works/transfer.js'
 import {decodeBanks} from '../../src/works/receivers.js'
 import { plantAtmosphere } from '../../src/works/atmosphere.js'
-import { pipeVertex,workSurface,workGlass,workLiquid,casterVertex } from '../../src/works/light.js'
+import { pipeVertex,workSurface,workGlass,workLiquid,casterVertex,workLeaf } from '../../src/works/light.js'
 const v3=(a)=>new T.Vector3(...a)
 export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale=1,debug=0,sheet=null}={}){
  const renderer=new T.WebGLRenderer({antialias:scale===1,preserveDrawingBuffer:true,powerPreference:'high-performance'})
@@ -27,25 +29,27 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
  const things=[]
  const depth=new T.ShaderMaterial({colorWrite:false,side:T.DoubleSide,
    uniforms:{clock:u.clock},vertexShader:casterVertex,fragmentShader:'void main(){gl_FragColor=vec4(1.);}'})
+ const leafDepth=depth.clone();leafDepth.uniforms=depth.uniforms;leafDepth.vertexShader=hedgeCaster
  const reflection=new T.WebGLRenderTarget(Math.max(w,848),Math.max(h,477),{
   minFilter:T.LinearMipMapLinearFilter,magFilter:T.LinearFilter,generateMipmaps:true,
   type:packed?T.UnsignedByteType:T.HalfFloatType,format:T.RGBAFormat,
  })
  const mirror=new T.PerspectiveCamera()
- for(let part of source){
+ for(let part of verdure(source)){
   const options=part.options
-  const key=options.glass?'glass':options.polished?'floor':options.liquid?'liquid':'solid'
+  const key=options.leaf?'leaf':options.glass?'glass':options.polished?'floor':options.liquid?'liquid':'solid'
   let mat=materials.get(key)
   if(!mat){
    mat=new T.ShaderMaterial({
-     uniforms:u,defines:{...defs,...(options.liquid?{FLUME:1}:{}),...(options.polished?{POLISHED:1}:{})},
-     side:T.DoubleSide,vertexShader:pipeVertex,fragmentShader:options.glass?workGlass:options.liquid?workLiquid:workSurface,
+     uniforms:u,defines:{...defs,...(options.leaf?{VINE:1}:{}),...(options.liquid?{FLUME:1}:{}),...(options.polished?{POLISHED:1}:{})},
+     side:T.DoubleSide,vertexShader:pipeVertex,fragmentShader:options.leaf?workLeaf:options.glass?workGlass:options.liquid?workLiquid:workSurface,
      transparent:!!options.transparent,depthWrite:!options.transparent,
      forceSinglePass:true,
    })
    materials.set(key,mat)
   }
-  let object=new T.Mesh(worksGeometry(part),mat)
+  let object=new T.Mesh(options.leaf?hedgeGeometry(part):worksGeometry(part),mat)
+  object.userData.base=mat
   object.name=part.name
   env.add(object)
   object.userData.options=options
@@ -89,11 +93,16 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
   if(previousHour!==hour||previousTime!==time){
     previousTime=time
     shadow.fit(u.sun.value,u)
-    for(const p of things)p.visible=!p.userData.options.transparent&&!p.userData.options.liquid
-    env.overrideMaterial=depth
+    for(const p of things){
+      const opt=p.userData.options
+      p.visible=!opt.transparent&&!opt.liquid
+      if(!p.visible)continue
+      if(opt.leaf)detailLeaf(p.geometry,!quality)
+      p.material=opt.leaf?leafDepth:depth
+    }
     renderer.setRenderTarget(shadow.target)
     renderer.render(env,shadow.cam)
-    env.overrideMaterial=null
+    for(const p of things)if(p.userData.base)p.material=p.userData.base
     previousHour=hour
   }
   cam.position.fromArray(eye)
@@ -114,9 +123,15 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
   renderer.setRenderTarget(reflection)
   clear.setRGB(.867,.952,1.072).multiplyScalar(u.day.value)
   renderer.setClearColor(clear)
-  for(const p of things)p.visible=!p.userData.options.polished&&!p.userData.options.liquid
+  for(const p of things){
+    p.visible=!p.userData.options.polished&&!p.userData.options.liquid
+    if(p.userData.options.leaf)detailLeaf(p.geometry,false)
+  }
   renderer.render(env,mirror)
-  for(const p of things)p.visible=true
+  for(const p of things){
+    p.visible=true
+    if(p.userData.options.leaf)detailLeaf(p.geometry,!quality)
+  }
   u.worksMirror.value=false
   u.worksEye.value.copy(cam.position)
   renderer.setRenderTarget(null)
