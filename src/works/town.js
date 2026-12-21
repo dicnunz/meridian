@@ -2,7 +2,7 @@ import {serviceWay} from './road.js'
 import * as T from 'three'
 import {renderer,U,mesh,shader,scene,camera} from '../render.js'
 import {worksGeometry,worksUniforms,orthographicSun} from './transfer.js'
-import {workSurface,workGlass,casterVertex,pipeVertex} from './light.js'
+import {workSurface,workGlass,workLiquid,casterVertex,pipeVertex} from './light.js'
 import {plantAtmosphere} from './atmosphere.js'
 import {constructPlant} from './packet.js'
 import {sheet} from './sheet.js'
@@ -127,11 +127,12 @@ function spawn(parts,u,plan){
  U.hazeStep=u.hazeStep;U.flight=u.flight;U.localHaze=u.localHaze
  const shade=(key,opts)=>{
    if(paint.has(key))return paint.get(key)
-   const suffix=opts.glass?workGlass:opts.proxy?distanceSurface:workSurface
+   const suffix=opts.glass?workGlass:opts.liquid?workLiquid:opts.proxy?distanceSurface:workSurface
    const mat=shader(pipeVertex,suffix,{
      transparent:!!opts.transparent,depthWrite:!opts.transparent,forceSinglePass:true,
-     mask:opts.glass?null:'void main(){gl_FragColor=vec4(1.);}'
+     mask:opts.glass||opts.liquid?null:'void main(){gl_FragColor=vec4(1.);}'
    })
+   if(opts.liquid){mat.defines.FLUME=1;mat.economy.defines.FLUME=1}
    if(opts.polished){mat.defines.POLISHED=1;mat.economy.defines.POLISHED=1}
    paint.set(key,mat)
    return mat

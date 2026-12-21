@@ -52,6 +52,7 @@ export function pumpBlocks(x,y,z,r=.29){
    for(const c of bearings){
      if(over(-7.51,-.611,c-3.458,c+3.458))return true
      if(y<7.64&&over(-.832,.193,c-3.218,c+3.218))return true
+     if(y<3.05&&over(-.921,1.324,c+3.049,c+3.461))return true
    }
  }
  if(y<3.46&&over(tail.left-.07,tail.right+.077,-L,L)){

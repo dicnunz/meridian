@@ -1,3 +1,6 @@
+import {delivery} from './delivery.js'
+import {bearings} from './bounds.js'
+import {rates} from './crank.js'
 import {M,colour,tone} from './material.js'
 import {PI,TAU,X,Y,Z,pseudo} from './casting.js'
 import {width as W,length as L,bayLength as B,shoreline} from './bounds.js'
@@ -24,7 +27,26 @@ function drains(g){
  }
  g.box(mid,-1.831,-1.1,width,.221,L*2+6.362,M.mire)
  g.batch('runoff',{liquid:true},()=>{
-  g.plane([mid,tail.level,-1.813],[width,0,0],[0,0,-2*L-3.608],M.water)
+  const rows=398,steps=16
+  const q=(x,z)=>[tail.left+width*x/steps,tail.level,L-(2*L+.116)*z/rows]
+  for(let i=0;i<rows;i++)for(let j=0;j<steps;j++){
+    g.face(q(j,i),q(j+1,i),q(j+1,i+1),q(j,i+1),M.water)
+  }
+  for(let [k,z0] of bearings.entries()){
+    if(!rates[k])continue
+    const {x,y,z,bore}=delivery
+    const head=z+z0, count=20, lengths=22
+    const n=i=>[Math.cos(i*TAU/count),0,Math.sin(i*TAU/count)]
+    const p=(i,j)=>[x+n(i)[0]*bore,y+.011-(y+.212-tail.level)*j/lengths,head+n(i)[2]*bore]
+    for(let i=0;i<count;i++)for(let j=0;j<lengths;j++){
+      g.face(p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1),M.jet,[n(i),n(i+1),n(i+1),n(i)])
+    }
+    for(let j=0;j<219;j++){
+      const s=(a,b)=>[x+a*.01,tail.level+b*.01,head]
+      const c=colour(M.spray,(rng()*16777214)|0)
+      g.face(s(-1,-1),s(1,-1),s(1,1),s(-1,1),c,null,[[-1,-1],[1,-1],[1,1],[-1,1]])
+    }
+  }
  })
  for(let z of tail.ports){
   for(let s of sides){

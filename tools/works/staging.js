@@ -4,7 +4,7 @@ import { scanArray,plateImage } from '../../src/works/scans.js'
 import { worksGeometry,worksUniforms,orthographicSun } from '../../src/works/transfer.js'
 import {decodeBanks} from '../../src/works/receivers.js'
 import { plantAtmosphere } from '../../src/works/atmosphere.js'
-import { pipeVertex,workSurface,workGlass,casterVertex } from '../../src/works/light.js'
+import { pipeVertex,workSurface,workGlass,workLiquid,casterVertex } from '../../src/works/light.js'
 const v3=(a)=>new T.Vector3(...a)
 export async function stage({quality=0,size=2560,w=1024,h=576,scale=1,debug=0,sheet=null}={}){
  const renderer=new T.WebGLRenderer({antialias:scale===1,preserveDrawingBuffer:true,powerPreference:'high-performance'})
@@ -36,8 +36,8 @@ export async function stage({quality=0,size=2560,w=1024,h=576,scale=1,debug=0,sh
   let mat=materials.get(key)
   if(!mat){
    mat=new T.ShaderMaterial({
-     uniforms:u,defines:{...defs,...(options.polished?{POLISHED:1}:{})},
-     side:T.DoubleSide,vertexShader:pipeVertex,fragmentShader:options.glass?workGlass:workSurface,
+     uniforms:u,defines:{...defs,...(options.liquid?{FLUME:1}:{}),...(options.polished?{POLISHED:1}:{})},
+     side:T.DoubleSide,vertexShader:pipeVertex,fragmentShader:options.glass?workGlass:options.liquid?workLiquid:workSurface,
      transparent:!!options.transparent,depthWrite:!options.transparent,
      forceSinglePass:true,
    })

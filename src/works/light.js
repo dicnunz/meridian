@@ -1,3 +1,4 @@
+import {flumeVertex,flumeFragment} from './flow.js'
 import {blackbody} from './radiometry.js'
 import {needles,instrumentResponse} from './readout.js'
 import {machineTransform} from './crank.js'
@@ -19,6 +20,9 @@ export const pipeVertex=`
  uniform float clock;
 #endif
 ${machineTransform}
+#ifdef FLUME
+${flumeVertex}
+#endif
 attribute vec4 pigment;
 attribute vec2 receipt;
 varying vec3 wPoint,wNormal;
@@ -28,6 +32,9 @@ void main(){
   vec3 p=position;
   wNormal=normal;
   engineTrack(p,wNormal,receipt,clock);
+  #ifdef FLUME
+    flume(p,wNormal,uv,pigment,clock);
+  #endif
   wPoint=p;
   wPaint=pigment;
   wTex=vec4(uv,receipt);
@@ -395,3 +402,4 @@ void main(){
 `
 export const workSurface=site+film+material
 export const workGlass=site+film+glass
+export const workLiquid=site+film+flumeFragment

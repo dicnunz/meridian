@@ -1,3 +1,4 @@
+import {plumb} from './delivery.js'
 import {circuits} from './circuits.js'
 import {typography} from './indicators.js'
 import {engines} from './engines.js'
@@ -12,6 +13,7 @@ export function construct(){
  walls(g)
  roof(g)
  engines(g)
+ plumb(g)
  typography(g)
  circuits(g)
  const parts=g.finish()

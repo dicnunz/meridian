@@ -57,6 +57,8 @@ export const M = {
  verdigris: finish(3,0x41706b,1.87,.54,.34,.0042),
  enamel: finish(6,0x112528,1.65,.26,.028,.00042),
  rust: finish(7,0xa45927,.543,.737,.258,.0035),
+ jet: finish(9,0x95afaa,.412,.103,0,.002),
+ spray: finish(9,0xdbdedb,.412,.132,0,.002),
 }
 export const surfaces=samples
 export function colour(mat, pigment) {
