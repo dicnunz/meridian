@@ -1,3 +1,4 @@
+import { hemisphere, resolveTransfer } from './valley/bounce.js'
 // The surface shaders use a perceptual, approximately square-root response.
 // Keep their over-range values through the scene resolve. At the lens,
 // work with energy for diffuse exchange, light diffusion and print response.
@@ -63,53 +64,17 @@ float sunPath(vec3 p,float jitter){
  float tau=strength*travel*stepLength;
  return min(.95,1.-exp(-tau));
 }
-// Bent hemisphere approximation. The depth discontinuity on the back
-// of an object cannot occlude the front of it. Retain a short-range
-// colour integral at the visible contacts for diffuse interreflection.
-vec4 gather(vec3 p,float jitter){
-  float d=-p.z;
-  if(d>430. || occlusion<=0.)return vec4(.0,.0,.0,1.);
-  vec3 basis=cross(derivative(p,vec2(texel.x,0.)),derivative(p,vec2(0.,texel.y)));
-  vec3 n=basis*inversesqrt(max(1.e-17,dot(basis,basis)));
-  float radius=clamp(d*.083,.52,5.8);
-  float pixels=clamp(radius/(texel.y*2.*tanHalf.y*d),5.,49.);
-  float angle=6.283185*jitter;
-  vec2 dir=vec2(cos(angle),sin(angle));
-  float total=0.;
-  vec3 irradiance=vec3(0.);
-  int samples=compactDepth?7:reduced?11:17;
-  for(int i=0;i<17;i++){
-    if(i>=samples)break;
-    dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
-    float fi=(float(i)+.35)/float(samples);
-    vec2 offset=dir*(1.49+pixels*fi*fi);
-    vec2 dest=st+offset*texel;
-    vec3 v=point(dest)-p;
-    float r2=dot(v,v);
-    float cosine=dot(n,v)*inversesqrt(r2+.00001);
-    float range=1.-smoothstep(.06,1.,r2/(radius*radius*2.05));
-    float amount=max(0.,cosine-.072)*range;
-    total+=amount;
-    if(amount>.032){
-      vec3 other=clamp(textureLod(colour,dest,0.).rgb,0.,1.41);
-      irradiance+=amount*other*other;
-    }
-  }
-  float fade=1.-smoothstep(93.,428.,d);
-  float lift=min(.64,total*((compactDepth?2.82:3.27)/float(samples)));
-  vec3 reflected=sqrt(irradiance*(2./float(samples))*fade);
-  return vec4(reflected*indirect,1.-lift*fade*occlusion);
-}
+${hemisphere}
 vec3 bright(vec2 p){
   vec3 c=max(texture2D(colour,p).rgb,vec3(.0));
   float strength=max(c.r,max(c.g,c.b));
-  float excess=smoothstep(mix(.44,.706,day),mix(.973,1.06,day),strength);
+  float excess=smoothstep(mix(.45,.757,day),mix(.974,1.142,day),strength);
   return 1.-exp(-c*c*excess*mix(.65,.49,day));
 }
 void main(){
   vec3 p=point(st);
   float jitter=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.005837))));
-  vec4 gathered=gather(p,jitter);
+  vec4 gathered=localTransfer(p,jitter);
   float path=sunPath(p,fract(jitter+.289));
   vec2 d=texel*.736;
   vec3 b=bright(st+d)+bright(st-d)+bright(st+vec2(-d.x,d.y))+bright(st+vec2(d.x,-d.y));
@@ -125,22 +90,30 @@ uniform bool reduced;
 // A smooth toe and shoulder in squared RGB. An overexposed lamp
 // gradually loses saturation instead of clipping to a hard white disc.
 vec3 positive(vec3 c){
-  vec3 x=min(c*c,vec3(6.15));
-  return sqrt((x*(3.761*x+.435))/(x*(3.792*x+.255)+1.));
+  vec3 x=min(c*c,vec3(8.15));
+  // A long shoulder and a soft toe. Retain dark texture in backlit foliage.
+  vec3 y=(x*(4.38*x+.366))/(x*(4.21*x+.623)+1.);
+  return sqrt(clamp(y,vec3(0.),vec3(1.019)));
 }
 vec3 stock(vec3 c,vec2 uv){
   c=max(c,vec3(.0));
+  // A neutral white point keeps chalk stone and low sun from converging
+  // to the same warm colour. Gradually desaturate near clipped channels.
+  float key=dot(c,vec3(.236,.673,.091));
+  c=mix(c,c*vec3(.987,1.,1.012),day);
+  c*=mix(1.,.929+.091*smoothstep(.2,.87,key),day);
   vec3 mid=positive(c);
+  mid=mix(mid,vec3(dot(mid,vec3(.231,.689,.08))),.262*smoothstep(.89,1.52,key));
   float density=dot(mid,vec3(.236,.673,.091));
   float shadow=1.-smoothstep(.12,.51,density);
   float highlight=smoothstep(.48,1.,density);
-  vec3 tone=vec3(.0081,.0125,.0183)*shadow*mix(.61,1.,day);
-  tone+=mid*vec3(.019,.002,-.024)*highlight;
+  vec3 tone=vec3(.008,.015,.026)*shadow*mix(.61,1.,day);
+  tone+=mid*vec3(.015,.004,-.012)*highlight;
   tone+=shadow*min(mid,vec3(.183))*vec3(.206,.196,.183)*(1.-day);
-  tone+=mid*shadow*vec3(-.051,-.014,.029);
+  tone+=mid*shadow*vec3(-.09,.003,.079);
   // Preserve the hue of painted surfaces and soften intense reds.
   float sat=max(mid.r,max(mid.g,mid.b))-min(mid.r,min(mid.g,mid.b));
-  float chroma=chromaticity-.11*smoothstep(.3,.78,sat);
+  float chroma=chromaticity-.144*smoothstep(.21,.7,sat);
   vec3 emulsion=mix(vec3(density),mid,chroma)+tone;
   vec2 q=uv*(1.-uv);
   float edge=1.-smoothstep(.0,.058,q.x*q.y);
@@ -198,32 +171,21 @@ export const travelResolve = `
   vec3 b=shortHalo(src);
 `
 
-export const indirectResolve = `
-  vec2 d=texel*1.85;
-  vec4 centre=texture2D(light,st);
-  vec4 transfer=texture2D(exchange,st)*.36;
-  float contact=.36*centre.a;
-  for(int k=0;k<4;k++){
-    vec2 q=st+vec2((k&1)==0?-d.x:d.x,(k&2)==0?-d.y:d.y);
-    transfer+=texture2D(exchange,q)*.16;
-    contact+=texture2D(light,q).a*.16;
-  }
-  vec3 b=halo(st);
-`
+export const indirectResolve = resolveTransfer
 
 export const opticalResolve = `
   c=max(c,vec3(0.));
   vec3 diffuse=transfer.rgb*transfer.rgb;
-  vec3 incoming=clamp(c,vec3(.03),vec3(.60));
+  vec3 incoming=clamp(c,vec3(.023),vec3(.69));
   c*=mix(vec3(.917,.951,1.),vec3(1.),contact)*contact;
-  c=sqrt(c*c+incoming*diffuse*.156);
+  c=sqrt(c*c+incoming*diffuse*(.212+.124*day));
   float path=transfer.a*transfer.a;
   vec3 scatter=vec3(1.114,1.036,.917)-vec3(.0,.132,.233)*gold;
   // Scattered light is additive in radiance. The same optical depth
   // attenuates the surface behind the beam.
   c=sqrt(mix(c*c,scatter*scatter,path));
   vec3 bloomTint=mix(vec3(1.,.954,.839),vec3(1.,.995,.972),day);
-  c=sqrt(c*c+b*bloomTint*mix(.367,.325,day)*bloom);
+  c=sqrt(c*c+b*bloomTint*mix(.327,.264,day)*bloom);
   c=lowLight(c);
   c+=c*max(vec3(.0),1.-c)*vec3(.09,.087,.063)*(1.-day);
 `
