@@ -26,6 +26,7 @@ const onDemand = new Set([
   'foundry',
   'toolmark',
   'burnish',
+  'plates',
   'suite',
   'suiteField',
   'roomCards',

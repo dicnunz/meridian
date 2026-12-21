@@ -1,3 +1,4 @@
+import {needles,instrumentResponse} from './readout.js'
 import {machineTransform} from './crank.js'
 import {pigmentsGL,M} from './material.js'
 import {shoreline} from './bounds.js'
@@ -152,6 +153,8 @@ void exposePlant(vec3 c,float alpha,vec3 eyeRay,float d){
 }
 `
 const material=`
+${needles}
+${instrumentResponse}
 const vec3 neutral[12]=vec3[](
  vec3(.528,.427,.338),vec3(.281,.262,.221),vec3(.647,.575,.488),vec3(.514,.494,.447),
  vec3(.232,.284,.191),vec3(.240,.221,.189),vec3(.481,.460,.421),vec3(.374,.221,.122),
@@ -217,6 +220,10 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
  float aging=.775+.364*stain;
  float cavity=clamp(.754+.41*micro.b,.656,1.);
  base*=mix(1.,aging,ink.z>.801?.414:1.);
+ if(code==${M.chart.id}){
+   printChart(base,surface,r,frame,uv,dx,dy,p,stain);
+   return Skin(max(vec3(.003),base*base),surface,r,.04,.0,.982);
+ }
  if(layer==4||layer==7||layer==5||layer==10){
    float crust=texture(worksScan,vec3(uv*2.318,7.)).r;
    float pepper=.474*crease(uv*53.197)+.526*crease(uv*113.171);
@@ -339,15 +346,16 @@ void main(){
  vec3 f0=mix(vec3(.034+.019*skin.water),skin.base,skin.metal);
  vec3 fresnel=f0+(1.-f0)*pow5w(1.-lim(dot(V,N)));
  vec3 kd=(1.-fresnel)*(1.-skin.metal);
- vec3 diffuse=skin.base*kd*(key*nl+returnLight*skin.cavity);
  vec3 coat=ggxCoat(N,V,sun,rough,f0)*key;
+ if(code==${M.chart.id})crystalLight(p,N,V,wTex.xy,returnLight,coat);
+ vec3 diffuse=skin.base*kd*(key*nl+returnLight*skin.cavity);
  vec3 reflected=incidentEnvironment(p,R,rough);
  #ifdef POLISHED
    if(!worksMirror)reflected=waterMirror(p,N,rough,reflected);
  #endif
  vec3 skyLobe=reflected*fresnel*pow(1.-.83*rough,1.23)*skin.cavity;
  vec3 c=diffuse+coat+skyLobe;
- if(code==${M.globe.id}||code==${M.lamp.id})c+=wPaint.rgb*wPaint.rgb*vec3(3.37,3.168,2.89);
+ if(code==${M.globe.id}||code==${M.lamp.id})c+=wPaint.rgb*wPaint.rgb*vec3(5.317,4.138,3.09);
  if(worksState.z>.5){
   if(worksState.z<1.5)c=.125*(1.+N);
   else if(worksState.z<2.5)c=vec3(shade);

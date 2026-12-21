@@ -7,7 +7,7 @@ import {plantAtmosphere} from './atmosphere.js'
 import {constructPlant} from './packet.js'
 import {sheet} from './sheet.js'
 import {decodeBanks} from './receivers.js'
-import {scanArray} from './scans.js'
+import {scanArray,plateImage} from './scans.js'
 import {shoreline} from './bounds.js'
 import {Casting} from './casting.js'
 import {M,colour} from './material.js'
@@ -49,10 +49,11 @@ export function preparePlant(){
  const plan=texturePlan(new URLSearchParams(location.search).get('textures'),
    navigator.deviceMemory,window.matchMedia('(pointer: coarse)').matches)
  const url=n=>files[n]
- const u=Object.assign(worksUniforms(),{clock:U.clock,sun:U.sun,day:U.day,gold:U.gold,storm:U.storm})
- const loaded=Promise.all([job(),scanArray(url,plan.level),decodeBanks(url,sheet,null,u)])
+ const u=Object.assign(worksUniforms(),{clock:U.clock,civicHour:U.civicHour,sun:U.sun,day:U.day,gold:U.gold,storm:U.storm})
+ const loaded=Promise.all([job(),scanArray(url,plan.level),plateImage(url,plan.level),decodeBanks(url,sheet,null,u)])
  return async()=>{
-  const [result,scans]=await loaded
+  const [result,scans,plates]=await loaded
+  u.plateGlass.value=plates
   u.worksScan.value=scans
   Object.assign(U,u)
   spawn(result.parts,u,plan)

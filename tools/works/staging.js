@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { construct } from '../../src/works/design.js'
-import { scanArray } from '../../src/works/scans.js'
+import { scanArray,plateImage } from '../../src/works/scans.js'
 import { worksGeometry,worksUniforms,orthographicSun } from '../../src/works/transfer.js'
 import {decodeBanks} from '../../src/works/receivers.js'
 import { plantAtmosphere } from '../../src/works/atmosphere.js'
@@ -13,11 +13,11 @@ export async function stage({quality=0,size=2560,w=1024,h=576,scale=1,debug=0,sh
  const shadow=orthographicSun(size)
  const u=Object.assign(worksUniforms(),{
   sun:{value:v3([1,1,-.48]).normalize()},storm:{value:0},gold:{value:0},
-  day:{value:1},clock:{value:5.04}
+  day:{value:1},clock:{value:5.04},civicHour:{value:16.11}
  })
  const fog=plantAtmosphere(u,344,194,6)
  const url=file=>'https://works.test/assets/'+file
- const maps=scanArray(url,quality)
+ const maps=scanArray(url,quality),plates=plateImage(url,quality)
  const source=construct()
  const banks=sheet?decodeBanks(url,sheet,source,u):null
  const defs={ TEST_PLANT:1,...(quality?{ECONOMY:1}:{}) }
@@ -50,6 +50,7 @@ export async function stage({quality=0,size=2560,w=1024,h=576,scale=1,debug=0,sh
   things.push(object)
  }
  u.worksScan.value=await maps
+ u.plateGlass.value=await plates
  if(banks)await banks
  const errors=[]
  renderer.debug.onShaderError=(gl,program,vs,fs)=>{
@@ -69,6 +70,7 @@ export async function stage({quality=0,size=2560,w=1024,h=576,scale=1,debug=0,sh
   const t=(hour-12.5)*Math.PI/12
   u.sun.value.set(Math.sin(t),Math.max(.14,Math.cos(t)*.76),-.48).normalize()
   u.clock.value=time
+  u.civicHour.value=hour
   u.gold.value=1-T.MathUtils.smoothstep(Math.cos(t),0,.99)
   u.storm.value=weather
   u.day.value=T.MathUtils.smoothstep(Math.cos(t),-.24,.29)

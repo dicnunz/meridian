@@ -33,7 +33,7 @@ for(const g of parts){
       const s=q+j*stride
       put(a[s],a[s+1],a[s+2],a[s+3],a[s+4],a[s+5])
    }
-   const shine=1-info.metal*.714
+   const shine=code===M.chart.id?.306:1-info.metal*.714
    const emit=code===M.globe.id||code===M.lamp.id?1:0
    put(x,y,w,h,r,a[q+8]**2*shine,a[q+9]**2*shine,a[q+10]**2*shine,emit,code,0,0)
  }

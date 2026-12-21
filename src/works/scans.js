@@ -47,3 +47,29 @@ export async function scanArray(url, level = 0) {
   texture.needsUpdate=true
   return texture
 }
+
+// Type, numerals and fine engineering drawings share the same paper
+// and enamel sheet. Coordinates are retained in master pixels even
+// when this is downsampled for a low-memory device.
+export async function plateImage(url,level=0){
+  const im=new Image()
+  im.src=url('plates.webp')
+  await im.decode()
+  if(im.width!==4096||im.height!==4096)throw Error('Incorrect printing sheet dimensions')
+  let source=im
+  if(level){
+    source=document.createElement('canvas')
+    source.width=source.height=4096>>level
+    const context=source.getContext('2d',{alpha:false})
+    context.imageSmoothingQuality='high'
+    context.drawImage(im,0,0,source.width,source.height)
+    im.removeAttribute('src')
+  }
+  const texture=new T.Texture(source)
+  texture.anisotropy=level===2?4:8
+  texture.minFilter=T.LinearMipmapLinearFilter
+  texture.magFilter=T.LinearFilter
+  texture.generateMipmaps=true
+  texture.needsUpdate=true
+  return texture
+}
