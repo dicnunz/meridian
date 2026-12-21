@@ -84,3 +84,41 @@ export const diffusion = `
    color*=rainTint;
    color=mix(vec3(.048,.071,.142)*(.76+.39*elevation+.287*transmittance),color,day);
 `
+// Wind shears falling precipitation away from the line directly below
+// the parent cloud. March the cool, coarse veil, leaving wet lenses and
+// individual near drops to the foreground weather pass.
+export const curtains = `
+vec4 rainBanks(vec3 o,vec3 d,float end,float phase,float jitter,float cover) {
+ if(cover<.281||end<113.||strata<.791||eye.y>1650.)return vec4(0.);
+ float path=min(4970.,end),sum=0.,scattering=0.;
+ vec2 side=normalize(vec2(-o.y,o.x));
+ vec2 down=o.xy/length(o.xy);
+ // The upper wind runs along the lake. Fine fast eddies break up the
+ // otherwise uniform base of the rain cell on its leeward side.
+ for(int i=0;i<11;i++){
+  float s=(float(i)+fract(jitter+.618034*float(i)))*.09090909;
+  vec3 p=o+d*(path*s);
+  float h=R-length(p.xy);
+  if(h>1250.&&dot(p.xy,d.xy)<0.)break;
+  float fall=1030.-h;
+  vec3 upper=p-vec3(fall*(down+side*.327),.189*fall);
+  vec3 eddy=parcel(upper*.000116+.348);
+  float low=1.-smoothstep(630.,1130.,h);
+  vec3 gust=upper*.000417+vec3(eddy.gb*.048,clock*.00021);
+  vec3 streak=parcel(gust);
+  vec3 cloud=parcel(upper*vec3(.000035,.000035,.000039));
+  float source=.452*cloud.r+.417*eddy.r+.131*eddy.g;
+  float rho=smoothstep(.376,.707,source+.364*(streak.r-.5));
+  float tail=smoothstep(80.,406.,path*s)*low;
+  float plume=tail*(.123+rho*rho)*(.713+.571*streak.b);
+  sum+=plume;
+  scattering+=plume*(.64+.61*cloud.g+.211*streak.g);
+ }
+ float width=smoothstep(.288,.99,cover);
+ float alpha=1.-exp(-.000051*sum*path*width);
+ vec3 lit=mix(vec3(.036,.056,.094),vec3(.383,.458,.539),day);
+ lit*=scattering/max(.01,sum);
+ lit+=vec3(.283,.261,.247)*pow(phase,8.)*day;
+ return vec4(lit*alpha,alpha);
+}
+`

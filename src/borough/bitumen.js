@@ -1,3 +1,4 @@
+import { streetUse } from '../valley/gutters.js'
 import { dripEdge } from './gardens/umbrellas.js'
 import { treadShader } from '../footfall.js'
 import { civicPaving } from './gardens/slate.js'
@@ -42,6 +43,7 @@ uniform sampler2D asphalt_02,grass_ground,gravel_road,mirrorMap;
 uniform vec2 pixels;
 ${reflections}
 ${lettering}
+${streetUse}
 ${sidewalk}
 ${ironwork}
 ${stationSetts}
@@ -158,6 +160,7 @@ void main(){
       float median=type==5.?1.-smoothstep(4.111,4.246,x):0.;
       if(flags>=16.)median*=1.-smoothstep(-53.,-40.,p.x);
       c=mix(c,vec3(.463,.418,.372)*(.877+.162*large+.511*rough),median);
+      c=bedding(c,p,u,a,gutter,rubber,brake,median,d,rough,stone.g,len,I,N);
       if(d<151.){
         vec2 q=u+vec2(noise(u*.312),flatness)*.153;
         float crack=repeatLine(q.y+.031*noise(p*3.124),.017,3.71,a.y);
@@ -173,7 +176,8 @@ void main(){
         c=manhole(c,vec2(mod(u.x+3.817,41.57)-20.78,u.y-lane-.341),a,rough,d);
       }
       float pits=smoothstep(.52,.924,.74-noise(p*1.4)+abs(rough)*2.953);
-      c=cityPaint(c,u,a,type,w,len,flags,d,pits,flatness);
+      vec3 decor=cityPaint(c,u,a,type,w,len,flags,d,pits,flatness);
+      c=scratchedPaint(c,decor,p,a,d,rough,brake);
     }else{
       c*=.95+.074*large;
       c=manhole(c,u-vec2(1.81,1.264),a,rough,d);
@@ -185,6 +189,8 @@ void main(){
   }else if(garden)c=publicPlot(p,a,large,rough,flags,d,walk);
   else if(type>=18.)c=buildingPlot(p,a,large,rough,type,flags,d);
   else c=sett(u,a,rough,large,type,flags,d);
+  if(d<32.&&(tar||type==10.))
+    c=sweep(c,p,tar?gutter:u.y,large,d,max(a.x,a.y));
   if(d<15.25&&shoeCount>0)c=pressSoles(c,vPos.xz,d,rough*.73);
   float sunN=clamp(dot(N,sun),.0,1.);
   float view=clamp(-dot(I,N),.0,1.);

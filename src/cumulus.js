@@ -1,4 +1,4 @@
-import {moisture,diffusion} from './valley/vapour.js'
+import {moisture,diffusion,curtains} from './valley/vapour.js'
 import {skyLight} from './skyLight.js'
 // Cloud light transport in a cylindrical shell. A ray can cross its lower
 // and upper boundaries twice, or begin inside the cloud. Both intervals
@@ -23,6 +23,7 @@ vec3 wind(vec3 p,float phi){
   return vec3(xy,p.z);
 }
 ${moisture}
+${curtains}
 ${skyLight}
 // Sample the same moving cloud field as the terrain shadows. Sampling
 // through the air on the camera side of the cloud produces shafts that
@@ -122,7 +123,8 @@ void main(){
   float scramble=fract((seed.x+seed.y)*seed.z);
   float rank=fract(52.982*fract(dot(cell,vec2(.06711,.005837))));
   float jitter=fract(rank+.33*scramble);
-  vec4 cloud=underCloud(o,dir,light,end,phase,weather,jitter);
+  vec4 cloud=rainBanks(o,dir,end,phase,jitter,weather);
+  cloud+=(1.-cloud.a)*underCloud(o,dir,light,end,phase,weather,jitter);
   integrate(cloud,o,dir,light,first,horizon,scatter,jitter,weather);
   integrate(cloud,o,dir,light,second,horizon,scatter,fract(1.317-jitter),weather);
   if(stormPulse.w>.001){
