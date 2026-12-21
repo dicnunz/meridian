@@ -1,0 +1,125 @@
+// Keep a real game running between look-development passes. Replace
+// shader strings only in this disposable test instance. Changes to the
+// finished game are always checked from an independent production build.
+import {launch} from './browser.js'
+import {expose} from './frame.js'
+import {views} from './angles.js'
+import {createInterface} from 'node:readline'
+import {build} from 'esbuild'
+import {mkdirSync,writeFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import assert from 'node:assert/strict'
+const width=+(process.argv[2]||1120)
+const base=(process.argv[3]||'').split(',').filter(Boolean)
+const input=createInterface({input:process.stdin,terminal:false})
+const safe=/^[A-Za-z0-9_.-]+$/
+const defaults={width,height:Math.round(width*9/16),query:'still&look='+(process.argv[4]||'court')}
+const targets=new Map()
+async function read(name){
+ const [file,key]=name.split(':')
+ if(!file.match(/^[a-zA-Z0-9_/.-]+$/)||file.includes('..')||!key)throw Error('expected src-relative module:export')
+ const {outputFiles}=await build({entryPoints:['src/'+file+'.js'],bundle:true,write:false,platform:'node',format:'esm',target:'node24'})
+ const src=Buffer.from(outputFiles[0].contents).toString('base64')
+ const value=(await import('data:text/javascript;base64,'+src))[key]
+ if(!value||typeof value!=='string') throw Error('Not a string export, '+name)
+ return value
+}
+async function watch(name){
+ const old=await read(name)
+ targets.set(name,old)
+ console.log('loaded',name,old.length)
+}
+for(const name of base)await watch(name)
+const app=await launch(defaults)
+const {page,errors}=app
+try{
+ await app.ready()
+ await page.evaluate(()=>{
+  const renderer=check.renderer
+  const original=renderer.render
+  const materials=globalThis.rehearsal=new Map()
+  function link(scene){
+   scene.traverse(node=>{
+    if(!node.material)return
+    for(const m of [node.material,node.userData.complete,node.userData.reduced]){
+     if(m?.fragmentShader)materials.set(m.id,m)
+    }
+   })
+  }
+  link(check.scene)
+  renderer.render=function(scene,camera){
+   link(scene)
+   return original.call(this,scene,camera)
+  }
+ })
+ console.log('Studio ready')
+ for await(const str of input){
+  try{
+   if(!str.trim())continue
+   if(str==='exit'||str==='quit')break
+   const o=str.startsWith('{')?JSON.parse(str):{shots:str.split(' ')[0],out:str.split(' ')[1],scale:+str.split(' ')[2]||1}
+   if(o.watch)for(const key of o.watch.split(','))await watch(key)
+   if(o.stats)console.log(await page.evaluate(()=>{
+    const {renderer:r,scene:s,cascadeStats:c}=check
+    const count={}
+    for(const n of s.children)if(n.visible&&n.geometry){
+      const name=n.userData.kind||n.name||'unnamed'
+      const tri=Math.ceil((n.geometry.index?.count||n.geometry.attributes.position.count)/3)
+      const a=count[name] ||= [0,0]
+      a[0]++
+      a[1]+=tri*(n.count||n.geometry.instanceCount||1)
+    }
+    return {programs:r.info.programs.length,materials:rehearsal.size,calls:r.info.render.calls,triangles:r.info.render.triangles,cascades:c,top:Object.entries(count).sort((a,b)=>b[1][1]-a[1][1]).slice(0,14)}
+   }))
+   if(o.find)console.log(await page.evaluate(find=>[...rehearsal.values()].filter(m=>m.fragmentShader.includes(find)).map(m=>[m.id,m.fragmentShader.length,!!m.defines?.ECONOMY]).slice(0,60),o.find))
+   if(!o.frozen)for(const [name,old] of targets){
+    let fresh=await read(name)
+    if(old===fresh)continue
+    const touched=await page.evaluate(({old,fresh})=>{
+     const affected=[]
+     const trim=v=>v.replace(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g,' ')
+     for(const m of rehearsal.values()){
+      let changed=false
+      for(const key of ['fragmentShader','vertexShader']){
+       let source=m[key]
+       if(!source)continue
+       for(const [a,b] of [[old,fresh],[trim(old),trim(fresh)]]){
+         if(source.includes(a)){
+          m[key]=source.split(a).join(b)
+          changed=true
+          break
+         }
+       }
+      }
+      if(changed){
+       m.dispose()
+       m.needsUpdate=true
+       affected.push(m.id)
+      }
+     }
+     return affected
+    },{old,fresh})
+    console.log('updated',name,touched.length,createHash('sha256').update(fresh).digest('hex').slice(0,10))
+    if(touched.length)targets.set(name,fresh)
+    else console.log('Missing target',name)
+   }
+   if(o.shots){
+    const folder=o.out||'studio'
+    assert(safe.test(folder))
+    const dir='qa/'+folder
+    mkdirSync(dir,{recursive:true})
+    for(const t of o.shots.split(',')){
+      const v={...views.find(v=>v.slug===t),...o.view}
+      assert(v.slug&&safe.test(v.slug),'Unknown camera')
+      const result=await expose(page,v,o.scale||1,o.passes||2)
+      const {image,...log}=result
+      writeFileSync(dir+'/'+v.slug+'.jpg',Buffer.from(image,'base64'))
+      writeFileSync(dir+'/'+v.slug+'.json',JSON.stringify(log))
+      console.log(folder,v.slug,log.timings.at(-1),log.percentile,log.calls,log.triangles,log.error,log.lost,log.errorsInShader)
+      assert(!log.error&&!log.lost,'Bad WebGL state')
+    }
+   }
+   console.log('ok',errors.length)
+  }catch(error){console.error(error.message?.slice(0,400)||'unexpected error')}
+ }
+}finally{await app.finish();input.close()}
