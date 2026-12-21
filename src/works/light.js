@@ -1,3 +1,4 @@
+import {blackbody} from './radiometry.js'
 import {needles,instrumentResponse} from './readout.js'
 import {machineTransform} from './crank.js'
 import {pigmentsGL,M} from './material.js'
@@ -263,6 +264,7 @@ vec3 ggxCoat(vec3 N,vec3 V,vec3 L,float roughness,vec3 F){
   float vis=.5/(NL*sqrt(NV*NV*(1.-a2)+a2)+NV*sqrt(NL*NL*(1.-a2)+a2)+.00001);
   return (F+(1.-F)*pow5w(1.-VH))*min(9.3,D*vis)*NL;
 }
+${blackbody}
 vec3 waterMirror(vec3 p,vec3 n,float rough,vec3 fallback){
  vec4 clip=quayProject*vec4(p,1.);
  vec2 v=clip.xy/(max(.013,clip.w))*.5+.5;
@@ -347,6 +349,8 @@ void main(){
  vec3 fresnel=f0+(1.-f0)*pow5w(1.-lim(dot(V,N)));
  vec3 kd=(1.-fresnel)*(1.-skin.metal);
  vec3 coat=ggxCoat(N,V,sun,rough,f0)*key;
+ if(!worksMirror&&(rough<.621||skin.metal>.221||wTex.z<-.5))
+    coat+=sheen(p,N,V,R,rough,f0,returnLight);
  if(code==${M.chart.id})crystalLight(p,N,V,wTex.xy,returnLight,coat);
  vec3 diffuse=skin.base*kd*(key*nl+returnLight*skin.cavity);
  vec3 reflected=incidentEnvironment(p,R,rough);

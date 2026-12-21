@@ -22,7 +22,7 @@ export function tube(g,path,r,material,bend=r*1.73,sides=14,arcs=6){
 }
 export function nut(g,p,axis,r=.047,mat=M.iron,wide=false){
  if(wide)g.rod(p,plus(p,axis,r*.156),r*1.31,M.coal,10)
- g.rod(plus(p,axis,r*.12),plus(p,axis,r*.657),r,mat,6,false)
+ g.rod(plus(p,axis,r*(wide?.122:-.217)),plus(p,axis,r*.657),r,mat,6,false)
  const s=normalBasis(axis)
  let h=plus(p,axis,r*.657)
  let a=plus(h,s[0],r)

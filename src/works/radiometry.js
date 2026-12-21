@@ -1,0 +1,76 @@
+import {electric} from './addresses.js'
+import {bayLength as B} from './bounds.js'
+const fixed=n=>Number(n).toFixed(4)
+const vector=(fixture)=>'vec4('+[fixture.x,fixture.y,fixture.p,fixture.focus].map(fixed).join(',')+')'
+const by=(kind,side)=>vector(electric.find(a=>a.kind===kind&&Math.sign(a.x)===side))
+// Specular transport is view dependent. The light maps only describe
+// diffuse exchange. Evaluate the nearest span of each power circuit,
+// using a finite bulb even when the chrome is essentially perfect.
+export const blackbody=`
+vec3 lampRay(vec3 vector,vec3 N,vec3 V,vec3 R,float rough,vec3 f0,float width,
+ float focus,float power,vec3 tint,float moving,inout vec3 bounce){
+ float d2=dot(vector,vector);
+ vec3 L=vector*inversesqrt(max(.00001,d2));
+ float nl=max(dot(N,L),.0);
+ vec3 energy=tint*power*(1.-focus*(1.-lim(L.y)))/(d2+2.*width*width);
+ bounce+=energy*(moving*nl);
+ // Choose the closest point inside the luminous volume to the
+ // direction of perfect reflection. Preserve flux as the lobe widens.
+ float outgoing=dot(vector,R);
+ vec3 delta=R*max(.0,outgoing)-vector;
+ vec3 S=normalize(vector+delta*lim(width/max(.00001,length(delta))));
+ float b=min(1.,width*inversesqrt(.01+d2));
+ float a=rough*rough;
+ float aa=clamp(a+.47*b,.016,1.);
+ float strength=(a+.008)/(aa+.008);
+ return energy*ggxCoat(N,V,S,sqrt(aa),f0)*(strength*strength);
+}
+vec3 sheen(vec3 p,vec3 N,vec3 V,vec3 R,float rough,vec3 f0,inout vec3 bounce){
+ if(abs(p.z)>25.45||abs(p.x)>10.69||p.y>10.32)return vec3(.0);
+ float drive=wTex.z<-.4?1.:.0;
+ vec3 ornament=vec3(.0);
+ float interval=${fixed(B)};
+ float center=floor(p.z/interval+.5);
+ vec3 warm=vec3(1.,.532,.231)*(1.-day*(.814-.124*storm));
+ // Switch a circuit only when the bulb is clear of the image lobe.
+ vec4 bell=p.x< -3.696?${by('pendant',-1)}:${by('pendant',1)};
+ float shade=lim(luminaire(bounce)*11.2+.03+.6*drive);
+ #ifdef ECONOMY
+  const int count=1;
+ #else
+  const int count=3;
+ #endif
+ for(int k=0;k<count;k++){
+    float j=center+float(k-((count-1)/2));
+    vec3 to=vec3(bell.xy,j*interval)-p;
+    float fade=1.-smoothstep(1.076*interval,1.5*interval,abs(to.z));
+    if(abs(j)>3.||fade<=.001)continue;
+    ornament+=lampRay(to,N,V,R,rough,f0,.183,bell.w,bell.z*fade,warm,drive,bounce);
+ }
+ if(abs(p.x)>4.){
+    vec4 target=p.x<.0?${by('bay',-1)}:${by('bay',1)};
+    float j=floor((p.z+3.6*sign(p.x))/14.4+.5);
+    float z=14.4*j-3.6*sign(p.x);
+    vec3 to=vec3(target.xy,z)-p;
+    float fade=1.-smoothstep(4.14,7.2,abs(to.z));
+    if(abs(z)<24.&&fade>.002)ornament+=lampRay(to,N,V,R,rough,f0,.097,target.w,target.z*fade,warm,drive,bounce);
+ }
+ // The copper fittings below the instrument hood pick up a line
+ // highlight. Only the nearest service lamp can reflect into this zone.
+ if(p.x<-.97&&p.x>-4.238&&p.y<3.097){
+   float z=round((p.z-3.566+14.4)/9.6)*9.6-14.4+3.566;
+   vec3 d=vec3(-2.624,2.415,z)-p;
+   if(abs(d.z)<1.533&&abs(z)<19.7){
+      float u=dot(R.yz,d.yz)/max(.0007,dot(R.yz,R.yz));
+      d.x+=clamp(R.x*u-d.x,-.873,.873);
+      float hot=1.-smoothstep(.022,.136,p.y-2.415);
+      float weight=1.-smoothstep(.572,1.533,abs(d.z));
+      vec3 flux=vec3(1.,.728,.486)*hot*weight;
+      ornament+=lampRay(d,N,V,R,rough,f0,.071,.733,.245,flux,drive,bounce);
+      float fill=.087*lim(dot(N,normalize(d)))/(dot(d,d)+.027);
+      bounce+=flux*fill*(.33+.67*day);
+   }
+ }
+ return ornament*mix(.46,.976,shade);
+}
+`

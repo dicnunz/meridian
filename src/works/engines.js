@@ -26,7 +26,7 @@ function spoke(g,angle,mat){
    }
   }
  }
- sweep([[.392,.237],[.611,.169],[1.412,.121],[2.51,.103],[2.81,.176],[2.925,.252]],.083,mat)
+ sweep([[.392,.119],[.492,.151],[.611,.169],[1.412,.121],[2.51,.103],[2.81,.176],[2.925,.252]],.083,mat)
  sweep([[.478,.093],[.673,.068],[2.547,.044],[2.868,.104]],.099,tone(mat,1.15))
 }
 function driver(g,n,mat){
@@ -44,9 +44,9 @@ function driver(g,n,mat){
   for(let i=0;i<10;i++){
     const a=i*TAU/10
     spoke(g,a,t)
-    nut(g,at(.316,.335,a),X,.049,M.steel)
-    for(let j=0;j<5;j++)nut(g,at(.272,3.034,a+j*TAU/50),X,.03,M.iron)
-    if(i%2===0)g.rod(at(.11,2.697,a),at(.134,2.697,a),.058,M.bronze,8,true)
+    nut(g,at(.310,.335,a),X,.049,M.steel)
+    for(let j=0;j<5;j++)nut(g,at(.259,3.034,a+j*TAU/50),X,.03,M.iron)
+    if(i%2===0)g.rod(at(.076,2.697,a),at(.134,2.697,a),.058,M.bronze,8,true)
   }
   // A counterweight and a radial brass score make the speed readable.
   g.ring(c,X,2.669,.338,.269,tone(t,.70),12,PI*.85,PI*1.15,Y)
@@ -148,7 +148,7 @@ function cylinder(g,i,n,mat){
  for(let h of [.454,1.286,1.957])g.ring(plus(origin,Y,h),Y,r*1.005,.052,.072,h===1.286?M.bronze:M.brass,24)
  for(let a=0;a<12;a++){
    let u=Math.cos(a*PI/6)*r*1.081,v=Math.sin(a*PI/6)*r*1.081
-   nut(g,[x+u,7.522,v],Y,.055,M.iron)
+   nut(g,[x+u,7.514,v],Y,.055,M.iron)
  }
  g.rod([x,9.475,0],[x,9.91,0],.134,M.brass,16,true)
  g.rod([x,9.886,0],[x,9.93,0],.209,M.bronze,16,true)
@@ -183,10 +183,10 @@ function units(g,n){
    for(const b of bases)shoes(g,b,mat,n)
    for(let side of both){
      g.box(-4.013,7.458,side*2.594,6.276,.112,1.215,M.grate)
-     g.box(-4.013,7.518,side*3.208,6.276,.092,.059,M.warn)
-     rail(g,[[-7.141,7.52,side*3.166],[-.874,7.52,side*3.166]],mat,M.brass)
+     g.box(-4.013,7.547,side*3.190,6.287,.087,.048,M.warn)
+
    }
-   rail(g,[[-.958,7.52,-3.162],[-.958,7.52,3.162]],mat,M.brass)
+   rail(g,[[-7.141,7.52,-3.162],[-.958,7.52,-3.162],[-.958,7.52,3.162],[-7.141,7.52,3.162]],mat,M.brass)
    g.box(-1.287,7.456,0,.79,.126,6.19,M.grate)
    g.rod([-6.5,.76,3.156],[-1.294,.76,3.156],.121,M.copper,12)
   })

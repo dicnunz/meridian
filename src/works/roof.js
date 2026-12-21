@@ -44,8 +44,8 @@ function truss(g,z,index){
  for(const side of sides){
   seat(g,z,side)
   const p=[side*10.572,y(10.572),z],q=[0,y(0),z]
-  g.girder(p,q,.256,.223,navies,Z)
-  for(let k of [-.13,.13])g.girder(plus(p,Y,k),plus(q,Y,k),.297,.063,M.green,Z)
+  g.girder(p,q,.256+.002*side,.223,navies,Z)
+  for(let k of [-.13,.13])g.girder(plus(p,Y,k),plus(q,Y,k),.297+.002*side,.063,M.green,Z)
   const nodes=[10.272,8.562,6.852,5.142,3.43,1.715,0].map(x=>[side*x,crown(x),z])
   for(let i=0;i<6;i++){
     const a=nodes[i],b=nodes[i+1],c=[b[0],y(b[0]),z]
@@ -90,7 +90,7 @@ function monitor(g){
   }
   const roof=(c,k)=>{
     g.roll([1.919*s,knee+1.924+k,0],-s*.186,()=>{
-     g.box(0,0,0,4.026,.098,zLength+.695,c)
+     g.box(0,0,0,4.026,.098,zLength+.695+s*.004,c)
     })
   }
   roof(M.timber,0);roof(M.verdigris,.112)
@@ -99,7 +99,7 @@ function monitor(g){
   for(let t of sides){
     const a=[0,knee+1.626,z],b=[t*3.7,knee+1.626,z],c=[0,knee+2.323,z]
     g.face(a,b,c,c,M.spall)
-    g.girder(c,b,.393,.253,M.stone,Z)
+    g.girder(c,b,.393+.002*t,.253,M.stone,Z)
   }
  }
  g.rod([0,knee+2.413,-L-1.11],[0,knee+2.413,L+1.11],.186,M.verdigris,14,true)
@@ -107,7 +107,7 @@ function monitor(g){
    const z=i*B
    for(let s of sides){
      const a=[s*lantern,knee+1.449,z],b=[0,knee+2.201,z]
-     g.girder(a,b,.171,.148,M.green,Z)
+     g.girder(a,b,s>0?.171:.174,.148,M.green,Z)
      g.girder([s*lantern,knee,z],b,.124,.126,M.green,Z)
      g.box(s*lantern,knee+.745,z,.273,1.566,.212,M.iron)
    }
@@ -121,10 +121,10 @@ export function roof(g){
      // Standing seams and a slate-grey zinc apron over timber shelves.
      const x0=3.64,x1=11.734,len=(x1-x0)/Math.cos(lean),x=(x1+x0)*.5
      g.roll([x*s,rise(x),0],-s*lean,()=>{
-      g.box(0,.117,0,len,.182,L*2+1.478,M.verdigris)
+      g.box(0,.117,0,len+.021,.182,L*2+1.478,M.verdigris)
       g.box(0,-.019,0,len,.102,L*2+1.387,M.soffit)
       for(let i=-39;i<40;i++)g.box(0,.236,i*.659,len,.062,.031,M.zinc,12)
-      for(let t of sides)g.box(0,-.113,t*(L+.571),len,.398,.239,M.green)
+      for(let t of sides)g.box(0,-.113,t*(L+.571),len+.047,.398,.239,M.green)
       for(let k=0;k<7;k++){
        const u=(k-3)*len/7
        g.box(u,-.152,0,.132,.201,2*L+1.178,M.teak)

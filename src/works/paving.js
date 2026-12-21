@@ -45,7 +45,7 @@ function flags(g,start,end,dark=false){
    const z=i*B
    g.box((start+end)*.5,-.113,z,w,.226,B,mat,3|4|8|32)
  }
- g.box((start+end)*.5,-.836,0,w,1.277,L*2,M.stone,16)
+ g.box((start+end)*.5,-.836,0,w,1.277,L*2,M.stone,16|(start===7.791?8:end===7.791?4:0)|(start===-7.714?8:end===-7.714?4:0))
 }
 function undercroft(g){
  // The foundation steps down into open water. Situate the soffit above
@@ -70,9 +70,9 @@ function undercroft(g){
   g.box(x,-1.663,.5*(a.top+a.bottom),.142,.213,a.bottom-a.top,M.coal)
   g.box(x,-2.803,.5*(a.top+a.bottom),.238,.76,a.bottom-a.top,M.mire)
  }
- g.box(c,-.282,a.top,w,.587,.272,M.stone)
- g.box(c,-1.838,a.top+.041,w,2.818,.184,M.spall)
- g.box(c,-3.191,a.top,w,1.377,.382,M.mire)
+ g.box(c,-.282,a.top,w+.027,.587,.272,M.stone)
+ g.box(c,-1.838,a.top+.041,w-.014,2.818,.184,M.spall)
+ g.box(c,-3.191,a.top,w+.013,1.377,.382,M.mire)
 }
 export function paving(g){
  g.batch('quay',{lowLight:true},()=>undercroft(g))

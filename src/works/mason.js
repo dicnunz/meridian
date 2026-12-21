@@ -90,7 +90,7 @@ function fan(g,x,y,r,base,seed,above=0){
   for(let i=1;i<12;i++){
     const t=PI*i/12
     const p=k=>[x+k*Math.cos(t),y+k*Math.sin(t),depth]
-    g.girder(p(.097),p(r-.132),i%3?.039:.072,.083,patina,Z)
+    g.girder(p(.104),p(r-.132),i%3?.081:.092,i%3?.036:.067,patina,Z)
     if(i%3===0)g.rod(p(.11),p(.23),.066,M.brass,10)
   }
   g.rod(plus(hub,Z,-.168),plus(hub,Z,.122),.165,M.bronze,16,true)
@@ -177,11 +177,11 @@ function pierStack(g,external){
  const mat=external?M.spall:M.masonry
  g.box(0,5.646,s*.443,.972,11.306,.652,mat,48)
  const bands=[
-  [.0,.27,1.504,.563,M.keystone],[.27,1.28,1.291,.523,M.stone],
+  [.0,.278,1.504,.563,M.keystone],[.27,1.28,1.291,.523,M.stone],
   [1.277,1.37,1.392,.568,M.keystone],[1.374,1.463,1.26,.511,M.keystone],
-  [7.481,7.571,1.079,.408,M.keystone],[7.57,7.832,1.164,.446,M.stone],
+  [7.481,7.571,1.079,.408,M.keystone],[7.57,7.839,1.164,.446,M.stone],
   [7.832,7.94,1.253,.478,M.keystone],[10.253,10.367,1.087,.451,M.keystone],
-  [10.35,10.784,1.206,.482,M.stone],[10.784,10.911,1.421,.617,M.keystone],
+  [10.35,10.792,1.206,.482,M.stone],[10.782,10.911,1.421,.617,M.keystone],
   [10.911,11.218,1.135,.495,M.iron]]
  for(const [a,b,w,d,k] of bands)g.box(0,(a+b)/2,s*(.412+d*.5),w,b-a,d,k,external?2:1)
  for(let dir of sides){
