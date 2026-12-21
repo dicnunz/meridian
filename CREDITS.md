@@ -222,3 +222,21 @@ The mapping data for Mercury, Venus (surface and atmosphere), Earth (day, clouds
 The displayed planetary radii, sidereal periods and equatorial gravity values are rounded from the [JPL Solar System Dynamics planetary physical parameters](https://ssd.jpl.nasa.gov/planets/phys_par.html). The exhibits and simulated telescope views are illustrative.
 
 The optical relay also uses the Moon Kit credited above. The telescope simulates satellite transits with illustrative radii and compressed periods and distances. The four Galilean satellites reuse colour-adjusted lunar relief. The Sun uses the IAU nominal radius of 695,700 km. The mounted pictures and poster include abbreviated source notes. Plain JPEG photographs carry their credits in the comment field. Please include the map credits when posting them where image metadata may be removed.
+
+
+## Haven Water and Power
+
+The surface library uses photographic scans from [Poly Haven](https://polyhaven.com/license), released under CC0.
+
+- [Factory Brick](https://polyhaven.com/a/factory_brick) by Rob Tuytel
+- [Worn Tile Floor](https://polyhaven.com/a/worn_tile_floor) by Dimitrios Savva
+- [Sandstone Blocks 05](https://polyhaven.com/a/sandstone_blocks_05) by Rob Tuytel
+- [Worn Mossy Plasterwall](https://polyhaven.com/a/worn_mossy_plasterwall) by Amal Kumar
+- [Green Metal Rust](https://polyhaven.com/a/green_metal_rust) by Rob Tuytel
+- [Concrete Floor Painted](https://polyhaven.com/a/concrete_floor_painted) by Rob Tuytel
+- [Dirty Concrete](https://polyhaven.com/a/dirty_concrete) by Rob Tuytel
+- [Rust Coarse 01](https://polyhaven.com/a/rust_coarse_01) by Dimitrios Savva and Rico Cilliers
+- [Weathered Peeling Timber](https://polyhaven.com/a/weathered_peeling_timber) by Dimitrios Savva
+- [Concrete Floor Damaged 01](https://polyhaven.com/a/concrete_floor_damaged_01) by Rob Tuytel
+- [Worn Concrete Floor](https://polyhaven.com/a/worn_concrete_floor) by Dimitrios Savva
+- [Peeling Painted Wall](https://polyhaven.com/a/peeling_painted_wall) by Dimitrios Savva
