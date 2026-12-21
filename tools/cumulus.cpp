@@ -44,7 +44,12 @@ float cells(float x,float y,float z,int f,U seed){
     }
     return .51f-sqrt(r);
 }
-uint8_t pixels[n*n*n];
+// R preserves the original macro field used by the surface simulation.
+// G stores tightly nested cellular peaks. Swapping the inversion of a
+// peak by height gives a blunt head and branching, evaporating tails.
+// B is a curl displacement source. Quantize it to 6 bits for transport.
+uint8_t pixels[n*n*n*3];
+uint8_t sample(float x) {return uint8_t(255*clamp(x,0.f,1.f)+.5f);}
 int main(){
     #pragma omp parallel for schedule(static)
     for(int i=0;i<n*n*n;i++){
@@ -52,7 +57,12 @@ int main(){
         float f=.468f*gradient(x,y,z,4,283)+.197f*gradient(x,y,z,8,655)+.114f*gradient(x,y,z,16,339);
         x+=f*.041f;y+=f*.042f;z+=f*.036f;
         f+=.49f*cells(x,y,z,4,543)+.28f*cells(x,y,z,8,568)+.193f*cells(x,y,z,16,283)+.129f*cells(x,y,z,32,714);
-        pixels[i]=uint8_t(255*clamp(.514f+f,.0f,1.f)+.5f);
+        float eddy=.87f*gradient(x,y,z,8,914)+.355f*gradient(x,y,z,16,91);
+        float bx=x+.053f*eddy,by=y+.046f*eddy,bz=z-.028f*eddy;
+        float cellular=.666f*cells(bx,by,bz,4,7530)+.355f*cells(bx,by,bz,8,874)+.228f*cells(bx,by,bz,16,3521);
+        pixels[3*i  ]=sample(.514f+f);
+        pixels[3*i+1]=sample(.493f+1.55f*cellular);
+        pixels[3*i+2]=(sample(.5f+.884f*eddy)&252)+2;
     }
     fwrite(pixels,1,sizeof(pixels),stdout);
 }

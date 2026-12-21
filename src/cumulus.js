@@ -1,3 +1,5 @@
+import {moisture,diffusion} from './valley/vapour.js'
+import {skyLight} from './skyLight.js'
 // Cloud light transport in a cylindrical shell. A ray can cross its lower
 // and upper boundaries twice, or begin inside the cloud. Both intervals
 // are integrated in order, clipped to the opaque scene and the end caps.
@@ -20,53 +22,8 @@ vec3 wind(vec3 p,float phi){
   vec2 xy=mat2(cos(phi),sin(phi),-sin(phi),cos(phi))*p.xy;
   return vec3(xy,p.z);
 }
-float shape(vec3 q, float layer,float weather,bool light){
-  if(layer<=0.||layer>=1.)return 0.;
-  vec3 slow=q*vec3(.000035,.000035,.000039);
-  float zones=textureLod(cloudNoise,slow,0.).r;
-  float mid=textureLod(cloudNoise,q*.000126+.348,0.).r;
-  float bottom=clamp(.108+.34*(zones-.5)+.12*(mid-.5),.018,.261);
-  float h=smoothstep(bottom,bottom+.112,layer)*(1.-smoothstep(.371,.963,layer));
-  float cover=.528*zones+.472*mid;
-  float threshold=.644-.298*weather+.354*(1.-h);
-  if(cover<threshold-.103)return 0.;
-  float rough=textureLod(cloudNoise,q*.000423+vec3(.13,.35,clock*.001),0.).r;
-  // Shape erosion is strongest on windward edges. Use the large
-  // billows to displace the small features, so the clouds keep their
-  // depth when passing from a clear patch into thick vapour.
-  float edge=cover+.271*(rough-.5)-threshold;
-  if(edge<-.132)return 0.;
-  if(!light){
-    vec3 billow=vec3(mid-rough,rough-.5,mid-zones);
-    float detail=textureLod(cloudNoise,q*.001417+.212*billow,0.).r;
-    edge+=.127*(detail-.502);
-    if(strata>.94 && edge<.097){
-      vec3 fold=vec3(detail-.5,billow.z,billow.x);
-      float wisp=textureLod(cloudNoise,q*.002863+fold*.167,.0).r;
-      edge+=.043*(wisp-.54);
-    }
-  }
-  return h*smoothstep(-.061,.146,edge);
-}
-float heightOf(vec3 q){
-   return (R-length(q.xy)-floorHeight)/thickness;
-}
-float sunPath(vec3 point,vec3 light,float weather){
-  vec3 a=point+light*98.;
-  vec3 b=point+light*297.;
-  vec3 c=point+light*614.;
-  float shadow=shape(a,heightOf(a),weather,true)*1.124;
-  shadow+=shape(b,heightOf(b),weather,true)*1.35;
-  shadow+=shape(c,heightOf(c),weather,true)*1.614;
-  // A broad lobe carries the second scattering into the shade.
-  return .768*exp(-shadow)+.232*exp(-.283*shadow);
-}
-vec3 sky(vec3 ray,float phase){
-  vec3 c=mix(vec3(.81,.87,.904),vec3(.297,.573,.793),smoothstep(-.08,.9,ray.y));
-  c+=phase*vec3(.329,.222,.11)+gold*vec3(.17,.019,-.138)*(1.-ray.y);
-  c=mix(c,vec3(.513,.553,.617),storm*.94);
-  return mix(vec3(.033,.064,.133)+.081*phase,c,day);
-}
+${moisture}
+${skyLight}
 // Sample the same moving cloud field as the terrain shadows. Sampling
 // through the air on the camera side of the cloud produces shafts that
 // move with a gap and stop at the silhouette of a hill or building.
@@ -84,11 +41,11 @@ vec4 underCloud(vec3 o,vec3 d,vec3 l,float end,float u,float cover,float shift){
     if(h>1290.)break;
     float elevation=max(.193,-dot(p.xy,l.xy)/r);
     vec3 a=p+l*((1510.-h)/elevation);
-    float zones=textureLod(cloudNoise,a*vec3(.000035,.000035,.000039),0.).r;
-    float mid=textureLod(cloudNoise,a*.000126+.348,0.).r;
-    float eddy=textureLod(cloudNoise,a*.000423+vec3(.13,.35,clock*.001),0.).r;
-    float density=.528*zones+.472*mid+.208*(eddy-.5);
-    float sky=1.-smoothstep(.526-.265*cover,.696-.285*cover,density);
+    vec3 zone=parcel(a*vec3(.000035,.000035,.000039));
+    vec3 mid=parcel(a*.000126+.348);
+    vec3 eddy=parcel(a*.000423+vec3(.13,.35,clock*.001));
+    float density=.428*zone.r+.452*mid.r+.12*mid.g+.106*(zone.b-.5)+.184*(.56*eddy.r+.44*eddy.g-.5);
+    float sky=1.-smoothstep(.516-.226*cover,.692-.256*cover,density);
     float w=(1.-smoothstep(480.,1290.,h))*(1.-.76*t);
     scatter+=sky*w;
     total+=w;
@@ -109,39 +66,10 @@ void integrate(inout vec4 cloud,vec3 o,vec3 dir,vec3 light,vec2 interval,
   if(lengthOf<=0.||cloud.a>.99)return;
   float start=interval.x;
   float far=smoothstep(3250.,22500.,start);
-  int count=int(mix(21.,12.,far)*strata);
-  count=clamp(count+int(min(8.,lengthOf*.0012)),8,52);
+  int count=int(mix(23.,13.,far)*strata);
+  count=clamp(count+int(min(8.,lengthOf*.0012)),8,56);
   float dt=lengthOf/float(count);
-  vec3 bright=mix(vec3(.112,.144,.251),vec3(1.149,1.149,1.142)+gold*vec3(.123,-.037,-.182),day);
-  vec3 dark=mix(vec3(.039,.061,.108),vec3(.261,.356,.478)+gold*vec3(.171,.023,-.059),day);
-  for(int i=0;i<52;i++){
-    if(i>=count||cloud.a>.986)break;
-    // Rotate through a low-discrepancy sequence down each ray. Reusing
-    // the same offset in every slice turns soft edges into dotted bands.
-    float sub=fract(jitter+float(i)*.61803399);
-    float dist=start+(float(i)+.075+.85*sub)*dt;
-    vec3 q=o+dir*dist;
-    float h=heightOf(q);
-    float rho=shape(q,h,weather,false);
-    if(rho<.0022)continue;
-    float a=1.-exp(-rho*dt*.00494);
-    a*=1.-smoothstep(24000.,extent,dist);
-    float transmittance=sunPath(q,light,weather);
-    float elevation=smoothstep(-.33,1.,h);
-    float ambient=.087+.531*elevation;
-    float lit=.615*transmittance+.073*sqrt(transmittance)+ambient-.13*rho;
-    // Warm light along a sunward rim, cool light reflected from the
-    // surface below. Thin highlights must stay separate from the body.
-    vec3 color=mix(dark,bright,lit);
-    float rim=.067+.49*scatter;
-    float powder=1.-exp(-3.7*rho);
-    float lining=transmittance*(.81+.71*powder)*(1.-.858*rho);
-    color+=vec3(1.,.867-.125*gold,.703-.204*gold)*rim*lining*day;
-    color+=vec3(.024,.033,.027)*powder*(1.-elevation)*day;
-    float peak=max(.001,max(color.r,max(color.g,color.b)));
-    float toe=max(0.,peak-.937);
-    color*=1.-(toe-.263*(1.-exp(-3.8*toe)))/peak;
-    color*=1.-weather*.402;
+  ${diffusion}
     // Lamp light picks out the undersides of clouds. The volume uses
     // a co-rotating wind frame. Undo its drift to leave the light over
     // the streets. Use radians around the axis and metres along it.
@@ -152,7 +80,7 @@ void integrate(inout vec4 cloud,vec3 o,vec3 dir,vec3 light,vec2 interval,
       float under=(1.-smoothstep(.051,.82,h))*(1.-smoothstep(.0,.82,day));
       color+=vec3(.345,.139,.046)*power*power*under*(.726+.42*rho);
     }
-    color=mix(color,air,.059+.732*smoothstep(220.,31000.,dist));
+    color=mix(color,air,1.-.968*exp(-dist*(.000053+.000089*weather)));
     cloud.rgb+=color*a*(1.-cloud.a);
     cloud.a+=a*(1.-cloud.a);
   }
@@ -187,7 +115,7 @@ void main(){
   float phase=max(.0,dot(ray,sun));
   float scatter=.48*pow(phase,7.)+.63*pow(phase,48.);
   float weather=smoothstep(.08,.93,storm);
-  vec3 air=sky(ray,scatter);
+  vec3 horizon=air(ray);
   vec2 cell=floor(gl_FragCoord.xy);
   vec3 seed=fract(vec3(cell.xyx)*vec3(.1031,.11369,.13787));
   seed+=dot(seed,seed.yzx+19.19);
@@ -195,8 +123,8 @@ void main(){
   float rank=fract(52.982*fract(dot(cell,vec2(.06711,.005837))));
   float jitter=fract(rank+.33*scramble);
   vec4 cloud=underCloud(o,dir,light,end,phase,weather,jitter);
-  integrate(cloud,o,dir,light,first,air,scatter,jitter,weather);
-  integrate(cloud,o,dir,light,second,air,scatter,fract(1.317-jitter),weather);
+  integrate(cloud,o,dir,light,first,horizon,scatter,jitter,weather);
+  integrate(cloud,o,dir,light,second,horizon,scatter,fract(1.317-jitter),weather);
   if(stormPulse.w>.001){
     float coincidence=max(0.,dot(ray,normalize(stormPulse.xyz)));
     float scatterLight=.123+.438*pow(coincidence,6.)+.671*pow(coincidence,32.);

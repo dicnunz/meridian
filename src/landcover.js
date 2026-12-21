@@ -272,11 +272,12 @@ float cloudCover(vec2 p, float h){
   vec2 at=p+sun.xz*vec2(R/13490.,1.)*(1510.-h)/max(.371,sun.y);
   float phi=at.x/R-clock*.000245;
   vec3 q=vec3(13490.*sin(phi),-13490.*cos(phi),at.y-1.14*clock);
-  float a=textureLod(cloudNoise,q*vec3(.000035,.000035,.000039),.0).r;
-  float b=textureLod(cloudNoise,q*.000126+.348,.0).r;
-  float c=textureLod(cloudNoise,q*.000423+vec3(.13,.35,clock*.001),.0).r;
+  vec3 a=textureLod(cloudNoise,q*vec3(.000035,.000035,.000039),.0).rgb;
+  vec3 b=textureLod(cloudNoise,q*.000126+.348,.0).rgb;
+  vec3 c=textureLod(cloudNoise,q*.000423+vec3(.13,.35,clock*.001),.0).rgb;
   float weather=smoothstep(.08,.93,storm);
-  float shadow=smoothstep(.542-.273*weather,.743-.287*weather,.528*a+.472*b+.176*(c-.5));
+  float density=.428*a.r+.452*b.r+.12*b.g+.106*(a.b-.5)+.184*(.56*c.r+.44*c.g-.5);
+  float shadow=smoothstep(.516-.226*weather,.692-.256*weather,density);
   return 1.-.418*shadow*day;
 }
 vec3 winterTreeTint(vec3 c,vec2 p,float density,float meadow){

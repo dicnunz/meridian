@@ -216,10 +216,11 @@ async function loadTexture([n, url]) {
     const ctx = canvas.getContext('2d', { willReadFrequently: true })
     ctx.drawImage(im, 0, 0)
     const pixels = ctx.getImageData(0, 0, 2048, 1024).data
-    const field = new Uint8Array(128 * 128 * 128)
-    for (let i = 0; i < field.length; i++) field[i] = pixels[i * 4]
+    // Density, billow and curl are sampled at the same point. The native
+    // four-byte layout avoids repacking or allocating a second volume.
+    const field = new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength)
     const cloud = new T.Data3DTexture(field, 128, 128, 128)
-    cloud.format = T.RedFormat
+    cloud.format = T.RGBAFormat
     cloud.magFilter = cloud.minFilter = T.LinearFilter
     cloud.wrapS = cloud.wrapT = cloud.wrapR = T.RepeatWrapping
     cloud.needsUpdate = true
