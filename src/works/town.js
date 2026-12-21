@@ -1,3 +1,4 @@
+import {dustGeometry,fleckVertex,fleckFragment} from './dust.js'
 import {serviceWay} from './road.js'
 import * as T from 'three'
 import {renderer,U,mesh,shader,scene,camera} from '../render.js'
@@ -121,10 +122,22 @@ function spawn(parts,u,plan){
  })
  const depth=new T.ShaderMaterial({colorWrite:false,side:T.DoubleSide,
    uniforms:{clock:u.clock},vertexShader:casterVertex,fragmentShader:'void main(){gl_FragColor=vec4(1.);}'})
- const fog=plantAtmosphere(u,plan.level?194:320,plan.level?114:184,plan.level?3:5)
+ const fog=plantAtmosphere(u,plan.level?194:320,plan.level?114:184,plan.level?3:5,hdr)
  // Common uniforms may be created later during world streaming. Only
  // this district owns the decal plate and secondary lighting targets.
+ u.motePlane={value:new T.Vector2(1/624,1)}
  const siteUniforms=Object.assign(Object.create(U),u)
+ const dustMat=shader(fleckVertex,fleckFragment,{
+   side:T.FrontSide,blending:T.AdditiveBlending,depthWrite:false,transparent:true,forceSinglePass:true
+ })
+ dustMat.uniforms=dustMat.economy.uniforms=siteUniforms
+ const dust=mesh(dustGeometry(plan.level),dustMat,1.988)
+ dust.name='Waterworks airborne fibres'
+ dust.userData.bays=(eye)=>{
+   const dx=eye.x-shoreline.x,dy=eye.y-shoreline.y,dz=eye.z-shoreline.z
+   dust.layers.mask=1
+   dust.visible=dx*dx+dy*dy+dz*dz<102*102
+ }
  const shade=(key,opts)=>{
    if(paint.has(key))return paint.get(key)
    const suffix=opts.glass?workGlass:opts.liquid?workLiquid:opts.proxy?distanceSurface:workSurface
@@ -196,10 +209,14 @@ function spawn(parts,u,plan){
   if(distance>223)return
   const previous=renderer.getRenderTarget(),now=U.clock.value
   camera.updateMatrixWorld()
+  u.motePlane.value.set(2./(Math.max(1,U.pixels.value.y)*camera.projectionMatrix.elements[5]),1.)
   closePose.copy(eye)
   const near=distance<48
   const indoors=Math.abs(eye.x)<11.75&&Math.abs(eye.z)<26.62&&eye.y<16.
-  u.worksState.value.x=indoors?1.041:.672
+  // Crossing the threshold should gradually change the balance of the
+  // exterior and the adapted interior, including a drive through a door.
+  const setback=Math.min(11.74-Math.abs(eye.x),26.43-Math.abs(eye.z),16.36-eye.y)
+  u.worksState.value.x=.672+.369*T.MathUtils.smoothstep(setback,-1.21,2.96)
   if(sunDir.dot(u.sun.value)<.9999995||now<lastLight||now-lastLight>(fast?(near?.026:.5):.0002)){
     shadow.fit(u.sun.value,u)
     for(const o of covered){

@@ -185,7 +185,7 @@ export const opticalResolve = `
   // attenuates the surface behind the beam.
   c=sqrt(mix(c*c,scatter*scatter,path));
   vec3 bloomTint=mix(vec3(1.,.954,.839),vec3(1.,.995,.972),day);
-  c=sqrt(c*c+b*bloomTint*mix(.327,.264,day)*bloom);
+  c=sqrt(c*c+b*bloomTint*mix(.327,.264,day)*bloom+diffract(st,texel,gold)*bloom);
   c=lowLight(c);
   c+=c*max(vec3(.0),1.-c)*vec3(.09,.087,.063)*(1.-day);
 `

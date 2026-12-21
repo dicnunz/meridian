@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {dustGeometry,fleckVertex,fleckFragment} from '../../src/works/dust.js'
 import { construct } from '../../src/works/design.js'
 import { scanArray,plateImage } from '../../src/works/scans.js'
 import { worksGeometry,worksUniforms,orthographicSun } from '../../src/works/transfer.js'
@@ -6,7 +7,7 @@ import {decodeBanks} from '../../src/works/receivers.js'
 import { plantAtmosphere } from '../../src/works/atmosphere.js'
 import { pipeVertex,workSurface,workGlass,workLiquid,casterVertex } from '../../src/works/light.js'
 const v3=(a)=>new T.Vector3(...a)
-export async function stage({quality=0,size=2560,w=1024,h=576,scale=1,debug=0,sheet=null}={}){
+export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale=1,debug=0,sheet=null}={}){
  const renderer=new T.WebGLRenderer({antialias:scale===1,preserveDrawingBuffer:true,powerPreference:'high-performance'})
  renderer.setSize(Math.floor(w*scale),Math.floor(h*scale))
  const env=new T.Scene(),cam=new T.PerspectiveCamera(62,w/h,.025,180)
@@ -15,7 +16,8 @@ export async function stage({quality=0,size=2560,w=1024,h=576,scale=1,debug=0,sh
   sun:{value:v3([1,1,-.48]).normalize()},storm:{value:0},gold:{value:0},
   day:{value:1},clock:{value:5.04},civicHour:{value:16.11}
  })
- const fog=plantAtmosphere(u,344,194,6)
+ u.motePlane={value:new T.Vector2(1/h,1)}
+ const fog=plantAtmosphere(u,quality?194:344,quality?114:194,quality?3:6,!packed)
  const url=file=>'https://works.test/assets/'+file
  const maps=scanArray(url,quality),plates=plateImage(url,quality)
  const source=construct()
@@ -27,7 +29,7 @@ export async function stage({quality=0,size=2560,w=1024,h=576,scale=1,debug=0,sh
    uniforms:{clock:u.clock},vertexShader:casterVertex,fragmentShader:'void main(){gl_FragColor=vec4(1.);}'})
  const reflection=new T.WebGLRenderTarget(Math.max(w,848),Math.max(h,477),{
   minFilter:T.LinearMipMapLinearFilter,magFilter:T.LinearFilter,generateMipmaps:true,
-  type:T.HalfFloatType,format:T.RGBAFormat,
+  type:packed?T.UnsignedByteType:T.HalfFloatType,format:T.RGBAFormat,
  })
  const mirror=new T.PerspectiveCamera()
  for(let part of source){
@@ -49,6 +51,13 @@ export async function stage({quality=0,size=2560,w=1024,h=576,scale=1,debug=0,sh
   object.userData.options=options
   things.push(object)
  }
+ const grain=new T.Mesh(dustGeometry(quality),new T.ShaderMaterial({
+   side:T.FrontSide,blending:T.AdditiveBlending,depthWrite:false,transparent:true,forceSinglePass:true,
+   uniforms:u,defines:{TEST_PLANT:1},vertexShader:fleckVertex,fragmentShader:fleckFragment
+ }))
+ grain.userData.options={transparent:true,liquid:true}
+ grain.renderOrder=1.88
+ env.add(grain);things.push(grain)
  u.worksScan.value=await maps
  u.foundryType.value=await plates
  if(banks)await banks
@@ -92,6 +101,7 @@ export async function stage({quality=0,size=2560,w=1024,h=576,scale=1,debug=0,sh
   cam.lookAt(v3(aim))
   cam.updateMatrixWorld()
   cam.updateProjectionMatrix()
+  u.motePlane.value.set(2/(h*scale*cam.projectionMatrix.elements[5]),1.)
   mirror.copy(cam)
   mirror.position.y=-eye[1]
   mirror.up.set(0,-1,0)

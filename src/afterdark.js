@@ -2,10 +2,12 @@
 // lamp covers too little of the field to send the entire view to black.
 // Reset the meter on map jumps, clock rewinds and long frame gaps.
 import * as T from 'three'
+import {sourceMask,opticalSun} from './valley/sunImage.js'
 const measure = `
   uniform sampler2D previousMeter,colour;
   uniform float response,day;
   uniform vec3 eye;
+  ${sourceMask}
   void main(){
     float logs=0.,light=0.,samples=0.;
     for(int i=0;i<144;i++){
@@ -34,7 +36,7 @@ const measure = `
     float next=mix(oldGain,level,min(1.,response*(level<oldGain?1.87:.852)));
     if(response>.999)next=level;
     if(abs(next-oldGain)<.00196&&abs(level-oldGain)>.003)next=oldGain+.00394*sign(level-oldGain);
-    gl_FragColor=vec4(value,next,light/samples,mean);
+    gl_FragColor=vec4(value,next,apertureMeasure(),mean);
   }
 `
 export function exposureMeter(uniforms, material) {
@@ -45,6 +47,7 @@ export function exposureMeter(uniforms, material) {
   uniforms.response = { value: 1 }
   uniforms.meter = { value: front.texture }
   uniforms.eyeAdapt = { value: 0 }
+  uniforms.daylightImage = {value:new T.Vector4(0,0,1,0)}
   uniforms.daylightGain = { value: 1 }
   const shade = material(measure),
     position = new T.Vector3(0, -1e6, 0)
@@ -54,6 +57,20 @@ export function exposureMeter(uniforms, material) {
     const eye = uniforms.eye.value,
       t = uniforms.clock.value
     const dt = t - prior
+    const m=uniforms.viewToWorld.value.elements
+    const s=uniforms.sun.value
+    const x=m[0]*s.x+m[1]*s.y+m[2]*s.z
+    const y=m[3]*s.x+m[4]*s.y+m[5]*s.z
+    const z=-(m[6]*s.x+m[7]*s.y+m[8]*s.z)
+    const f=uniforms.tanHalf.value
+    const image=uniforms.daylightImage.value
+    image.w=0
+    if(z>.176&&f.x>0&&f.y>0&&!uniforms.panoramic.value){
+      const u=.5+.5*x/(z*f.x),v=.5+.5*y/(z*f.y)
+      const d=Math.max(0,Math.min(u,v,1-u,1-v))
+      const mask=Math.min(1,14.7*d)
+      image.set(u,v,.5/(z*f.y),mask*mask*(3-2*mask)*uniforms.day.value)
+    }
     if (uniforms.habitat.value < 0.5 || eye.y < 0) {
       uniforms.eyeAdapt.value = 0
       prior = -1
@@ -87,6 +104,7 @@ export function exposureMeter(uniforms, material) {
 export const darkAdaptation = `
 uniform sampler2D meter;
 uniform float eyeAdapt,daylightGain;
+${opticalSun}
 vec3 lowLight(vec3 c){
   if(eyeAdapt<.001)return c;
   float amount=texture2D(meter,vec2(.5)).r;

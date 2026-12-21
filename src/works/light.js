@@ -130,12 +130,12 @@ vec3 siteMist(vec3 rgb,vec3 p,vec3 I,float d){
  if(d<.154||envelope<.002||worksMirror)return rgb;
  float span=min(d,52.);
  float direction=lim(dot(I,sun));
- float depth=1.-exp(-.0091*span);
- float scatter=(.124+.368*direction+.544*pow(direction,11.))*(1.-.822*storm);
- vec3 glowIn=vec3(.021,.029,.049)*(.264+.736*day);
+ float depth=1.-exp(-.01028*span);
+ float scatter=(.168+.712*direction+1.091*pow(direction,9.))*(1.-.881*storm);
+ vec3 glowIn=vec3(.038,.052,.085)*(.264+.736*day);
  float thickness=densityThrough(I,d);
- float optical=thickness*.01444;
- vec3 halo=(1.-exp(-optical))*tintedSun()*day*scatter;
+ float optical=thickness*.0181;
+ vec3 halo=(1.-exp(-optical))*tintedSun()*vec3(1.128,1.084,.767)*day*scatter;
  return rgb*(1.-depth*.762*envelope)+envelope*(glowIn*depth+halo);
 }
 mat3 plantFrame(vec3 N,vec3 dp,vec3 dq,vec2 dx,vec2 dy) {
@@ -151,7 +151,7 @@ vec3 testPrint(vec3 c){
  return pow(clamp(m,vec3(.0),vec3(1.)),vec3(.474));
 }
 void exposePlant(vec3 c,float alpha,vec3 eyeRay,float d){
- vec3 col=siteMist(max(vec3(.0),c),wPoint,eyeRay,d)*worksState.x;
+ vec3 col=siteMist(max(vec3(.0),c),wPoint,eyeRay,d)*worksState.x*(1.+.231*day*insideWorks(worksEye));
  #ifdef TEST_PLANT
     gl_FragColor=vec4(worksMirror?col:testPrint(col),alpha);
  #else
@@ -392,10 +392,10 @@ void main(){
  float key=luminaire(wPaint.rgb);
  float peak=lim(dot(I,sun));
  vec3 source=skyWorks(I);
- vec3 glass=source*(.73+.486*key)+tintedSun()*(.048+pow(peak,8.)*1.81)*day;
+ vec3 glass=source*(.226+.382*key)+tintedSun()*(.032+pow(peak,11.)*.721)*day;
  vec3 grunge=mix(vec3(.092,.084,.067),dust,.37);
- vec3 c=glass*wPaint.rgb*wPaint.rgb*(1.23-.376*age)+grunge*age*.214;
- float opaque=clamp(.209+.356*age+.566*pow5w(1.-nv)+.731*(1.-key),.265,.973);
+ vec3 c=glass*wPaint.rgb*wPaint.rgb*(1.18-.629*age)+grunge*age*.134;
+ float opaque=clamp(.083+.219*age+.521*pow5w(1.-nv)+.831*(1.-key),.173,.973);
  if(worksMirror){gl_FragColor=vec4(c,opaque);return;}
  exposePlant(c,opaque,I,d);
 }

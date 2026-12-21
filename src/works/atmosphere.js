@@ -38,7 +38,7 @@ void main(){
  // Evenly distribute the camera samples in each cell. Pinned to the
  // projection rather than animating a full-screen noise pattern.
  vec2 pixel=floor(fract(tile)*hazeStep.xy);
- float phase=fract(52.982*fract(dot(pixel,vec2(.06711,.005837))));
+ float phase=fract(52.982*fract(dot(pixel,vec2(.06711056,.00583715))+section*.09171));
  vec3 a=(foundryFrame*vec4(worksEye,1.)).xyz;
  vec3 b=mat3(foundryFrame)*D;
  float front=(section*section)*${depth}.0/1024.;
@@ -50,7 +50,7 @@ void main(){
    float span=back-front;
    vec3 m=worksEye+D*(front+.5*span);
    float wisp=turbulence(m.xz*.462+vec2(m.y*.161+clock*.017,m.y*.214));
-   float sag=.61+.53*wisp+.251*exp(-.294*abs(m.y));
+   float sag=.702+.361*wisp+.261*exp(-.294*abs(m.y));
    float dense=.0;
    for(int j=0;j<QUALITY;j++){
      float t=front+span*(float(j)+phase)/float(QUALITY);
@@ -64,15 +64,26 @@ void main(){
    }
    sum+=sag*span*dense/float(QUALITY);
    value[i]=sum;
-   phase=fract(phase+.381966);
+   phase=fract(phase+.381966+n*.174);
    front=back;
  }
+ #ifdef COMPACT_AIR
+   value=sqrt(value*(1./24.));
+ #endif
  gl_FragColor=value;
 }
 `
 const integrate=`
 varying vec2 vScreen;
 uniform sampler2D layerSum;
+vec4 accumulate(vec2 p){
+ vec4 v=texture2D(layerSum,p);
+ #ifdef COMPACT_AIR
+   return v*v*24.;
+ #else
+   return v;
+ #endif
+}
 void main(){
  vec2 tile=vScreen*vec2(4.,2.);
  vec2 q=floor(tile);
@@ -81,23 +92,38 @@ void main(){
  for(int i=0;i<7;i++){
     if(i>=k)break;
     vec2 o=vec2(i%4,i/4);
-    value+=texture2D(layerSum,(o+fract(tile))*vec2(.25,.5)).a;
+    value+=accumulate((o+fract(tile))*vec2(.25,.5)).a;
  }
- gl_FragColor=texture2D(layerSum,vScreen)+value;
+ vec4 m=accumulate(vScreen)+value;
+ // A square-root encoding keeps sub-centimetre changes near the eye
+ // even on mobile chips with no renderable float attachments.
+ #ifdef COMPACT_AIR
+    m=sqrt(m*(1./89.));
+ #endif
+ gl_FragColor=m;
 }
 `
 export const sampleAir=`
 uniform vec4 hazeStep;
 uniform mat3 flight;
 uniform sampler2D localHaze;
+uniform float hazePacking;
 vec4 accumulatedAir(vec2 uv,float f){
  vec2 tile=vec2(mod(f,4.),floor(f*.25));
  vec2 w=1.04*hazeStep.zw;
  vec2 st=(tile+clamp(uv,w,1.-w))*vec2(.25,.5);
  // Smooth normals in the shafts while allowing a hard cut at each
  // receiver. There is no leak between the near and far silhouettes.
- vec2 offset=vec2(.107,.203)*hazeStep.zw;
- return .5*(texture2D(localHaze,st-offset)+texture2D(localHaze,st+offset));
+ vec2 offset=vec2(.168,.336)*hazeStep.zw;
+ vec4 s=texture2D(localHaze,st-offset)+texture2D(localHaze,st+offset);
+ #ifdef ECONOMY
+    s*=.5;
+ #else
+    offset.y=-offset.y;
+    s=(s+texture2D(localHaze,st-offset)+texture2D(localHaze,st+offset))*.25;
+ #endif
+ if(hazePacking>.5)return 89.*s*s;
+ return s;
 }
 float densityThrough(vec3 I,float d){
  vec3 canonical=flight*I;
@@ -114,9 +140,11 @@ float densityThrough(vec3 I,float d){
  return mix(a,row[tap],clamp(t,.0,1.));
 }
 `
-export function plantAtmosphere(u,width=304,height=174,quality=5){
+export function plantAtmosphere(u,width=304,height=174,quality=5,hdr=true){
+ const packing=hdr?{}:{COMPACT_AIR:1}
+ u.hazePacking={value:hdr?0:1}
  const w=width*4,h=height*2
- const options={minFilter:T.LinearFilter,magFilter:T.LinearFilter,type:T.HalfFloatType,format:T.RGBAFormat,depthBuffer:false}
+ const options={minFilter:T.LinearFilter,magFilter:T.LinearFilter,type:hdr?T.HalfFloatType:T.UnsignedByteType,format:T.RGBAFormat,depthBuffer:false}
  const sections=new T.WebGLRenderTarget(w,h,options),haze=new T.WebGLRenderTarget(w,h,options)
  const cam=new T.Camera(),geom=new T.PlaneGeometry(2,2)
  const step=u.hazeStep={value:new T.Vector4(width,height,1/width,1/height)}
@@ -127,11 +155,11 @@ export function plantAtmosphere(u,width=304,height=174,quality=5){
    vertexShader:vertex,fragmentShader:phase,uniforms:{
      foundryFrame:u.foundryFrame,quaySun:u.quaySun,worksEye:u.worksEye,
      clock:u.clock,hazeStep:step,inverseFlight:{value:inv}
-   },defines:{QUALITY:quality},
+   },defines:{...packing,QUALITY:quality},
    depthWrite:false,depthTest:false
  })
  const sum=new T.ShaderMaterial({
-   vertexShader:vertex,fragmentShader:integrate,uniforms:{layerSum:{value:sections.texture}},
+   vertexShader:vertex,fragmentShader:integrate,defines:packing,uniforms:{layerSum:{value:sections.texture}},
    depthWrite:false,depthTest:false
  })
  const mesh=new T.Mesh(geom,layer)
