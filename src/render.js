@@ -586,6 +586,7 @@ export function draw(fast = false, balanced = false, driver = null) {
   movingShadows.clear()
   U.coverage.value = false
   scene.userData.valley?.draw(fast)
+  scene.userData.pumphouse?.draw(fast)
   fine.visible = !fast
   coarse.visible = fast
   U.fast.value = fast

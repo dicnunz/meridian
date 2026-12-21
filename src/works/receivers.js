@@ -3,7 +3,7 @@ import {parcelLight} from './charts.js'
 // The three daylight and electric banks are non-overlapping square
 // charts. Image row zero is at the origin in the numerical solver.
 export async function decodeBanks(url,sheet,parts,u) {
- const result=parcelLight(parts,sheet.size,sheet.density)
+ const result=parts?parcelLight(parts,sheet.size,sheet.density):sheet
  if(['rows','faces','area'].some(k=>result[k]!==sheet[k]))throw Error('Waterworks lighting is out of date')
  const im=async k=>{
    const source=new Image()

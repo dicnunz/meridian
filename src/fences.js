@@ -1,3 +1,4 @@
+import {bySiding} from './works/approach.js'
 import { setback } from './parkway/rightOfWay.js'
 import { inBorough } from './bell/survey.js'
 import { southApron } from './south.js'
@@ -8,6 +9,7 @@ import { pasture } from './range.js'
 // Roadside builders and collision queries use the same four-metre intervals.
 // Keep pasture gates, lanes, driveways and the gaps by crossings open.
 export function openInterval(a, j, k) {
+  if(bySiding(a,j+2,3.2))return true
   if (setback(a, j + 2, 3.39, 10.38)) return true
   if (inBorough(a, j, 23)) return true
   if (j > 49830 && southApron(a, j + 2, 1.64)) return true

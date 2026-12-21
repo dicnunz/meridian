@@ -1,3 +1,5 @@
+import {preparePlant} from './works/town.js'
+import {pumpInterior} from './works/yardstick.js'
 import { requestedCard } from './weekend/pass.js'
 import { matchingView, stationView } from '../lookouts/locations.js'
 import { underCover as dryBoat } from './cays/commute.js'
@@ -147,6 +149,7 @@ async function init() {
     lastYield = performance.now()
   }
   const height = landscape()
+  const openWorks=preparePlant()
   async function groundPlan() {
     await height
     await showStage('Building the landscape')
@@ -164,6 +167,7 @@ async function init() {
     textures().then(signs),
     groundPlan(),
   ])
+  await openWorks()
   await showStage('Preparing streets and transport')
   const motorway = parkways(),
     cloud = clouds(),
@@ -895,7 +899,7 @@ async function init() {
         )
         U.torchRay.value.set(Math.cos(pitch) * sin, Math.sin(pitch), -Math.cos(pitch) * cos)
       }
-      p.sheltered = insideLaunch(p) || inArcade(p) || dryBoat(p) || sheltered(p)
+      p.sheltered = pumpInterior(p) || insideLaunch(p) || inArcade(p) || dryBoat(p) || sheltered(p)
       fieldwork(p, clock, fast)
       mill(p, clock, fast, settings.weather)
       fair(p, clock)

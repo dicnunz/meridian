@@ -20,6 +20,9 @@ const exact = new Set([
   'aerial_grass_rock',
 ])
 const onDemand = new Set([
+  'irradiance0',
+  'irradiance1',
+  'irradiance2',
   'foundry',
   'toolmark',
   'burnish',

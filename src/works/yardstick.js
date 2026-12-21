@@ -1,0 +1,62 @@
+import { shoreline,closeWorks,bearings,bayLength as B,width as W,length as L } from './bounds.js'
+import {apron,tail} from './paving.js'
+const top=shoreline.y, inside=(u,a,b,p=0)=>u>a-p&&u<b+p
+const southEdge=apron.bottom, landing=50.43
+export function pumpFoot(x,z,level,ground){
+ if(!closeWorks(x,z,15))return null
+ x-=shoreline.x;z-=shoreline.z
+ if(!inside(x,apron.west,apron.east))return null
+ if(inside(z,apron.top,southEdge))return top
+ if(inside(z,southEdge,landing)){
+   const h=ground(x+shoreline.x,landing+shoreline.z)
+   return top+(h+.053-top)*(z-southEdge)/(landing-southEdge)
+ }
+ return null
+}
+export function pumpReserve(x,z,r=0){
+ if(!closeWorks(x,z,r+18))return false
+ return inside(x-shoreline.x,apron.west,apron.east,r)&&inside(z-shoreline.z,apron.top,landing,r)
+}
+export function pumpInterior(p){
+ return Math.abs(p.z-shoreline.z)<L+.07&&Math.abs(p.x-shoreline.x)<W+.19&&
+    p.y>top-.3&&p.y<top+12.0+.42*(W-Math.abs(p.x-shoreline.x))
+}
+export const pumpRoof=[shoreline.x,top+5.91,shoreline.z,W+.326,6.18,L+.381]
+export function pumpBlocks(x,y,z,r=.29){
+ if(!closeWorks(x,z,r+18))return false
+ x-=shoreline.x
+ z-=shoreline.z
+ y-=top
+ if(y<-1.3&&inside(x,apron.west,apron.east,r)&&inside(z,apron.top,apron.bottom,r))return true
+ if(y>18.73||y<-1.3)return false
+ const over=(x0,x1,z0,z1)=>inside(x,x0,x1,r)&&inside(z,z0,z1,r)
+ // Along the open water the masonry quay has a perimeter handrail.
+ if(over(apron.west-.12,apron.west+.12,apron.top,apron.bottom)||
+    over(apron.east-.12,apron.east+.12,apron.top,apron.bottom)||
+    over(apron.west,apron.east,apron.top-.12,apron.top+.12))return true
+ if(Math.abs(x)>W+2+r||Math.abs(z)>L+2+r)return false
+ if(Math.abs(Math.abs(z)-L)<.584+r&&Math.abs(x)<W+.37+r){
+   const half=z>0?3.256:1.935
+   return y>(z>0?4.731:3.35)||Math.abs(x-4.73)>half-r-.187
+ }
+ if(Math.abs(Math.abs(x)-W)<.55+r&&Math.abs(z)<L+.47+r){
+   const door=x>0?Math.abs(z+B)<1.695-r-.048:
+    Math.min(Math.abs(z),Math.abs(Math.abs(z)-3*B))<1.584-r-.048
+   if(!door||y>(x>0?3.94:3.29))return true
+ }
+ if(Math.abs(Math.abs(x)-W)<1.13+r){
+   const j=Math.round(z/B+3.5)
+   if(j>=0&&j<=7&&Math.abs(z-(j-3.5)*B)<.741+r)return true
+ }
+ if(y<10.78){
+   for(const c of bearings){
+     if(over(-7.51,-.611,c-3.458,c+3.458))return true
+     if(y<7.64&&over(-.832,.193,c-3.218,c+3.218))return true
+   }
+ }
+ if(y<3.46&&over(tail.left-.07,tail.right+.077,-L,L)){
+   for(const c of tail.ports)if(Math.abs(c-z)<1.126-r)return false
+   return true
+ }
+ return false
+}

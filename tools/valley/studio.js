@@ -59,6 +59,14 @@ try{
    if(str==='exit'||str==='quit')break
    const o=str.startsWith('{')?JSON.parse(str):{shots:str.split(' ')[0],out:str.split(' ')[1],scale:+str.split(' ')[2]||1}
    if(o.watch)for(const key of o.watch.split(','))await watch(key)
+   if(o.plant)console.log(await page.evaluate(s=>{
+     const {scene}=check
+     const engine=scene.userData.pumphouse
+     if(!engine)return {missing:true}
+     const a=engine.all[0].material.uniforms
+     if(typeof s==='number')a.worksState.value.z=s
+     return Object.fromEntries(['eye','worksEye','sun','worksState','flight','siteMetric','worksMirror','clock','day','gold','storm'].map(key=>[key,a[key].value]))
+   },o.plant))
    if(o.stats)console.log(await page.evaluate(()=>{
     const {renderer:r,scene:s,cascadeStats:c}=check
     const count={}

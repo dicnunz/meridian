@@ -218,10 +218,12 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
  float cavity=clamp(.754+.41*micro.b,.656,1.);
  base*=mix(1.,aging,ink.z>.801?.414:1.);
  if(layer==4||layer==7||layer==5||layer==10){
-   float edge=crease(dirt*5.86)*.166+.356*(1.-stain)+.477*(1.-micro.b);
+   float crust=texture(worksScan,vec3(uv*2.318,7.)).r;
+   float pepper=.474*crease(uv*53.197)+.526*crease(uv*113.171);
+   float edge=.133*pepper+.101*crease(uv*6.86)+.27*(1.-stain)+.366*(1.-micro.b)+.188*(.55-crust);
    float coefficient=(1.-smoothstep(.14,.937,metal));
-   oxide=coefficient*smoothstep(.517,.621,edge+nearGround*.084);
-   base=mix(base,vec3(.447,.216,.085)*(.891+.28*ratio),oxide);
+   oxide=coefficient*smoothstep(.524,.683,edge+nearGround*.052);
+   base=mix(base,vec3(.354,.171,.076)*(.771+.41*ratio)*(.68+.821*crust),oxide);
    metal*=1.-.898*oxide;
    r=mix(r,.79,oxide);
  }else if(layer==0||layer==2||layer==3||layer==6){
@@ -265,7 +267,7 @@ vec3 waterMirror(vec3 p,vec3 n,float rough,vec3 fallback){
  vec3 a=textureLod(basinImage,v,lod).rgb;
  return mix(fallback,a,f);
 }
-vec3 incidentEnvironment(vec3 p,vec3 R){
+vec3 incidentEnvironment(vec3 p,vec3 R,float rough){
  float near=insideWorks(p);
  vec3 radiance=skyWorks(R);
  if(near>0.){
@@ -275,11 +277,14 @@ vec3 incidentEnvironment(vec3 p,vec3 R){
    float t=min(hit.x,min(hit.y,hit.z));
    vec3 spot=p+R*t;
    float edge=abs(mod(spot.z+3.6,7.2)-3.6);
-   float window=1.-smoothstep(2.36,2.66,edge);
-   window*=smoothstep(1.7,2.12,spot.y)*(1.-smoothstep(9.177,10.418,spot.y));
-   window*=(t==hit.x?1.:.0);
-   vec3 indoor=(vec3(.074,.072,.066)+vec3(.774,.698,.554)*window)*day;
-   radiance=mix(radiance,indoor+vec3(.008,.006,.005),near);
+   float soft=.118+(rough*rough)*t*.641;
+   float window=1.-smoothstep(2.51-soft,2.51+soft,edge);
+   window*=smoothstep(1.974-soft,1.974+soft,spot.y)*(1.-smoothstep(9.827-soft,9.827+soft,spot.y));
+   window*=1.-smoothstep(.01,.638+.441*soft,10.68-abs(spot.x));
+   window*=mix(smoothstep(4.824-soft,5.827+soft,spot.y),1.,step(.0,spot.x));
+   vec3 indoor=(vec3(.052,.057,.061)+vec3(.897,.842,.676)*window*(1.-.881*rough))*day;
+   indoor=mix(indoor,vec3(.077,.079,.081)*day,smoothstep(.231,.736,rough));
+   radiance=mix(radiance,indoor+vec3(.009,.006,.004),near);
  }
  return radiance;
 }
@@ -330,13 +335,13 @@ void main(){
  vec3 R=reflect(-V,N);
  float nl=max(.0,dot(N,sun));
  float rough=skin.rough;
- if(code==2||code==3)rough=clamp(rough+.224*(1.-skin.water),.08,.943);
+ if(code==${M.tile.id}||code==${M.tileDark.id})rough=clamp(rough+.224*(1.-skin.water),.08,.943);
  vec3 f0=mix(vec3(.034+.019*skin.water),skin.base,skin.metal);
  vec3 fresnel=f0+(1.-f0)*pow5w(1.-lim(dot(V,N)));
  vec3 kd=(1.-fresnel)*(1.-skin.metal);
  vec3 diffuse=skin.base*kd*(key*nl+returnLight*skin.cavity);
  vec3 coat=ggxCoat(N,V,sun,rough,f0)*key;
- vec3 reflected=incidentEnvironment(p,R);
+ vec3 reflected=incidentEnvironment(p,R,rough);
  #ifdef POLISHED
    if(!worksMirror)reflected=waterMirror(p,N,rough,reflected);
  #endif

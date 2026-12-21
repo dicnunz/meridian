@@ -1,0 +1,249 @@
+import {serviceWay} from './road.js'
+import * as T from 'three'
+import {renderer,U,mesh,shader,scene,camera} from '../render.js'
+import {worksGeometry,worksUniforms,orthographicSun} from './transfer.js'
+import {workSurface,workGlass,casterVertex,pipeVertex} from './light.js'
+import {plantAtmosphere} from './atmosphere.js'
+import {constructPlant} from './packet.js'
+import {sheet} from './sheet.js'
+import {decodeBanks} from './receivers.js'
+import {scanArray} from './scans.js'
+import {shoreline} from './bounds.js'
+import {Casting} from './casting.js'
+import {M,colour} from './material.js'
+import {apron} from './paving.js'
+import {ground} from '../land.js'
+import {texturePlan} from '../texturePlan.js'
+
+const job=()=>new Promise((resolve,reject)=>{
+ let source,worker,complete=false
+ const end=()=>{
+  if(source)URL.revokeObjectURL(source)
+  worker?.terminate()
+  source=worker=null
+ }
+ const fallback=()=>{
+  if(complete)return
+  complete=true
+  end()
+  try{resolve(constructPlant())}catch(e){reject(e)}
+ }
+ if(typeof Worker!=='function'||typeof WORKSHOP_SOURCE!=='string'||location.search.includes('foreground')){
+  fallback()
+  return
+ }
+ try{
+  source=URL.createObjectURL(new Blob([WORKSHOP_SOURCE],{type:'text/javascript'}))
+  worker=new Worker(source)
+  worker.onerror=e=>{e.preventDefault();fallback()}
+  worker.onmessage=({data})=>{
+   if(!data?.parts){fallback();return}
+   complete=true
+   end()
+   resolve(data)
+  }
+  worker.postMessage({id:'works',landmark:'works'})
+ }catch{fallback()}
+})
+export function preparePlant(){
+ const plan=texturePlan(new URLSearchParams(location.search).get('textures'),
+   navigator.deviceMemory,window.matchMedia('(pointer: coarse)').matches)
+ const url=n=>files[n]
+ const u=Object.assign(worksUniforms(),{clock:U.clock,sun:U.sun,day:U.day,gold:U.gold,storm:U.storm})
+ const loaded=Promise.all([job(),scanArray(url,plan.level),decodeBanks(url,sheet,null,u)])
+ return async()=>{
+  const [result,scans]=await loaded
+  u.worksScan.value=scans
+  Object.assign(U,u)
+  spawn(result.parts,u,plan)
+ }
+}
+function quayLanding(){
+ const g=new Casting()
+ g.batch('roadLanding',{noBake:true},()=>{
+  const {x,y,z}=shoreline
+  for(let i=0;i<36;i++){
+    const a=apron.west+(apron.east-apron.west)*i/36,b=apron.west+(apron.east-apron.west)*(i+1)/36
+    const h=x0=>ground(x+x0,z+50.43)+.053-y
+    g.face([a,0,apron.bottom],[a,h(a),50.43],[b,h(b),50.43],[b,0,apron.bottom],M.floor)
+    if(i===0||i===35){
+      const l=i?b:a
+      g.face([l,-3.412,apron.bottom],[l,0,apron.bottom],[l,h(l),50.43],[l,-3.412,50.43],M.stone)
+    }
+  }
+ })
+ serviceWay(g)
+ return g.finish()[0]
+}
+// A low-resolution silhouette is visible on the drive down the hill.
+// The detailed model is a continuous object on the same foundations.
+function silhouette(){
+ const g=new Casting()
+ const brick=colour(M.masonry,0x793e2b)
+ g.batch('stationDistant',{proxy:true},()=>{
+   g.box(-2.4,-2.32,4.26,36.01,4.651,72.22,M.stone,32)
+   g.box(0,5.671,0,21.926,11.34,50.783,brick,32)
+   g.box(0,13.189,0,7.664,5.77,50.664,M.verdigris,32)
+   for(let s of [-1,1]){
+     g.roll([s*7.54,12.828,0],-.403*s,()=>g.box(0,0,0,8.75,.463,52.01,M.verdigris))
+     for(let j=-3;j<=3;j++){
+       g.box(s*11.068,5.947,j*7.2,.233,7.36,4.41,M.iron)
+       g.box(s*11.088,1.524,j*7.2,.376,.231,5.26,M.stone)
+       g.box(s*11.164,5.656,(j+.5)*7.2,.33,11.324,.984,brick)
+     }
+     g.box(s*11.108,.718,0,.32,1.438,51.63,M.keystone)
+   }
+   g.box(4.73,2.283,25.448,6.194,4.678,.228,M.soot)
+ })
+ return g.finish()[0]
+}
+const distanceSurface=`
+varying vec4 wPaint;
+varying vec3 wNormal;
+void main(){
+ vec3 N=normalize(wNormal);
+ float diffuse=max(.0,dot(N,sun));
+ vec3 base=lit(wPaint.rgb)*(.531+.663*diffuse);
+ if(wPaint.a==11.)base+=vec3(.166,.211,.236)*day;
+ finish(atmos(base,vPos),1.);
+}
+`
+function spawn(parts,u,plan){
+ const origin=new T.Vector3(shoreline.x,shoreline.y,shoreline.z)
+ const local=new T.Scene(),covered=[],all=[],paint=new Map(),reflectionMaterials=new Map()
+ const shadow=orthographicSun([2816,2048,1280][plan.level])
+ const mirror=new T.PerspectiveCamera()
+ const gl=renderer.getContext()
+ const hdr=!!gl.getExtension('EXT_color_buffer_float')
+ const rt=new T.WebGLRenderTarget(1,1,{
+  minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,generateMipmaps:true,
+  type:hdr?T.HalfFloatType:T.UnsignedByteType,format:T.RGBAFormat
+ })
+ const depth=new T.ShaderMaterial({colorWrite:false,side:T.DoubleSide,
+   uniforms:{clock:u.clock},vertexShader:casterVertex,fragmentShader:'void main(){gl_FragColor=vec4(1.);}'})
+ const fog=plantAtmosphere(u,plan.level?194:320,plan.level?114:184,plan.level?3:5)
+ // These are the only references added after the uniforms were shared.
+ U.hazeStep=u.hazeStep;U.flight=u.flight;U.localHaze=u.localHaze
+ const shade=(key,opts)=>{
+   if(paint.has(key))return paint.get(key)
+   const suffix=opts.glass?workGlass:opts.proxy?distanceSurface:workSurface
+   const mat=shader(pipeVertex,suffix,{
+     transparent:!!opts.transparent,depthWrite:!opts.transparent,forceSinglePass:true,
+     mask:opts.glass?null:'void main(){gl_FragColor=vec4(1.);}'
+   })
+   if(opts.polished){mat.defines.POLISHED=1;mat.economy.defines.POLISHED=1}
+   paint.set(key,mat)
+   return mat
+ }
+ const localMat=opts=>{
+  const key=opts.glass?'glass':'solid'
+  if(reflectionMaterials.has(key))return reflectionMaterials.get(key)
+  const mat=new T.ShaderMaterial({side:T.DoubleSide,vertexShader:pipeVertex,
+   fragmentShader:opts.glass?workGlass:workSurface,defines:{TEST_PLANT:1,ECONOMY:1},
+   transparent:!!opts.glass,depthWrite:!opts.glass,forceSinglePass:true,uniforms:u})
+  reflectionMaterials.set(key,mat)
+  return mat
+ }
+ let distant=true
+ parts.push(quayLanding(),silhouette())
+ for(let part of parts){
+   const opts=part.options
+   const key=opts.glass?'glass':opts.proxy?'far':opts.polished?'floor':opts.liquid?'water':'solid'
+   const geometry=worksGeometry(part)
+   const material=shade(key,opts)
+   const solid=mesh(geometry,material,opts.glass?1.77:.171)
+   solid.name='Waterworks '+part.name
+   solid.userData.bays=(eye,fast,frustum,sphere)=>{
+     // The game frustum is in the tangent frame at the eye. Geometry
+     // remains local to the intake for material and light precision.
+     let dx=shoreline.x-eye.x,dz=shoreline.z-eye.z,dy=shoreline.y-eye.y
+     let rr=dx*dx+dz*dz+dy*dy
+     distant=rr>216*216
+     const hidden=rr>2430*2430||!!opts.proxy!==distant
+     if(hidden){solid.layers.mask=0;solid.visible=false;return}
+     const center=geometry.boundingSphere.center
+     const a=(dx+center.x)/15000,r=15000-shoreline.y-center.y
+     sphere.center.set(r*Math.sin(a),dy+center.y+r*(1-Math.cos(a)),dz+center.z)
+     sphere.radius=geometry.boundingSphere.radius+1.862
+     const here=frustum.intersectsSphere(sphere)
+     const casts=!fast&&!opts.glass&&!opts.liquid&&rr<185*185
+     solid.visible=here||casts
+     solid.layers.mask=(here?1:0)|(casts?2:0)
+   }
+   all.push(solid)
+   if(!opts.proxy){
+     const proxy=new T.Mesh(geometry,localMat(opts))
+     proxy.userData.options=opts
+     proxy.name=part.name
+     proxy.frustumCulled=!opts.animated
+     local.add(proxy)
+     covered.push(proxy)
+   }
+ }
+ const sunDir=new T.Vector3(),lastPose=new T.Quaternion(),lastPosition=new T.Vector3(123,456,789)
+ const aim=new T.Vector3(),eye=u.worksEye.value
+ const prevColor=new T.Color()
+ let lastLight=-423,lastImage=-233
+ const closePose=new T.Vector3()
+ function draw(fast){
+  const pos=U.eye.value
+  eye.copy(pos).sub(origin)
+  const distance=eye.length()
+  if(distance>223)return
+  const previous=renderer.getRenderTarget(),now=U.clock.value
+  camera.updateMatrixWorld()
+  closePose.copy(eye)
+  const near=distance<48
+  const indoors=Math.abs(eye.x)<11.75&&Math.abs(eye.z)<26.62&&eye.y<16.
+  u.worksState.value.x=indoors?1.041:.672
+  if(sunDir.dot(u.sun.value)<.9999995||now<lastLight||now-lastLight>(fast?(near?.026:.5):.0002)){
+    shadow.fit(u.sun.value,u)
+    for(const o of covered){
+      const opt=o.userData.options
+      o.visible=!opt.transparent&&!opt.liquid
+    }
+    local.overrideMaterial=depth
+    renderer.setRenderTarget(shadow.target)
+    renderer.render(local,shadow.cam)
+    local.overrideMaterial=null
+    sunDir.copy(u.sun.value)
+    lastLight=now
+  }
+  if(distance<64&&eye.y>-.12&&(
+    !fast||now<lastImage||now-lastImage>.101||lastPosition.distanceToSquared(eye)>.21||
+    1-Math.abs(lastPose.dot(camera.quaternion))>.0013)){
+    const width=fast?[608,512,384][plan.level]:[1264,864,576][plan.level]
+    const height=Math.round(width/Math.max(.435,camera.aspect))
+    rt.setSize(width,height)
+    mirror.aspect=camera.aspect;mirror.fov=camera.fov;mirror.near=.029;mirror.far=176
+    mirror.updateProjectionMatrix()
+    mirror.position.copy(eye);mirror.position.y=-eye.y
+    mirror.up.set(0,1,0).applyQuaternion(camera.quaternion)
+    mirror.up.y*=-1
+    camera.getWorldDirection(aim);aim.y*=-1
+    mirror.lookAt(aim.add(mirror.position))
+    mirror.updateMatrixWorld()
+    u.quayProject.value.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse)
+    u.worksMirror.value=true
+    eye.copy(mirror.position)
+    u.basinImage.value=null
+    for(const o of covered){
+      const opt=o.userData.options
+      o.visible=!opt.polished&&!opt.liquid
+    }
+    renderer.getClearColor(prevColor)
+    const alpha=renderer.getClearAlpha()
+    renderer.setRenderTarget(rt)
+    renderer.setClearColor(new T.Color(.617,.752,.864).multiplyScalar(.013+.97*u.day.value),1)
+    renderer.render(local,mirror)
+    renderer.setClearColor(prevColor,alpha)
+    u.basinImage.value=rt.texture
+    u.worksMirror.value=false
+    eye.copy(closePose)
+    lastImage=now;lastPosition.copy(eye);lastPose.copy(camera.quaternion)
+  }
+  renderer.setRenderTarget(previous)
+  if(indoors)fog.update(renderer,camera)
+ }
+ scene.userData.pumphouse={draw,all,covered,sheet,shadow,fog}
+}

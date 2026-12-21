@@ -1,3 +1,4 @@
+import {constructPlant} from './works/packet.js'
 import { wardrobe as canines } from './hounds/packing.js'
 import { dressTile } from './counties/dress.js'
 import { vehicleParts } from './parkway/depot.js'
@@ -32,6 +33,11 @@ self.onmessage = ({ data }) => {
   }
   const { id, i, j, level } = data
   try {
+    if (data.landmark === 'works') {
+      const {parts,buffers,bytes}=constructPlant()
+      self.postMessage({id,parts,bytes},buffers)
+      return
+    }
     if (data.landmark === 'guild') {
       const { shipment, transfer, bytes } = loadCargo(furnishing(data.manifest))
       self.postMessage({ id, packet: { shipment, bytes } }, transfer)

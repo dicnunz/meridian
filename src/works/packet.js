@@ -1,0 +1,18 @@
+import {construct} from './design.js'
+import {sheet} from './sheet.js'
+import {parcelLight} from './charts.js'
+// Keep curve tessellation and light-chart layout off the playback thread.
+export function constructPlant(){
+ const geometry=construct()
+ const data=parcelLight(geometry,sheet.size,sheet.density)
+ const matches=['rows','faces','area'].every(k=>data[k]===sheet[k])
+ if(!matches)throw Error('Rebuild Haven irradiance before using the edited drawings')
+ const parts=[],buffers=[]
+ let bytes=0
+ for(let {name,indices,data,options} of geometry){
+  parts.push({name,indices,data,options})
+  buffers.push(data.buffer,indices.buffer)
+  bytes+=data.byteLength+indices.byteLength
+ }
+ return {parts,buffers,bytes}
+}

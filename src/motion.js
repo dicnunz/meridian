@@ -1,3 +1,5 @@
+import {pumpBlocks,pumpFoot} from './works/yardstick.js'
+import {ground as hillSurface} from './land.js'
 import { waterTraffic } from './cays/passage.js'
 import { quayCars } from './cays/avenues.js'
 import { wallAt } from './cays/lots.js'
@@ -121,6 +123,8 @@ export const p = {
 }
 export const start = { x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch }
 export function footing(x, z) {
+  const works=pumpFoot(x,z,p.y,hillSurface)
+  if(works!=null)return works
   if (p.deck?.suite && !p.lift) return suiteFloor(p.deck, x, z, p.y)
   const motorway = tarLevel(x, z, p.y)
   if (motorway != null && !p.deck) return motorway
@@ -137,6 +141,7 @@ export function footing(x, z) {
   return nearPark(x, z) ? bankFloor(x - park.x, z - park.z, y) : loftFloor(x, z, p.y, y)
 }
 export function blocked(x, y, z, r = 0.29, skipTool = false) {
+  if(pumpBlocks(x,y,z,r))return true
   if (rack(x, y, z, r) || frontWall(x, y, z, r)) return true
   if (gardenBlocked(x, y, z, r) || streetBlocked(x, y, z, r)) return true
   if (wallAt(x, y, z, r) || fairBlock(x, y, z, r) || balloonFence(x, y, z, r)) return true

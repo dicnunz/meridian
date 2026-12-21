@@ -1,3 +1,4 @@
+import {pumpInterior,pumpRoof} from './works/yardstick.js'
 import { canopy, across, foot, pierEnd, pierWidth } from './cays/piers.js'
 import { harbour, local as port } from './cays/book.js'
 import { dryArcade } from './cays/crosshall.js'
@@ -118,7 +119,7 @@ export function precipitation() {
     if (mag > 84) v.multiplyScalar(84 / mag)
     U.clearance.value = p.plane && !p.plane.outside ? 1.134 : driving ? 1.77 : boat ? 0.97 : 0.24
     // A room remains dry while the observer is still on the step.
-    const roof = p.pastime?.kind === 'ferry' ? null : p.roof || trading()?.current?.r?.roof
+    const roof = pumpInterior(p)?pumpRoof:p.pastime?.kind === 'ferry' ? null : p.roof || trading()?.current?.r?.roof
     const sea = p.pastime?.kind === 'ferry' ? p.pastime.sea : null
     if (sea) {
       const q = sea.boat

@@ -1,3 +1,5 @@
+import {bySiding} from './works/approach.js'
+import {pumpFoot,pumpReserve} from './works/yardstick.js'
 import { harbourFloor } from './cays/book.js'
 import { grounds } from './peach/bearings.js'
 import { clearSurvey, farmland } from './mill/plan.js'
@@ -126,6 +128,10 @@ export function raw(x, z) {
   return mix(mix(H(i, j), H(i + 1, j), u - i), mix(H(i, j + 1), H(i + 1, j + 1), u - i), v - j)
 }
 export function floor(x, z) {
+  if(z < -25766 && z > -25869){
+    const intake=pumpFoot(x,z,null,ground)
+    if(intake!=null)return intake
+  }
   if (z > 28116 && z < 29698) {
     const y = harbourFloor(x, z)
     if (y != null) return y
@@ -293,6 +299,7 @@ export function driveDistance(x, z) {
   return Math.sqrt(dist)
 }
 export function developed(x, z, pad = 0, roads = true) {
+  if(pumpReserve(x,z,pad+1.8)||bySiding(x,z,pad+1.02))return true
   if (grounds(x, z, pad) || setback(x, z, pad)) return true
   if (inBorough(x, z, pad)) return true
   if (Math.abs(z - aerodrome.z) < 28 + pad && onLawn(wrap(x), z, pad)) return true
