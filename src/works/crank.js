@@ -1,0 +1,56 @@
+// The eccentric, the sliding block and the connecting rod use the same
+// two endpoints. Motion stays constrained at either dead centre. The
+// cogs and pins are real geometry in the camera and shadow passes.
+import {bearings} from './bounds.js'
+export const shaftHeight=3.321,throwRadius=.591,rodLength=2.794
+export const rodSeats=[-2.665,-5.392]
+export const motionCodes=['rotor','return','linkA','linkB','rodA','rodB']
+export const rates=[1.261,.983,0,1.127], offset=[2.49,1.826,-.794,4.728]
+export function crankAt(index,t,side=0) {
+ const theta=t*rates[index]+offset[index]+side*Math.PI*.5
+ const z=throwRadius*Math.sin(theta),y=shaftHeight+throwRadius*Math.cos(theta)
+ const d=Math.sqrt(rodLength**2-z*z)
+ return {theta,y,z,block:y+d,cos:d/rodLength,sin:-z/rodLength}
+}
+export const machineTransform=`
+void engineTrack(inout vec3 p,inout vec3 n,vec2 ticket,float t){
+ if(ticket.x>-.5)return;
+ int code=int(-ticket.x+.5);
+ int j=clamp(int(floor((ticket.y+19.2)/9.6)),0,3);
+ float rpm=vec4(${rates.map(x=>x.toFixed(4)).join(',')})[j];
+ float phase=vec4(${offset.map(x=>x.toFixed(4)).join(',')})[j];
+ float theta=t*rpm+phase+((code%2)==0?1.57079633:.0);
+ float s=sin(theta),c=cos(theta);
+ float cyl=${shaftHeight},r=${throwRadius},bar=${rodLength};
+ float z=r*s,y=cyl+r*c,full=sqrt(bar*bar-z*z);
+ vec2 origin=vec2(cyl,ticket.y);
+ vec2 delta=origin;
+ if(code>4){
+  p.y+=y+full-(cyl+r+bar);
+  return;
+ }
+ if(code>2){
+  origin.x+=r;
+  delta=vec2(y,ticket.y+z);
+  s=-z/bar;c=full/bar;
+ }
+ mat2 rot=mat2(c,s,-s,c);
+ p.yz=rot*(p.yz-origin)+delta;
+ n.yz=rot*n.yz;
+}
+`
+export function prepareMotion(parts){
+ for(const part of parts){
+   if(!part.options.animated)continue
+   const code=motionCodes.indexOf(part.name)
+   if(code<0)throw Error('No mechanism for '+part.name)
+   const a=part.data
+   for(let j=0;j<a.length;j+=14){
+     // Corners split at cell boundaries would pull a wheel apart. The
+     // furthest rim remains 1.57 m from the boundary even at full lift.
+     const n=Math.max(0,Math.min(3,Math.floor((a[j+2]+19.2)/9.6)))
+     a[j+12]=-code-1
+     a[j+13]=bearings[n]
+   }
+ }
+}

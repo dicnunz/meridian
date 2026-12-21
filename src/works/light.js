@@ -1,7 +1,22 @@
+import {machineTransform} from './crank.js'
 import {pigmentsGL,M} from './material.js'
 import {shoreline} from './bounds.js'
 import {sampleAir} from './atmosphere.js'
+export const casterVertex=`
+attribute vec2 receipt;
+uniform float clock;
+${machineTransform}
+void main(){
+ vec3 p=position,n=normal;
+ engineTrack(p,n,receipt,clock);
+ gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+}
+`
 export const pipeVertex=`
+#ifdef TEST_PLANT
+ uniform float clock;
+#endif
+${machineTransform}
 attribute vec4 pigment;
 attribute vec2 receipt;
 varying vec3 wPoint,wNormal;
@@ -9,8 +24,9 @@ varying vec4 wPaint;
 varying vec4 wTex;
 void main(){
   vec3 p=position;
-  wPoint=p;
   wNormal=normal;
+  engineTrack(p,wNormal,receipt,clock);
+  wPoint=p;
   wPaint=pigment;
   wTex=vec4(uv,receipt);
   #ifdef TEST_PLANT

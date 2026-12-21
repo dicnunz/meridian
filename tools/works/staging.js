@@ -4,7 +4,7 @@ import { scanArray } from '../../src/works/scans.js'
 import { worksGeometry,worksUniforms,orthographicSun } from '../../src/works/transfer.js'
 import {decodeBanks} from '../../src/works/receivers.js'
 import { plantAtmosphere } from '../../src/works/atmosphere.js'
-import { pipeVertex,workSurface,workGlass } from '../../src/works/light.js'
+import { pipeVertex,workSurface,workGlass,casterVertex } from '../../src/works/light.js'
 const v3=(a)=>new T.Vector3(...a)
 export async function stage({quality=0,size=2560,w=1024,h=576,scale=1,debug=0,sheet=null}={}){
  const renderer=new T.WebGLRenderer({antialias:scale===1,preserveDrawingBuffer:true,powerPreference:'high-performance'})
@@ -23,7 +23,8 @@ export async function stage({quality=0,size=2560,w=1024,h=576,scale=1,debug=0,sh
  const defs={ TEST_PLANT:1,...(quality?{ECONOMY:1}:{}) }
  const materials=new Map()
  const things=[]
- const depth=new T.MeshBasicMaterial({colorWrite:false,side:T.DoubleSide})
+ const depth=new T.ShaderMaterial({colorWrite:false,side:T.DoubleSide,
+   uniforms:{clock:u.clock},vertexShader:casterVertex,fragmentShader:'void main(){gl_FragColor=vec4(1.);}'})
  const reflection=new T.WebGLRenderTarget(Math.max(w,848),Math.max(h,477),{
   minFilter:T.LinearMipMapLinearFilter,magFilter:T.LinearFilter,generateMipmaps:true,
   type:T.HalfFloatType,format:T.RGBAFormat,
@@ -57,7 +58,7 @@ export async function stage({quality=0,size=2560,w=1024,h=576,scale=1,debug=0,sh
    console.error('GLSL',v,f)
  }
  renderer.info.autoReset=false
- let previousHour=-1
+ let previousHour=-1,previousTime=-1
  const clear=new T.Color()
  const target=document.createElement('canvas')
  target.width=w;target.height=h
@@ -74,7 +75,8 @@ export async function stage({quality=0,size=2560,w=1024,h=576,scale=1,debug=0,sh
   u.worksState.value.set(level,sheet?sheet.size/sheet.rows:0,contrast,1)
   const start=performance.now()
   renderer.info.reset()
-  if(previousHour!==hour){
+  if(previousHour!==hour||previousTime!==time){
+    previousTime=time
     shadow.fit(u.sun.value,u)
     for(const p of things)p.visible=!p.userData.options.transparent&&!p.userData.options.liquid
     env.overrideMaterial=depth

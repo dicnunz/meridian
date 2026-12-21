@@ -1,3 +1,5 @@
+import {engines} from './engines.js'
+import {prepareMotion} from './crank.js'
 import {Casting} from './casting.js'
 import {walls} from './mason.js'
 import {roof} from './roof.js'
@@ -7,5 +9,8 @@ export function construct(){
  paving(g)
  walls(g)
  roof(g)
- return g.finish()
+ engines(g)
+ const parts=g.finish()
+ prepareMotion(parts)
+ return parts
 }
