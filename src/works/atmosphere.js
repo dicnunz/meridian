@@ -1,0 +1,159 @@
+// A camera-aligned volume of dust between the receiver and the window.
+// Integrate the actual shadow map in 32 quadratic depth intervals. Store
+// four intervals in each texel of an eight-tile sheet. A prefix sum runs
+// at the volume's resolution, then every solid sees its own true depth.
+import * as T from 'three'
+const vertex=`
+varying vec2 vScreen;
+void main(){
+ vScreen=uv;
+ gl_Position=vec4(position.xy,0.,1.);
+}
+`
+const depth=62
+const phase=`
+precision highp sampler2DShadow;
+uniform sampler2DShadow quaySun;
+uniform vec4 hazeStep;
+uniform mat4 foundryFrame;
+uniform mat3 inverseFlight;
+uniform vec3 worksEye;
+uniform float clock;
+varying vec2 vScreen;
+float windSalt(vec2 p){
+ vec3 c=fract(p.xyx*vec3(.1031,.1030,.0973));c+=dot(c,c.yzx+33.33);
+ return fract((c.x+c.y)*c.z);
+}
+float turbulence(vec2 p){
+ vec2 i=floor(p),q=fract(p);q=q*q*(3.-2.*q);
+ return mix(mix(windSalt(i),windSalt(i+vec2(1.,0.)),q.x),
+      mix(windSalt(i+vec2(0.,1.)),windSalt(i+1.),q.x),q.y);
+}
+void main(){
+ vec2 tile=vScreen*vec2(4.,2.);
+ vec2 q=floor(tile);
+ vec2 screen=2.*fract(tile)-1.;
+ float section=(q.y*4.+q.x)*4.;
+ vec3 D=normalize(inverseFlight*vec3(screen,1.));
+ // Evenly distribute the camera samples in each cell. Pinned to the
+ // projection rather than animating a full-screen noise pattern.
+ vec2 pixel=floor(fract(tile)*hazeStep.xy);
+ float phase=fract(52.982*fract(dot(pixel,vec2(.06711,.005837))));
+ vec3 a=(foundryFrame*vec4(worksEye,1.)).xyz;
+ vec3 b=mat3(foundryFrame)*D;
+ float front=(section*section)*${depth}.0/1024.;
+ float sum=0.;
+ vec4 value=vec4(.0);
+ for(int i=0;i<4;i++){
+   float n=section+float(i+1);
+   float back=n*n*${depth}.0/1024.;
+   float span=back-front;
+   vec3 m=worksEye+D*(front+.5*span);
+   float wisp=turbulence(m.xz*.462+vec2(m.y*.161+clock*.017,m.y*.214));
+   float sag=.61+.53*wisp+.251*exp(-.294*abs(m.y));
+   float dense=.0;
+   for(int j=0;j<QUALITY;j++){
+     float t=front+span*(float(j)+phase)/float(QUALITY);
+     vec3 p=worksEye+D*t;
+     vec3 s=a+b*t;
+     float lo=texture(quaySun,s);
+     float main=(1.-smoothstep(10.38,11.22,abs(p.x)))*(1.-smoothstep(24.78,25.98,abs(p.z)));
+     float top=1.-smoothstep(10.9,12.46,p.y-.43*(10.8-abs(p.x)));
+     float dust=main*top;
+     dense+=dust*lo;
+   }
+   sum+=sag*span*dense/float(QUALITY);
+   value[i]=sum;
+   phase=fract(phase+.381966);
+   front=back;
+ }
+ gl_FragColor=value;
+}
+`
+const integrate=`
+varying vec2 vScreen;
+uniform sampler2D layerSum;
+void main(){
+ vec2 tile=vScreen*vec2(4.,2.);
+ vec2 q=floor(tile);
+ int k=int(q.y)*4+int(q.x);
+ float value=0.;
+ for(int i=0;i<7;i++){
+    if(i>=k)break;
+    vec2 o=vec2(i%4,i/4);
+    value+=texture2D(layerSum,(o+fract(tile))*vec2(.25,.5)).a;
+ }
+ gl_FragColor=texture2D(layerSum,vScreen)+value;
+}
+`
+export const sampleAir=`
+uniform vec4 hazeStep;
+uniform mat3 flight;
+uniform sampler2D localHaze;
+vec4 accumulatedAir(vec2 uv,float f){
+ vec2 tile=vec2(mod(f,4.),floor(f*.25));
+ vec2 w=1.04*hazeStep.zw;
+ vec2 st=(tile+clamp(uv,w,1.-w))*vec2(.25,.5);
+ // Smooth normals in the shafts while allowing a hard cut at each
+ // receiver. There is no leak between the near and far silhouettes.
+ vec2 offset=vec2(.107,.203)*hazeStep.zw;
+ return .5*(texture2D(localHaze,st-offset)+texture2D(localHaze,st+offset));
+}
+float densityThrough(vec3 I,float d){
+ vec3 canonical=flight*I;
+ vec2 uv=canonical.xy/(2.*max(.001,canonical.z))+.5;
+ float edge=clamp(32.*sqrt(d/${depth}.0),.0,31.9999);
+ float cell=floor(edge);
+ float t=(min(d,${depth}.0)*1024./${depth}.0-cell*cell)/(2.*cell+1.);
+ float layer=floor(cell*.25);
+ int tap=int(mod(cell,4.));
+ vec4 row=accumulatedAir(uv,layer);
+ float a=.0;
+ if(tap>0)a=row[tap-1];
+ else if(layer>.0)a=accumulatedAir(uv,layer-1.).a;
+ return mix(a,row[tap],clamp(t,.0,1.));
+}
+`
+export function plantAtmosphere(u,width=304,height=174,quality=5){
+ const w=width*4,h=height*2
+ const options={minFilter:T.LinearFilter,magFilter:T.LinearFilter,type:T.HalfFloatType,format:T.RGBAFormat,depthBuffer:false}
+ const sections=new T.WebGLRenderTarget(w,h,options),haze=new T.WebGLRenderTarget(w,h,options)
+ const cam=new T.Camera(),geom=new T.PlaneGeometry(2,2)
+ const step=u.hazeStep={value:new T.Vector4(width,height,1/width,1/height)}
+ u.localHaze={value:haze.texture}
+ u.flight={value:new T.Matrix3()}
+ const inv=new T.Matrix3()
+ const layer=new T.ShaderMaterial({
+   vertexShader:vertex,fragmentShader:phase,uniforms:{
+     foundryFrame:u.foundryFrame,quaySun:u.quaySun,worksEye:u.worksEye,
+     clock:u.clock,hazeStep:step,inverseFlight:{value:inv}
+   },defines:{QUALITY:quality},
+   depthWrite:false,depthTest:false
+ })
+ const sum=new T.ShaderMaterial({
+   vertexShader:vertex,fragmentShader:integrate,uniforms:{layerSum:{value:sections.texture}},
+   depthWrite:false,depthTest:false
+ })
+ const mesh=new T.Mesh(geom,layer)
+ mesh.frustumCulled=false
+ const matrix=new T.Matrix3(),k=new T.Matrix3()
+ function update(renderer,eye){
+   const prev=renderer.getRenderTarget()
+   const projection=eye.projectionMatrix.elements
+   matrix.setFromMatrix4(eye.matrixWorld)
+   k.set(1/projection[0],0,projection[8]/projection[0],0,1/projection[5],projection[9]/projection[5],0,0,-1)
+   inv.multiplyMatrices(matrix,k)
+   u.flight.value.copy(inv).invert()
+   mesh.material=layer
+   renderer.setRenderTarget(sections)
+   renderer.render(mesh,cam)
+   mesh.material=sum
+   renderer.setRenderTarget(haze)
+   renderer.render(mesh,cam)
+   renderer.setRenderTarget(prev)
+ }
+ function dispose(){
+   sections.dispose();haze.dispose();geom.dispose();layer.dispose();sum.dispose()
+ }
+ return {update,dispose}
+}

@@ -1,5 +1,6 @@
 import {pigmentsGL,M} from './material.js'
 import {shoreline} from './bounds.js'
+import {sampleAir} from './atmosphere.js'
 export const pipeVertex=`
 attribute vec4 pigment;
 attribute vec2 receipt;
@@ -98,40 +99,19 @@ vec3 skyWorks(vec3 dir){
 vec3 tintedSun(){
  return mix(vec3(1.228,.969,.771),vec3(1.463,.735,.343),gold*gold);
 }
-float shaftVisibility(vec3 p) {
- vec3 q=(foundryFrame*vec4(p,1.)).xyz;
- return texture(quaySun,q);
-}
+${sampleAir}
 vec3 siteMist(vec3 rgb,vec3 p,vec3 I,float d){
  float envelope=insideWorks(worksEye);
- if(d<.347||envelope<.002||worksMirror)return rgb;
+ if(d<.154||envelope<.002||worksMirror)return rgb;
  float span=min(d,52.);
  float direction=lim(dot(I,sun));
- float depth=1.-exp(-.0124*span);
- float scatter=(.197+.44*direction+.462*pow(direction,11.))*(1.-.822*storm);
- vec3 glowIn=vec3(.024,.031,.047)*(.37+.63*day);
- float jitter=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.005837))));
- #ifdef ECONOMY
- const int STEPS=8;
- #else
- const int STEPS=23;
- #endif
- float l=0.;
- float dt=span/float(STEPS);
- vec3 pos=worksEye+I*(.114+.787*jitter)*dt;
- vec3 q=(foundryFrame*vec4(pos,1.)).xyz;
- vec3 delta=mat3(foundryFrame)*I*dt;
- for(int j=0;j<STEPS;j++){
-   float v=texture(quaySun,q);
-   // Integrate only the dust suspended inside the building.
-   vec3 z=pos+I*(float(j)*dt);
-   float inWindow=step(abs(z.x),10.76)*step(abs(z.z),25.1)*step(z.y,15.21);
-   l+=v*inWindow;
-   q+=delta;
- }
- float optical=l*dt*.0179;
+ float depth=1.-exp(-.0091*span);
+ float scatter=(.124+.368*direction+.544*pow(direction,11.))*(1.-.822*storm);
+ vec3 glowIn=vec3(.021,.029,.049)*(.264+.736*day);
+ float thickness=densityThrough(I,d);
+ float optical=thickness*.01444;
  vec3 halo=(1.-exp(-optical))*tintedSun()*day*scatter;
- return rgb*(1.-depth*.632*envelope)+envelope*(glowIn*depth+halo);
+ return rgb*(1.-depth*.762*envelope)+envelope*(glowIn*depth+halo);
 }
 mat3 plantFrame(vec3 N,vec3 dp,vec3 dq,vec2 dx,vec2 dy) {
  vec3 a=cross(dq,N),b=cross(N,dp);
@@ -238,8 +218,10 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
  if(normW.y>.94&&abs(p.y)<.055&&(layer==1||layer==9)){
   float pool=texture(worksScan,vec3(p.xz*vec2(.094,.134)+vec2(.321,.546),9.)).r;
   float runoff=1.-smoothstep(1.1,4.314,abs(p.x-1.684));
-  float mask=2.53*(.327-pool)+.31*crease(p.xz*.661)+.142*stain+.168*runoff+.072*storm;
-  moisture=smoothstep(.179,.354,mask-.186*micro.b);
+  float cracks=crease(p.xz*2.576);
+  float mask=2.83*(.303-pool)+.338*crease(p.xz*.661)+.106*stain+.137*runoff+.118*storm;
+  mask+=.121*(cracks-.512);
+  moisture=smoothstep(.242,.331,mask-.197*micro.b);
   base*=1.-.422*moisture;
   surface=normalize(mix(surface,normW,moisture*.941));
   r=mix(r,.088+.148*tex.a,moisture);
@@ -263,7 +245,7 @@ vec3 waterMirror(vec3 p,vec3 n,float rough,vec3 fallback){
  vec2 edge=min(v,1.-v);
  float f=smoothstep(.0,.037,min(edge.x,edge.y));
  if(f<.001||worksMirror)return fallback;
- float lod=clamp(rough*5.35-.661,.0,4.6);
+ float lod=clamp(rough*10.26-1.143,.0,5.64);
  vec3 a=textureLod(basinImage,v,lod).rgb;
  return mix(fallback,a,f);
 }
@@ -316,6 +298,7 @@ void main(){
  vec3 R=reflect(-V,N);
  float nl=max(.0,dot(N,sun));
  float rough=skin.rough;
+ if(code==2||code==3)rough=clamp(rough+.224*(1.-skin.water),.08,.943);
  vec3 f0=mix(vec3(.034+.019*skin.water),skin.base,skin.metal);
  vec3 fresnel=f0+(1.-f0)*pow5w(1.-lim(dot(V,N)));
  vec3 kd=(1.-fresnel)*(1.-skin.metal);
@@ -325,7 +308,7 @@ void main(){
  #ifdef POLISHED
    if(!worksMirror)reflected=waterMirror(p,N,rough,reflected);
  #endif
- vec3 skyLobe=reflected*fresnel*(1.-.83*rough)*skin.cavity;
+ vec3 skyLobe=reflected*fresnel*pow(1.-.83*rough,1.23)*skin.cavity;
  vec3 c=diffuse+coat+skyLobe;
  if(code==${M.globe.id}||code==${M.lamp.id})c+=wPaint.rgb*wPaint.rgb*vec3(3.37,3.168,2.89);
  if(worksState.z>.5){

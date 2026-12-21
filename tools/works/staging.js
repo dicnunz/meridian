@@ -2,6 +2,7 @@ import * as T from 'three'
 import { construct } from '../../src/works/design.js'
 import { scanArray } from '../../src/works/scans.js'
 import { worksGeometry,worksUniforms,orthographicSun } from '../../src/works/transfer.js'
+import { plantAtmosphere } from '../../src/works/atmosphere.js'
 import { pipeVertex,workSurface,workGlass } from '../../src/works/light.js'
 const v3=(a)=>new T.Vector3(...a)
 export async function stage({quality=0,size=2560,w=1024,h=576,scale=1,debug=0}={}){
@@ -13,6 +14,7 @@ export async function stage({quality=0,size=2560,w=1024,h=576,scale=1,debug=0}={
   sun:{value:v3([1,1,-.48]).normalize()},storm:{value:0},gold:{value:0},
   day:{value:1},clock:{value:5.04}
  })
+ const fog=plantAtmosphere(u,344,194,6)
  const url=file=>'https://works.test/assets/'+file
  const maps=scanArray(url,quality)
  const source=construct()
@@ -102,6 +104,7 @@ export async function stage({quality=0,size=2560,w=1024,h=576,scale=1,debug=0}={
   u.worksEye.value.copy(cam.position)
   renderer.setRenderTarget(null)
   u.basinImage.value=reflection.texture
+  fog.update(renderer,cam)
   renderer.setClearColor(clear.clone().multiplyScalar(.94))
   renderer.render(env,cam)
   const gl=renderer.getContext()
