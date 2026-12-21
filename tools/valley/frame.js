@@ -10,6 +10,13 @@ export function expose(page,v,scale,passes){
    Object.assign(s,{scale,cycle:0,fov:v.fov||60,lamp:false})
    if(v.pose)Object.assign(p,v.pose)
    if(v.settings)Object.assign(s,v.settings)
+   const intake=check.scene.userData.pumphouse
+   if(intake){
+     const tex=intake.all.find(a=>a.name==='Waterworks instruments')?.material.uniforms.foundryType?.value
+     const other=check.U.plateGlass?.value
+     if(!tex?.image||tex===other||![1024,2048,4096].includes(tex.image.width)||tex.image.width!==tex.image.height)
+       throw Error('Wrong instrument sheet')
+   }
    const timings=[]
    for (let k=0;k<+passes;k++){
     const a=performance.now()

@@ -50,7 +50,7 @@ export async function stage({quality=0,size=2560,w=1024,h=576,scale=1,debug=0,sh
   things.push(object)
  }
  u.worksScan.value=await maps
- u.plateGlass.value=await plates
+ u.foundryType.value=await plates
  if(banks)await banks
  const errors=[]
  renderer.debug.onShaderError=(gl,program,vs,fs)=>{

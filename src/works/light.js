@@ -64,7 +64,7 @@ uniform vec4 siteMetric,worksState;
 uniform mat4 foundryFrame,quayProject;
 uniform sampler2DShadow quaySun;
 uniform sampler2DArray worksScan;
-uniform sampler2D basinImage,foundryBounce,foundryGas,foundryLamp,plateGlass;
+uniform sampler2D basinImage,foundryBounce,foundryGas,foundryLamp,foundryType;
 uniform bool worksMirror;
 uniform float switchTime;
 #ifdef TEST_PLANT

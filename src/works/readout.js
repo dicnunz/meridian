@@ -14,7 +14,7 @@ float armWeight(vec2 q,float a,float lo,float hi,float w,float px){
 void printChart(inout vec3 base,inout vec3 surface,inout float rough,mat3 frame,
  vec2 coords,vec2 dx,vec2 dy,vec3 p,float stain){
  vec2 pixel=vec2(coords.x,1.-coords.y)*4096.;
- base=textureGrad(plateGlass,coords,dx,dy).rgb;
+ base=textureGrad(foundryType,coords,dx,dy).rgb;
  bool timepiece=pixel.y>2336.&&pixel.y<3360.&&pixel.x>=2048.&&pixel.x<3072.;
  bool meter=pixel.y>2336.&&pixel.y<2848.&&pixel.x<2048.;
  bool paper=pixel.y>=1216.&&pixel.y<=2336.;

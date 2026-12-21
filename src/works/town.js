@@ -53,9 +53,8 @@ export function preparePlant(){
  const loaded=Promise.all([job(),scanArray(url,plan.level),plateImage(url,plan.level),decodeBanks(url,sheet,null,u)])
  return async()=>{
   const [result,scans,plates]=await loaded
-  u.plateGlass.value=plates
+  u.foundryType.value=plates
   u.worksScan.value=scans
-  Object.assign(U,u)
   spawn(result.parts,u,plan)
  }
 }
@@ -123,8 +122,9 @@ function spawn(parts,u,plan){
  const depth=new T.ShaderMaterial({colorWrite:false,side:T.DoubleSide,
    uniforms:{clock:u.clock},vertexShader:casterVertex,fragmentShader:'void main(){gl_FragColor=vec4(1.);}'})
  const fog=plantAtmosphere(u,plan.level?194:320,plan.level?114:184,plan.level?3:5)
- // These are the only references added after the uniforms were shared.
- U.hazeStep=u.hazeStep;U.flight=u.flight;U.localHaze=u.localHaze
+ // Common uniforms may be created later during world streaming. Only
+ // this district owns the decal plate and secondary lighting targets.
+ const siteUniforms=Object.assign(Object.create(U),u)
  const shade=(key,opts)=>{
    if(paint.has(key))return paint.get(key)
    const suffix=opts.glass?workGlass:opts.liquid?workLiquid:opts.proxy?distanceSurface:workSurface
@@ -132,6 +132,8 @@ function spawn(parts,u,plan){
      transparent:!!opts.transparent,depthWrite:!opts.transparent,forceSinglePass:true,
      mask:opts.glass||opts.liquid?null:'void main(){gl_FragColor=vec4(1.);}'
    })
+   mat.uniforms=mat.economy.uniforms=siteUniforms
+   if(mat.caster)mat.caster.uniforms=siteUniforms
    if(opts.liquid){mat.defines.FLUME=1;mat.economy.defines.FLUME=1}
    if(opts.polished){mat.defines.POLISHED=1;mat.economy.defines.POLISHED=1}
    paint.set(key,mat)
