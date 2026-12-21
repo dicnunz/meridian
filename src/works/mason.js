@@ -182,7 +182,7 @@ function pierStack(g,external){
   [7.481,7.571,1.079,.408,M.keystone],[7.57,7.839,1.164,.446,M.stone],
   [7.832,7.94,1.253,.478,M.keystone],[10.253,10.367,1.087,.451,M.keystone],
   [10.35,10.792,1.206,.482,M.stone],[10.782,10.911,1.421,.617,M.keystone],
-  [10.911,11.218,1.135,.495,M.iron]]
+  [10.903,11.218,1.135,.495,M.iron]]
  for(const [a,b,w,d,k] of bands)g.box(0,(a+b)/2,s*(.412+d*.5),w,b-a,d,k,external?2:1)
  for(let dir of sides){
   g.box(dir*.403,4.504,s*.764,.108,5.97,.104,M.spall,48)

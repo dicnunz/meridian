@@ -275,6 +275,27 @@ for(let [key,label] of Object.entries(names)){
    letters(w*.5,h*.5+size*.347,size,label,fg,key==='name'||key==='historic'?serif:grotesk,'bold',size*.054)
  })
 }
+section('swl','#d09d3d',(w,h)=>{
+ border(w,h,char,8,4)
+ letters(70,38,24,'S.W.L.',black,grotesk,'bold',2)
+ line(16,46,124,46,black,2)
+ letters(70,111,73,'8t',black,grotesk,'bold',3)
+})
+section('danger','#dbb363',(w,h)=>{
+ path('M 20 109 L 70 21 L 120 109 Z',black,6)
+ path('M74 42 L56 73 H68 L62 97 L84 64 H72 Z',black,1,black)
+})
+section('oil',navy,(w,h)=>{
+ border(w,h,buff,9,3)
+ letters(70,38,19,'HAVEN',buff,grotesk,'bold',2)
+ letters(70,88,51,'OIL',cream,grotesk,'bold',3)
+ letters(70,116,18,'No. 27',buff,serif,'bold',1)
+})
+section('water',verm,(w,h)=>{
+ border(w,h,cream,9,3)
+ letters(70,83,72,'H',cream,grotesk,'bold')
+ letters(70,113,18,'HYDRANT',cream,grotesk,'bold',1)
+})
 const all='<svg width="4096" height="4096" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4096 4096">'+svg+'</svg>'
 writeFileSync(dir+'/marks.svg',all)
 execFileSync('inkscape',[dir+'/marks.svg','--export-filename='+dir+'/marks.png','--export-width=4096'])

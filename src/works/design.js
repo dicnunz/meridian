@@ -1,3 +1,5 @@
+import {gantry} from './gantry.js'
+import {rails} from './rails.js'
 import {growth} from './growth.js'
 import {plumb} from './delivery.js'
 import {circuits} from './circuits.js'
@@ -17,6 +19,8 @@ export function construct(){
  plumb(g)
  typography(g)
  circuits(g)
+ rails(g)
+ gantry(g)
  growth(g)
  const parts=g.finish()
  prepareMotion(parts)

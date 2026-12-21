@@ -240,15 +240,19 @@ export class Casting {
  // bend. Parallel transport keeps tangent and texture coordinates from
  // changing orientation on the vertical leg of a pipe.
  sweep(path,r,mat=M.iron,steps=12,closed=false) {
-   let ref=null,previous=null,dist=0,previousNormal=null
+   let ref=null,previous=null,dist=0,previousNormal=null,start,startNormals
+   const loop=path.length>3&&mag(sub(path[0],path.at(-1)))<.0000001
    for(let j=0;j<path.length;j++){
-     const p=path[j],before=j?norm(sub(p,path[j-1])):null,after=j<path.length-1?norm(sub(path[j+1],p)):null
+     const p=path[j],before=j?norm(sub(p,path[j-1])):loop?norm(sub(p,path.at(-2))):null
+     const after=j<path.length-1?norm(sub(path[j+1],p)):loop?norm(sub(path[1],p)):null
      const axis=before&&after?norm(add(before,after)):before||after
      if(ref&&Math.abs(dot(axis,ref))>.997)ref=null
      const [a,b]=normalBasis(axis,ref)
      ref=a
-     const ns=Array.from({length:steps+1},(_,i)=>radial(a,b,TAU*i/steps))
-     const cur=ns.map(n=>plus(p,n,r))
+     const done=loop&&j===path.length-1
+     const ns=done?startNormals:Array.from({length:steps+1},(_,i)=>radial(a,b,TAU*i/steps))
+     const cur=done?start:ns.map(n=>plus(p,n,r))
+     if(j===0){start=cur;startNormals=ns}
      if(j){
        const ds=mag(sub(p,path[j-1]))/mat.repeat
        for(let i=0;i<steps;i++){

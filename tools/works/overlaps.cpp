@@ -21,6 +21,21 @@ float dot(Vec a,Vec b){return a.x*b.x+a.y*b.y+a.z*b.z;}
 Vec unit(Vec a){return a*(1.f/sqrtf(max(1.e-30f,dot(a,a))));}
 struct Tri{unsigned a,b,c;};
 struct Frame{Vec eye,aim;float fov;};
+// Two adjacent triangles can share the same watertight edge without
+// sharing any area. Disambiguate those hits with the separating axes
+// in the tangent plane. A truly overlapping sliver is still reported.
+bool separate(const Vec *v,const Tri &a,const Tri &b,Vec normal){
+ const Vec u[3]={v[a.a],v[a.b],v[a.c]},w[3]={v[b.a],v[b.b],v[b.c]};
+ for(unsigned j=0;j<3;j++){
+    const Vec lead=u[j], edge=u[(j+1)%3]-lead;
+    const Vec side=unit(cross(normal,edge));
+    float sign=dot(u[(j+2)%3]-lead,side);
+    float extent=-1.e9f;
+    for(auto q:w)extent=max(extent,dot(q-lead,side)*(sign<0?-1.f:1.f));
+    if(extent<=1.e-7f)return true;
+ }
+ return false;
+}
 struct Count{int hits=0;int frame=-1;};
 thread_local unsigned exclude=0xffffffff;
 static void skip(const RTCFilterFunctionNArguments* args){
@@ -80,6 +95,8 @@ int main(){
     Vec p=unit({u.hit.Ng_x,u.hit.Ng_y,u.hit.Ng_z}),q=unit({b.Ng_x,b.Ng_y,b.Ng_z});
     // An edge at which two distinct planes meet is an ordinary joint.
     if(abs(dot(p,q))<.99999f)continue;
+    Tri t1=tri[u.hit.primID],t2=tri[b.primID];
+    if(separate(v,t1,t2,p)||separate(v,t2,t1,q))continue;
     unsigned l=b.primID/2;
     auto &t=local[minmax(m,l)];
     t.hits++;clashing++;

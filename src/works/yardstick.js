@@ -59,7 +59,9 @@ export function pumpBlocks(x,y,z,r=.29){
      if(y<3.05&&over(-.921,1.324,c+3.049,c+3.461))return true
    }
  }
- if(y<3.46&&over(tail.left-.07,tail.right+.077,-L,L)){
+ if(y>.9&&y<10.273&&over(7.981,8.165,5.513,5.673))return true
+ if(y<2.52&&over(.314,.722,-5.277,-4.516))return true
+ if(y<3.46&&over(tail.left-.203,tail.right+.197,-L,L)){
    for(const c of tail.ports)if(Math.abs(c-z)<1.126-r)return false
    return true
  }

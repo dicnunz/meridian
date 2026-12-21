@@ -9,6 +9,10 @@ export const legend={
  plan:[0,1216,1776,1120],service:[1776,1216,1168,1120],schedule:[2944,1216,1152,1120],
  dial0:[0,2336,512,512],dial1:[512,2336,512,512],dial2:[1024,2336,512,512],
  dial3:[1536,2336,512,512],clock:[2048,2336,1024,1024],
+ // The square corners lie outside the actual clock face. They carry
+ // four high-contrast machine and maintenance plaques.
+ swl:[2052,2340,140,140],danger:[2928,2340,140,140],
+ oil:[2052,3216,140,140],water:[2928,3216,140,140],
  tag:[3072,2336,1024,512],warning:[3072,2848,1024,512],
  gallery:[0,2848,1024,256],exhaust:[1024,2848,1024,256],
  workshop:[0,3104,1024,256],boilers:[1024,3104,1024,256],
