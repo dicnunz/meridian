@@ -10,12 +10,17 @@ float shape(vec3 q,float h,float weather,bool coarse){
  vec3 mid=parcel(q*.000126+.348);
  // Banks collect in broad valleys of humidity. Their common condensation
  // level is nearly flat while the top is free to grow into sunlit towers.
- float base=clamp(.094+.079*(zone.r-.5)+.044*(mid.b-.5)-.041*weather,.017,.178);
+ float base=clamp(.094+.079*(zone.r-.5)+.044*(mid.b-.5)+.027*weather,.017,.178);
+ if(weather>.231){
+   float relief=parcel(q*.000286+vec3(.142,.613,.091)).b;
+   base+=weather*(.277*(.64-zone.g)+.212*(.514-mid.b)+.177*(.579-relief));
+   base=clamp(base,.007,.394);
+ }
  float energy=smoothstep(.273,.807,.61*zone.g+.39*mid.b);
  float top=min(.998,.554+.448*energy+.166*weather);
  float shoulder=smoothstep(base,base+.083,h)*(1.-smoothstep(.286,top,h));
  float coverage=.428*zone.r+.452*mid.r+.120*mid.g+.106*(zone.b-.5);
- float amount=coverage-.578+.238*weather-.412*(1.-shoulder);
+ float amount=coverage-.578+.161*weather-.412*(1.-shoulder);
  if(amount<-.197)return .0;
  vec3 drift=vec3(.13,.35,.001*clock);
  vec3 curl=parcel(q*.000423+drift);

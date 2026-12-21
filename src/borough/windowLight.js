@@ -1,8 +1,10 @@
+import { tenancy } from '../valley/rental.js'
 import { rooms } from './roomCards.js'
 import { silvering } from './looking.js'
 export const cityGlass = `
 ${silvering}
 ${rooms}
+${tenancy}
 vec3 roomLight(vec3 place,vec2 p,vec2 key,vec2 scale,vec3 I,vec3 N,vec3 right,float d,float open,float business,float ledge,float shade,float m) {
    vec2 windowId=floor(p)+key;
    vec2 q=fract(p);
@@ -37,6 +39,7 @@ vec3 roomLight(vec3 place,vec2 p,vec2 key,vec2 scale,vec3 I,vec3 N,vec3 right,fl
       if(business>.5)address=23.+salon;
       if(shopGate>.5&&business>.5)address=16.+floor(8.*hash(windowId+73.186));
       vec3 room=cutaway(q,slope,address,turn,tilt,r,choice,d,facing,business,max(occupied,.51*day),shopGate);
+      room=dressing(room,q,slope,windowId,key,office,business,choice,turn,d,log2(max(1.,d*.051/facing)));
       float whiteBalance=clamp(.763*tilt+.314*r-.49*office,.0,1.);
       vec3 bulb=mix(vec3(.721,.928,1.096),vec3(1.098,.748,.492),whiteBalance);
       vec3 bulbs=room*bulb*(1.041+.213*tilt+.184*business);
@@ -48,9 +51,16 @@ vec3 roomLight(vec3 place,vec2 p,vec2 key,vec2 scale,vec3 I,vec3 N,vec3 right,fl
    float reveal=clamp(.779+.227*open,.0,1.);
    vec3 room=inside*mix(.64,1.,shade)+send*(awake+daily);
    glass*=mix(vec3(.969,.984,.967),vec3(.653,.867,.947),ledge);
-   float reflection=clamp(.397+.241*ledge+.384*fresnel-.193*awake+.057*(choice-.5)-.128*business,.146,.901);
+   float reflection=clamp(.278+.306*ledge+.557*fresnel-.178*awake+.168*(choice-.5)-.092*business,.106,.934);
    vec3 tint=mix(room,glass,reflection);
-   tint+=glass*vec3(.047,.083,.106)*(.411+.589*day);
+   float high=hash(windowId+51.71);
+   tint+=glass*vec3(.041,.074,.104)*(.296+.517*day);
+   if(day>.012&&d<151.) {
+      float glare=pow(max(.0,dot(sun,flare)),319.+359.*high);
+      tint+=vec3(1.514,1.369,1.179)*glare*day*(1.-.767*storm)*shade;
+      float waterStain=smoothstep(.715,.998,ky+.115*r);
+      tint+=vec3(.081,.076,.063)*waterStain*focusGlass*day;
+   }
    if(d<33.){
       vec2 site=p*scale;
       float dirt=noise(site*vec2(13.061,1.732));
