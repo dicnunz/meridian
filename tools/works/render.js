@@ -11,6 +11,9 @@ fs.mkdirSync(out,{recursive:true})
 const code=await build({entryPoints:['tools/works/staging.js'],bundle:true,write:false,target:'es2020',format:'iife',globalName:'bay'})
 const flags=launchOptions()
 flags.args=flags.args.filter(a=>!['--no-sandbox','--disable-dev-shm-usage'].includes(a))
+const light=process.env.BANK
+const directory=light?'qa/works/'+light:null
+const sheet=light?JSON.parse(fs.readFileSync(directory+'/sheet.json')):null
 const browser=await chromium.launch(flags)
 try{
  const w=Number(width), h=Math.round(w*9/16)
@@ -20,13 +23,15 @@ try{
  page.on('pageerror',e=>{errors.push(e.message);console.error(e)})
  await page.route('**/*',async route=>{
   const path=new URL(route.request().url()).pathname
+  const bank=/^\/assets\/irradiance([0-2])\.webp$/.exec(path)
+  if(light&&bank)return route.fulfill({path:directory+'/bank'+bank[1]+'.webp'})
   if(path==='/')return route.fulfill({contentType:'text/html',body:'<meta charset="utf-8"><title>Works</title>'})
   if(/^\/assets\/[a-zA-Z0-9_-]+\.(jpg|webp|png|bin)$/.test(path))return route.fulfill({path:'.'+path})
   return route.abort()
  })
  await page.goto('https://works.test/')
  await page.addScriptTag({content:code.outputFiles[0].text})
- const opts={w,h,size:+process.env.SUN||2560,scale:+scale,quality:+process.env.LEVEL||0,debug:+debug}
+ const opts={w,h,sheet,size:+process.env.SUN||2560,scale:+scale,quality:+process.env.LEVEL||0,debug:+debug}
  console.log('ready',await page.evaluate(o=>bay.stage(o),opts))
  for(let key of (names==='*'?Object.keys(views):names.split(','))){
   const pose=key==='custom'?JSON.parse(process.env.POSE):[...views[key]]

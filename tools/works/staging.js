@@ -2,10 +2,11 @@ import * as T from 'three'
 import { construct } from '../../src/works/design.js'
 import { scanArray } from '../../src/works/scans.js'
 import { worksGeometry,worksUniforms,orthographicSun } from '../../src/works/transfer.js'
+import {decodeBanks} from '../../src/works/receivers.js'
 import { plantAtmosphere } from '../../src/works/atmosphere.js'
 import { pipeVertex,workSurface,workGlass } from '../../src/works/light.js'
 const v3=(a)=>new T.Vector3(...a)
-export async function stage({quality=0,size=2560,w=1024,h=576,scale=1,debug=0}={}){
+export async function stage({quality=0,size=2560,w=1024,h=576,scale=1,debug=0,sheet=null}={}){
  const renderer=new T.WebGLRenderer({antialias:scale===1,preserveDrawingBuffer:true,powerPreference:'high-performance'})
  renderer.setSize(Math.floor(w*scale),Math.floor(h*scale))
  const env=new T.Scene(),cam=new T.PerspectiveCamera(62,w/h,.025,180)
@@ -18,6 +19,7 @@ export async function stage({quality=0,size=2560,w=1024,h=576,scale=1,debug=0}={
  const url=file=>'https://works.test/assets/'+file
  const maps=scanArray(url,quality)
  const source=construct()
+ const banks=sheet?decodeBanks(url,sheet,source,u):null
  const defs={ TEST_PLANT:1,...(quality?{ECONOMY:1}:{}) }
  const materials=new Map()
  const things=[]
@@ -47,6 +49,7 @@ export async function stage({quality=0,size=2560,w=1024,h=576,scale=1,debug=0}={
   things.push(object)
  }
  u.worksScan.value=await maps
+ if(banks)await banks
  const errors=[]
  renderer.debug.onShaderError=(gl,program,vs,fs)=>{
    let v=gl.getShaderInfoLog(vs),f=gl.getShaderInfoLog(fs)
@@ -68,7 +71,7 @@ export async function stage({quality=0,size=2560,w=1024,h=576,scale=1,debug=0}={
   u.gold.value=1-T.MathUtils.smoothstep(Math.cos(t),0,.99)
   u.storm.value=weather
   u.day.value=T.MathUtils.smoothstep(Math.cos(t),-.24,.29)
-  u.worksState.value.set(level,0,contrast,1)
+  u.worksState.value.set(level,sheet?sheet.size/sheet.rows:0,contrast,1)
   const start=performance.now()
   renderer.info.reset()
   if(previousHour!==hour){

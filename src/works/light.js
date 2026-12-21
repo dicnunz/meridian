@@ -267,9 +267,25 @@ vec3 incidentEnvironment(vec3 p,vec3 R){
  }
  return radiance;
 }
+vec3 restoreBank(vec3 encoded){
+ vec3 c=encoded*encoded;
+ return .227*c/max(vec3(.023),1.-c);
+}
 vec3 indirectPlant(vec3 p,vec3 N){
  float interior=insideWorks(p);
- float dayPower=mix(.034,1.,day)*(1.-.286*storm);
+ float dayPower=mix(.024,1.,day)*(1.-.286*storm);
+ if(worksState.y>.0&&wTex.z>.0){
+   vec2 address=wTex.zw*vec2(1.,worksState.y);
+   vec3 daylight=restoreBank(texture2D(foundryBounce,address).rgb);
+   vec3 warm=restoreBank(texture2D(foundryGas,address).rgb);
+   vec3 lit=restoreBank(texture2D(foundryLamp,address).rgb);
+   float blend=clamp(sun.x*1.166,-1.,1.);
+   vec3 k=vec3(max(.0,-blend),1.-abs(blend),max(.0,blend));
+   vec3 diffuseSun=dot(k,warm)*tintedSun()*vec3(3.83,3.448,3.09);
+   float directPower=day*(1.-storm*.871);
+   vec3 electric=lit*mix(1.,.168+.109*storm,day);
+   return diffuseSun*directPower +daylight*dayPower*vec3(.862,.935,1.07)+electric;
+ }
  vec3 sky=vec3(.338,.421,.536)*(.715+.285*N.y)*dayPower;
  float side=clamp(abs(p.x*.072),.0,1.);
  float room=.055+.074*side+.027*N.y+.054*smoothstep(4.,9.68,p.y);
