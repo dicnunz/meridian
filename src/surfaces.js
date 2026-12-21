@@ -1,3 +1,4 @@
+import { maintenance } from './valley/asphalt.js'
 import { alderOffset, paper } from './surveyPaper.js'
 // Survey-scale colour stays in landcover. Only the top layer of the
 // landscape uses wrapped close-up albedo and normal maps. Derivatives are
@@ -60,7 +61,7 @@ void lapping(inout vec3 c,inout float realReflection,vec3 bankBed,vec2 p,float h
    realReflection*=submerged*(1.-foam)*(.416+.584*smoothstep(.0,.44,depth));
 }
 `
-export const roadSurfaces = `
+export const roadSurfaces = maintenance + `
 void tyreTracks(inout vec3 tar,float road,vec3 n,vec2 local,vec2 anchor,vec2 dx,vec2 dy,float fade,float a,float snow,vec2 p){
     vec3 grain=grains(13,(local+mod(anchor,3.437))/3.437,dx/3.437,dy/3.437,n,.826);
     tar*=mix(vec3(1.),grain,fade*.479);

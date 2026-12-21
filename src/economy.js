@@ -270,9 +270,7 @@ void main(){
        tyreTracks(street,dist,normal,local,anchor,dFdx(uvw),dFdy(uvw),fade,noise(p*.231),frost(h),p);
        street*=.92+.14*smoothstep(.38,.77,abs(abs(dist-2.)-1.));
      }
-     float lineMask=smoothstep(9.92,10.13,max(abs(r.x),abs(r.y)));
- street=mix(street,vec3(.95,.88,.74),lineMask*(1.-smoothstep(.085,.085+aa,abs(dist-3.94))));
-     street=mix(street,vec3(.99,.71,.25),lineMask*(1.-smoothstep(.065,.065+aa,abs(dist-.15))));
+     float edgeAlpha=pave(street,c,p,r,dist,aa,d,normal,ray);
      if(city>.0&&d<112.){
        float crossAxis=coord.x>coord.y?r.y:r.x;
        float major=max(coord.x,coord.y);
@@ -281,7 +279,7 @@ void main(){
        street=mix(street,vec3(.89,.84,.72),max(stripe,1.-smoothstep(.07,.147,abs(major-10.2)))*city);
      }
      if(storm>.7)street*=.82+.13*grain;
-     c=mix(c,street,(1.-smoothstep(4.55,4.55+aa,dist))*(1.-smoothstep(1.,6.,aa)));
+     c=mix(c,street,edgeAlpha);
    }
    if(motionPaving&&city>.0&&h>1.&&d<118.&&dist<18.){
       vec2 junction=abs(mod(r+vec2(64.,56.),vec2(64.,56.))-vec2(32.,28.));
