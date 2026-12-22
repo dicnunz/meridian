@@ -73,7 +73,7 @@ export function pleasure(d, p, t, record) {
     pose.grade.u = g * cos(angle)
     pose.grade.v = g * sin(angle)
     pose.look = sin(phase * 0.367) * (0.294 + 0.17 * (1 - abs(direction)))
-    pose.base = y + 0.009
+    pose.base = y + 0.012
     pose.quiet = far > 37
     record(a, x, z, phase, angle, speed)
   }

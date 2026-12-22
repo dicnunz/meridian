@@ -5,7 +5,7 @@ import { meshBytes } from './archive.js'
 // strongest influences and a 1/255 weight from the preparation pass.
 import * as T from 'three'
 const cuts = [4, 6, 7, 5, 1, 3, 2, 0, 2, 6, 4, 1, 3, 5, 0, 1, 5, 7, 2, 1, 3, 2, 4, 6]
-const footwear = [2, 3, 1, 0, 0, 3, 0, 1, 0, 3, 2, 2, 1, 0, 1, 0, 0, 3, 0, 1, 1, 3, 2, 1]
+import { footwear } from './borough/footways/soles.js'
 const dyes = [
   0x606369, 0x773c43, 0x3371a1, 0x7196af, 0x97b3bc, 0xe4dbc9, 0x335764, 0x827368, 0x8e5140, 0xb99364,
   0x585054, 0x9e6a69, 0x607463, 0x467370, 0x2a6273, 0x73623e, 0x6d787c, 0x994736, 0x586a52, 0x4c806f,

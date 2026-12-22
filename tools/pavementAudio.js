@@ -12,8 +12,11 @@ const js = await build({
     const ear={x:0,z:0,y:1.71}
     for(let i=0;i<4;i++) answer(ctx,ctx.destination,ear,i===1?Math.PI:0,{x:i===3?24:i===2?12:3,y:.16,z:.13,id:33241},.12+i*2)
   }
-  import { streetVoices,hear,clearHearing } from './src/borough/footways/ears.js'
+  import { streetVoices,hear,clearHearing,heelStrike } from './src/borough/footways/ears.js'
   import { loudspeaker } from './src/bell/walla.js'
+  import { footsteps } from './src/borough/footways/plant.js'
+  import { stride } from './src/borough/footways/gait.js'
+  import { Matrix4 } from 'three'
   import { bell } from './src/bell/survey.js'
   window.sidewalk=async (ctx,bus)=>{
     const f=streetVoices(ctx,bus)
@@ -21,6 +24,15 @@ const js = await build({
     const p={x:bell.x-296,y:bell.top+1.72,z:bell.z+35,yaw:0,mode:'walk'}
     const q=Array.from({length:24},(_,i)=>({actor:499+i,base:bell.top}))
     let hits=0,loudest=0
+    const soles=footsteps(),joints=Array.from({length:15},()=>new Matrix4())
+    function sound(pose,t,x,z,speed,id,pair,reading){
+      hear(pose,t,x,z,speed,id,pair,reading)
+      if(reading)return
+      const walk=soles.at(pose.actor,p.now,bell.x+x,bell.z+z,0,1)
+      stride(joints,id,t,speed,0,null,1,pose.actor,walk)
+      heelStrike(pose,walk)
+      if(walk.strike&&!walk.feet[walk.beat&1].fixed)throw Error('Foley out of step')
+    }
     const steps=[]
     for(let i=0;i<30*30;i++){
        const t=i/30
@@ -30,13 +42,14 @@ const js = await build({
        if(t<18){
          for(let k=0;k<4;k++){
            const x=-296+(t>=6&&t<12?1:-1)*(.974+k*.641)
-           hear(q[k],p.now+53*k,x,33.91+1.508*Math.sin(t*1.32+k),1.42,k,k<2,k===3)
+           sound(q[k],p.now+53*k,x,33.91+1.508*Math.sin(t*1.32+k),1.42,k,k<2,k===3)
          }
        }else if(t<24){
           for(let k=0;k<24;k++){
-             hear(q[k],p.now+5.41*k,-296+(k%4-1.5)*.831,33.13+Math.floor(k/4)*.81,1.542,k,true,k===5)
+             sound(q[k],p.now+5.41*k,-296+(k%4-1.5)*.831,33.13+Math.floor(k/4)*.81,1.542,k,true,k===5)
           }
        }
+       soles.finish()
        const n=f(p,t,t>=18?3:0)||0
        hits+=n
        loudest=Math.max(n,loudest)

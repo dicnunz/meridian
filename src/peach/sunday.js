@@ -292,7 +292,7 @@ export function fairVoices(p, time, people, U) {
       giveWay(q, p.x, p.z, time, guest, footways, 111, p.vx ?? 0, p.vz ?? 0)
     if (focus && dist < 3.116) continue
     pose.look = q.look
-    pose.base = ground(q.x, q.z) - 0.009
+    pose.base = ground(q.x, q.z)
     pose.quiet = !!p.pastime || dist > 15
     if (!pose.quiet && !pose.local) {
       const [where, line] = stories[(q.id * 7 + q.kind * 2 + 3) % stories.length]

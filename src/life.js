@@ -14,6 +14,7 @@ import { afternoon } from './counties/crowd.js'
 import { coachLean } from './parkway/windowSeat.js'
 import { showRoute } from './parkway/transfers.js'
 import { contactPatch, motoring } from './parkway/surface.js'
+import { gradient } from './borough/footways/traffic.js'
 import { townGuests } from './borough/footways/population.js'
 import { streetcarParty } from './borough/lakeside/passengers.js'
 import { serveVisitors } from './borough/stores/people.js'
@@ -310,7 +311,8 @@ export function life(cast) {
                 people.place(p, x, z, t + hash(seed, 414) * 21, id, angle, speed, {
                   seed,
                   walk: true,
-                  base: h - 0.009,
+                  base: h,
+                  grade: Math.abs(x - p.x) + Math.abs(z - p.z) < 27 ? gradient(x, z, angle, ground) : null,
                   pause: walker.pause,
                 })
             }

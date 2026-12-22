@@ -11,6 +11,8 @@ import { arcadeLight } from './cays/crosshall.js'
 import { common as peach, tent } from './peach/bearings.js'
 import { shadowBounds } from './cluster.js'
 import { leadHand } from './hounds/grip.js'
+import { heelStrike } from './borough/footways/ears.js'
+import { footsteps } from './borough/footways/plant.js'
 import { stride } from './borough/footways/gait.js'
 export { stride }
 import { dressFor, pieces, blendSkin } from './borough/footways/wardrobes.js'
@@ -792,6 +794,7 @@ export function residents(forms = new Map()) {
   const pool = [],
     canopies = umbrellas()
   const contact = contacts()
+  const legs = footsteps()
   const mat = articulated()
   const grouped = !new URLSearchParams(location.search).has('separate')
   const members = grouped ? chorus() : null
@@ -923,7 +926,7 @@ export function residents(forms = new Map()) {
       hash(identity, 93, 217) * 2 - 1,
       hash(identity, 9, 762) * 2 - 1,
     )
-    obj.position.set(x, pose ? pose.base : ground(x, z) - 0.009, z)
+    obj.position.set(x, pose ? pose.base : ground(x, z), z)
     const focus =
       !pose?.coach &&
       dist < 8 &&
@@ -952,7 +955,8 @@ export function residents(forms = new Map()) {
         pose.aboard,
         pose.counter,
       )
-    else
+    else {
+      const travel = legs.at(identity, U.clock.value, x, z, obj.rotation.y, weight)
       stride(
         obj.userData.joints,
         id,
@@ -961,7 +965,12 @@ export function residents(forms = new Map()) {
         glance + (pose?.look || 0),
         pose?.grade,
         weight / size,
+        identity,
+        travel,
+        clothesKey % 100,
       )
+      if (pose) heelStrike(pose, travel)
+    }
     if (pose?.encore) pose.encore(obj, pose)
     if (lod === 2) {
       const joints = obj.userData.joints[2].elements
@@ -1020,6 +1029,7 @@ export function residents(forms = new Map()) {
   }
   function end() {
     contact.end()
+    legs.finish()
     if (members) troupe.visible = members.close() > 0
     canopies.end()
     for (let i = index; i < pool.length; i++) {

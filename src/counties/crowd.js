@@ -41,7 +41,7 @@ export function afternoon(p, t, people, U) {
     pose.look = seated ? 0.213 * sin(0.497 * time) : 0.253 * sin(0.674 * time) * max(0, cos(0.372 * time))
     if (walk.look) pose.look = pose.look * (1 - walk.wait) + walk.look
     pose.grade = ds < (fast ? 184 : 790) ? gradient(x, z, angle, ground) : null
-    pose.base = height - (seated ? 0 : 0.009)
+    pose.base = height
     const who = actor.role
     if (ds < 219 && (!seated || reading)) {
       hearOutside(pose, time, x, z, speed, who, false, reading)

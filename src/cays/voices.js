@@ -225,7 +225,7 @@ export function portCompany(p, time, people, U) {
       pose.indoors = shop
       pose.look = q.look
       pose.grade = track.kind === 'bridge' && d < 596 ? gradient(q.x, q.z, q.a, sidewalk) : null
-      show(q, d, t, q.rate, false, shop || q.id % 5 === 0, (track.level ?? harbourFloor(q.x, q.z)) - 0.009)
+      show(q, d, t, q.rate, false, shop || q.id % 5 === 0, track.level ?? harbourFloor(q.x, q.z))
     }
   }
 }

@@ -15,11 +15,10 @@ export function hear(person, time, x, z, speed, id, pair, reading) {
 export function hearOutside(person, time, x, z, speed, id, pair, reading) {
   if (n >= count) return
   const q = queue[n++]
-  const k = reading
-    ? floor((time * 0.511 - 0.69) / (Math.PI * 2))
-    : floor(time * 2 * (0.904 + hash(id, 83, 7) * 0.054))
+  const k = reading ? floor((time * 0.511 - 0.69) / (Math.PI * 2)) : 0
+  q.person = person
   q.reading = reading
-  q.cue = k === person.soundTick + 1 && (reading || speed > 0.287)
+  q.cue = reading && k === person.soundTick + 1
   person.soundTick = k
   q.speed = speed
   q.x = x
@@ -28,6 +27,20 @@ export function hearOutside(person, time, x, z, speed, id, pair, reading) {
   q.mates = pair
   q.id = person.actor
   q.phase = k
+}
+// hearOutside reserves a voice in front of the draw call. Finish its
+// heel cue here using the planted shoe, even if the rate changes or
+// someone has just waited to cross. Never replay skipped contacts.
+export function heelStrike(person, state) {
+  const q = queue[n - 1]
+  if (!q || q.person !== person || q.reading) return
+  q.phase = state.beat
+  q.cue = state.strike && q.speed > 0.287
+  if (q.cue) {
+    const foot = state.feet[q.phase & 1]
+    q.x = foot.x
+    q.z = foot.z
+  }
 }
 export function clearHearing() {
   n = 0
@@ -131,7 +144,7 @@ export function streetVoices(ctx, master) {
       if (d > 225) continue
       const pan = (0.926 * (c * x + s * z)) / sqrt(d + 0.104)
       if (d < 61 && q.cue && steps < 8 && dt > 0 && dt < 0.421) {
-        one(t + 0.017 * hash(q.id, q.phase, 291), q, weather === 2 || weather === 3, pan, d)
+        one(t + sqrt(d) / 343, q, weather === 2 || weather === 3, pan, d)
         steps++
       }
       const seat = tracks[q.id % tracks.length]
