@@ -64,9 +64,27 @@ export async function audit(page, o = {}) {
         const f = (a) => (a != null ? +a.toFixed(4) : null)
         let top = 0
         let all = []
+        let previous = null
+        const rig = o.chase && check.rigStep
+        let orbit = null,
+          swing = 0,
+          heave = 0,
+          snatch = 0
+        if (rig) previous = orbit = rig()
         for (let i = 0; i < n; i++) {
           const t = performance.now()
           move(1 / hz)
+          if (rig && p.driveCam === 3 && p.mode === 'drive') {
+            orbit = rig()
+            const diff = orbit.yaw - previous.yaw
+            swing = Math.max(swing, Math.abs(Math.atan2(Math.sin(diff), Math.cos(diff))))
+            heave = Math.max(heave, Math.abs(orbit.pitch - previous.pitch))
+            snatch = Math.max(
+              snatch,
+              Math.hypot(orbit.x - previous.x, orbit.y - previous.y, orbit.z - previous.z),
+            )
+            previous = orbit
+          }
           if (p.rub !== prior && p.rub) accidents.push({ t: i, ...p.rub })
           prior = p.rub
           top = Math.max(top, Math.hypot(p.v, p.dynamics?.lateral || 0))
@@ -120,6 +138,21 @@ export async function audit(page, o = {}) {
           snow: p.snow,
           mode: p.mode,
           cam: p.driveCam,
+          orbit: orbit
+            ? {
+                x: f(orbit.x - S.x),
+                y: f(orbit.y - S.y),
+                z: f(orbit.z - S.z),
+                yaw: f(orbit.yaw),
+                pitch: f(orbit.pitch),
+                arm: f(p.rig.arm),
+                distance: f(p.rig.distance),
+                bias: f(p.rig.bias),
+                swing: f(swing),
+                heave: f(heave),
+                snatch: f(snatch),
+              }
+            : undefined,
           blocked: check.blocked(p.x, p.y, p.z, 0.162),
           meters: f(p.trip),
           dents: p.dents?.map((d) => ({ ...d })),
@@ -157,6 +190,8 @@ export async function audit(page, o = {}) {
       { n, key, hz, label, S: base, o, modify },
     )
     assert([sample.x, sample.z, sample.heading, sample.vel].every(Number.isFinite))
+    if (sample.orbit)
+      assert(Object.values(sample.orbit).every(Number.isFinite), JSON.stringify(sample.orbit))
     if (label) writeFileSync(path + '/' + label + '.jpg', Buffer.from(image, 'base64'))
     list.push({ ...sample, ...timing })
     if (!o.silent)

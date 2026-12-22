@@ -47,7 +47,7 @@ import { pumping } from './wind.js'
 import { courtside } from './players.js'
 import { riding } from './riding.js'
 import { traveller } from './traveller.js'
-import { followPose } from './follow.js'
+import { chaseLens, followPose } from './follow.js'
 import { analog } from './controller.js'
 import { vapor } from './steam.js'
 import { animatePost } from './post.js'
@@ -264,7 +264,7 @@ async function init() {
   }
   function resize(defer = false) {
     camera.aspect = Math.max(1, innerWidth) / Math.max(1, innerHeight)
-    camera.fov = settings.fov / p.zoom
+    camera.fov = (settings.fov + chaseLens(p)) / p.zoom
     camera.updateProjectionMatrix()
     let res = settings.scale === 'auto' ? scale : +settings.scale
     res = Math.min(res, Math.sqrt(10485760 / (innerWidth * innerHeight)))
@@ -640,6 +640,7 @@ async function init() {
       orderDestination,
       tv,
       blocked,
+      rigStep: () => followPose(p, (settings.fov + chaseLens(p)) / p.zoom, camera.aspect, blocked),
       tractor,
       landAt,
       p,
