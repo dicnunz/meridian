@@ -1,6 +1,8 @@
 // Keep a real game running between look-development passes. Replace
 // shader strings only in this disposable test instance. Changes to the
 // finished game are always checked from an independent production build.
+import {walkTest} from './foot.js'
+import {installMeter,collecting,tally} from './meter.js'
 import {launch} from './browser.js'
 import {expose} from './frame.js'
 import {views} from './angles.js'
@@ -58,6 +60,10 @@ try{
    if(!str.trim())continue
    if(str==='exit'||str==='quit')break
    const o=str.startsWith('{')?JSON.parse(str):{shots:str.split(' ')[0],out:str.split(' ')[1],scale:+str.split(' ')[2]||1}
+   if(o.walk){
+     const record=await walkTest(page,o.walk==='quick')
+     writeFileSync('qa/lab/live-walk.json',JSON.stringify(record,null,1))
+   }
    if(o.watch)for(const key of o.watch.split(','))await watch(key)
    if(o.plant)console.log(await page.evaluate(s=>{
      const {scene}=check
@@ -119,7 +125,16 @@ try{
     for(const t of o.shots.split(',')){
       const v={...views.find(v=>v.slug===t),...o.view}
       assert(v.slug&&safe.test(v.slug),'Unknown camera')
+      if(o.profile){
+        await installMeter(page)
+        await collecting(page,true,o.profile==='sync')
+      }
       const result=await expose(page,v,o.scale||1,o.passes||2)
+      if(o.profile){
+         const frames=await collecting(page,false)
+         console.log('profile',tally(frames))
+         writeFileSync(dir+'/'+v.slug+'-cost.json',JSON.stringify(frames))
+      }
       const {image,...log}=result
       writeFileSync(dir+'/'+v.slug+'.jpg',Buffer.from(image,'base64'))
       writeFileSync(dir+'/'+v.slug+'.json',JSON.stringify(log))
