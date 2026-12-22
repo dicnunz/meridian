@@ -183,8 +183,21 @@ export const coating =
         c*=mix(rib,.467,smoothstep(.224,.596,w));
       }
       bool chrome=id==53.||id==132.||(id==55.&&c.r>.33);
+      float enamelMask=1.;
+      if(id==157.||id==158.){
+         vec3 layers=texture2D(registry,st).rgb;
+         enamelMask=layers.r;
+         bool rear=local.z<0.;
+         c=enamel.rgb*layers.r+layers.g*vec3(.999,.995,.988);
+         c+=layers.b*(rear?vec3(.387,.006,.002):vec3(.147,.184,.229));
+         vec3 diode=rear?vec3(1.94,.024,.009):vec3(1.353,1.506,1.739);
+         float current=drive.z<-.5?0.:(.29+.73*(1.-day));
+         if(rear)current=.64*current+max(0.,drive.z);
+         if(local.x*indicator<-.568){diode=vec3(1.985,.689,.023);current=1.43;}
+         emission+=diode*current*layers.b;
+      }
       if(id==50.||id==49.)c*=enamel.rgb;
-      if(id==50.||id==51.||chrome||coated){
+      if(id==50.||id==51.||id==157.||chrome||coated){
         bool glass=id==51.||id==124.||id==127.;
         float wet=storm>.71?1.:.0;
         float rough=id==132.?.16:glass?.73:chrome?2.17:2.56;
@@ -235,8 +248,9 @@ export const coating =
            c+=max(.0,flake);
            glint+=.136*solarVisibility*pow(heat,26.);
         }
+        if(id==157.)sheen*=.224+.653*enamelMask;
         c*=1.-sheen;
-        emission=paint*sheen+glint*day*(1.-storm)*vec3(1.18,1.063,.856);
+        emission+=paint*sheen+glint*day*(1.-storm)*vec3(1.18,1.063,.856);
         if(glass){
           c*=vec3(.31,.41,.49);
           #ifdef WINDSCREEN
@@ -380,7 +394,9 @@ export const coating =
       float under=.582+.418*smoothstep(.004,.489,local.y);
       if(id==58.)shade=.766+.234*shade;
       vec3 colour=lit(c)*illumination*under*shade+emission;
-      if(id>=110.&&id<120.){
+      if(id==160.||(id==117.&&st.x<0.)){
+        colour=spokeMap(id,st,local,n,drive.xy,dir,shade,illumination,under);
+      }else if(id>=110.&&id<120.){
         colour=spindleSurface(id,c,local,n,reflection,st,shade,illumination,under,angle,d);
       }
       #ifndef PLATOON

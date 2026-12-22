@@ -352,71 +352,37 @@ export function axle(B, s, e, w, variant, grade = 2) {
   }
 }
 
-// Preserve rim size and spoke pattern on the middle band without retaining
-// the caliper model, hex sockets and the two returns of every cast.
-export function wheelAtSpeed(B, s, e, w, variant) {
-  const r = rollingRadii[variant],
-    n = 18
-  const side = (u, a, h) => [s * (w - 0.015 + h), 0.37 + a * cos(tau * u), 1.44 * e + a * sin(tau * u)]
-  const ring = (profile, col, id, n = 18) => {
-    B.patch(n, outline(profile), (u, j) => side(u, ...profile[j]), col, id, true)
+// The middle and distant wheel still has a three-dimensional contact
+// surface and rolls round the same spindle. Preserve the machined pattern
+// with a 128 x 128 tangent map measured from the original casting.
+export function wheelAtSpeed(B, s, e, w, variant, far = false) {
+  const n = far ? 8 : 18,
+    x = far ? w + 0.029 : w - 0.015
+  const section = far
+    ? [
+        [0.349, -0.237],
+        [0.37, 0],
+      ]
+    : [
+        [0.347, -0.246],
+        [0.37, -0.193],
+        [0.37, -0.042],
+        [0.353, -0.009],
+        [0.319, 0],
+      ]
+  const at = (u, r, h) => [s * (x + h), 0.37 + r * cos(tau * u), 1.44 * e + r * sin(tau * u)]
+  B.patch(n, outline(section), (u, k) => at(u, ...section[k]), 0x222225, far ? 0 : rubber, true)
+  const begin = B.uv.length
+  const edge = section.at(-1)
+  const mat = far ? 160 : rubber
+  const hub = [s * (x + 0.001), 0.37, e * 1.44]
+  for (let i = 0; i < n; i++) {
+    B.triangle(hub, at(i / n, ...edge), at((i + 1) / n, ...edge), 0x98999b, mat)
   }
-  ring(
-    [
-      [0.28, -0.242],
-      [0.356, -0.21],
-      [0.37, -0.166],
-      [0.37, -0.042],
-      [0.34, -0.002],
-      [r, 0],
-    ],
-    0x27262a,
-    rubber,
-    n,
-  )
-  ring(
-    [
-      [r, 0.001],
-      [r - 0.015, 0.002],
-    ],
-    0x909397,
-    cut,
-    n,
-  )
-  ring(
-    [
-      [r - 0.014, 0.001],
-      [r - 0.015, -0.042],
-      [0.003, -0.042],
-    ],
-    0x303134,
-    rough,
-    n,
-  )
-  const count = [6, 6, 10, 6, 6, 5, 8, 7][variant]
-  const width = ((variant === 5 ? 0.173 : variant === 1 ? 0.28 : 0.221) * 6) / count
-  for (let j = 0; j < count; j++) {
-    const angle = j / count + 0.021
-    B.patch(
-      1,
-      1,
-      (u, v) =>
-        side(
-          angle + (v - 0.5) * (u ? 0.171 : 0.392) * width + 0.019 * u,
-          u ? r - 0.012 : 0.041,
-          u ? -0.003 : -0.012,
-        ),
-      variant === 5 ? 0x9da3ac : finishes[variant],
-      spokeId,
-    )
+  for (let i = begin; i < B.uv.length; i += 2) {
+    const j = 1.5 * i
+    B.uv[i] = -(1536 + 128 * (variant % 4) + 64 + 155 * (B.positions[j + 2] - 1.44 * e)) / 2048
+    B.uv[i + 1] = (128 * (variant >> 2) + 64 + 155 * (B.positions[j + 1] - 0.37)) / 1024
+    B.slopes.push(i / 2, s, 0, 0)
   }
-  ring(
-    [
-      [0.057, -0.015],
-      [0.001, -0.011],
-    ],
-    0x58595d,
-    spokeId,
-    8,
-  )
 }

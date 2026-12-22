@@ -9,6 +9,10 @@ import { moving, coating } from './valley/lacquer.js'
 // A small station registry with letterpress numbers for both bumpers.
 function registrations() {
   const c = details()
+  // The last quarter of this existing sampler carries the paint,
+  // trim and light masks for distant cars. Share its mip chain.
+  const stamp = U.radiators?.value?.image
+  if (stamp) c.getContext('2d').drawImage(stamp, 0, 768)
   const tx = new T.CanvasTexture(c)
   tx.anisotropy = 2
   return tx

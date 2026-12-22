@@ -69,6 +69,32 @@ function mirror(d, s) {
       v0 === 0 && v1 === 1,
     )
   }
+  if (!fine) {
+    shell(
+      [
+        [1, 1, 0.009],
+        [0.785, 0.886, 0.068],
+        [0.005, 0.005, 0.101],
+      ],
+      white,
+      paint,
+      0,
+      1,
+      7,
+    )
+    shell(
+      [
+        [1, 1, 0.009],
+        [0.003, 0.003, -0.007],
+      ],
+      0x515860,
+      132,
+      0,
+      1,
+      7,
+    )
+    return
+  }
   const contour = fine
     ? [
         [0.947, 0.911, -0.006],
@@ -212,7 +238,7 @@ function doors(d, s) {
 function skirt(d, s) {
   const { B, w, r, fine, gt, sport, lux, high, base, waist, side } = d
   const half = 1.44 - r - 0.024
-  const boundary = seq(fine ? 20 : 6, -half, half)
+  const boundary = seq(fine ? 20 : 3, -half, half)
   const row = (z, profile) => {
     const [x, y] = profile
     const up = sport ? 0.046 * ease(0.492, 1, abs(z)) : high ? 0.018 : 0

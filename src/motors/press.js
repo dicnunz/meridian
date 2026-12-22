@@ -171,8 +171,10 @@ export function stamp(B, G, variant, tier, parked) {
     if (d >= r) return mix(0.37, base, (d - r) / 0.022)
     return 0.37 + sqrt(max(0, r * r - d * d))
   }
-  const ring = seq(fine ? 32 : 8).map((t) => L - r * cos(PI * t))
-  const arch = [L - r - 0.022, L - r - 0.009, ...ring, L + r + 0.009, L + r + 0.022]
+  const ring = seq(fine ? 32 : 6).map((t) => L - r * cos(PI * t))
+  const arch = fine
+    ? [L - r - 0.022, L - r - 0.009, ...ring, L + r + 0.009, L + r + 0.022]
+    : [L - r - 0.022, ...ring, L + r + 0.022]
   const stations = reflect(
     sorted([...(fine ? seq(10, 0, 0.943) : [0, 0.793]), ...arch, L + r + 0.038, join]),
   )
@@ -181,18 +183,18 @@ export function stamp(B, G, variant, tier, parked) {
         0, 0.037, 0.079, 0.127, 0.168, 0.204, 0.262, 0.334, 0.401, 0.472, 0.539, 0.591, 0.628, 0.646, 0.671,
         0.702, 0.732, 0.781, 0.84, 0.88, 0.913, 0.944, 0.965, 0.983, 0.995, 1,
       ]
-    : [0, 0.147, 0.426, 0.539, 0.591, 0.64, 0.725, 0.864, 0.958, 1]
+    : [0, 0.209, 0.561, 0.741, 0.895, 1]
   const toArc = new Map(stations.map((z) => [z, inverse((archHeight(z) - base) / (crown(z) - base))]))
   const rails = reflect(
     fine
       ? [...seq(12, 0, 0.447), ...seq(11, 0.447, roofLine).slice(1), ...seq(5, roofLine, 1).slice(1)]
-      : [...seq(4, 0, 0.447), ...seq(4, 0.447, roofLine).slice(1), 1],
+      : [0, 0.171, 0.354, 0.542, 0.683, roofLine, 1],
   )
   const opening = rails.filter((x) => abs(x) <= roofLine + 1e-7)
   const ends = rails.filter((x) => x >= roofLine - 1e-7)
-  const fore = seq(fine ? 23 : 5, nose, join)
+  const fore = seq(fine ? 23 : 3, nose, join)
   const stern = seq(fine ? (wagon ? 4 : 7) : 2, -join, rear)
-  const between = seq(fine ? 25 : 6, rear, nose)
+  const between = seq(fine ? 25 : 4, rear, nose)
   return {
     B,
     G,
@@ -295,7 +297,7 @@ export function shell(d) {
       const deep = w - 0.394
       const inner = (z) => [s * deep, archHeight(z), z]
       const at = (z) => sideAt(z, toArc.get(z))
-      B.patch(lip, [0, 0.121, 1], (z, k) => blend(at(z), inner(z), k), rubber)
+      B.patch(lip, fine ? [0, 0.121, 1] : [0, 1], (z, k) => blend(at(z), inner(z), k), rubber)
       B.patch(lip, [0, 1], (z, k) => [s * deep, mix(base - 0.011, archHeight(z), k), z], soot)
       if (fine) {
         // A folded sheet edge with a return into each well. The outer
@@ -346,6 +348,7 @@ export function shell(d) {
       else if (i === rails.length - 1) B.triangle(foot(a), end(b, 0), end(a, 0), rubber)
       else B.quad(foot(a), foot(b), end(b, 0), end(a, 0), rubber)
     }
-    if (e > 0 || !d.utility) B.patch(e > 0 ? fore : stern, rails, (z, q) => deck(z, q), white, paint)
+    if (e > 0 || !d.utility || !fine)
+      B.patch(e > 0 ? fore : stern, rails, (z, q) => deck(z, q), white, paint)
   }
 }

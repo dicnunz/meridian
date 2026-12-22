@@ -4,6 +4,7 @@
 const exact = new Set([
   'height',
   'cumulus',
+  'radiators',
   'hallField',
   'biomes',
   'shophands',

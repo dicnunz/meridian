@@ -1,7 +1,7 @@
 import { roofRack } from './estate.js'
 import { pickupBed, tailgate } from './cargo.js'
 import { stretch } from './platform.js'
-import { outline } from './horizon.js'
+import { endMasks, outline } from './horizon.js'
 import { stamp, shell } from './press.js'
 import { rearPanel } from './stern.js'
 import { nosePanel } from './nose.js'
@@ -15,11 +15,15 @@ export function coach(B, G, variant, tier, parked) {
     shell(d)
     surround(d)
     if (d.wagon) roofRack(d)
-    nosePanel(d)
-    if (d.utility) {
-      pickupBed(d)
-      tailgate(d)
-    } else rearPanel(d)
+    if (tier === 1) {
+      endMasks(d)
+    } else {
+      nosePanel(d)
+      if (d.utility) {
+        pickupBed(d)
+        tailgate(d)
+      } else rearPanel(d)
+    }
     fittings(d)
     trimCabin(d)
   }

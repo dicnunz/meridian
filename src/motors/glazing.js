@@ -21,12 +21,12 @@ import {
 function aperture(d, at, flank, front, limits, edges, point, centre, chrome) {
   const { B, G, gt, high, sport, fine, near, utility } = d
   const [low, highV] = limits
-  const H = fine ? (near ? 23 : 16) : 6,
+  const H = fine ? (near ? 23 : 16) : 4,
     count = fine ? (near ? 21 : 13) : 5
-  const pad = fine ? 5 : 2
+  const pad = fine ? 5 : 1
   const rows = fine
     ? [0, 0.016, 0.044, 0.104, ...seq(8, 0.173, 0.813), 0.901, 0.951, 0.979, 0.994, 1]
-    : [0, 0.146, 0.5, 0.859, 1]
+    : [0, 0.33, 0.788, 1]
   const border = (v, bias = 0) => edges(v).map((a, i) => a + bias * (i ? -1 : 1))
   const unit = (t, v) => at(t, v)
   for (const side of sides) {
@@ -55,7 +55,7 @@ function aperture(d, at, flank, front, limits, edges, point, centre, chrome) {
   const shadow = flank ? 0.009 : 0.018
   const seal = (u, v) => pane(u, v, 0.002)
   for (const i of [0, 1]) {
-    B.patch(1, rows, (t, v) => seal(mix(i, 1 - i, t * vertical), v), 0x13181b)
+    if (fine) B.patch(1, rows, (t, v) => seal(mix(i, 1 - i, t * vertical), v), 0x13181b)
     B.patch(H, 1, (u, t) => seal(u, mix(i, 1 - i, t * across)), 0x13181b)
     if (!fine) continue
     const edging = flank && chrome
@@ -82,7 +82,13 @@ function aperture(d, at, flank, front, limits, edges, point, centre, chrome) {
         const x = clamp(((z - start) / (end - start) - a) / (b - a)) + u * (gt ? 0.008 : 0.018)
         return pane(x, v, h)
       }
-      B.patch([-1, -0.8, 0.8, 1], rows, (u, v) => split(u, v, 0.004 + 0.004 * (1 - u * u)), 0x10151a, 60)
+      B.patch(
+        fine ? [-1, -0.8, 0.8, 1] : [-1, 1],
+        rows,
+        (u, v) => split(u, v, 0.004 + 0.004 * (1 - u * u)),
+        0x10151a,
+        60,
+      )
       if (fine)
         for (const e of sides)
           bead(
@@ -105,7 +111,7 @@ function aperture(d, at, flank, front, limits, edges, point, centre, chrome) {
         const x = clamp(((z - start) / (end - start) - a) / (b - a))
         return pane(x + (d.high ? 0.021 : 0.014) * u, v, 0.002 + 0.009 * (1 - u * u))
       }
-      B.patch([-1, -0.881, -0.8, 0.702, 0.909, 1], rows, join, 0x171b20, 60)
+      B.patch(fine ? [-1, -0.881, -0.8, 0.702, 0.909, 1] : [-1, 1], rows, join, 0x171b20, 60)
       if (fine) {
         for (const s of sides)
           bead(
@@ -196,8 +202,8 @@ export function surround(d) {
   d.roof = roof
   d.sideAt = sideAt
   d.screen = screen
-  const U = fine ? 20 : 5,
-    V = fine ? seq(22, -1, 1) : seq(6, -1, 1)
+  const U = fine ? 20 : 3,
+    V = fine ? seq(22, -1, 1) : seq(4, -1, 1)
   B.patch(U, V, roof, white, paint)
   for (const s of sides) {
     const point = (a, v) => [...sideAt(s, a, v), s, 0, 0]

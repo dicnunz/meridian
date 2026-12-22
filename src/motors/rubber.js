@@ -2,6 +2,27 @@
 // above Nyquist fade to an average pigment before they can flash on motion.
 export const turningMetal = `
 uniform sampler2D registry;
+vec3 spokeMap(float id,vec2 uv,vec3 p,vec3 n,vec2 spin,vec3 view,float shade,float diffuse,float under) {
+  vec3 rim=texture2D(registry,vec2(-uv.x,uv.y)).rgb;
+  float tyre=1.-smoothstep(.183,.38,rim.r);
+  float metal=1.-tyre;
+  float shaft=max(0.,p.y-.38);
+  float cover=.84+.16*smoothstep(.014,.167,p.y)-.228*smoothstep(.14,.37,shaft);
+  vec3 colour=vec3(.964,.97,1.)*rim.r;
+  vec2 axis=mat2(spin.x,spin.y,-spin.y,spin.x)*(2.*rim.gb-1.);
+  float intensity=0.;
+  if(id!=160.){
+    vec3 z=cross(n,vec3(0.,sign(p.x),0.));
+    vec3 y=cross(z,n)*sign(p.x);
+    vec3 normal=normalize(n+.873*(y*axis.x+z*axis.y));
+    vec3 shine=reflect(view,normal);
+    float sunDot=max(0.,dot(shine,sun));
+    float sky=smoothstep(-.341,.576,shine.y);
+    intensity=metal*(.045+.127*sky+.82*pow(sunDot,57.))*(1.-.739*storm);
+    diffuse+=.411*max(0.,dot(normal,sun))*day;
+  }else intensity=.092*metal;
+  return (lit(colour)*shade*diffuse*under+intensity*day*vec3(1.,.992,.956))*cover;
+}
 float movingRib(float t,float width,float frequency){
   float d=abs(fract(t+.5)-.5);
   float r=max(.001,frequency);

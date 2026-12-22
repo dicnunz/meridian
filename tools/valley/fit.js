@@ -1,6 +1,7 @@
 // Refit a running QA instance. Reuse its THREE geometry IDs and replace
 // the attribute buffers so a GPU frame sees exactly the latest source mesh.
 import { build } from 'esbuild'
+import { readFileSync } from 'node:fs'
 import { archive } from '../encode.js'
 import assert from 'node:assert/strict'
 function pack(attr) {
@@ -42,6 +43,15 @@ export async function audit(page, o) {
   if (o.stamps) {
     const { transfers } = await import('../../src/motors/lettering.js?stamp=' + Date.now())
     const canvas = await page.evaluateHandle(transfers)
+    await page.evaluate(
+      async ([c, url]) => {
+        const tex = new Image()
+        tex.src = url
+        await tex.decode()
+        c.getContext('2d').drawImage(tex, 0, 768)
+      },
+      [canvas, 'data:image/png;base64,' + readFileSync('assets/radiators.png').toString('base64')],
+    )
     await page.evaluate((tex) => {
       const m = check.U.registry.value
       m.dispose()
@@ -114,7 +124,7 @@ export async function audit(page, o) {
             at,
             paint: o.paint === 'varied' ? car * 16 + [12, 5, 10, 6, 7, 13, 8, 2][car] : o.paint,
             source: o.colour ?? (at === 1 ? 21 : 93),
-            level,
+            level: o.targetTier ?? level,
             parked: o.stationary ?? parked,
             body: shape(body),
             windows: shape(windows),
