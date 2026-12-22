@@ -356,8 +356,8 @@ export function axle(B, s, e, w, variant, grade = 2) {
 // surface and rolls round the same spindle. Preserve the machined pattern
 // with a 128 x 128 tangent map measured from the original casting.
 export function wheelAtSpeed(B, s, e, w, variant, far = false) {
-  const n = far ? 8 : 18,
-    x = far ? w + 0.029 : w - 0.015
+  const n = far ? 10 : 18,
+    x = w - 0.015
   const section = far
     ? [
         [0.349, -0.237],

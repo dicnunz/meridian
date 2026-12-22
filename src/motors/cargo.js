@@ -30,7 +30,7 @@ const liner = 0x303236
 export function pickupBed(d) {
   const { B, fine, rails, deck, join, rear, side } = d
   const points = []
-  const longSide = seq(fine ? 32 : 12, -join, rear)
+  const longSide = seq(fine ? 32 : 6, -join, rear)
   for (const q of rails.slice(0, -1)) {
     const p = deck(-join, q)
     points.push([p, p[0] / deck(-join, 1)[0], -1])

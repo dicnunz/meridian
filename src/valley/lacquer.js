@@ -217,6 +217,15 @@ export const coating =
          emission+=diode*current*layers.b;
       }
       if(id==50.||id==49.)c*=enamel.rgb;
+      if(id==49.||id==158.||id==159.){
+        bool glazing=id==159.;
+        vec3 spec=lightProbe(reflection,glazing?2.1:3.28);
+        float heat=pow(max(.0,dot(reflection,sun)),glazing?147.:69.);
+        float sheen=glazing?.264+.389*angle:(.127+.237*angle)*(.37+.63*enamelMask);
+        if(glazing)c*=vec3(.35,.414,.531);
+        c*=1.-sheen;
+        emission+=spec*sheen+.48*solarVisibility*heat*day*(1.-storm);
+      }
       if(id==50.||id==51.||id==157.||chrome||coated){
         bool glass=id==51.||id==124.||id==127.;
         float wet=storm>.71?1.:.0;

@@ -1,6 +1,6 @@
 import { wheelAtSpeed } from './alloy.js'
 import { plate } from './nose.js'
-import { sin, cos, tau, mix, sides, white, rubber, plus, seq } from './form.js'
+import { cos, PI, mix, sides, white, rubber, blend, seq, reflect, fair, gradient, sorted } from './form.js'
 // Silhouettes for the outermost band are taken from the same roof,
 // shoulder and wheel stations as the full bodies.
 // Each end reuses a projection of that car's actual trim, luminaires and
@@ -21,7 +21,7 @@ export function endMasks(d, far = false) {
   for (const e of sides) {
     const begin = B.uv.length
     const qs = far ? [-1, -0.647, 0, 0.647, 1] : rails
-    const levels = far ? [0, 0.547, 1] : heights
+    const levels = far ? [0, 0.787, 1] : heights
     B.patch(qs, levels, (q, v) => face(e, q, v), white, far ? 158 : 157)
     for (let i = begin; i < B.uv.length; i += 2) {
       const j = i * 1.5
@@ -56,39 +56,83 @@ export function outline(d) {
     utility,
     roofLine,
   } = d
-  const stations = [-d.join, rear, -0.14, nose, d.join]
-  const roof = (s, v) => [s * (top - 0.018 * v), height - (high ? 0.091 : 0.087), mix(back, front, v)]
+  const shoulder = [-1, -0.647, 0, 0.647, 1]
+  const cap = 0.087
+  const roof = (q, t) => [q * (top - 0.018 * t), height - cap * q * q, mix(back, front, t)]
+  const foot = d.L - d.r - 0.022,
+    heel = d.L + d.r + 0.022
+  const opening = seq(4).map((t) => d.L - d.r * cos(PI * t))
+  const seam = [-d.join, rear, (rear + nose) / 2, nose, d.join]
+  const stations = sorted([...reflect([0, foot, ...opening, heel, d.join]), ...seam])
   for (const s of sides) {
-    B.patch(stations, [0, 0.668, 1], (z, v) => side(s, z, v), white, 49)
-    B.quad(deck(rear, s), deck(nose, s), roof(s, 1), roof(s, 0), 0x2c363f)
-    const split = utility ? 0.811 : 0.463
-    B.quad(
-      ...[0, 1].flatMap((k) => {
-        const a = k ? [split + 0.026, split - 0.026] : [split - 0.026, split + 0.026]
-        return a.map((t) => plus(k ? roof(s, t) : deck(mix(rear, nose, t), s), s * 0.018, 0, 0))
-      }),
-      0x222426,
+    const at = (z, t) => side(s, z, t)
+    const arc = (z, t) => mix(d.inverse((d.archHeight(z) - base) / (d.crown(z) - base)), 1, t)
+    const upper = (z) => {
+      // Keep the simplified upper shoulder welded to the cab in profile.
+      const i = Math.max(
+        1,
+        seam.findIndex((v) => v >= z),
+      )
+      const a = seam[i - 1],
+        b = seam[i]
+      return blend(deck(a, s), deck(b, s), (z - a) / (b - a))
+    }
+    fair(
+      B,
+      stations,
+      [0, 0.787, 1],
+      (z, t) => (t === 1 ? upper(z) : at(z, arc(z, t))),
+      white,
+      49,
+      (z, t) => gradient(at, z, arc(z, t)),
     )
-    for (const e of sides) wheelAtSpeed(B, s, e, w, d.variant, true)
+    // Bonded dark windows between painted pillars. The top and lower
+    // seams are shared with the bonnet and the curved edge of the roof.
+    const line = (u, t) => blend(deck(mix(rear, nose, u), s), roof(s, u), t)
+    const sideGlass = (u, t) => line(mix(0.104 + 0.008 * t, 0.944 - 0.024 * t, u), 0.094 + 0.836 * t)
+    B.patch([0, 0.5, 1], 1, (u, t) => sideGlass(u, t), 0x434d56, 159)
+    for (const i of [0, 1]) {
+      B.patch(1, 1, (v, t) => blend(line(i, t), sideGlass(i, t), v), white, 49)
+      B.patch(2, 1, (u, t) => blend(line(u, i), sideGlass(u, i), t), white, 49)
+    }
+    if (!utility)
+      B.patch(
+        1,
+        1,
+        (u, t) => {
+          const p = sideGlass((d.sport ? 0.398 : 0.518) + 0.046 * (u - 0.5), t)
+          p[0] += s * 0.019
+          return p
+        },
+        0x171a1d,
+      )
+    for (const e of sides) {
+      // Recess the wheel into a real arch even at distance.
+      const hub = [s * (w - 0.243), 0.34, d.L * e]
+      const edge = stations.filter((z) => z * e >= foot && z * e <= heel).map((z) => at(z, arc(z, 0)))
+      for (let i = 1; i < edge.length; i++) B.triangle(edge[i - 1], edge[i], hub, rubber)
+      wheelAtSpeed(B, s, e, w - 0.011, d.variant, true)
+    }
   }
-  B.patch(
-    seq(4, -1, 1),
-    1,
-    (x, a) => [x * (top - 0.018 * a), height - 0.087 * x * x, mix(back, front, a)],
-    white,
-    49,
-  )
+  B.patch(1, 1, (u, v) => [(2 * u - 1) * (w - 0.21), base, (2 * v - 1) * d.join], rubber)
+  B.patch(shoulder, 1, roof, white, 49)
   for (const e of sides) {
-    const bank = (q, v) => face(e, q, v)
     const z = e > 0 ? nose : rear
-    B.patch([-1, -0.647, 0, 0.647, 1], [0, 1], (q, t) => (t ? bank(q, 1) : deck(z, q)), white, 49)
     B.patch(
-      [-1, 0, 1],
+      shoulder,
       [0, 1],
-      (q, t) =>
-        t ? [q * (top - (e > 0 ? 0.018 : 0)), height - 0.087 * q * q, e > 0 ? front : back] : deck(z, q),
-      0x2c3641,
+      (q, t) => (t ? face(e, q, 1) : deck(z, q)),
+      utility && e < 0 ? 0x41403f : white,
+      utility && e < 0 ? 0 : 49,
     )
+    const plane = (q, t) => blend(deck(z, q), roof(q, e > 0 ? 1 : 0), t)
+    const screen = (q, t) => plane(0.899 * q, 0.073 + 0.842 * t)
+    B.patch(shoulder, 1, screen, 0x586775, 159)
+    for (const s of sides) {
+      B.patch(1, 1, (u, t) => blend(plane(s, t), screen(s, t), u), white, 49)
+      const y = s > 0 ? 1 : 0
+      B.patch(shoulder, 1, (q, t) => blend(plane(q, y), screen(q, y), t), white, 49)
+    }
   }
   endMasks(d, true)
 }

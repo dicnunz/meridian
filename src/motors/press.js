@@ -171,12 +171,12 @@ export function stamp(B, G, variant, tier, parked) {
     if (d >= r) return mix(0.37, base, (d - r) / 0.022)
     return 0.37 + sqrt(max(0, r * r - d * d))
   }
-  const ring = seq(fine ? 32 : 6).map((t) => L - r * cos(PI * t))
+  const ring = seq(fine ? 32 : 8).map((t) => L - r * cos(PI * t))
   const arch = fine
     ? [L - r - 0.022, L - r - 0.009, ...ring, L + r + 0.009, L + r + 0.022]
     : [L - r - 0.022, ...ring, L + r + 0.022]
   const stations = reflect(
-    sorted([...(fine ? seq(10, 0, 0.943) : [0, 0.793]), ...arch, L + r + 0.038, join]),
+    sorted([...(fine ? seq(10, 0, 0.943) : [0, 0.478, 0.823]), ...arch, L + r + 0.038, join]),
   )
   const heights = fine
     ? [
@@ -290,7 +290,7 @@ export function shell(d) {
       (z, v) => sideAt(z, lookup(z, v)),
       white,
       paint,
-      fine ? (z, v) => gradient(sideAt, z, lookup(z, v)) : null,
+      (z, v) => gradient(sideAt, z, lookup(z, v)),
     )
     for (const e of sides) {
       const lip = arch.map((z) => e * z)
@@ -348,7 +348,6 @@ export function shell(d) {
       else if (i === rails.length - 1) B.triangle(foot(a), end(b, 0), end(a, 0), rubber)
       else B.quad(foot(a), foot(b), end(b, 0), end(a, 0), rubber)
     }
-    if (e > 0 || !d.utility || !fine)
-      B.patch(e > 0 ? fore : stern, rails, (z, q) => deck(z, q), white, paint)
+    if (e > 0 || !d.utility) B.patch(e > 0 ? fore : stern, rails, (z, q) => deck(z, q), white, paint)
   }
 }

@@ -16,6 +16,7 @@ export function coach(B, G, variant, tier, parked) {
     surround(d)
     if (d.wagon) roofRack(d)
     if (tier === 1) {
+      if (d.utility) pickupBed(d)
       endMasks(d)
     } else {
       nosePanel(d)

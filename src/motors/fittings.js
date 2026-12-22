@@ -206,7 +206,6 @@ function doors(d, s) {
     rear,
     base,
   } = d
-  if (!fine) return
   const paired = !utility && !gt
   const front = gt ? 0.668 : high ? 0.938 : 0.929
   const back = utility ? -0.559 : gt ? -0.521 : -1.173
@@ -224,9 +223,37 @@ function doors(d, s) {
       const z = mix(foot, topZ, f) + 0.016 * sin(t * tau) - 0.016 * sin(0.125 * tau) * (1 - f)
       return side(s, z, t, 0.00175)
     }
+    if (!fine) {
+      B.patch(
+        1,
+        [0, 0.12, 0.38, 0.61, 0.79, 0.918],
+        (u, v) => plus(sweep(v), s * 0.013, 0, (u - 0.5) * 0.011),
+        0x191a1a,
+      )
+      continue
+    }
     const leg = seq(29).map(sweep)
     const belt = seq(8, 0.987, roofLine).map((q) => deck(topZ, s * q, 0.002))
     bead(B, leg.concat(belt), 0.00255, 0x171817, 0, 5, [s, 0, 0])
+  }
+  if (!fine) {
+    const latch = (z, t) =>
+      B.patch(
+        2,
+        [0, 0.65, 1],
+        (u, v) =>
+          waist(
+            s,
+            z + 0.202 * (u - 0.5),
+            t + 0.04 * (v - 0.51) - u * 0.011,
+            0.016 + 0.012 * Math.sin(Math.PI * u) + 0.013 * v,
+          ),
+        0xa2a29d,
+        metal,
+      )
+    latch((paired ? post : back) + 0.169, high ? 0.812 : gt ? 0.805 : 0.823)
+    if (paired) latch(back + 0.182, 0.86)
+    return
   }
   const outline = seq(19, rearSill, frontSill).map((z) => side(s, z, 0.125, 0.003))
   bead(B, outline, 0.0025, 0x191b1c, 0, 5, [s, 0, 0])
@@ -297,13 +324,18 @@ function skirt(d, s) {
 }
 function gills(d, s) {
   const { B, G, fine, gt, sport, high, waist, side } = d
-  if (!sport || !fine) return
+  if (!sport) return
   const at = (u, v, h) => {
     const a = (u + 1) * 0.5,
       b = (v + 1) * 0.5
     const z = gt ? 0.724 + 0.363 * a + 0.027 * b : 0.99 + 0.257 * a
     const t = gt ? 0.642 + 0.029 * a + 0.112 * b : 0.834 + 0.027 * a + 0.044 * b
     return waist(s, z, t, h)
+  }
+  if (!fine) {
+    B.patch(4, 1, (u, v) => at(2 * u - 1, 2 * v - 1, 0.016), 0x1b1c1d)
+    B.patch(4, 1, (u, v) => at(2 * u - 1, 0.16 * v - 0.09, 0.022), 0xa6a19d, metal)
+    return
   }
   B.patch(16, 4, (u, v) => at(2 * u - 1, 2 * v - 1, 0.0067), 0x222426, 131)
   for (const v of [-1, 1]) {

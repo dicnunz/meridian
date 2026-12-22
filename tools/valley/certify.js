@@ -89,6 +89,6 @@ function certify(i, level) {
     }
   }
 }
-for (let i = 0; i < 8; i++) for (let j of [1, 2]) certify(i, j)
+for (let i = 0; i < 8; i++) for (let j of [0, 1, 2]) certify(i, j)
 console.log(checks, 'rays', mistakes, 'failed checks')
 if (process.env.STRICT) assert.equal(mistakes, 0)
