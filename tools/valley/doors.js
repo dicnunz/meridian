@@ -64,6 +64,53 @@ export async function audit(page, o) {
     [after.mode, after.paused, after.panels, after.x, after.z],
     ['walk', false, [], empty.x, empty.z],
   )
+  // "still" leaves the clock at the first frame. Check the entire
+  // transfer. No prompt or drift while moving through the doorway.
+  async function cross(board) {
+    const trial = await page.evaluate(() => {
+      const { p, move, nearby } = check
+      const d = p.carStep
+      if (!d) return null
+      const use = document.getElementById('use')
+      const tag = () => {
+        nearby()
+        return !use.hidden
+      }
+      const hints = [tag()]
+      const spot = [p.x, p.z]
+      let sweep = 0,
+        catches = 0,
+        max = 0,
+        frames = 0
+      while (p.carStep && frames < 360) {
+        move(1 / 120)
+        const s = p.carStep
+        if (s) {
+          if (s.angle > max) max = s.angle
+          if (s.angle > 0.03) sweep++
+          if (s.firstGrip > 0.997 && s.closeGrip > 0.996) catches++
+          if (!(frames % 12)) hints.push(tag())
+        }
+        frames++
+      }
+      return {
+        board: d.board,
+        hints,
+        frames,
+        max,
+        sweep,
+        catches,
+        length: d.length,
+        done: !p.carStep,
+        drift: Math.hypot(p.x - spot[0], p.z - spot[1]),
+      }
+    })
+    assert(trial && trial.done && trial.board === board)
+    assert(trial.hints.every((n) => !n))
+    assert(trial.frames >= 120 && Math.abs(trial.frames / 120 - trial.length) < 0.00834)
+    assert(trial.sweep > 30 && trial.max > 0.42 && trial.catches > 1)
+    assert(trial.drift < 0.001)
+  }
   for (const x of [-3.859, -9.811]) {
     await page.evaluate(({ S, x }) => check.landAt(S.x + x + 1.85, S.z + 30.14, -Math.PI / 2, -0.11), {
       S: base,
@@ -74,10 +121,12 @@ export async function audit(page, o) {
     await page.keyboard.press('e')
     const front = await state('boarded')
     assert(!front.bad && front.mode === 'drive' && front.borrow)
+    await cross(true)
     await page.keyboard.press('c')
     assert.equal((await state('behind')).view, 3)
     await page.keyboard.press('c')
     await page.keyboard.press('e')
+    await cross(false)
     const foot = await state('parked')
     assert(!foot.bad && foot.mode === 'walk' && !foot.borrow)
     assert.equal(foot.action, 'Get in')
