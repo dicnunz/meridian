@@ -1,10 +1,11 @@
+import { hallCard, signatories, originals } from './downtown/licenses.js'
 import { connect, over, landingSide, bridgeHeight } from './downtown/link.js'
 import { X, Z, L, C, N, shift, blocksOf, urban, ground, hash, clamp, mix, smooth, wrap } from './land.js'
 
 export const flightRun = 5.44,
   landing = 1.383,
   hallWidth = 4.056
-export const venues = ['Lightwell Gallery', 'Juniper Books', 'The Winter Garden', 'Copper Market']
+export const venues = signatories
 const rows = new Map()
 const signs = [-1, 1]
 
@@ -56,6 +57,7 @@ function measure(lot, i, j) {
   const roof = grade - 4 + h + (type === 0 && h >= 32 ? 3.304 : 1.042)
   const setback = type === 0 && h >= 32
   const kind = Math.floor(hash(key, u * 9 + v, 3121) * venues.length)
+  const tenant = hallCard(i, j, u, v, kind)
   const id = ['city', i & 63, j, u, v].join('/')
   return {
     id,
@@ -76,7 +78,8 @@ function measure(lot, i, j) {
     roof,
     rx: width * (setback ? 0.69 : 0.995),
     rz: depth * (setback ? 0.748 : 0.996),
-    name: venues[kind],
+    tenant,
+    name: tenant.name,
     atrium: true,
     angle: side > 0 ? 0 : Math.PI,
     x: a + side * (width + 2.122),
@@ -225,10 +228,5 @@ export function shopPin(d, s = d.v > 0 ? -1 : 1) {
   return { ...view, plot: d.id, name: d.name, kind: d.lift ? 'Roof garden' : 'Arcade', roof: d.lift }
 }
 export function landmarks() {
-  return [
-    [17, -14, -1, 1],
-    [-5, 7, 1, -1],
-    [-16, -5, -1, 1],
-    [-3, 21, -1, -1],
-  ].map((p) => shopPin(premise(...p)))
+  return originals.map((p) => shopPin(premise(...p)))
 }

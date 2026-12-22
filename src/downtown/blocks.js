@@ -1,6 +1,7 @@
 // Extend the existing town survey. The arcade stair at either end of
 // a block and the external lift on its flank both have to stay usable.
 // Set out each new bay from the measured wall towards the street.
+import { licenceNumber, shopCard } from './licenses.js'
 import { X, Z, blocksOf, urban, shift, hash, ground } from '../land.js'
 import { towerStyle, premise } from '../cityPlans.js'
 import { pillar } from '../viaduct.js'
@@ -73,6 +74,9 @@ function shop(t, wall, lo, hi, key) {
     : show === 11
       ? 496 + floor(hash(seed, t.key, 716) * 16)
       : 400 + floor(hash(seed, t.key, 772) * 96)
+  const number = licenceNumber(t, wall, key)
+  const ticket = shopCard(number)
+  const tenant = t.entry?.tenant || ticket
   const awning = t.style === 1 || (t.style === 2 && t.entry) || q < 0.196
   const stone = t.style === 0 || t.style === 3 || (t.type === 0 && q < 0.548)
   const glass = t.style === 5 || (t.type === 1 && q < 0.635)
@@ -112,7 +116,9 @@ function shop(t, wall, lo, hi, key) {
   return {
     ...normal,
     w,
-    seed,
+    seed: ticket.code * 17 + (seed & 15),
+    number,
+    tenant,
     lo,
     hi,
     y,

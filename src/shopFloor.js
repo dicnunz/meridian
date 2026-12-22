@@ -1,3 +1,4 @@
+import { enamelBoard } from './downtown/composing.js'
 import { plantBorders } from './streetGarden.js'
 import { Batch } from './batch.js'
 import { rng } from './land.js'
@@ -24,6 +25,21 @@ function frame(B, x, y, z, w, h, a, art, mat = iron, thickness = 0.078) {
     si = Math.sin(a)
   const horizontal = Math.abs(co) > 0.99
   B.box(x, y, z, horizontal ? w + 0.126 : thickness, h + 0.132, horizontal ? thickness : w + 0.126, mat, 14)
+  if (art?.genre) {
+    const d = thickness * 0.5 + 0.012
+    enamelBoard(
+      B,
+      art,
+      x + si * d,
+      y,
+      z + co * d,
+      w,
+      h,
+      a,
+      enamel[art.genre === 'gallery' ? 0 : art.genre === 'print' ? 1 : art.genre === 'florist' ? 2 : 3],
+    )
+    return
+  }
   const p = (u, v) => [
     x + u * co + si * (thickness * 0.5 + 0.012),
     y + v,
@@ -92,13 +108,13 @@ function lobby(k) {
       for (let j = -12; j <= 12; j++) {
         B.box(a - face * 0.107, 1.989, mid + (j * w) / 25, 0.079, 3.766, 0.092, wood, 52)
       }
-      const label = kind === 3 ? 166 : kind === 1 ? 167 : kind === 2 ? 162 : 160
+      const label = kind === 3 ? 166 : kind === 1 ? 167 : d.tenant
       frame(B, a - face * 0.177, 2.034, mid, Math.min(w * 0.829, 4.234), 0.947, -angle * face, label, brass)
       B.box(a - face * 0.183, 3.701, mid, 0.149, 0.053, w * 0.938, chalk, 91)
     }
     const y = clear - 0.44
     // A projecting enamel board on each side of the arcade.
-    frame(B, 0, y + 0.36, s * (depth + 2.932), 5.284, 1.261, s > 0 ? 0 : Math.PI, 160 + kind, brass, 0.163)
+    frame(B, 0, y + 0.36, s * (depth + 2.932), 5.284, 1.261, s > 0 ? 0 : Math.PI, d.tenant, brass, 0.163)
     frame(B, 0, y - 0.162, s * (depth - 0.288), 2.619, 0.636, s > 0 ? Math.PI : 0, 165, col, 0.111)
     B.box(0, 0.018, s * (depth - 1.087), 3.035, 0.024, 1.526, col, 54)
     for (let j = -4; j <= 4; j++)
@@ -204,7 +220,7 @@ function photoHall(k) {
       )
   }
   const u = -d.side * (d.width - 1.41)
-  frame(B, u, 2.11, 0, 4.314, 1.069, d.side * angle, 160, brass)
+  frame(B, u, 2.11, 0, 4.314, 1.069, d.side * angle, d.tenant, brass)
   B.box(u - 0.326 * d.side, 1.969, 0, 0.574, 3.816, 5.479, 0x213542, 58)
   B.block(u - 0.326 * d.side, 1.997, 0, 0.592, 3.926, 5.491)
   lowBench(k, u + 1.583 * d.side, 0, 1.834)

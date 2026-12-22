@@ -1,6 +1,7 @@
 // Nothing is axis-aligned here. Dimensions are in metres, still local
 // to the street door. A building on the inside of a bend will have a
 // wedge-shaped garden, narrower on the kerb than at the front steps.
+import { enamelBoard } from '../downtown/composing.js'
 import { ground, shift } from '../land.js'
 import { roadEdges } from './form.js'
 import { place, pigments, tan, tar, zinc, stone, doorway, bayWidth, rise } from './shell.js'
@@ -107,7 +108,8 @@ function commercial(B, b, c, z, entry) {
   const y = works ? 4.712 : 3.456
   const dz = works ? 1.211 : 0.252
   B.box(0, y, z + dz - 0.069, nameWidth + 0.17, s + 0.063, 0.113, ink, 14)
-  panel(B, 0, y, z + dz, nameWidth, s, tone, c.stripe)
+  if (b.tenant) enamelBoard(B, b.tenant, 0, y, z + dz, nameWidth, s, 0, tone)
+  else panel(B, 0, y, z + dz, nameWidth, s, tone, c.stripe)
   if (works) {
     for (const sign of sides) {
       B.box(sign * w * 0.241, 2.14, z + 0.129, 0.233, 4.449, 0.395, 0xb1b3a9, 14)
@@ -270,7 +272,8 @@ function entrance(B, b, c, x, z) {
     panel(B, x + 0.527, 1.646, z + 0.361, 0.283, 0.189, c.ink, 528 + (b.id % 32))
   } else {
     B.box(x, 2.229, z + 0.343, 0.619, 0.159, 0.071, wood, 14)
-    panel(B, x, 2.229, z + 0.39, 0.602, 0.143, c.ink, c.stripe)
+    if (b.tenant) enamelBoard(B, b.tenant, x, 2.229, z + 0.39, 0.602, 0.143, 0, c.ink, true)
+    else panel(B, x, 2.229, z + 0.39, 0.602, 0.143, c.ink, c.stripe)
     for (const side of sides) lace(B, x + side * 0.93, 2.166, z, wood, true)
   }
   if (kind !== 'works') B.box(x, 0.063, z + 0.664, 1.182, 0.029, 0.558, seed & 8 ? tar : 0x9e7753, 54)
@@ -322,6 +325,10 @@ function dressWindows(B, b, c, entry) {
       B.box(x, 2.366, z + 1.694, 0.183, 0.519, 1.822, c.ink, 14)
       for (const s of sides) {
         let u = x + s * 0.109
+        if (b.tenant) {
+          enamelBoard(B, b.tenant, u, 2.3685, z + 1.697, 1.738, 0.427, s * Math.PI * 0.5, c.ink, true)
+          continue
+        }
         let left = 1.697 + s * 0.869,
           right = 1.697 - s * 0.869
         B.quad(

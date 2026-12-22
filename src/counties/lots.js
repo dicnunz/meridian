@@ -1,3 +1,4 @@
+import { registerOutlets } from '../downtown/licenses.js'
 import { millContact } from '../mill/works.js'
 import { millBuilding } from '../mill/plots.js'
 // Put the front of every building towards its own street. The way the
@@ -264,6 +265,7 @@ export function lots(plan) {
         frontage(s.at, s.length, 'spoke', 0.994)
       }
     }
+  registerOutlets(plan, plots)
   const data = { plots, row }
   seen.set(plan, data)
   return data

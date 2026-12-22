@@ -1,7 +1,7 @@
 // The old tower arcades have fixed tenants. Carry their colour around
 // the corner while letting the neighbourhood choose the masonry and trim.
+import { departments } from './licenses.js'
 import { enamel } from '../podium.js'
-import { subject } from '../counties/showcase.js'
 const stone = [0xb8aa90, 0xcdc4ae, 0x989b96, 0xabc3c2, 0xddd0b3, 0xceccc5, 0xd0baa1, 0x8d9d9d]
 const fired = [0x984131, 0x803832, 0x9a5142, 0xb27450, 0xb1855f, 0xad6142, 0x713f35, 0x87513b]
 const paints = [
@@ -17,13 +17,12 @@ export const brass = 0xb69051,
   teak = 0x855239,
   copper = 0x995034,
   black = 0x121d24
-const old = ['gallery', 'print', 'florist', 'pantry']
+
 export function choices(t, p) {
-  const seed = t.key,
-    kind = p.show
+  const seed = t.key
   const type = p.style
   const colour = t.entry ? enamel[t.entry.kind] : paints[(p.seed >> 5) % paints.length]
-  const content = kind < 4 ? old[kind] : p.sign >= 496 ? 'craft' : subject(p.sign)
+  const content = departments[p.tenant.genre]
   const wall = type === 2 ? fired[(seed >> 3) & 7] : stone[(seed >> 7) & 7]
   const chalk = stone[(seed + 2) & 7]
   const mullion = type === 0 ? 0x4e4136 : type === 1 ? charcoal : type === 2 ? 0x465045 : colour
@@ -47,6 +46,7 @@ export function choices(t, p) {
   const edge = arch ? plaster : colour
   return {
     colour,
+    tenant: p.tenant,
     trim,
     content,
     wall,

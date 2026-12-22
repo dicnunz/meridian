@@ -1,3 +1,4 @@
+import { departments } from '../downtown/licenses.js'
 import { greens } from '../commons.js'
 import { terraced } from '../downtown/mews.js'
 import { occupy, stampHouses } from '../downtown/tenants.js'
@@ -67,7 +68,17 @@ export function dressTile(i, j, a, b, detail) {
         gate(B, site, p, detail)
         if (site.kind === 'shops') showcase(B, glass, site, !!detail)
         if (site.kind === 'shops' || site.kind === 'works')
-          inTrade(B, site, p, site.kind === 'works' ? 'mill' : subject(pigments(site).stripe), detail)
+          inTrade(
+            B,
+            site,
+            p,
+            site.kind === 'works'
+              ? 'mill'
+              : site.tenant
+                ? departments[site.tenant.genre]
+                : subject(pigments(site).stripe),
+            detail,
+          )
       }
     }
   if (streets) for (const site of streets) occupy(B, site, detail)

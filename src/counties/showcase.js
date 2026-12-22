@@ -1,6 +1,7 @@
 // The glazed street windows have real depth. Cases, labels, frames
 // and small goods all sit in front of the parallax interior. Group
 // merchandise by trade so a stationer never shows a row of dresses.
+import { departments } from '../downtown/licenses.js'
 import { rng } from '../land.js'
 import { pigments, doorway, place, tar, tan, zinc } from './shell.js'
 import { panel, garden } from './doors.js'
@@ -303,10 +304,11 @@ export const fit = {
   silk: drapery,
   florist: wreath,
   poster: prints,
+  craft: prints,
 }
 export function showcase(B, glazing, b, near = true) {
   const c = pigments(b)
-  const type = subject(c.stripe)
+  const type = b.tenant ? departments[b.tenant.genre] : subject(c.stripe)
   const u = doorway(b, c)
   const r = rng(b.seed + 491)
   const n = round(b.w / 2.123)

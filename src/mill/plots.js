@@ -1,6 +1,7 @@
 // Buildings step with the road. Commercial windows face the busy
 // high street and the two corners. Smaller workshops and detached
 // houses line the bends. Keep the backs clear of the next pavement.
+import { registerOutlets } from '../downtown/licenses.js'
 import { rng, hash, ground, lane } from '../land.js'
 import { streetsOf, atLine, villageOf, millEdge } from './plan.js'
 import { apart, inside, point } from '../counties/lots.js'
@@ -163,6 +164,7 @@ export function millPlots(p) {
       }
     }
   }
+  registerOutlets(p, plots)
   const result = { plots, squares, mill, code, orchard }
   boundaries.set(p, result)
   return result

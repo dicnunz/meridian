@@ -1,3 +1,4 @@
+import { cast, paintedLetters } from './downtown/composing.js'
 import { pressSheets, pressImage } from './counties/press.js'
 import { paintType, tradingSign } from './counties/trade.js'
 import * as T from 'three'
@@ -24,6 +25,10 @@ export function plateType() {
     g.fillText(text, 0, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) * 0.5)
     g.restore()
   }
+  // Half-height type for signs below arm's length. Reserve rows
+  // eight to fifteen for the four storefront alphabets.
+  g.save()
+  g.scale(1, 0.5)
   g.font = 'bold 130px Georgia, serif'
   g.letterSpacing = '2px'
   for (let n = 0; n < 32; n++)
@@ -39,6 +44,8 @@ export function plateType() {
   for (let [j, label] of ['STOP', 'POST', 'NEWS', '18'].entries()) {
     set(label, 1152 + j * 256, 960, 222, 90)
   }
+  g.restore()
+  cast(g)
   paintType(g)
   const rgba = g.getImageData(0, 0, c.width, c.height).data
   pressSheets(g)
@@ -142,8 +149,8 @@ vec3 enamel(vec2 uv,float key){
   vec2 grain=uv*vec2(1.,.616);
   vec2 edge=abs(uv-.5);
   float rim=min(.5-edge.x,(.5-edge.y)*.616);
-  float lettering=texture2D(plateType,vec2(nt.x,.5*nt.y)).r*smoothstep(.0,.067,.5-max(abs(n.x),abs(n.y)));
-  float name=texture2D(plateType,vec2(tt.x,.5*tt.y)).r*smoothstep(.0,.058,.5-max(abs(text.x),abs(text.y)));
+  float lettering=texture2D(plateType,vec2(nt.x,.25*nt.y)).r*smoothstep(.0,.067,.5-max(abs(n.x),abs(n.y)));
+  float name=texture2D(plateType,vec2(tt.x,.25*tt.y)).r*smoothstep(.0,.058,.5-max(abs(text.x),abs(text.y)));
   float pixel=clamp(fwidth(rim),.00042,.08);
   float line=1.-smoothstep(.002,.003+pixel,abs(rim-.028));
   float pip=length((edge-vec2(.439,.406))*vec2(1.,.616));
@@ -157,16 +164,17 @@ vec3 enamel(vec2 uv,float key){
 }
 void porchLight(vec3 place,vec2 uv,float m,inout vec3 c,inout vec3 glow){
   ${pressImage}
+  ${paintedLetters}
   if(m>=400.&&m<528.)nameplate(uv,m,c,glow);
   if(m>=560.&&m<564.){
-     vec2 type=vec2(4.+m-560.+uv.x,7.+1.-uv.y)/vec2(8.,16.);
+     vec2 type=vec2(4.+m-560.+uv.x,7.+1.-uv.y)/vec2(8.,32.);
      float letter=texture2D(plateType,type).r;
      c=mix(c,vec3(.989,.972,.871),letter);
      glow+=vec3(.083,.079,.062)*letter*(1.-day);
   }
   if(m>=528.&&m<560.){
      float nr=m-528.;
-     vec2 tile=(vec2(mod(nr,8.),floor(nr/8.))+vec2(uv.x,1.-uv.y))/vec2(8.,16.);
+     vec2 tile=(vec2(mod(nr,8.),floor(nr/8.))+vec2(uv.x,1.-uv.y))/vec2(8.,32.);
      float number=texture2D(plateType,tile).r;
      c=mix(c,vec3(1.,.889,.611),number);
      glow+=.23*number*(1.-day);

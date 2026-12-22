@@ -1,6 +1,7 @@
 // The old tower shell remains visible overhead and behind the new
 // shopfront. Keep the face, sill, pane and shop fittings at separate
 // depths so the mullions stand out from either end of the pavement.
+import { enamelBoard, signSpan } from './composing.js'
 import { panel } from '../counties/doors.js'
 import { set, course, black } from './materials.js'
 const { min, max, sin, cos, PI, round, floor } = Math
@@ -18,16 +19,21 @@ function closed(B, p, c, base) {
     course(B, u, h * 0.49, l + 0.121, w / n - 0.262, height, 0.141, c.mullion, 14)
     if (height > 0.686 && h > 1.56) {
       const sign = p.signVisible && k === floor(n / 2)
-      panel(
-        B,
-        u,
-        h * 0.49,
-        l + 0.13,
-        w / n - 0.473,
-        sign ? min(0.612, height - 0.112) : height - 0.112,
-        sign ? c.colour : 0x494e4b,
-        sign ? p.sign : 9,
-      )
+      const size = w / n - 0.473
+      if (sign)
+        enamelBoard(
+          B,
+          c.tenant,
+          u,
+          h * 0.49,
+          l + 0.132,
+          size,
+          min(0.612, height - 0.112),
+          0,
+          c.colour,
+          true,
+        )
+      else panel(B, u, h * 0.49, l + 0.13, size, height - 0.112, 0x494e4b, 9)
     }
   }
 }
@@ -183,7 +189,7 @@ export function masonry(B, t, wall, p, c, detail) {
     }
     if (p.signVisible) {
       const height = min(0.741, (w - 0.713) * 0.25)
-      const length = height * 4
+      const length = signSpan(c.tenant, w, height)
       const fascia = c.awning && (c.arcade || !p.awning)
       const face = fascia ? p.depth - 0.014 : lip + 0.268
       const a = line + (fascia ? height * 0.5 + 0.143 : (h - line) * 0.488)
@@ -201,7 +207,7 @@ export function masonry(B, t, wall, p, c, detail) {
         }
       }
       course(B, 0, a, face, length + 0.144, height + 0.133, 0.355, c.mullion, 14)
-      panel(B, 0, a, face + 0.014, length, height, c.colour, p.sign)
+      enamelBoard(B, c.tenant, 0, a, face + 0.014, length, height, 0, c.colour)
     } else {
       course(B, 0, line + 0.241, lip + 0.064, w - 0.216, 0.316, 0.248, c.colour, 14)
     }
