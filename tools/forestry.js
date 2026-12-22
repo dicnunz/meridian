@@ -1,4 +1,5 @@
 import { strict as assert } from 'node:assert'
+import { surveyImage } from './encode.js'
 import { readFileSync } from 'node:fs'
 import { setHeightMap } from '../src/land.js'
 import { bell } from '../src/bell/survey.js'
@@ -12,7 +13,9 @@ import { districts, tiles, registerGround } from '../src/borough/feet.js'
 import { crownModels } from '../src/crown.js'
 import { clamp, dist } from '../src/borough/axis.js'
 const { min, max, sin, cos, hypot, abs } = Math
-setHeightMap(readFileSync(process.argv[2]))
+setHeightMap(
+  !process.argv[2] || process.argv[2] === '-' ? surveyImage().rgba : readFileSync(process.argv[2]),
+)
 for (let [g] of roadworks(ridge())) if (g.userData.steps) registerGround(tiles(g, g.userData.steps))
 const solid = clearance(),
   get = (x, z, h) => districts(x + bell.x, z + bell.z, h)

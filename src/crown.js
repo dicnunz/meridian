@@ -1,3 +1,4 @@
+import { loft } from './valley/limbs.js'
 import * as T from 'three'
 import { meshBytes } from './archive.js'
 // The same limb and leaf buffers are used for garden and urban trees.
@@ -20,55 +21,7 @@ function form(numbers, offset) {
     let n = points.length / 3
     indices.push(n, n + 1, n + 2, n, n + 2, n + 3)
   }
-  for (let j = 0; j < limbs; j++) {
-    let k = offset
-    offset += 8
-    const ax = numbers[k] / 30720,
-      ay = numbers[k + 1] / 30720,
-      az = numbers[k + 2] / 30720
-    const bx = numbers[k + 3] / 30720,
-      by = numbers[k + 4] / 30720,
-      bz = numbers[k + 5] / 30720
-    const r = numbers[k + 6] / 30720,
-      s = numbers[k + 7] / 30720
-    const d = Math.hypot(bx - ax, by - ay, bz - az)
-    let dx = (bx - ax) / d,
-      dy = (by - ay) / d,
-      dz = (bz - az) / d
-    const h = Math.hypot(dx, dz)
-    const x = h ? dz / h : 1,
-      z = h ? -dx / h : 0
-    let n = r > 0.013 ? 12 : r > 0.0056 ? 7 : r > 0.003 ? 5 : 3
-    const ring = (i, tip) => {
-      const angle = (i / n) * Math.PI * 2
-      let a = Math.cos(angle),
-        b = Math.sin(angle)
-      let nx = x * a + dy * z * b,
-        ny = (dz * x - z * dx) * b,
-        nz = z * a - dy * x * b
-      const f = (tip ? s : r) * (1 + 0.059 * Math.cos(angle * 5))
-      const extension = (tip ? 1 : -1) * Math.min(0.00165, f * 0.28)
-      vertex(
-        (tip ? bx : ax) + f * nx + extension * dx,
-        (tip ? by : ay) + f * ny + extension * dy,
-        (tip ? bz : az) + f * nz + extension * dz,
-        nx,
-        ny,
-        nz,
-        (i / n) * r * Math.PI * 2,
-        tip ? d : 0,
-        -1,
-        0.94,
-      )
-    }
-    for (let a = 0; a < n; a++) {
-      strip()
-      ring(a, false)
-      ring(a + 1, false)
-      ring(a + 1, true)
-      ring(a, true)
-    }
-  }
+  offset = loft(numbers, offset, limbs, vertex, points, indices)
   for (let j = 0; j < shoots; j++) {
     let k = offset
     offset += 11

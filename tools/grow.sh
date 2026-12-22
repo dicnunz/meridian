@@ -1,10 +1,15 @@
 #!/bin/sh
 set -eu
-# Run from the Meridian directory. The dimensions must match botany.cpp.
-base="${TMPDIR:-/tmp}/meridian-grove"
+# Run from the Meridian directory. The optional destination lets the
+# studio compare matching crown atlases and limb buffers without a build.
+out=${1:-assets}
+work=$(mktemp -d "${TMPDIR:-/tmp}/meridian-grove.XXXXXXXX")
+trap 'rm -rf -- "$work"' EXIT
+mkdir -p "$out"
+base="$work/grove"
 g++ -std=c++17 -O3 tools/botany.cpp -o "$base"
 "$base" "$base" 576 768 384
-cp "$base-trees.dat" assets/trees.dat
-convert -size 2304x1152 -depth 8 "rgba:$base-boughs.rgba" -quality 91 -define webp:method=5 assets/boughs.webp
-convert -size 3072x2304 -depth 8 "rgba:$base-grove.rgba" -quality 90 -define webp:method=5 assets/stand.webp
-convert -size 1536x2304 -depth 8 "rgba:$base-overstory.rgba" -quality 90 -define webp:method=5 assets/overstory.webp
+cp "$base-trees.dat" "$out/trees.dat"
+convert -size 2304x1152 -depth 8 "rgba:$base-boughs.rgba" -quality 91 -define webp:method=5 "$out/boughs.webp"
+convert -size 3072x2304 -depth 8 "rgba:$base-grove.rgba" -quality 90 -define webp:method=5 "$out/stand.webp"
+convert -size 1536x2304 -depth 8 "rgba:$base-overstory.rgba" -quality 90 -define webp:method=5 "$out/overstory.webp"
