@@ -4,11 +4,11 @@
 // The log-variance estimate shares all of its taps with the meter.
 export const rangeMeter=`
  float variance=max(.0,squareSum/samples-pow2log);
- float blacks=smoothstep(.069,.557,under/samples);
- float window=smoothstep(.006,.132,over/samples);
- float separation=smoothstep(.034,.376,variance);
+ float blacks=smoothstep(.057,.497,under/samples);
+ float window=smoothstep(.004,.109,over/samples);
+ float separation=smoothstep(.038,.273,variance);
  float range=sqrt(max(.0,window*blacks))*separation;
- float dayStock=.494+.506*range;
+ float dayStock=.653+.347*range;
  float eveningStock=.147+.284*separation;
  float emulsion=mix(eveningStock,dayStock,smoothstep(.036,.757,day));
  float prior=texture2D(previousMeter,vec2(.25,.5)).a;
@@ -18,8 +18,8 @@ export const rangeMeter=`
 // First column is density into the print stage. Second is target
 // brightness. The third is the slope on either side of the join.
 export const response=[
- [0.,0.,.214],[.088,.029,.619],[.184,.123,1.158],
- [.341,.334,1.48],[.641,.772,1.091],[.872,.947,.534],[1.,1.,.278]
+ [0.,0.,.191],[.088,.028,.724],[.184,.146,1.33],
+ [.341,.389,1.627],[.641,.809,.982],[.872,.949,.487],[1.,1.,.272]
 ]
 function plate(){
  const v=row=>'vec3('+row.map(x=>x.toFixed(5)).join(',')+')'
@@ -52,7 +52,7 @@ vec3 gradePrint(vec3 c,float light,float edge){
  float deep=1.-smoothstep(.156,.451,y);
  float sun=smoothstep(.44,.769,y)*(1.-smoothstep(.848,1.,y));
  vec3 differential=c-y;
- vec3 tint=v*(deep*vec3(-.104,.034,.087)+sun*vec3(.057,.003,-.073));
+ vec3 tint=v*(deep*vec3(-.096,.024,.062)+sun*vec3(.042,.003,-.069));
  differential=differential*min(1.083,.968*v/max(y,.0001))+tint;
  float peak=max(.0,max(differential.r,max(differential.g,differential.b)));
  float low=max(.0,-min(differential.r,min(differential.g,differential.b)));

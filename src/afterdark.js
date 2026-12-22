@@ -18,7 +18,7 @@ const measure = `
     }
     float logs=0.,light=0.,samples=0.;
     float squareSum=0.,under=0.,over=0.;
-    for(int i=0;i<144;i++){
+    for(int i=0;i<257;i++){
       float k=float(i);
       vec2 point=fract(vec2(.754877666,.56984029)*k+.3617);
       vec3 rgb=texture2D(colour,point).rgb;
@@ -29,7 +29,7 @@ const measure = `
       logs+=weight*lv;
       squareSum+=weight*lv*lv;
       under+=weight*(1.-smoothstep(.204,.398,value));
-      over+=weight*smoothstep(.612,1.009,value);
+      over+=weight*smoothstep(.536,.95,value);
       light+=weight*smoothstep(.31,.68,value);
       samples+=weight;
     }
