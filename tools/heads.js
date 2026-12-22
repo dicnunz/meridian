@@ -96,7 +96,14 @@ const test = await build({
 })
 const files = {}
 const base = (n) => fs.readFileSync('assets/' + n).toString('base64')
-for (const n of ['complexion.webp', 'locks.webp', 'wardrobe.webp', 'creases.webp', 'brows.webp']) {
+for (const n of [
+  'bystanders.webp',
+  'complexion.webp',
+  'locks.webp',
+  'wardrobe.webp',
+  'creases.webp',
+  'brows.webp',
+]) {
   if (fs.existsSync('assets/' + n)) files[n] = 'data:image/webp;base64,' + base(n)
 }
 // The live material library packs road and ground pairs when it

@@ -132,39 +132,34 @@ function stud(B, p, r, color = brass) {
 export function streetHat(B, id) {
   const first = B.nodes.length
   assemble(B, id)
-  setHat(B, id, first, B.level === 2 ? 48 : 11)
+  setHat(B, id, first, B.level === 2 ? 48 : B.level ? 16 : 10)
 }
 function assemble(B, id) {
   const close = B.level === 2,
     mid = B.level === 1
   const color = palette[id]
-  const n = close ? 48 : mid ? 11 : 7
+  const n = close ? 48 : mid ? 16 : 10
   const panels = (x, y, z, a, j) => {
     const stitch = 1 - 0.0076 * pow(0.5 + 0.5 * cos(a * 6), 12)
     return [x * stitch, y, z * stitch]
   }
-  if (!close && !mid) {
-    const rib = id === 18,
-      large = id === 23
-    B.ellipse(0, 0.209, -0.007, 0.103, rib ? 0.074 : 0.067, 0.127, color, 4.1, 8, 4)
-    if (!rib)
-      B.ellipse(
-        0,
-        0.165,
-        id === 13 || large ? -0.002 : 0.103,
-        large ? 0.162 : 0.109,
-        0.0101,
-        large ? 0.18 : id === 13 ? 0.144 : 0.091,
-        color,
-        4.13,
-        7,
-        3,
+  // Preserve the cloth broadside and the same top, rim and tilt
+  // when a head occupies only a few pixels on screen.
+  const sewHat = (keep, rows, tone, mat, rings, deform) => {
+    if (B.level) B.shell(rows, tone, mat, rings, deform)
+    else
+      B.shell(
+        keep.map((j) => rows[j]),
+        tone,
+        mat,
+        rings,
+        deform ? (x, y, z, a, j, u, v) => deform(x, y, z, a, keep[j], u, v) : undefined,
       )
-    return
   }
   if (id === 18) {
     // Wool folded back on itself, with a canvas label above one eye.
-    B.shell(
+    sewHat(
+      [0, 1, 3, 5, 7, 9],
       [
         [0.159, 0.089, 0.116, -0.006, 0, 0.697],
         [0.166, 0.098, 0.13, -0.006, 0, 0.798],
@@ -182,7 +177,8 @@ function assemble(B, id) {
       n,
       panels,
     )
-    B.shell(
+    sewHat(
+      [0, 4, 5],
       [
         [0.16, 0.097, 0.127, -0.007, 0, 0.707],
         [0.163, 0.103, 0.134, -0.007, 0, 0.934],
@@ -208,7 +204,8 @@ function assemble(B, id) {
   if (id === 23 || id === 13) {
     const summer = id === 23
     const fabric = summer ? 4.274 : 4.119
-    B.shell(
+    sewHat(
+      [0, 2, 4, 5, 7],
       [
         [0.16, 0.105, 0.134, -0.005, 0, 0.728],
         [0.182, 0.101, 0.133, -0.005, 0, 0.862],
@@ -224,7 +221,8 @@ function assemble(B, id) {
       n,
     )
     const ribbon = summer ? charcoal : 0x7d7956
-    B.shell(
+    sewHat(
+      [1, 2],
       [
         [0.168, 0.103, 0.135, -0.005, 0, 0.783],
         [0.172, 0.105, 0.138, -0.005],
@@ -236,7 +234,8 @@ function assemble(B, id) {
       n,
     )
     const width = summer ? 0.18 : 0.142
-    B.shell(
+    sewHat(
+      [0, 3, 4, 7],
       [
         [0.168, 0.092, 0.123, -0.005, 0, 0.611],
         [0.161, 0.128, 0.16, -0.005, 0, 0.763],
@@ -278,7 +277,8 @@ function assemble(B, id) {
   const flat = id === 8
   const style = flat ? 4.206 : 4.09
   if (flat) {
-    B.shell(
+    sewHat(
+      [0, 2, 4, 6, 7, 9],
       [
         [0.16, 0.094, 0.126, -0.006, 0, 0.567],
         [0.177, 0.101, 0.132, -0.006, 0, 0.847],
@@ -297,7 +297,8 @@ function assemble(B, id) {
       panels,
     )
   } else {
-    B.shell(
+    sewHat(
+      [0, 2, 3, 4, 5, 7],
       [
         [0.158, 0.094, 0.125, -0.005, 0, 0.683],
         [0.162, 0.098, 0.131, -0.005, 0, 1.04],
@@ -325,7 +326,8 @@ function assemble(B, id) {
     }
   }
   const height = flat ? 0.174 : 0.164
-  B.shell(
+  sewHat(
+    [0, 1, 2, 4],
     [
       ...(close
         ? [

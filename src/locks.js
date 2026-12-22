@@ -34,26 +34,87 @@ export function readLocks(read) {
 }
 // Use the same pair of targets and continuous expression-independent
 // proportions as the head beneath each mesh.
-export function outline(B, id, hair, hat, build) {
-  const style = hat ? (build ? 7 : 3) : haircuts[id % haircuts.length]
-  const volume = style === 6 ? 1.19 : style === 4 || style === 5 ? 1.141 : 1
-  B.ellipse(0, 0.183, -0.012, 0.093 * volume, 0.079 * volume, 0.115 * volume, hair, 2, 7, 5)
-  if (style > 3 && style !== 6) {
-    B.ellipse(0, 0.101, -0.083, 0.09, 0.119, 0.052, hair, 2, 7, 5)
-    if (style === 7 || style === 8 || style === 9) {
-      const w = style === 9 ? 0.089 : style === 8 ? 0.025 : 0.044
-      B.shell(
-        [
-          [-0.162, w * 0.317, 0.013, -0.142],
-          [-0.018, w, 0.033, -0.154],
-          [0.113, w, 0.048, -0.134],
-        ],
-        hair,
-        2,
-        7,
-      )
+// The longer grooms also leave the skull. Fit their sampled widths
+// to a closed sweep in the same shoulder space as the close locks.
+// The three material fractions select the same collision and settling
+// rules on all three models.
+function gather(B, id, hair) {
+  const style = haircuts[id % 24]
+  if (![7, 8, 9].includes(style) && ![8, 13, 23].includes(id)) return
+  const shade = id === 14 ? 0.111 : style === 9 ? 0.211 : 0.311
+  const tail = (rows, n = 7, curve) => {
+    const top = B.pos.length / 3
+    B.shell(rows, hair, 2 + shade, n, curve)
+    for (let i = top; i < B.nodes.length; i++) {
+      const k = i - top
+      let r =
+        0.987 + 0.077 * Math.sin((k % n) * 288.127) + 0.065 * Math.cos((k % n) * 51.49 + 0.202 * (k / n))
+      for (let j = i * 4; j < i * 4 + 3; j++) B.tint[j] *= r
+    }
+    for (let k = 1; k < n - 1; k++) {
+      const end = B.nodes.length - n
+      B.index.push(top, top + k, top + k + 1, end, end + k + 1, end + k)
     }
   }
+  if (shade === 0.311) {
+    const loose = id === 1 || id === 17
+    const tuck = loose ? 0.018 : 0
+    tail(
+      [
+        [-0.14, 0.006, 0.009, -0.131, 0.005, 0.822],
+        [-0.086, 0.021, 0.028, -0.139, 0.003, 0.952],
+        [0.008, 0.032, 0.037, -0.135, 0.001],
+        [0.057, 0.031, 0.034, -0.134, 0, 1.024],
+        [0.085 + tuck, 0.024, 0.033, -0.129, 0, 0.955],
+        [0.108 + tuck, 0.016, 0.031, -0.099, 0, 0.901],
+      ],
+      7,
+    )
+  } else if (shade === 0.111) {
+    tail(
+      [
+        [-0.375, 0.009, 0.007, -0.121, 0.002, 0.893],
+        [-0.32, 0.022, 0.016, -0.126, 0.006],
+        [-0.224, 0.027, 0.024, -0.133, 0.008],
+        [-0.14, 0.036, 0.032, -0.129, 0.008],
+        [-0.055, 0.047, 0.036, -0.121, 0.006],
+        [0.011, 0.057, 0.042, -0.103, 0.002],
+        [0.065, 0.076, 0.047, -0.069, 0, 0.864],
+        [0.119, 0.081, 0.062, -0.032, 0, 0.793],
+      ],
+      8,
+    )
+  } else {
+    const length = id === 21 ? 0.524 : 0.509
+    tail(
+      [
+        [-length, 0.115, 0.014, -0.124, 0.001, 0.893],
+        [-0.445, 0.124, 0.023, -0.117],
+        [-0.314, 0.134, 0.026, -0.122],
+        [-0.16, 0.146, 0.029, -0.123],
+        [-0.077, 0.144, 0.036, -0.112],
+        [-0.045, 0.141, 0.037, -0.111],
+        [-0.014, 0.138, 0.043, -0.099],
+        [0.019, 0.132, 0.039, -0.091],
+        [0.048, 0.128, 0.041, -0.079],
+        [0.093, 0.111, 0.034, -0.058],
+        [0.129, 0.071, 0.034, -0.039],
+      ],
+      12,
+      (x, y, z, a, i, c, s) => {
+        let shoulder = smooth(-0.088, 0.045, y)
+        let outer = Math.pow(Math.abs(s), 2.4)
+        let front = smooth(-0.081, 0.082, y) * 0.066
+        let reach = front + shoulder * 0.014
+        let curl = 0.0035 * Math.sin(y * 43 + a * 7)
+        return [x + curl, y + 0.017 * outer, z + (reach + 0.012) * outer + curl * 0.631]
+      },
+    )
+  }
+}
+
+export function outline(B, id, hair, hat, build) {
+  gather(B, id, hair)
   if (typeof hat === 'function') return hat(B)
   if (hat) {
     B.ellipse(0, 0.208, -0.008, 0.103, 0.067, 0.129, hat, 4, 8, 4)

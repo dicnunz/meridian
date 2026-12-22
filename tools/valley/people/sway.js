@@ -57,6 +57,7 @@ for (let fps of [30, 60, 120]) {
   assert(peak < 0.008 && rms < 0.00231)
   console.log('Time step', fps, 'peak/rms', peak, rms)
 }
+const far = process.argv.includes('--far')
 const poses = [
   [0, 0, 0],
   [-0.24, 0.69, 0.105],
@@ -87,7 +88,7 @@ function triangles(g, selected, dest, offset) {
 let coats = 0
 for (let id = 0; id < 24; id++)
   if (id % 4 === 1 || id % 6 === 2 || id % 6 === 5) {
-    let g = citizen(id, 2),
+    let g = citizen(id, far ? 0 : 2),
       { position: p, tint: t, joint: j } = g.attributes
     let offset = shell.length / 3
     const stride = g.userData.neck.vertices
@@ -102,21 +103,21 @@ for (let id = 0; id < 24; id++)
   }
 const start = shell.length / 3
 const data = []
-for (let id of [1, 5, 14, 21]) {
-  const g = citizen(id, 2)
+for (let id of far ? [1, 5, 8, 13, 14, 17, 21, 23] : [1, 5, 14, 21]) {
+  const g = citizen(id, far ? 0 : 2)
   const { joint, tint, position } = g.attributes
   const pos = [],
     where = []
   for (let i = g.userData.neck.vertices; i < joint.count; i++) {
     const k = Math.round(tint.getW(i))
-    if (k !== 11 && k !== 14) continue
+    if (far ? k !== 2 : k !== 11 && k !== 14) continue
     where.push(i * 3)
     pos.push(position.getX(i), position.getY(i), position.getZ(i), tint.getW(i))
   }
   let triangleset = [...outer]
   triangles(
     g,
-    (i) => [11, 14].includes(Math.round(tint.getW(i))) && joint.getX(i) === 2,
+    (i) => (far ? [2] : [11, 14]).includes(Math.round(tint.getW(i))) && joint.getX(i) === 2,
     triangleset,
     start,
   )
@@ -220,7 +221,7 @@ try {
   }
   console.log({ vertices, coats, tests, intersections })
   assert.equal(coats, 12)
-  assert(vertices >= 154480)
+  assert(vertices >= (far ? 4800 : 154480))
   assert.equal(intersections, 0)
 } finally {
   await browser.close()

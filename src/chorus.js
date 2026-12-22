@@ -91,8 +91,8 @@ void main(){
   placeDepth();
 }`
 export const sections = [
-  [184, 801, 3447],
-  [48, 4512, 18064],
+  [184, 910, 4068],
+  [48, 4400, 16464],
 ]
 export function chorus(capacity = sections) {
   let vertices = 0,

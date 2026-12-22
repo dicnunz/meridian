@@ -10,7 +10,7 @@ const fit = {
   23: [0.913, 0.919, 0.0172, 0.124, -0.021],
 }
 export function setHat(B, id, first, rings) {
-  if (!B.level || !fit[id]) return
+  if (!fit[id]) return
   const [width, depth, lower, angle, tilt] = fit[id]
   const P = B.pos
   for (let i = first; i < B.nodes.length; i++) {

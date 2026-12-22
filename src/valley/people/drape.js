@@ -93,11 +93,11 @@ export function followHair(ob, t, storm) {
 }
 export const drape = `
 bool hanging(float tag,vec3 p){
-  float k=tag<12.?tag-11.:tag-14.;
+  float k=tag<4.?tag-2.:(tag<12.?tag-11.:tag-14.);
   return k>.047&&k<.36&&p.y<.127;
 }
 void drapeHair(inout vec3 pos,inout vec3 norm,vec3 base,vec3 outward,mat4 collar,float tag,vec4 lag){
-   float kind=tag<12.?tag-11.:tag-14.;
+   float kind=tag<4.?tag-2.:(tag<12.?tag-11.:tag-14.);
    float tie=step(.26,kind);
    float loose=step(.16,kind)-tie;
    float lengthwise=smoothstep(-.128,.343,-base.y);
@@ -141,7 +141,7 @@ void drapeHair(inout vec3 pos,inout vec3 norm,vec3 base,vec3 outward,mat4 collar
    // Near the ear there is space to sweep round an upturned collar
    // instead of sticking every strand to the back plane.
    float wrap=smoothstep(.084,.126,abs(local.x))*(1.-smoothstep(-.002,.067,body));
-   float blend=smoothstep(-.079+.097*wrap,-.003+.062*wrap,max(body,-base.y));
+   float blend=smoothstep(-.079+(tag<3.?.061:.097)*wrap,-.003+(tag<3.?.026:.062)*wrap,max(body,-base.y));
    local.z-=(1.-bound)*blend*squeeze;
    pos=pivot+shoulders*(offset+local);
    norm=mix(norm,shoulders*outward,settle);

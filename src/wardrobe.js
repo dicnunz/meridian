@@ -162,33 +162,6 @@ export function outfit(B, id, build, skin, cloth, trouser, pattern) {
     }
   }
   B.joint = 0
-  if (!B.level)
-    B.shell(
-      [
-        [0.461, 0.059, 0.058, 0.003],
-        [0.518, 0.055, 0.052, 0.007],
-        [0.557, 0.046, 0.045, 0.011],
-        [0.587, 0.039, 0.042, 0.021],
-        [0.631, 0.033, 0.037, 0.025],
-      ],
-      skin,
-      1,
-    )
-  // Both closer models continue the actual edge loops from the head.
-  if (!B.level)
-    B.shell(
-      [
-        [0.354, 0.081, 0.059, 0.033],
-        [0.413, 0.078, 0.056, 0.028],
-        [0.451, 0.069, 0.054, 0.023],
-        [0.483, 0.061, 0.049, 0.017],
-        [0.503, 0.055, 0.047, 0.012],
-        [0.527, 0.046, 0.043, 0.012],
-        [0.536, 0.033, 0.029, 0.012],
-      ],
-      skin,
-      1,
-    )
 }
 // Adjacent panels have separate atlas coordinates, but the light should
 // still roll across the same shoulder. Weld only for computing normals.

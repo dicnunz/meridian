@@ -1,3 +1,4 @@
+import { streetPortrait } from './valley/people/cartouche.js'
 import { stitch } from './valley/people/band.js'
 import { drape, followHair } from './valley/people/drape.js'
 import { enamel } from './valley/people/speech.js'
@@ -66,6 +67,7 @@ export function articulated() {
     varying vec3 outward,restPoint;
     varying vec4 materialTint;
     ${portraitLight}
+    ${streetPortrait}
     void main(){
       vec3 view=normalize(reflectedOrigin-vPos);
       vec3 n=normalize(outward);
@@ -141,7 +143,9 @@ export function articulated() {
       }else if(id==1.||id==9.||id==17.){
         // Wrap the key slightly around skin and warm the shadow terminator.
         float scattered=clamp(dot(sun,n)*.61+.39,.0,1.);
-        if(id==9.&&portraitUV.x>.0001){
+        if(id==9.&&portraitUV.x<.0001&&portraitUV.y>.01&&portraitUV.y<.442){
+           c=fromPolar(restPoint,portraitUV.y,c);
+        }else if(id==9.&&portraitUV.x>.0001){
           vec3 tex=texture2D(complexion,portraitUV).rgb*(255./141.);
           float area=smoothstep(.012,.056,restPoint.y+max(0.,restPoint.z-.024)*.4);
           float ao=dot(tex,vec3(.282,.59,.128));
@@ -219,6 +223,17 @@ export function articulated() {
       }${enamel}
       else if(id==2.||id==10.){
         c*=.74+.24*max(.0,n.y);
+        float kind=materialTint.w-2.;
+        if(kind>.055&&kind<.381){
+           float cell=restPoint.y*92.;
+           float broad=step(.176,kind);
+           float wave=sin(cell+abs(restPoint.x)*46.);
+           float band=.5+.5*sin(restPoint.x*336.+wave*(1.-broad)*2.64);
+           float twist=(1.-broad)*(.119*wave+.281*sin(cell*.5+restPoint.x*57.))*smoothstep(.019,.083,-restPoint.y);
+           float weight=1.-smoothstep(.01,1.44,fwidth(cell));
+           c*=1.321+weight*(twist+.421*(band-.5));
+           directLight=.182+.651*directLight;
+        }
         if(fade>.0)c+=fade*.037*noise(vec2(restPoint.x*690.+restPoint.z*216.,restPoint.y*120.));
         gloss=.083;
       }else if(id==8.){

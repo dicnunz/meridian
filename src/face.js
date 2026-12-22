@@ -1,3 +1,4 @@
+import { sphere } from './valley/people/cartouche.js'
 import { middleHead } from './valley/people/distance.js'
 import { browSurface } from './valley/people/arch.js'
 import { throat } from './valley/people/throat.js'
@@ -163,7 +164,7 @@ export function portrait(B, id, skin, hair, hat, build, clearEyes = false, publi
     near = level === 2
   const iris = [0x3a3223, 0x475655, 0x37221d, 0x56442e][id % 4]
   if (!level) {
-    B.ellipse(0, 0.132, 0.007, 0.087, 0.122, 0.112, skin, 1)
+    sphere(B, id, skin)
     const age = id % 11 === 8 || id % 8 === 6 ? 0.88 : hash(id, 12, 643) * 0.28
     outline(B, id, blend(hair, 0xaaa69e, 0.53 * age), hat, build)
     return
