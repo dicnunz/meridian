@@ -12,7 +12,12 @@ export async function audit(page) {
     // phase even when the previous run ended at night in the rain.
     Object.assign(check.p,{now:0,snow:false,rainLevel:0})
     Object.assign(check.settings,{hour:16.11,cycle:3,weather:0})
+    check.keys.clear()
     check.landAt(6.1, -25180, -0.12, 0.115)
+    // A preceding sweep can end on the far side of the station. Stream
+    // and settle the arrival just as a player would, before advancing
+    // the next minute of input without any intermediate draw calls.
+    check.frame(performance.now(), undefined, 0)
     const { p, landAt, keys, move, mode, cruise, ground, frame, settings } = check
     const out = []
     function step(label, n, k) {
@@ -131,6 +136,7 @@ export async function audit(page) {
     result.seam.x < 0,
   ]
   console.log('Motion checks', checks)
+  if (!checks.every(Boolean))console.log('Unmet travel check',result)
   console.log('Braking runs (m/s)', ['bank pull','bank brake','bank hold','drive', 'hill brake', 'hill halt', 'hill approach', 'brake', 'level pull', 'level stop'].map(k=>result[k].v.toFixed(2)))
   const contacts = await doors(page)
   console.log('Parking, nearby actions and direct links', contacts.summary)
