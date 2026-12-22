@@ -1,3 +1,4 @@
+import {forge} from './forge.js'
 import {parcelSections} from './partition.js'
 import {windowGroups} from './sight.js'
 import {library} from '../archive.js'
@@ -18,11 +19,14 @@ export function constructPlant(packet){
  let bytes=0
  for(let part of windowGroups(verdure(geometry))){
   parcelSections(part)
-  const {name,indices,data,options}=part
-  parts.push({name,indices,data,options})
-  buffers.push(data.buffer)
-  if(indices)buffers.push(indices.buffer)
-  bytes+=data.byteLength+(indices?.byteLength||0)
+  const {name,indices,options}=part
+  const streams=options.leaf?{data:part.data}:forge(part)
+  parts.push({name,indices,...streams,options})
+  for(const view of [indices,streams.data,streams.ink,streams.facing]){
+    if(!view)continue
+    buffers.push(view.buffer)
+    bytes+=view.byteLength
+  }
  }
  return {parts,buffers,bytes}
 }

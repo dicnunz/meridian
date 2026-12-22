@@ -68,10 +68,10 @@ void main(){
   #else
   engineTrack(p,wNormal,receipt,clock);
   woodMotion(p,pigment,clock);
+  wPaint=vec4(pigment.rgb*(1./255.),pigment.a);
   #ifdef FLUME
-    flume(p,wNormal,uv,pigment,clock);
+    flume(p,wNormal,uv,wPaint,clock);
   #endif
-  wPaint=pigment;
   wTex=vec4(uv,receipt);
   #endif
   #ifdef STORES

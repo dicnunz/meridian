@@ -2,12 +2,15 @@
 // solver. Local positions and normals remain unaffected by projection.
 import * as T from 'three'
 import {prepareSections} from './sections.js'
-import {stride} from './casting.js'
+import {forge} from './forge.js'
 export function worksGeometry(part){
  const g=new T.BufferGeometry()
- const vertices=new T.InterleavedBuffer(part.data,stride)
+ const {data,ink,facing}=part.ink?part:forge(part)
+ const vertices=new T.InterleavedBuffer(data,7)
  const put=(id,n,offset)=>g.setAttribute(id,new T.InterleavedBufferAttribute(vertices,n,offset))
- put('position',3,0);put('normal',3,3);put('uv',2,6);put('pigment',4,8);put('receipt',2,12)
+ put('position',3,0);put('uv',2,3);put('receipt',2,5)
+ g.setAttribute('normal',new T.BufferAttribute(facing,3,true))
+ g.setAttribute('pigment',new T.BufferAttribute(ink,4))
  g.setIndex(new T.BufferAttribute(part.indices,1))
  g.computeBoundingBox();g.computeBoundingSphere()
  if(part.options.levels){
