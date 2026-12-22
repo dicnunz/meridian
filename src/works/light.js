@@ -1,3 +1,4 @@
+import {inlaidWalk} from './encaustic.js'
 import {stock} from './stock.js'
 import {treadShader} from '../soles.js'
 import {leafProjector,bladeColour} from './leaves.js'
@@ -222,6 +223,7 @@ struct Skin{
 uniform sampler2DArray kitPaint,kitSkin;
 varying vec3 skyFill,sunFill,bulbFill;
 #endif
+${inlaidWalk}
 Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
  #ifdef STORES
    vec3 texcoord=vec3(wTex.xy,floor(wPaint.a+.5));
@@ -310,6 +312,18 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
    return Skin(faded*faded,normalize(frame*vec3(brush*.64,1.)),.687+.168*patina,.0,.0,.98);
  }
  vec3 view=vec3(dot(V,frame[0]),dot(V,frame[1]),max(.146,dot(V,normW)));
+ #ifdef POLISHED
+ mat2 flagFrame=mat2(1.);
+ vec2 span=vec2(1.),flagZero=vec2(.0);
+ float firing=.5;
+ if(layer==1){
+   flagFrame=selectFlag(uv,flagZero,span,firing);
+   view.xy=flagFrame*view.xy*span;
+   dx=flagFrame*dx*span;
+   dy=flagFrame*dy*span;
+   uv=flagZero+flagFrame*(fract(4.*uv)-.5)*(.25*span);
+ }
+ #endif
  #ifndef ECONOMY
  if(distance<14.1&&ink.w>.005&&view.z<.933){
    float scale=(1.-smoothstep(8.,14.1,distance))*ink.w;
@@ -332,11 +346,30 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
    uv=h;
  }
  #endif
- vec4 tex=textureGrad(worksScan,vec3(uv,float(layer)),dx,dy);
- vec3 micro=textureGrad(worksScan,vec3(uv,float(layer+12)),dx,dy).rgb;
+ vec4 tex;
+ vec3 micro;
+ #ifdef POLISHED
+ // Across a change of address, anisotropic drivers can still mix a
+ // neighbouring tile into alternate pixels. Use a continuous explicit
+ // footprint only in the two-pixel strip around that boundary.
+ vec2 seam=.5-abs(fract(wTex.xy*4.)-.5);
+ float gradient=max(length(dx),length(dy));
+ if(layer==1&&min(seam.x,seam.y)<8.*gradient){
+    float mip=max(.0,log2(float(textureSize(worksScan,0).x)*gradient));
+    tex=textureLod(worksScan,vec3(uv,1.),mip);
+    micro=textureLod(worksScan,vec3(uv,13.),mip).rgb;
+ }else
+ #endif
+ {
+    tex=textureGrad(worksScan,vec3(uv,float(layer)),dx,dy);
+    micro=textureGrad(worksScan,vec3(uv,float(layer+12)),dx,dy).rgb;
+ }
  vec3 ratio=tex.rgb/neutral[layer];
  float relief=clamp(ink.w*112.,.048,1.04);
  vec2 deviation=(micro.xy-.502)*(1.452*relief);
+ #ifdef POLISHED
+ deviation=transpose(flagFrame)*deviation;
+ #endif
  vec3 surface=normalize(frame*vec3(deviation,sqrt(max(.113,1.-dot(deviation,deviation)))));
  float r=clamp(ink.y*(.56+.592*tex.a)+.08*(.561-micro.b),.094,.968);
  vec3 base=wPaint.rgb;
@@ -377,6 +410,21 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
  }
  float moisture=.0;
  if(normW.y>.94&&abs(p.y)<.055&&(layer==1||layer==9)){
+  #ifdef POLISHED
+  if(layer==1){
+    float aa=clamp(.83*max(length(dx),length(dy)),.000214,.085);
+    vec2 plan=(floor(wTex.xy*4.)+.5)*.25+transpose(flagFrame)*((uv-flagZero)/span);
+    vec2 at=vec2(plan.x,-plan.y)*2.;
+    float variety=1.-smoothstep(.022,.106,aa);
+    float shade=(firing-.5)*variety;
+    base*=vec3(1.)+vec3(.163,.21,.273)*shade;
+    float runoff=crease(at*.368+3.62)*.44+.261*stain+.118*micro.b+.181*crease(at*3.815);
+    float oxide=smoothstep(.57,.77,runoff);
+    base=mix(base,base*vec3(.793,.606,.48),oxide);
+    r+=shade*.087;
+    inlay(at,micro.b,stain,tex.a,deviation,aa,base,surface,r,cavity);
+  }
+  #endif
   float pool=texture(worksScan,vec3(p.xz*vec2(.094,.134)+vec2(.321,.546),9.)).r;
   float runoff=1.-smoothstep(1.1,4.314,abs(p.x-1.684));
   float cracks=crease(p.xz*2.576);
