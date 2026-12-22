@@ -1,3 +1,4 @@
+import { throat } from './valley/people/throat.js'
 import { easeMouth } from './valley/people/lips.js'
 import { orbit } from './valley/people/orbit.js'
 import { linings } from './valley/people/speech.js'
@@ -142,6 +143,7 @@ function features(B, id, skin, hair, build) {
   if (B.detailedHead) easeMouth(B, table)
   for (let i of indices) B.index.push(start + i)
   if (B.garments && table.collar) joinShoulders(B, table, start, skin)
+  if (B.detailedHead) throat(B, start, build)
   // Barycentric surface sampling anchors the eyebrow curves to the brow bone.
   function front(x, y) {
     let max = 0.047

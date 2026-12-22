@@ -1,3 +1,4 @@
+import { neckLight } from './valley/people/throat.js'
 import { skinLight } from './valley/people/skin.js'
 // Work in the undeformed head's metre coordinates so details such as
 // freckles, the lip furrows and the hair grain follow facial animation.
@@ -79,6 +80,7 @@ vec3 portraitBounce(vec3 col,vec3 n,vec3 cam,vec3 pt,float id,vec2 tex,vec4 iden
     result+=fill*(.23+.864*filament+.341*grain)*vec3(.115,.091,.073)*band;
     result+=vec3(.024,.026,.031)*fill*edge*edge;
   }
+  ${neckLight}
   return mix(col,result,near);
 }
 #endif
