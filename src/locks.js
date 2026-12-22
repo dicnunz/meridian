@@ -108,11 +108,21 @@ export function fitHair(B, library, mixShape, id, hair, hat, build, front) {
           x += part * (-0.059 - 0.53 * x)
           z -= part * 0.019
         }
+        if (style === 3) {
+          const taper = (1 - smooth(0.015, 0.078, y)) * smooth(0.049, 0.084, -z)
+          z += 0.021 * taper
+          y += 0.0045 * taper * (1 - 0.76 * smooth(0.0, 0.047, Math.abs(x)))
+        }
         if (hat) {
           const squash = smooth(0.137, 0.22, y)
           x *= 1 - 0.167 * squash
           y -= squash * 0.024
           z *= 1 - 0.11 * squash
+          if (style === 7) {
+            // Carry the gathered tail out beneath the back seam.
+            const tie = smooth(0.055, 0.123, -z) * smooth(-0.129, 0.108, y)
+            y -= 0.0631 * tie
+          }
         }
       } else z += mat === 12 ? 0.00062 : 0.00019
       const hang = mat !== 11 ? 0 : style === 7 ? 0.311 : style === 8 ? 0.111 : style === 9 ? 0.211 : 0

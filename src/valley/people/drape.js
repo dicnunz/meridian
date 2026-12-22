@@ -102,6 +102,11 @@ void drapeHair(inout vec3 pos,inout vec3 norm,vec3 base,vec3 outward,mat4 collar
    float loose=step(.16,kind)-tie;
    float lengthwise=smoothstep(-.128,.343,-base.y);
    float settle=smoothstep(-.127,.188,-base.y);
+   // A swept cut also contains a short, scalp-bound layer behind the
+   // ears. Keep its outline flush to the nape when the tie is high.
+   float bound=tie*smoothstep(-.012,.013,base.y)*(1.-smoothstep(.067,.091,-base.z));
+   settle*=1.-bound;
+   lengthwise*=1.-bound;
    vec3 pivot=collar[3].xyz;
    mat3 shoulders=mat3(collar);
    vec3 offset=vec3(.0,.56,.022);
@@ -137,7 +142,7 @@ void drapeHair(inout vec3 pos,inout vec3 norm,vec3 base,vec3 outward,mat4 collar
    // instead of sticking every strand to the back plane.
    float wrap=smoothstep(.084,.126,abs(local.x))*(1.-smoothstep(-.002,.067,body));
    float blend=smoothstep(-.079+.097*wrap,-.003+.062*wrap,max(body,-base.y));
-   local.z-=blend*squeeze;
+   local.z-=(1.-bound)*blend*squeeze;
    pos=pivot+shoulders*(offset+local);
    norm=mix(norm,shoulders*outward,settle);
 }

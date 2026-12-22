@@ -1,3 +1,4 @@
+import { stitch } from './valley/people/band.js'
 import { drape, followHair } from './valley/people/drape.js'
 import { enamel } from './valley/people/speech.js'
 import { upperLight } from './valley/people/field.js'
@@ -274,6 +275,7 @@ export function articulated() {
              c=mix(c,dye*shade,.213+.438*variation.z*variation.z);
           }
           #ifndef STREET_CAST
+          ${stitch}
           if(type>.294&&type<.347){
              float width=fwidth(f);
              float ravel=1.-smoothstep(.32,.75,width);

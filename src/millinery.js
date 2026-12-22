@@ -1,6 +1,7 @@
 // Details for the crowd in the shop windows. The rims are folded
 // sections, with a separate front-surface lens on the tinted pairs.
 // A clear pair uses the open wire and the edge of the polished glass.
+import { setHat } from './valley/people/band.js'
 const { PI, cos, sin, pow, sign, abs } = Math
 const point = (x, p) => sign(x) * pow(abs(x), p)
 const glint = 0xd3ad70
@@ -129,6 +130,11 @@ function stud(B, p, r, color = brass) {
 // A stitched panel cap, tweed, cotton drill, a watch cap and straw.
 // Height here is measured from the joint at the base of the skull.
 export function streetHat(B, id) {
+  const first = B.nodes.length
+  assemble(B, id)
+  setHat(B, id, first, B.level === 2 ? 48 : 11)
+}
+function assemble(B, id) {
   const close = B.level === 2,
     mid = B.level === 1
   const color = palette[id]
@@ -321,6 +327,12 @@ export function streetHat(B, id) {
   const height = flat ? 0.174 : 0.164
   B.shell(
     [
+      ...(close
+        ? [
+            [height - 0.009, 0.001, 0.001, 0.106, 0, 0.387],
+            [height - 0.008, 0.062, 0.041, 0.106, 0, 0.424],
+          ]
+        : []),
       [height - 0.007, 0.086, 0.064, 0.106, 0, 0.518],
       [height - 0.004, 0.096, 0.087, 0.106, 0, 0.846],
       [height + 0.002, 0.096, 0.087, 0.106],
