@@ -4,6 +4,7 @@ import {chooseSet} from './locker.js'
 import {hedgeCaster,hedgeGeometry,detailLeaf} from './leaves.js'
 import {dustGeometry,fleckVertex,fleckFragment} from './dust.js'
 import {serviceWay} from './road.js'
+import {closeSun} from './closeSun.js'
 import * as T from 'three'
 import {renderer,U,mesh,shader,scene,camera} from '../render.js'
 import {worksGeometry,worksUniforms,orthographicSun} from './transfer.js'
@@ -218,6 +219,7 @@ function spawn(parts,u,plan){
      covered.push(proxy)
    }
  }
+ const contact=closeSun(u,local,covered,depth,[1792,1152,0][plan.level])
  const direct=stationShadow(shadow,u,local,covered,depth,leafDepth,plan.level)
  const lastPose=new T.Quaternion(),lastPosition=new T.Vector3(123,456,789)
  const aim=new T.Vector3(),eye=u.worksEye.value
@@ -241,6 +243,7 @@ function spawn(parts,u,plan){
   u.worksState.value.x=.698+.362*Math.max(T.MathUtils.smoothstep(inside,-4.117,2.96),
      T.MathUtils.smoothstep(shop,-.4,1.52))
   direct.update(renderer,now,fast,distance)
+  contact.update(renderer,eye,u.sun.value)
   if(distance<64&&eye.y>-.12&&canReflect(camera,eye)&&(
     !fast||now<lastImage||now-lastImage>.101||lastPosition.distanceToSquared(eye)>.21||
     1-Math.abs(lastPose.dot(camera.quaternion))>.0013)){
@@ -290,5 +293,5 @@ function spawn(parts,u,plan){
   renderer.setRenderTarget(previous)
   if(indoors)fog.update(renderer,camera)
  }
- scene.userData.pumphouse={draw,all,covered,sheet,shadow,fog,direct}
+ scene.userData.pumphouse={draw,all,covered,sheet,shadow,fog,direct,contact}
 }

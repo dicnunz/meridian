@@ -6,6 +6,7 @@ import {dustGeometry,fleckVertex,fleckFragment} from '../../src/works/dust.js'
 import { construct } from '../../src/works/design.js'
 import { scanArray,plateImage,apparatus } from '../../src/works/scans.js'
 import {imprintCount} from '../../src/soles.js'
+import {closeSun} from '../../src/works/closeSun.js'
 import { worksGeometry,worksUniforms,orthographicSun } from '../../src/works/transfer.js'
 import {decodeBanks} from '../../src/works/receivers.js'
 import { plantAtmosphere } from '../../src/works/atmosphere.js'
@@ -80,6 +81,7 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
    console.error('GLSL',v,f)
  }
  renderer.info.autoReset=false
+ const contact=closeSun(u,env,things,depth,quality===2?0:quality?1152:1792)
  let previousHour=-1,previousTime=-1
  const clear=new T.Color()
  const target=document.createElement('canvas')
@@ -123,6 +125,7 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
     previousHour=hour
   }
   cam.position.fromArray(eye)
+  contact.update(renderer,cam.position,u.sun.value)
   cam.fov=fov
   cam.lookAt(v3(aim))
   cam.updateMatrixWorld()

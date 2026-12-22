@@ -1,0 +1,85 @@
+import * as T from 'three'
+import {chooseSet} from './locker.js'
+
+// The site projection shares a texel across several centimetres at a
+// time. Near a fitting, draw only the solid hand-scale parts once more
+// on a short, world-stabilised section. Keeping sash and roof shadows
+// on the broad source preserves their penumbra on the surfaces below.
+const fittings=new Set(['watchOffice','drill','switchgear','lockers','electrics','delivery','instruments',
+  'lighting','raceScreens','workshop','repairLine','toolSteel','unloading','stores','wiping','steps','fenders'])
+export function closeSun(u,scene,objects,depth,size){
+ const extent=3.15,grid=2*extent/Math.max(1,size)
+ const bias=new T.Matrix4().makeScale(.5,.5,.5).setPosition(.5,.5,.5)
+ const cam=new T.OrthographicCamera(-extent,extent,extent,-extent,.1,10.1)
+ const last=new T.Vector3(1e4,0,0),direction=new T.Vector3()
+ const offset=new T.Vector3(),basis=new T.Vector3()
+ const eligible=objects.filter(o=>o.userData.options.custody||fittings.has(o.name))
+ const relevant=eligible.filter(o=>!['lighting','raceScreens','delivery','fenders'].includes(o.name))
+ const tested=new Set(eligible)
+ const stats={visits:0,passes:0,draws:0}
+ let target
+ function fit(eye,sun){
+   cam.position.copy(eye).addScaledVector(sun,5.1)
+   cam.lookAt(eye)
+   cam.updateMatrixWorld()
+   offset.set(0,0,0)
+   for(let i=0;i<2;i++){
+     basis.setFromMatrixColumn(cam.matrixWorld,i)
+     const d=basis.dot(eye)
+     offset.addScaledVector(basis,grid*Math.round(d/grid)-d)
+   }
+   cam.position.add(offset)
+   cam.updateMatrixWorld()
+   u.detailFrame.value.copy(bias).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse)
+ }
+ function update(renderer,eye,sun){
+   stats.visits++
+   // Bind a valid depth texture even when the fine projection is off.
+   // In particular the first frame may open in a different building.
+   u.closeRadius.value=0
+   u.toolSun.value=u.quaySun.value
+   if(!size||u.day.value<=.0001||Math.abs(eye.z)>32||eye.y>8)return false
+   if(!relevant.some(o=>o.geometry.boundingBox?.distanceToPoint(eye)<3.94))return false
+   if(!target){
+     const depthTexture=new T.DepthTexture(size,size,T.UnsignedIntType)
+     depthTexture.name='Fitting shade'
+     depthTexture.compareFunction=T.LessEqualCompare
+     depthTexture.magFilter=depthTexture.minFilter=T.LinearFilter
+     target=new T.WebGLRenderTarget(size,size,{
+       minFilter:T.NearestFilter,magFilter:T.NearestFilter,
+       depthTexture,stencilBuffer:false
+     })
+   }
+   u.toolSun.value=target.depthTexture
+   u.closeRadius.value=1/size
+   if(last.distanceToSquared(eye)<.34&&direction.distanceToSquared(sun)<3.1e-8)return false
+   fit(eye,sun)
+   const states=[]
+   for(const o of objects){
+     states.push([o.visible,o.material,o.geometry.drawRange.start,o.geometry.drawRange.count])
+     o.visible=tested.has(o)&&o.geometry.boundingBox.distanceToPoint(eye)<6.2
+     if(o.visible){
+       o.material=depth
+       if(o.userData.options.custody)chooseSet(o.geometry,0)
+     }
+   }
+   const old=renderer.info.render.calls
+   renderer.setRenderTarget(target)
+   try{
+     renderer.render(scene,cam)
+     stats.draws+=Math.max(0,renderer.info.render.calls-old)
+     stats.passes++
+     direction.copy(sun)
+     last.copy(eye)
+   }finally{
+     objects.forEach((o,i)=>{
+       const [visible,material,start,count]=states[i]
+       o.visible=visible
+       o.material=material
+       o.geometry.setDrawRange(start,count)
+     })
+   }
+   return true
+ }
+ return {stats,update,dispose:()=>target?.dispose()}
+}

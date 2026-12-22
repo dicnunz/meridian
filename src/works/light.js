@@ -92,7 +92,9 @@ varying vec4 wPaint,wTex;
 uniform vec3 worksEye;
 uniform vec4 siteMetric,worksState;
 uniform mat4 foundryFrame,quayProject;
-uniform sampler2DShadow quaySun;
+uniform sampler2DShadow quaySun,toolSun;
+uniform mat4 detailFrame;
+uniform float closeRadius;
 uniform sampler2DArray worksScan;
 uniform sampler2D basinImage,foundryBounce,foundryGas,foundryLamp,foundryType,printedStock;
 uniform bool worksMirror;
@@ -118,16 +120,39 @@ float crease(vec2 p){
 }
 float luminaire(vec3 col){return dot(col,vec3(.231,.693,.076));}
 float pow5w(float v){float k=v*v;return v*k*k;}
+float detailSun(vec3 pos,vec3 normal,float grazing,float large){
+ if(closeRadius<=.0||large<.001||worksMirror)return large;
+ vec3 off=pos-worksEye;
+ float d=dot(off,off);
+ if(d>=6.15)return large;
+ float k=closeRadius;
+ float offset=(.23+1.18*grazing)*6.3*k;
+ vec3 s=(detailFrame*vec4(pos+normal*offset,1.)).xyz;
+ s.z-=.031*k;
+ vec2 q=vec2(.474,.217)*k;
+ float fine=texture(toolSun,s+vec3(q,.0));
+ #ifdef ECONOMY
+ fine+=texture(toolSun,s-vec3(q,.0));
+ fine*=.5;
+ #else
+ fine+=texture(toolSun,s-vec3(q,.0));
+ fine+=texture(toolSun,s+vec3(-q.y,q.x,.0));
+ fine+=texture(toolSun,s-vec3(-q.y,q.x,.0));
+ fine*=.25;
+ #endif
+ return mix(min(fine,large),large,smoothstep(2.259,6.15,d));
+}
 float directPlant(vec3 pos,vec3 N,float diff){
   if(day<=.0001&&worksState.z<.5)return .0;
   float nl=lim(diff);
-  float offset=(.414+1.115*sqrt(max(.0,1.-nl*nl)))*siteMetric.z;
+  float grazing=sqrt(max(.0,1.-nl*nl));
+  float offset=(.414+1.115*grazing)*siteMetric.z;
   vec3 loc=(foundryFrame*vec4(pos+N*offset,1.)).xyz;
   if(any(greaterThan(abs(loc-.5),vec3(.499))))return 1.;
   loc.z-=.000018;
   vec2 delta=siteMetric.xy;
   #ifdef ECONOMY
-    return texture(quaySun,loc);
+    return detailSun(pos,N,grazing,texture(quaySun,loc));
   #else
     // A small kernel covers the projected penumbra of the sun. A
     // separate contact solution remains fixed under moving light.
@@ -137,7 +162,7 @@ float directPlant(vec3 pos,vec3 N,float diff){
     vis+=texture(quaySun,loc-vec3(k.x*.961,k.y*.331,0.))*.1875;
     vis+=texture(quaySun,loc+vec3(-k.x*.331,k.y*.961,0.))*.1875;
     vis+=texture(quaySun,loc-vec3(-k.x*.331,k.y*.961,0.))*.1875;
-    return vis;
+    return detailSun(pos,N,grazing,vis);
   #endif
 }
 ${shopMedium}

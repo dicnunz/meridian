@@ -88,7 +88,7 @@ try{
      if(!engine)return {missing:true}
      const a=engine.all[0].material.uniforms
      if(typeof s==='number')a.worksState.value.z=s
-     const info={telemetry:engine.direct?.counts}
+     const info={telemetry:engine.direct?.counts,fitting:engine.contact?.stats}
      return Object.assign(info,Object.fromEntries(['eye','worksEye','sun','worksState','flight','siteMetric','worksMirror','clock','day','gold','storm'].map(key=>[key,a[key].value])))
    },o.plant))
    if(o.stats)console.log(await page.evaluate(()=>{
