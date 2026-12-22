@@ -137,7 +137,7 @@ void main(){
   float halfSin=sin(a*.5);
   vPos=vec3((R-wallPoint.y)*sin(a),wallPoint.y-eye.y+2.*(R-wallPoint.y)*halfSin*halfSin,delta.y);
   gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.);
-  if(casting){gl_Position=vec4(shadowLoc(vPos),1.);depth=1.;return;}
+  if(casting){gl_Position=shadowClip(vPos);depth=1.;return;}
   depth=1.+gl_Position.w;
   placeDepth();
 }

@@ -88,7 +88,7 @@ void main(){
  float k=rel.x/R,t=sin(.5*k),h=R-eye.y-rel.y;
  vPos=vec3(h*sin(k),rel.y+2.*h*t*t,rel.z);
  gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.);
- if(casting){gl_Position=vec4(shadowLoc(vPos),1.);depth=1.;return;}
+ if(casting){gl_Position=shadowClip(vPos);depth=1.;return;}
  depth=gl_Position.w+1.;
  placeDepth();
 }`

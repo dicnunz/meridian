@@ -225,11 +225,6 @@ export function solid() {
  if(m==8.){
  c*=texture2D(asphalt_02,st).r*2.28;
  if(day<.9)emission+=passingLights(vPos)*.77;
- if(car.z>.5&&day<.7){
- float along=dot(vPos.xz,car.xy),across=dot(vPos.xz,vec2(-car.y,car.x));
- float beam=smoothstep(0.,3.,along)*(1.-smoothstep(26.,80.,along))*(1.-smoothstep(2.+.11*along,3.8+.21*along,abs(across)));
- emission+=vec3(.56,.56,.48)*beam*(.7-day);
- }
  }
  if(m==9.){
    float phase=st.x*24.;

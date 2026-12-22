@@ -88,7 +88,7 @@ void main(){
    float a=delta.x/R,si=sin(a*.5),rad=R-eye.y-delta.y;
    vPos=vec3(rad*sin(a),delta.y+2.*rad*si*si,delta.z);
    if(casting){
-     gl_Position=vec4(shadowLoc(vPos),1.);depth=1.;
+     gl_Position=shadowClip(vPos);depth=1.;
    }else{
      gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.);
      depth=1.+gl_Position.w;
@@ -416,7 +416,10 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
  }
  vec3 ratio=tex.rgb/neutral[layer];
  float relief=clamp(ink.w*112.,.048,1.04);
- vec2 deviation=(micro.xy-.502)*(1.452*relief);
+ // Tangent-space neutral measured from the decoded scans. The
+ // sandstone, wire-cut brick and painted slab have non-zero DC tilt.
+ vec2 neutralXY=layer==2?vec2(.678,.677):layer==0?vec2(.377,.395):layer==5?vec2(.451,.463):vec2(.502);
+ vec2 deviation=(micro.xy-neutralXY)*((layer==2?.881:1.452)*relief);
  #ifdef POLISHED
  deviation=transpose(flagFrame)*deviation;
  #endif
@@ -665,6 +668,11 @@ void main(){
  #endif
  Skin skin=siteSample(p,n,V,d,code);
  vec3 N=skin.normal;
+ // Limit the apparent slope as the geometric horizon passes across
+ // a coarse texel. The visible microfacet must face the camera.
+ float viewAngle=max(.0,dot(n,V)),perturbed=dot(N,V);
+ float horizon=.483*viewAngle;
+ if(perturbed<horizon)N=normalize(mix(N,n,(horizon-perturbed)/max(1.e-5,viewAngle-perturbed)));
  float cosSun=dot(n,sun);
  #ifdef SIDING
  float coverageScale=fast?.43:.494;
@@ -679,7 +687,7 @@ void main(){
  float rough=skin.rough;
  if(code==${M.tile.id}||code==${M.tileDark.id})rough=clamp(rough+.224*(1.-skin.water),.08,.943);
  vec3 f0=mix(vec3(.034+.019*skin.water),skin.base,skin.metal);
- vec3 fresnel=f0+(1.-f0)*pow5w(1.-lim(dot(V,N)));
+ vec3 fresnel=f0+(max(vec3(1.-rough*.811),f0)-f0)*pow5w(1.-lim(dot(V,N)));
  vec3 kd=(1.-fresnel)*(1.-skin.metal);
  vec3 coat=ggxCoat(N,V,sun,rough,f0)*key;
  if(!worksMirror&&(rough<.621||skin.metal>.221||wTex.z<-.5))
@@ -692,6 +700,27 @@ void main(){
  #endif
  vec3 skyLobe=reflected*fresnel*pow(1.-.83*rough,1.23)*skin.cavity;
  vec3 c=diffuse+coat+skyLobe;
+ #ifndef TEST_PLANT
+ if(lampPower.x+lampPower.y+lampShape.z+lampShape.w>.001){
+    vec3 photon=photometric(vPos);
+    if(dot(photon,photon)>.000001){
+       vec3 localRay=(lampFrame*vec4(vPos,1.)).xyz;
+       if(localRay.z<0.)localRay-=lampTail*vec3(sign(localRay.x),1.,1.);
+       vec3 L=normalize(-localRay*mat3(lampFrame));
+       float facing=max(.0,dot(N,L));
+       float fres=pow5w(1.-lim(dot(V,normalize(L+V))));
+       vec3 scatter=skin.base*kd*(.061+.957*pow(facing,.724))*(.607+.393*skin.cavity);
+       vec3 shine=ggxCoat(N,V,L,max(.184,rough),f0)*(.47+.16*fres);
+       #ifdef SIDING
+       if(code==${M.pitch.id}||code==${M.enamelWay.id}){
+         float returned=pow(max(0.,dot(V,L)),19.);
+         scatter+=skin.base*(.094+.154*returned)*(1.-skin.water*.25);
+       }
+       #endif
+       c+=photon*(2.371*scatter+1.161*shine);
+    }
+ }
+ #endif
  #ifdef STORES
  if(code==${120+stock.taskLight.slot}){
    vec3 center=p-drawingLamp.xyz;
@@ -716,6 +745,10 @@ void main(){
  }
  #ifndef TEST_PLANT
  if(autoCount>0&&p.z>25.27&&n.y>.617&&d<65.)c*=roadContact(vPos);
+ if(p.z>25.18&&n.y>.617&&d<19.6){
+   vec3 red=wetRear(vPos);
+   c+=red*(red+.173)*(.714+.539*skin.water);
+ }
  #endif
  if(worksState.z>.5){
   if(worksState.z<1.5)c=.125*(1.+N);

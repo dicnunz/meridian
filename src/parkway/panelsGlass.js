@@ -148,7 +148,7 @@ void main(){
        float flood=exp(-spread*spread);
        bulb=.351+.238*flood+.326*(1.-p.y)*flood;
    }
-   float activeCar=clamp(car.z,.0,1.);
+   float activeCar=(1.-lampPower.w)*max(lampPower.x,lampPower.y);
    float follow=reflected*(.244+.336*activeCar);
    col+=night*c*(.069+max(follow,bulb)+.063*reflected)*vec3(.99,.974,.897);
    finish(atmos(col,vPos),1.);

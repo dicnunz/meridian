@@ -58,6 +58,7 @@ export async function audit(page, o = {}) {
         const { p, frame, move, settings, renderer: r, keys } = check
         if (modify?.player) Object.assign(p, modify.player)
         if (modify?.settings) Object.assign(settings, modify.settings)
+        if (modify?.pierce != null) check.U.pierce.value = modify.pierce
         const before = performance.now()
         const accidents = []
         let prior = p.rub
@@ -117,6 +118,15 @@ export async function audit(page, o = {}) {
           x: f(x),
           y: f(p.y - S.y),
           z: f(z),
+          lamp: label && check.U.lampPower ? {
+            ...check.scene.userData.reflectors,
+            map: check.U.lampMap.value.toArray(),
+            power: check.U.lampPower.value.toArray(),
+            shape: check.U.lampShape.value.toArray(),
+            rear: check.U.lampTail.value.toArray(),
+            frame: check.U.lampFrame.value.toArray(),
+            fast: check.U.fast.value,
+          } : null,
           heading: f(p.heading),
           vel: f(p.v),
           slide: f(w.lateral),

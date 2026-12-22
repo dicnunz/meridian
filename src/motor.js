@@ -50,7 +50,7 @@ export function coachwork() {
 function press(mark, uniform) {
   if (mark) {
     uniform.value.set(mark.x, mark.z, mark.depth * mark.nx, mark.depth * mark.nz)
-    return Math.min(1, mark.scuff * 0.0625)
+    return Math.min(1, (mark.scuff || 0) * 0.0625)
   }
   uniform.value.set(0, 0, 0, 0)
   return 0

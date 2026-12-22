@@ -74,6 +74,7 @@ import { undergrowth } from './undergrowth.js'
 import { architecture, sheltered } from './objects.js'
 import { harvest, vegetation, meadow, clouds } from './nature.js'
 import { U, renderer, scene, camera, lens, draw, landscape, textures, terrain, sky } from './render.js'
+import { projectLights } from './valley/projection.js'
 import { ground, homeZ, smooth, clamp, mod } from './land.js'
 import {
   blocked,
@@ -477,12 +478,10 @@ async function init() {
     }
     U.aboard.value = p.mode === 'rail' || p.tram ? 1 : 0
     updateChannel(p)
+    U.lampPower.value.set(0, 0, 0, 0)
     const chase = p.mode === 'drive' && p.driveCam === 3
-    U.car.value.set(
-      Math.sin(p.heading),
-      -Math.cos(p.heading),
-      (p.mode === 'drive' && !chase && !p.cruise?.passenger) || p.mode === 'tractor' ? 1 : 0,
-    )
+    U.lampShape.value.set(0, 0, 0, 0)
+    U.lampTail.value.set(0, 0, 0)
     U.skiff.value.set(0, 0, 0, p.mode === 'boat' ? 1 : 0)
     U.boat.value.set(Math.sin(p.heading), -Math.cos(p.heading), p.mode === 'boat' ? p.v : 0)
     const slope = p.mode === 'tractor' ? tractor.slope : p.mode === 'drive' ? groundPitch() : 0
@@ -557,6 +556,7 @@ async function init() {
         )
         U.torchRay.value.set(Math.cos(pitch) * sin, Math.sin(pitch), -Math.cos(pitch) * cos)
       }
+      projectLights(U,p,slope)
       p.sheltered = pumpInterior(p) || insideLaunch(p) || inArcade(p) || dryBoat(p) || sheltered(p)
       fieldwork(p, clock, fast)
       mill(p, clock, fast, settings.weather)

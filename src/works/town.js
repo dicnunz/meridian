@@ -188,6 +188,11 @@ function spawn(parts,u,plan){
    const material=shade(key,opts)
    const solid=mesh(geometry,material,opts.glass?1.77:.171)
    solid.name='Waterworks '+part.name
+   solid.userData.lampCaster=opts.proxy||opts.glass||opts.liquid||opts.siding||opts.polished?false:(eye,volume)=>{
+     let dx=shoreline.x-eye.x,dz=shoreline.z-eye.z,dy=shoreline.y-eye.y
+     if(dx*dx+dy*dy+dz*dz>191*191)return false
+     return volume.intersectsBox(eyeBox(screenBox,dx,dy,dz,hull))&&crop(geometry,volume,true,dx,dy,dz)
+   }
    const hull=spaceForMotion(geometry,opts)
    if(opts.proxy&&!opts.deckOnly||opts.utility)solid.userData.fixedShade='local'
    solid.userData.bays=(eye,fast,frustum,sphere)=>{

@@ -33,7 +33,7 @@ void main(){
     vec2 xy=mat2(cos(a),sin(a),-sin(a),cos(a))*local.xy;
     vPos=bend(tramOrigin.xyz)+vec3(xy,local.z);
   #endif
-  if(casting){gl_Position=vec4(shadowLoc(vPos),1.);depth=1.;return;}
+  if(casting){gl_Position=shadowClip(vPos);depth=1.;return;}
   gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.);
   depth=1.+gl_Position.w;
   placeDepth();

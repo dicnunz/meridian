@@ -71,7 +71,7 @@ function feathers() {
      float angle=rel.x/R,r=R-eye.y-rel.y,h=sin(angle*.5);
      vPos=vec3(r*sin(angle),rel.y+2.*r*h*h,rel.z);
      gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.);
-     if(casting){gl_Position=vec4(shadowLoc(vPos),1.);depth=1.;return;}
+     if(casting){gl_Position=shadowClip(vPos);depth=1.;return;}
      depth=gl_Position.w+1.;
      placeDepth();
      if(dot(n,vPos)>.0)n=-n;

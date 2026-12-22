@@ -296,7 +296,7 @@ void main(){
    float lowLight=.491+sky*.221+.588*glare;
    vec3 col=lit(c*(lowLight*shadow));
    if(d<86.&&night>.0){
-      col+=c*(passingLights(vPos)+vec3(1.,.929,.841)*spill(vPos.xz,car.xy)*car.z*night);
+      col+=c*passingLights(vPos);
    }
    finish(atmos(col+emission,vPos),1.);
 }

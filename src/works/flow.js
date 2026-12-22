@@ -262,6 +262,11 @@ vec3 channelLight(vec3 p,vec3 V,vec3 N,float d,float roar,float cap){
  c+=vec3(.009,.005,.003)*(1.-day);
  vec3 foam=vec3(.734,.86,.875)*(.028+.254*day)*(.714+.46*nl+.393*cap)+tintedSun()*(.889*light);
  foam+=lampWhite*(reach*.676*switchOn+.014);
+ #ifndef TEST_PLANT
+ vec3 torchlight=photometric(vPos);
+ c+=torchlight*(.261*mix(scatter,sediment,.068+.324*attenuation)+.111*pow(lim(dot(V,R)),37.));
+ foam+=torchlight*vec3(.543,.671,.787);
+ #endif
  return mix(c,foam,cap);
 }
 void main(){
@@ -286,6 +291,9 @@ void main(){
    c+=tintedSun()*light*(.124+.476*rad+glint*1.236);
    c+=lampWhite*(coolFalloff(railLight(p))*(.192+.92*glint)*(.982-.743*day));
    c*=.613+.69*wPaint.g;
+   #ifndef TEST_PLANT
+   c+=photometric(vPos)*vec3(.129,.164,.176);
+   #endif
    exposePlant(c,1.,-V,d);return;
  }
  vec2 advect=p.xz+vec2(.0,clock*.278);
@@ -341,6 +349,9 @@ void main(){
    c+=.077*reflection+lampWhite*local*(.055+.291*foam+.039*free);
    float glint=lim(dot(R,sun));
    c+=tintedSun()*shine*(.023+.122*lim(N.y)+pow(glint,89.)*6.74);
+   #ifndef TEST_PLANT
+   c+=photometric(vPos)*vec3(.129,.164,.176);
+   #endif
    exposePlant(c,1.,-V,d);return;
  }
  vec2 stretch=vec2(.012,.0);

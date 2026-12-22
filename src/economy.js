@@ -317,14 +317,9 @@ void main(){
      vec2 row=vec2(mod(r.x+21.9,43.8)-21.9,abs(r.y)-3.65);
      float pool=exp(-.015*dot(spot,spot))+exp(-.015*dot(crossroad,crossroad))+exp(-.015*dot(row,row))*step(19.,abs(r.x));
      extra+=(vec3(.36,.245,.154)*pool+.067)*city*(1.-day);
-     if(car.z>.5){
-       float v=dot(vPos.xz,car.xy);
-       float side=abs(dot(vPos.xz,vec2(-car.y,car.x)));
-       extra+=vec3(.49,.49,.4)*smoothstep(.0,4.,v)*(1.-smoothstep(20.,89.,v))*(1.-smoothstep(1.8+.12*v,3.4+.28*v,side))*(.72-day);
-     }
    }
  }
- finish(atmos(lit(c)+extra+nightRoutes(p,r,h,d),vPos),returnSignal);
+ finish(atmos(lit(c)+extra+wetRear(vPos)+nightRoutes(p,r,h,d),vPos),returnSignal);
 }`
 
 export const quickSolid = `
@@ -384,10 +379,6 @@ ${carriageLamp}
  else if(m==8.){
    if(d<150.)c*=texture2D(asphalt_02,st).r*2.21;
    if(day<.9)glow+=passingLights(vPos)*.77;
-   if(car.z>.5&&day<.7){
-     float along=dot(vPos.xz,car.xy),across=dot(vPos.xz,vec2(-car.y,car.x));
-     glow+=vec3(.6,.58,.49)*(1.-smoothstep(24.,86.,along))*(1.-smoothstep(2.+.11*along,4.+.29*along,abs(across)))*(.7-day);
-   }
  }else if(m>=50.&&m<=65.) {
    c=surface(c,st,m);
  }else if(m==219.)flutedGlass(st,c,glow);

@@ -14,7 +14,7 @@ const bool casting=false;
 const vs =
   base +
   `
-vec3 shadowLoc(vec3 p){return p;}
+vec4 shadowClip(vec3 p){return vec4(p,1.);}
 void placeDepth(){}
 ` +
   vertex

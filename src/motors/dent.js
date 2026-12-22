@@ -45,11 +45,11 @@ export function stamp(state, b, h, velocity) {
       hit.nz = c / length
     }
     hit.depth = min(0.518, hypot(hit.depth, depth))
-    hit.scuff = max(hit.scuff, abs(h.slide))
+    hit.scuff = max(hit.scuff || 0, abs(h.slide || 0))
     return
   }
   if (wound.length >= 3 && depth <= wound[small].depth) return
-  wound[wound.length < 3 ? wound.length : small] = { x: side, z: fore, nx, nz, depth, scuff: abs(h.slide) }
+  wound[wound.length < 3 ? wound.length : small] = { x: side, z: fore, nx, nz, depth, scuff: abs(h.slide || 0) }
 }
 
 // The little halo on each lamp must go out with the light source.

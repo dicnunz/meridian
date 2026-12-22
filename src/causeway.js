@@ -58,12 +58,6 @@ void deckSurface(inout vec3 paint,inout vec3 emission){
        local+=vec3(.907,.684,.416)*(.127+.873*pool)*(1.-day);
     }
     local+=passingLights(vPos)*1.37;
-    if(car.z>.5&&day<.7){
-      float f=dot(vPos.xz,car.xy);
-      float across=abs(dot(vPos.xz,vec2(-car.y,car.x)));
-      float beam=smoothstep(0.,3.,f)*(1.-smoothstep(26.,80.,f))*(1.-smoothstep(2.+.11*f,3.8+.21*f,across));
-      local+=vec3(1.03,1.,.849)*beam*(.7-day);
-    }
     // Let aggregate and lane paint respond to each light independently.
     emission+=paint*local*(.87+.19*(centre+edge));
   }

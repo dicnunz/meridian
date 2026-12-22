@@ -76,7 +76,7 @@ export function cityLights() {
     for (const e of U.streetEmitters.value) e.w = 0
   }
   const lamp = new T.Vector3()
-  function vehicle(p, chassis, angle, variant, d, brake, size = null) {
+  function vehicle(p, chassis, angle, variant, d, brake, size = null, player = false) {
     const { x, z } = chassis.position
     if (d > 188) return
     let dx = Math.sin(angle),
@@ -91,7 +91,7 @@ export function cityLights() {
       U.autoPose.value[U.autoCount.value++].set(x - p.x, z - p.z, dx, dz)
     }
     if (U.day.value > 0.89) return
-    if (d < 117 && U.beamCount.value < 6) {
+    if (!player && d < 117 && U.beamCount.value < 6) {
       U.beamHeight.value[U.beamCount.value].set(level, slope, run - 2.27)
       U.beams.value[U.beamCount.value++].set(x - p.x, z - p.z, dx, dz)
     }

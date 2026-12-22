@@ -244,7 +244,7 @@ export function life(cast) {
         p.cruise?.urban || p.cruise?.motorway || p.cruise?.canal
           ? p.cruise.direction
           : (p.assist?.direction ?? blink(p.cruise?.guide, t))
-      lights.vehicle(focus, body, angle, rider ? 8 : p.model, d, p.braking)
+      lights.vehicle(focus, body, angle, rider ? 8 : p.model, d, p.braking, null, !rider)
       const paved = motorway || p.dynamics?.rough < 0.35 || inTraffic(p) || streetEdge(p.x, p.z) < 3.113
       spray.vehicle(p.x, surface, p.z, angle, p.v, d, paved ? -body.rotation.x : null)
     }

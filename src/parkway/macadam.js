@@ -287,15 +287,12 @@ void main(){
         }
     }
     vec3 daylight=lit(c*(visibility*shadow*faceCode.x));
+    if(tar&&d<20.)emission+=wetRear(vPos);
     float night=1.-smoothstep(.0,.9,day);
     if(night>.001&&part<3.5){
         vec3 light=pool(layer.xy,aa,slip);
         if(d<110.){
            light+=passingLights(vPos);
-           if(car.z>.5){
-              float beam=spill(vPos.xz,car.xy);
-              light+=vec3(.971,.993,.851)*beam*(.991+.221*glass);
-           }
         }
         if(tar&&rain>.05){
            float h=abs(layer.x)-3.65;

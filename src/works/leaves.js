@@ -200,6 +200,9 @@ void main(){
  vec3 rgb=fold*(solar+colour*irradiance)+specTint*key*glossy;
  float rim=pow5w(1.-ndv)*.117;
  rgb+=vec3(.75,.834,1.)*rim*irradiance;
+ #ifndef TEST_PLANT
+ rgb+=photometric(vPos)*(colour*(.589+1.61*ndv)*fold+.141*glossy*specTint);
+ #endif
  rgb*=1.-dried*.273;
  if(worksMirror){gl_FragColor=vec4(rgb,1.);return;}
  exposePlant(rgb,1.,-V,dist);

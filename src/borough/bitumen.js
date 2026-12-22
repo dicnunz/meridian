@@ -15,7 +15,7 @@ void streetscape(vec3 delta){
   vPos=vec3(rad*sin(a),delta.y+2.*rad*si*si,delta.z);
   gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.);
   depth=1.+gl_Position.w;
-  if(casting){ gl_Position=vec4(shadowLoc(vPos),1.);depth=1.;return; }
+  if(casting){ gl_Position=shadowClip(vPos);depth=1.;return; }
   placeDepth();
 }
 `

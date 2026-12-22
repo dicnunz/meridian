@@ -10,6 +10,8 @@ import { deckBottom, trimMirror } from './mirrorGate.js'
 import { texturePlan, decodeMaps, fitMap } from './texturePlan.js'
 import { shaderLibrary } from './shaderLibrary.js'
 import { visiblePrograms, preflight } from './firstLight.js'
+import { beamProfile } from './valley/lowBeam.js'
+import { lampUniforms, reflectors } from './valley/projection.js'
 import { dippedLights } from './dipped.js'
 import { illuminated } from './counties/light.js'
 import { landscapeShadow } from './parkway/shade.js'
@@ -86,7 +88,7 @@ uni('roofLine', new T.Vector4(0, -813, 0, 0))
 uni('roofDepth', 0)
 uni('portal', new T.Vector4())
 uni('porchMotion', new T.Vector4(0, -1000, 0, 0))
-uni('car', new T.Vector3())
+Object.assign(U, lampUniforms())
 uni('torch', new T.Vector4())
 uni('torchRay', new T.Vector3())
 uni('boat', new T.Vector3())
@@ -303,11 +305,12 @@ export async function textures() {
   delete U.aerial_grass_rock
 }
 export const base = `
-uniform vec3 eye,sun,car,boat;
+uniform vec3 eye,sun,boat;
 uniform vec4 skiff;
 uniform vec4 lightGrid;
 uniform mat4 sunProjection;
-uniform bool detailCast,hasDetail;
+uniform bool detailCast,hasDetail,lampCast;
+uniform mat4 lampView;
 uniform vec4 implementPose;
 uniform vec4 autoPose[12];
 uniform int autoCount;
@@ -370,6 +373,10 @@ vec3 shadowLoc(vec3 p){
  vec3 rel=sunSpace(p);
  vec2 clip=fast?rel.xy/48.:(rel.xy+lightGrid.zw)/9.;
  return vec3(clip,rel.z);
+}
+vec4 shadowClip(vec3 p){
+ if(lampCast)return lampView*vec4(p,1.);
+ return vec4(shadowLoc(p),1.);
 }
 uniform float clock,day,gold,storm;
 uniform vec4 stormPulse;
@@ -547,6 +554,8 @@ function visibility(fast, strip = 0) {
     if (frustum.intersectsSphere(sphere)) ob.layers.enable(0)
   }
 }
+const lowBeams = reflectors(renderer, scene, camera, U, instanceView)
+scene.userData.reflectors = lowBeams.stats
 const movingShadows = staticLighting(renderer, scene, camera, U, cascadeCache)
 const polish = streetReflections(U, camera, scene, renderer, visibility)
 export function firstView(fast) {
@@ -587,6 +596,7 @@ export function primeStop() {
 export function draw(fast = false, balanced = false, driver = null) {
   movingShadows.clear()
   U.coverage.value = false
+  U.lampMap.value.set(0, 0, 0, 0)
   scene.userData.valley?.draw(fast)
   scene.userData.pumphouse?.draw(fast)
   fine.visible = !fast
@@ -651,7 +661,8 @@ export function draw(fast = false, balanced = false, driver = null) {
     }
   } else mirrorTime = -1
   polish(!balanced && !fast && !driver)
-  U.hasDetail.value = U.closeShadows.value && !balanced && !fast
+  const headlights = U.lampPower.value.x + U.lampPower.value.y > .0001 && U.pierce.value
+  U.hasDetail.value = U.closeShadows.value && !balanced && !fast && !headlights
   if (!fast) alignLight()
   visibility(fast)
   if (!fast) {
@@ -681,7 +692,7 @@ export function draw(fast = false, balanced = false, driver = null) {
   camera.layers.set(0)
   U.casting.value = false
   U.shade.value = shadow.depthTexture
-  U.detailShade.value = U.hasDetail.value ? detailMap.depthTexture : null
+  U.detailShade.value = U.hasDetail.value ? detailMap.depthTexture : headlights ? lowBeams.draw(fast) : null
   let eye = U.eye.value
   const atrium = !fast && inGarden(eye.x, eye.z, 12) && eye.y > bell.top + 0.225 && eye.y < bell.top + 15
   // Reuse the one planar pass while beside the raised model basin.
@@ -808,7 +819,7 @@ void cabinDepth(){
 void project(vec3 p){
  vPos=bend(p);
  gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.);
- if(casting){gl_Position=vec4(shadowLoc(vPos),1.);depth=1.;return;}
+ if(casting){gl_Position=shadowClip(vPos);depth=1.;return;}
  depth=1.+gl_Position.w;
  placeDepth();
 }
@@ -879,23 +890,14 @@ vec3 atmos(vec3 col,vec3 p){
  ${temperatureInversion}
  return mix(col,haze,min(.965+.032*smoothstep(.57,.99,storm),1.-exp(-a)));
 }
+${beamProfile}
 uniform vec4 torch;
 uniform vec3 torchRay;
 vec3 lit(vec3 c){
  vec3 diffuse=mix(vec3(.125,.18,.29),vec3(1.04,1.,.94)+gold*vec3(.11,.005,-.13),day)*(1.-.34*storm);
  diffuse+=stormPulse.w*vec3(.267,.31,.471);
- if(torch.w>.001){
-   vec3 v=vPos-torch.xyz;
-   float d2=dot(v,v);
-   if(d2<3600.){
-     float cone=dot(v,torchRay)*inversesqrt(max(.00001,d2));
-     float edge=.64*smoothstep(.818,.974,cone)+.44*smoothstep(.953,.991,cone);
-     float reach=1.-smoothstep(1000.,3600.,d2);
-     float incident=edge*reach*torch.w/(.917+.0049*d2);
-     diffuse+=vec3(1.,.976,.928)*incident;
-   }
- }
- return c*diffuse;
+ vec3 flux=photometric(vPos);
+ return c*(diffuse+flux/(1.+.31*flux));
 }
 uniform vec4 beams[6];
 uniform vec3 beamHeight[6];
@@ -951,6 +953,7 @@ export function shader(v, f, opts = {}) {
   if (inverseZ) flags.INVERSE_Z = 1
   if (mask) flags.SEPARATE_MASK = 1
   const full = make(f, flags)
+  full.userData.lightClip = vertexShader.includes('shadowClip(')
   full.economy = make(simple, { ECONOMY: 1 })
   if (full.economy.alphaToCoverage) leafMasks.push(full.economy)
   full.economy.alphaToCoverage = false
@@ -994,7 +997,7 @@ export function trimBatch(ob, span = 14, padding = 1.96, deck = null) {
       parts = forView(g, span, padding, deck)
       visibleParts.set(g, parts)
     }
-    const volume = U.casting.value
+    const volume = U.lampCast.value ? lowBeams.volume : U.casting.value
       ? !U.fast.value && !U.detailCast.value
         ? cascadeCache.bounds
         : shadowBounds(U.sun.value, U.lightGrid.value, U.detailCast.value, U.fast.value)
@@ -1416,8 +1419,8 @@ function makeGrid(n, min, levels, compact = false) {
  if(nearCity>.0&&h>1.)c+=nearCity*downtownSpill(way,p,r,d,grain,unlit);
  if(wetMirror>.001&&h>2.)c=wetPaving(c,p,ray,normal,nearestStreet,nearCity,d,grain,h);
  if(d<89.)c*=wardContact(p);
+ if(d<19.6)c+=wetRear(vPos);
  if(d>775.)c=mix(c,bridgeShade*distantLand(p,detail,r,survey,clumps,normal,ray,d),smoothstep(775.,1840.,d));
- if(car.z>.5&&day<.7){vec2 u=vPos.xz;float v=dot(u,car.xy);float spread=abs(dot(u,vec2(-car.y,car.x)));float beam=smoothstep(0.,4.,v)*(1.-smoothstep(23.,95.,v))*(1.-smoothstep(1.8+.12*v,3.4+.28*v,spread));c+=(.56+c.g)*vec3(.51,.51,.44)*beam*(.7-day);}
  finish(atmos(indirect*c+nightRoutes(p,r,detail.x,d),vPos),1.);
  }`),
     ),

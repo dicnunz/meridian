@@ -319,7 +319,7 @@ function fittings() {
       float a=rel.x/R,halfSin=sin(a*.5),r=R-rel.y-eye.y;
       vPos=vec3(r*sin(a),rel.y+2.*r*halfSin*halfSin,rel.z);
       gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.);
-      if(casting){gl_Position=vec4(shadowLoc(vPos),1.);depth=1.;return;}
+      if(casting){gl_Position=shadowClip(vPos);depth=1.;return;}
       depth=1.+gl_Position.w;
       axis=mat3(modelMatrix)*normal;
       st=uv;paint=tint;
