@@ -1,0 +1,222 @@
+import {bearingSample,jetSample,sampleRate,roomResponse,strokeSample} from './resonance.js'
+import {shoreline as O,bearings,width as W,length as L} from './bounds.js'
+import {delivery} from './delivery.js'
+import {rates,offset,shaftHeight} from './crank.js'
+import {annex} from './walkways.js'
+const {abs,min,max,hypot,cos,sin,PI,floor}=Math
+const unit=x=>min(1,max(0,x))
+const ramp=x=>{x=unit(x);return x*x*(3-2*x)}
+const smooth=(a,b,x)=>ramp((x-a)/(b-a))
+const pumps=bearings.map((z,id)=>({z,id,speed:rates[id],shift:offset[id]})).filter(p=>p.speed)
+const quarter=PI*.5
+// Start the worker before the player reaches the apron. No PCM files
+// or impulse responses are added to the network or the initial upload.
+export function mixable(ear,pad=0){
+ return abs(ear.z-O.z)<73+pad&&abs(ear.x-O.x)<61+pad&&abs(ear.y-O.y)<47+pad
+}
+function landmarks(){
+ return pumps.map(({id,z,speed,shift})=>({
+   id,z,speed,shift,
+   bearing:{x:-3.81,y:shaftHeight,z},
+   spill:{x:delivery.x,y:-.53,z:z+delivery.z}
+ }))
+}
+const bench=landmarks()
+
+// The same high windows filter sound from either side. Direct sound
+// leaking through a doorway is steered toward its actual opening.
+function listener(ear,yaw){
+ const x=ear.x-O.x,y=ear.y-O.y,z=ear.z-O.z
+ const d=abs(z)
+ const dx=max(0,abs(x)-W),dz=max(0,d-L),dy=max(0,y-12)
+ const range=hypot(dx,dy,dz)
+ const level=1-smooth(14,42,range)
+ const hall=ramp(min(W-abs(x)+.939,L-d+.897,13.86-y,y+1.11)*.637)
+ const wing=ramp(min(x-annex.west+1.122,annex.east-x+1.4,L-d+1,4.852-y)*.514)
+ const office=wing*ramp((z-annex.partition+.64)*.583)
+ let gap=100,px=x,py=y,pz=z
+ const portal=(u,v,w,half,bias=0)=>{
+   const q=hypot(u-x,max(0,abs(v-y)-1.2),w-z)-half+bias
+   if(q<gap){gap=q;px=u;py=v;pz=w}
+ }
+ portal(4.73,1.7,-L,1.893)
+ portal(4.73,2,L,3.138)
+ portal(W,1.95,-7.2,1.51)
+ if(x< -3){
+   const bias=smooth(L-1.74,L+.24,d)*9
+   for(let a of [-21.6,0,21.6])portal(-W,1.61,a,1.48,bias)
+   for(let a of [-14.4,14.4])portal(-W,5.52,a,.97,bias)
+ }
+ const leaky=(1-smooth(.11,7.7,gap))*(1-.615*office)
+ const openness=hall+(1-hall)*(.056+.79*leaky+.082*wing-.048*office)
+ return {x,y,z,hall,wing,office,level,openness,leaky,px,py,pz,c:cos(yaw),s:sin(yaw)}
+}
+function earPath(r,src,jet,vehicle){
+ const {x,y,z,hall,office,level,openness,leaky,px,py,pz,c,s}=r
+ const X=src.x-x,Y=src.y-y,Z=src.z-z
+ const d=hypot(X,Y,Z)
+ const away=(1-hall)*leaky*.861
+ const u=X+(px-src.x)*away,v=Y+(py-src.y)*away,w=Z+(pz-src.z)*away
+ const pan=.946*(u*c+w*s)/hypot(u,v,w,.842)
+ const transmission=(.197+.803*openness)*(1-.382*office)
+ const radius=jet?3.993:7.194
+ const gain=level*(jet?.243:.378)*transmission*(vehicle?.309:1)/(1+(d/radius)**1.39)
+ // A hard wall removes direct high frequencies. A closed vehicle
+ // attenuates the remaining sound before it reaches the cabin.
+ const sight=unit(openness)*(.84+.16*(X*s-Z*c)/max(.31,d))
+ const cut=(483+(jet?15317:10321)*sight*sight)*(vehicle?.286:1)/(1+.011*d)
+ return {pan,gain,cut,distance:d}
+}
+export function fieldAt(ear,yaw,vehicle=false){
+ const r=listener(ear,yaw)
+ return {...r,sources:bench.map(m=>({
+  id:m.id,bearing:earPath(r,m.bearing,false,vehicle),spill:earPath(r,m.spill,true,vehicle)
+ }))}
+}
+function channel(ctx,master,room,buffer,speed,start,offset){
+ const dry=ctx.createGain(),air=ctx.createBiquadFilter(),pan=ctx.createStereoPanner()
+ dry.gain.value=0
+ air.type='lowpass';air.frequency.value=7800;air.Q.value=-3
+ const loop=ctx.createBufferSource()
+ loop.buffer=buffer
+ loop.loop=true
+ loop.playbackRate.value=speed
+ loop.connect(air)
+ air.connect(dry).connect(pan).connect(master)
+ pan.connect(room)
+ loop.start(start,offset%buffer.duration)
+ function aim(t,{gain,cut,pan:balance},amplitude){
+   dry.gain.setTargetAtTime(gain*amplitude,t,.044)
+   air.frequency.setTargetAtTime(cut,t,.079)
+   pan.pan.setTargetAtTime(balance,t,.049)
+ }
+ function stop(t){
+   loop.stop(t)
+   loop.onended=()=>{
+     loop.disconnect();air.disconnect();dry.disconnect();pan.disconnect()
+   }
+ }
+ return {aim,stop,air}
+}
+function buffers(ctx,waves){
+ const data=waves.slice(0,6).map(s=>{
+   const buf=ctx.createBuffer(1,s.length,sampleRate)
+   buf.copyToChannel(s,0)
+   return buf
+ })
+ const ir=ctx.createBuffer(2,waves[6].length,ctx.sampleRate)
+ for(let ch=0;ch<2;ch++)ir.copyToChannel(waves[6+ch],ch)
+ return {jet:data[0],wheel:data[1],taps:data.slice(2),ir}
+}
+function init(ctx,master,feet,clips,start){
+ const space=ctx.createConvolver()
+ space.normalize=false
+ space.buffer=clips.ir
+ const room=ctx.createGain(),shoe=ctx.createGain(),coupling=ctx.createBiquadFilter()
+ coupling.type='highpass'
+ coupling.frequency.value=239
+ coupling.Q.value=.67
+ room.gain.value=shoe.gain.value=0
+ room.connect(space).connect(master)
+ feet.connect(shoe).connect(coupling).connect(space)
+ const lines=bench.map(m=>({
+   tick:null,model:m,
+   spill:channel(ctx,master,room,clips.jet,.92+.074*m.id,start,1.77*(m.id+1)),
+   bearing:channel(ctx,master,room,clips.wheel,.76+.186*m.speed,start,1.17*(m.id+1))
+ }))
+ const count=[0,0,0,0]
+ function update(t,time,ear,yaw,vehicle=false){
+   const listenerField=fieldAt(ear,yaw,vehicle)
+   const {hall,wing,openness,level,sources}=listenerField
+   room.gain.setTargetAtTime(level*(.343+.66*hall+.29*wing),t,.127)
+   shoe.gain.setTargetAtTime(vehicle?0:level*(.612*hall+.188*wing+.089*openness),t,.09)
+   for(let j=0;j<lines.length;j++){
+     const a=lines[j],b=sources[j]
+     const {id,speed,shift}=a.model
+     const phase=speed*time+shift
+     const step=floor(phase/quarter)
+     const water=.847+.153*sin(4*phase)
+     a.spill.aim(t,b.spill,water)
+     a.bearing.aim(t,b.bearing,.579+.237*Math.abs(cos(phase))+.146*sin(2*phase-.25))
+     // Only one clack per real valve closure. Never replay a backlog
+     // after a suspended tab, teleport or backwards time jump.
+     if(a.tick!==null&&step===a.tick+1&&phase-step*quarter<.314&&b.bearing.gain>.002){
+       const tap=ctx.createBufferSource()
+       tap.buffer=clips.taps[(step+id*3)&3]
+       tap.playbackRate.value=.993+(speed-1)*.16+.028*sin(step*49.132)
+       tap.connect(a.bearing.air)
+       tap.start(t+b.bearing.distance/343)
+       tap.onended=()=>tap.disconnect()
+       count[id]++
+     }
+     a.tick=step
+   }
+ }
+ function stop(t){
+   shoe.gain.setTargetAtTime(0,t,.025)
+   room.gain.setTargetAtTime(0,t,.061)
+   for(const line of lines)for(const key of ['bearing','spill']){
+     line[key].aim(t,{gain:0,cut:880,pan:0},0)
+     line[key].stop(t+.35)
+   }
+   // At the outer radius all gains are already zero. The listener can
+   // be kilometres away later so release the convolution and shoe send.
+   feet.disconnect(shoe)
+   room.disconnect();shoe.disconnect();coupling.disconnect();space.disconnect()
+ }
+ return {update,stop,count}
+}
+
+function preload(rate){
+ // Only the fallback needs to do synthesis on the main thread. Split
+ // it by layer to avoid monopolising a frame on a busy browser.
+ return new Promise(resolve=>{
+   let worker,url,done=false
+   const release=()=>{
+     worker?.terminate()
+     if(url)URL.revokeObjectURL(url)
+     worker=null;url=null
+   }
+   function fallback(){
+     if(done)return
+     done=true
+     release()
+     const next=typeof requestIdleCallback==='function'?f=>requestIdleCallback(f,{timeout:900}):f=>setTimeout(f,0)
+     const parts=[jetSample,bearingSample,...[0,1,2,3].map(i=>()=>strokeSample(i)),
+       ()=>roomResponse(rate,0),()=>roomResponse(rate,1)]
+     const out=[]
+     const step=()=>{out.push(parts.shift()());if(parts.length)next(step);else resolve(out)}
+     next(step)
+   }
+   if(typeof Worker!=='function'||typeof WORKSHOP_SOURCE!=='string'){fallback();return}
+   try{
+     url=URL.createObjectURL(new Blob([WORKSHOP_SOURCE],{type:'text/javascript'}))
+     worker=new Worker(url,{name:'Meridian soundstage'})
+     worker.onerror=e=>{e.preventDefault();fallback()}
+     worker.onmessage=({data})=>{
+       if(!data?.waves){fallback();return}
+       if(!done){done=true;release();resolve(data.waves)}
+     }
+     worker.postMessage({landmark:'acoustics',rate})
+   }catch{fallback()}
+ })
+}
+
+export async function acoustics(ctx,master,feet,samples=null){
+ const clips=buffers(ctx,samples||await preload(ctx.sampleRate))
+ let current=null,previous=-1
+ const render=(t,time,ear,yaw,vehicle=false)=>{
+   if(!ear||!mixable(ear,4)){
+     if(current)current.stop(t)
+     current=null
+     return null
+   }
+   if(!current)current=init(ctx,master,feet,clips,t)
+   if(t-previous>.0169||t<previous||previous<0){
+     current.update(t,time,ear,yaw,vehicle)
+     previous=t
+   }
+   return current.count
+ }
+ return render
+}

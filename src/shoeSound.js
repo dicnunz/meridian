@@ -73,9 +73,9 @@ export function soleSample(material, variant = 0) {
   const hard = material === 'steel' || material === 'wood' || material === 'road' || material === 'tile' || material === 'wet'
   const loose = material === 'gravel' || material === 'leaves' || material === 'grass'
   // Initial compression of the heel, then contact of the flexible sole.
-  knock(0.001, 76, 0.023, hard ? 0.53 : 0.313, 1.93)
+  knock(0.001, 76, 0.023, hard ? 0.328 : 0.313, 1.93)
   knock(slap, 114, 0.018, hard ? 0.242 : 0.185, 1.42)
-  brush(0, 139, 0.683, 0.003, 0.031, hard ? 3.07 : 2.71)
+  brush(0, 139, 0.683, 0.003, 0.031, hard ? 2.142 : 2.71)
   brush(0.006, 365, 0.621, 0.003, 0.026, hard ? 1.17 : 0.784)
   brush(slap, 612, 0.873, 0.006, 0.031, hard ? 1.036 : 0.563)
   brush(release, 984, 0.72, 0.014, 0.026, 0.142)
@@ -83,6 +83,26 @@ export function soleSample(material, variant = 0) {
     brush(0.001, 1523, 0.943, 0.001, 0.009, 0.512)
     brush(slap + 0.001, 3049, 1.72, 0.001, 0.011, 0.231)
     brush(release, 1674, 1.371, 0.002, 0.019, 0.163)
+  }
+  if (hard) {
+    // Uneven little slip-stick impulses as the lugs cease sliding.
+    // The cuff and fabric follow the motion of the leg a little later.
+    const roll = 0.016 + 0.031 * random()
+    const rustle = 0.7 + random() * 0.64
+    for (let i = 0; i < 17; i++) {
+      const t = random()
+      brush(slap + t * roll, 855 + random() * 1926, 2.2, 0.0003, .0041,
+        0.215 * (1.07 - t) * (1.7 - random()))
+    }
+    brush(release - 0.034, 1320, 0.73, 0.032, 0.043, 0.16 * rustle)
+    brush(release, 2583, 1.02, 0.024, 0.025, 0.094 * rustle)
+    brush(0.162, 571, 0.872, 0.053, 0.037, 0.097 * rustle)
+    if (material === 'tile' && variant % 3 !== 0) {
+      const f = 878 + 380 * random()
+      const dur = 0.007 + random() * .019
+      knock(release, f, dur, 0.054, 1.124)
+      knock(release + 0.005, 2.11 * f, dur * .619, 0.031, .911)
+    }
   }
   if (material === 'steel') {
     // Hinged slats against two long carrying beams. The short ring is
@@ -213,7 +233,7 @@ export function shoeSound(ctx, destination) {
     source.buffer = buffer
     source.playbackRate.value = 0.889 + Math.min(8, event.speed) * 0.033 + 0.029 * Math.sin(serial * 18.64)
     ear.pan.value = event.side * (interior ? 0.103 : 0.149)
-    gain.gain.value = (0.469 + event.impulse * 0.671) * (0.979 + 0.063 * Math.sin((serial * 41) % 197))
+    gain.gain.value = (interior ? 0.612 : 1) * (0.469 + event.impulse * 0.671) * (0.979 + 0.063 * Math.sin((serial * 41) % 197))
     source.connect(gain)
     gain.connect(ear)
     ear.connect(destination)

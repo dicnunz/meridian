@@ -28,7 +28,8 @@ import { inEarshot, lakesideAudio } from './borough/lakeside/soundscape.js'
 import { footCall } from './borough/walkCall.js'
 import { exchangeAcoustics } from './bell/acoustics.js'
 import { inGarden } from './bell/survey.js'
-let footBus, arcade, hollis, passers
+import {acoustics,mixable} from './works/acoustics.js'
+let footBus, arcade, hollis, passers, intake, soundstage
 import { balloonAudio } from './capstan.js'
 import { launchSound } from './launchSound.js'
 import { hoofbeats } from './deerSound.js'
@@ -355,6 +356,7 @@ export function ambience(time, weather, day, ear = p) {
   if (concertSound || p.pastime?.concert) lightOrgan(p.pastime?.concert)
   if (!audio.on || score.mixed) {
     if (p.pastime?.throwing) p.pastime.sounds.length = 0
+    intake?.(ctx?.currentTime ?? 0, time, null, 0)
     atFair?.(null, p)
     bySea?.(null, p)
     spouts?.(p, ctx?.currentTime ?? 0, null)
@@ -394,6 +396,11 @@ export function ambience(time, weather, day, ear = p) {
   if (p.derby) while (p.derby.events.length) derbySound(ctx.currentTime, p.derby.events.shift())
   let t = ctx.currentTime,
     s = Math.abs(p.v)
+  if (!soundstage && mixable(ear,48)) {
+    soundstage = acoustics(ctx, master, footBus)
+    soundstage.then(render=>{ intake=render }).catch(error=>{console.warn('Pump audio',error)})
+  }
+  intake?.(t,time,ear,p.yaw,p.mode==='drive')
   const above = infrastructure()?.audible
   if (above?.length && !freeway) freeway = movingSound(ctx, master, noise, oscillator)
   freeway?.(p, t, above)

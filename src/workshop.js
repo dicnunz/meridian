@@ -1,3 +1,4 @@
+import {snapshots} from './works/resonance.js'
 import {constructPlant} from './works/packet.js'
 import { wardrobe as canines } from './hounds/packing.js'
 import { dressTile } from './counties/dress.js'
@@ -33,6 +34,11 @@ self.onmessage = ({ data }) => {
   }
   const { id, i, j, level } = data
   try {
+    if (data.landmark === 'acoustics') {
+      const waves=snapshots(data.rate)
+      self.postMessage({ id, waves }, waves.map(w=>w.buffer))
+      return
+    }
     if (data.landmark === 'works') {
       const {parts,buffers,bytes}=constructPlant(data.rigging)
       self.postMessage({id,parts,bytes},buffers)
