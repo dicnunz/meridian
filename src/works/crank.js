@@ -8,7 +8,7 @@ export const motionCodes=['rotor','return','linkA','linkB','rodA','rodB']
 export const rates=[1.261,.983,0,1.127], offset=[2.49,1.826,-.794,4.728]
 // Return valve cracking pressure. The room mix uses time at the source.
 // The vapour field evaluates the same curve at the age of each parcel.
-export const reliefPosition=Object.freeze([-.168,1.292])
+export const reliefPosition=Object.freeze([-.006,1.179])
 export function reliefAt(index,time){
  const phase=rates[index]*time+offset[index]
  if(rates[index]===0)return 0

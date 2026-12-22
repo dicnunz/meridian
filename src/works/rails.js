@@ -1,7 +1,8 @@
 // Cast stanchions and removable lengths of rail at the screens. The
 // posts land on the kerbs, leaving the five proper crossings available.
+import {belt} from './preserver.js'
 import {M,tone,colour} from './material.js'
-import {PI,TAU,X,Y,Z,norm,sub,add,cross,blend,plus,mul,mag,radial,normalBasis} from './casting.js'
+import {PI,TAU,X,Y,Z,norm,sub,add,cross,blend,plus,mul,mag} from './casting.js'
 import {tube,nut} from './fittings.js'
 import {tail,apron} from './paving.js'
 import {length as L,bearings} from './bounds.js'
@@ -12,8 +13,6 @@ const old=colour(M.green,0x22413d)
 const gun=colour(M.iron,0x393936)
 const cap=colour(M.rail,0x895e31)
 const ivory=colour(M.cream,0xded5bf)
-const orange=colour(M.flywheel,0xb94f29)
-const hemp=colour(M.cork,0xbb9a6c)
 const pair=[-1,1]
 export function chain(g,a,b,sag,step=.074,metal=M.rail){
  const d=mag(sub(a,b))
@@ -81,38 +80,6 @@ function safety(g,start,end,top=.934,flat=false){
    g.girder(p,q,.024,.082,old,across)
  }
 }
-export function preserver(g,p,r=.309,brand=orange){
- // Four fabric straps, line guides and a braided line with a gentle
- // sag between the straps. Local normal +Z faces the person on deck.
- const step=TAU/36,tau=r*.231
- const pts=[]
- for(let i=0;i<4;i++){
-   const a=i*9*step,b=a+step*2
-   g.torus(p,Z,r,tau*1.036,ivory,4,10,a,b,X)
-   g.torus(p,Z,r,tau,brand,11,10,b,a+9*step,X)
-   for(let j=0;j<12;j++){
-     const angle=a+step+PI*.5*j/12
-     let q=add(p,radial(X,Y,angle,r*(1.264+.127*Math.sin(j*PI/12))))
-     q[1]-=r*.081*Math.sin(j*PI/12)
-     q[2]+=r*(.041+.032*Math.sin(2*angle))
-     pts.push(q)
-   }
-   const k=add(p,radial(X,Y,a+step,r*1.294))
-   g.torus(plus(k,Z,.013),radial(X,Y,a+step+PI*.5),.023,.008,M.bronze,11,5)
- }
- pts.push(pts[0])
- g.sweep(pts,.0118,hemp,7)
-}
-function hanging(g,x,y,z,orientation){
- g.yaw([x,y,z],orientation,()=>{
-   for(let i of pair){
-     const u=i*.137
-     g.box(u,.163,-.087,.031,.426,.028,M.green)
-     tube(g,[[u,.348,-.138],[u,.348,.039],[u,.309,.114]],.014,gun,.044,8,3)
-   }
-   preserver(g,[0,0,0],.308)
- })
-}
 function screens(g){
  const sx=tail.right+.101,y=.086
  const starts=[-L+.453,...tail.ports.map(z=>z+1.332)]
@@ -134,7 +101,7 @@ function screens(g){
      chain(g,hinge(point(left),1),hinge(point(right),-1),i===3?.293:.236,.074,i===3?M.warn:M.iron)
    }else safety(g,point(a),point(b))
  }
- hanging(g,sx+.138,.654,12.173,PI*.5)
+ belt(g,sx+.138,.654,12.173,PI*.5,0,.138)
  // The lower inspection ladder is embedded into the weir, with both
  // curved handles clear of the leading edges of the tile kerb.
  const z=-4.911,x=tail.left+.182
@@ -172,9 +139,9 @@ function quay(g){
    safety(g,[t,.008,z+.198],[t,.008,apron.bottom-.221],1.095,true)
  }
  safety(g,[apron.west+.198,.012,z],[x-.198,.012,z],1.095,true)
- hanging(g,11.72,.672,z+.123,0)
- hanging(g,x-.134,.693,-12.694,-PI*.5)
- hanging(g,apron.west+.137,.689,4.527,PI*.5)
+ belt(g,11.72,.672,z+.123,0,1,.123)
+ belt(g,x-.134,.693,-12.694,-PI*.5,2,.134)
+ belt(g,apron.west+.137,.689,4.527,PI*.5,3,.137)
 }
 export function rails(g){
  g.batch('raceScreens',{sampling:.614},()=>screens(g))

@@ -28,6 +28,8 @@ node tools/works/nursery/train.mjs install
 node tools/works/nursery/clearance.mjs
 node tools/works/botanical.js
 MERIDIAN_MESA=1 node tools/works/nursery/contacts.mjs
+node tools/works/nursery/border.mjs install
+node tools/works/clearance.js .087 --strict
 ```
 
 The trainer voxelises the vessels, petals and stems in 1 cm cells. It tries a range of orientations and sizes about the attached growing point and keeps the closest permitted arrangement. The verification uses independent Chromium transform feedback and Embree 4 segment intersections along triangle edges, including the edges of the curved surfaces. Set EMBREE_INCLUDE to the parent of the embree4 headers. Run the same test with `--raw` to measure the uncorrected layout. The report counts affected leaves across all sampled poses, with one count per category. It checks every blade against the vessels, flower clusters and broad leaves. Fine leaflets can still overlap one another, and the test does not cover every moment in time.

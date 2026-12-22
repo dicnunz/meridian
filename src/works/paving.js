@@ -1,3 +1,4 @@
+import {returnPipe} from './collection.js'
 import {delivery} from './delivery.js'
 import {bearings} from './bounds.js'
 import {rates} from './crank.js'
@@ -21,9 +22,7 @@ function drains(g){
     if(!under)g.bevel(edge+s*.093,.023,z,.246,.127,1.197,.014,tone(M.keystone,.768+.219*rng()))
     else g.box(edge+s*.14,-.074,z,.197,.144,1.199,M.coal,3)
   }
-  // Waterline mineral staining and cabling recessed in the trench.
-  g.rod([edge-s*.073,-.321,-L],[edge-s*.073,-.321,L],.052,M.copper,10)
-  for(let i=-15;i<=15;i++)g.box(edge-s*.044,-.351,i*1.606,.153,.166,.047,M.iron)
+  returnPipe(g,edge,s)
  }
  g.box(mid,-1.831,-1.1,width,.221,L*2+6.362,M.mire)
  g.batch('runoff',{liquid:true},()=>{

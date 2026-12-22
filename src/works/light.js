@@ -1,3 +1,4 @@
+import {bedHeight} from './folio.js'
 import {porous} from './capillary.js'
 import {trafficMarks} from './pavement.js'
 import {inlaidWalk} from './encaustic.js'
@@ -323,6 +324,46 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
  #ifndef POLISHED
  #ifndef SIDING
  if(code==${M.potting.id})return bedSoil(frame,V,uv,dx,dy);
+ if(code==${M.braid.id}){
+   // Three laid cords, finer fibres counter-twisted around each cord.
+   float course=uv.x*3.+uv.y*4.71;
+   float fine=uv.x*19.-uv.y*13.47;
+   float aa=length(dx)+length(dy);
+   float detail=1.-smoothstep(.035,.127,aa);
+   float nap=1.-smoothstep(.005,.029,aa);
+   float dip=cos(6.2831853*course);
+   float edge=sin(6.2831853*course);
+   float grooves=pow(lim(dip*.5+.5),3.)*detail;
+   float fuzz=sin(6.2831853*fine+1.64*edge)*nap;
+   vec2 b=vec2(-.538,-.438)*detail*edge+vec2(.127,-.079)*fuzz;
+   vec3 n=normalize(frame*vec3(b,.915));
+   float dirt=textureGrad(worksScan,vec3(uv*.091,6.),dx*.091,dy*.091).r;
+   float dry=clamp(.791+.426*dirt-.264*grooves+.061*fuzz,.381,1.19);
+   vec3 pigment=wPaint.rgb*dry;
+   return Skin(pigment*pigment,n,.729,.0,.0,.959-.346*grooves);
+ }
+ if(code==${M.ringSkin.id}){
+   vec3 ink=textureGrad(printedStock,uv,dx,dy).rgb*wPaint.rgb;
+   vec2 co=uv*vec2(2.048,${bedHeight*.001});
+   float t=abs(fract(uv.x*4.)-.5);
+   float tape=1.-smoothstep(.086,.096,t);
+   vec4 worn=textureGrad(worksScan,vec3(co*2.087,6.),dx*6.,dy*6.);
+   vec2 rub=textureGrad(worksScan,vec3(co*2.087,18.),dx*6.,dy*6.).rg-.5;
+   float grain=crease(co*158.);
+   float ck=crease(co*vec2(37.,114.));
+   float line=crease(co*vec2(13.,534.));
+   float d=luminaire(worn.rgb);
+   float edge=1.-smoothstep(.004,.017,abs(t-.093));
+   float cuts=crease(co*vec2(176.,29.));
+   float scrape=smoothstep(.653,.784,.337*d+.214*ck+.36*line+.131*grain+.073*edge);
+   float tar=smoothstep(.698,.806,.374*cuts+.303*(1.-d)+.198*grain+.272*ck);
+   ink=mix(ink,vec3(.803,.598,.391),scrape*.727);
+   ink*=.731+.295*d+.172*grain-.147*edge-.581*tar;
+   ink-=min(ink,vec3(.018,.031,.038)*tape*(.547+.39*grain));
+   vec2 grainy=rub*(.161+.476*scrape)+vec2(.067,.089)*(ck-.5);
+   float rough=.478+.174*worn.a-.324*tape-.128*storm;
+   return Skin(ink*ink,normalize(frame*vec3(grainy,1.)),rough,.028+.074*tape,.026,.98-.22*edge);
+ }
  #endif
  if(code==${M.bract.id}){
    float t=uv.y;

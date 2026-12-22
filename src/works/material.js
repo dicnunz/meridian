@@ -68,6 +68,8 @@ export const M = {
  enamelWay: finish(9,0xd2bf90,2.25,.662,0,.0012),
  bract: finish(-1,0xffd1a4,1,.351,0,.0001),
  potting: finish(6,0x554633,.924,.833,.0,.007),
+ ringSkin: finish(-1,0xffffff,1,.477,.0,.00026),
+ braid: finish(6,0xbfaa7a,1,.667,.0,.0011),
 }
 export const surfaces=samples
 export function colour(mat, pigment) {

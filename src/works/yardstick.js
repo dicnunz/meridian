@@ -3,6 +3,7 @@ import {yardHull} from './dockplan.js'
 import {roadside} from './paddock.js'
 import {turnpike} from './gateplan.js'
 import {ahead,coveredShop,footLevel} from './walkways.js'
+import {branchFootprints} from './borderline.js'
 import {tubEdge} from './beds.js'
 import {kitObstacle} from './floorplan.js'
 import { shoreline,closeWorks,bearings,bayLength as B,width as W,length as L } from './bounds.js'
@@ -32,7 +33,21 @@ export function pumpRoof(p){
 }
 export const pumpInterior=p=>pumpRoof(p)!==null
 export function pumpBlocks(x,y,z,r=.29){
- return buildingBlocks(x,y,z,r)||tubEdge(x-shoreline.x,y-shoreline.y,z-shoreline.z,r)
+ if(buildingBlocks(x,y,z,r))return true
+ const a=x-shoreline.x,b=y-shoreline.y,c=z-shoreline.z
+ if(tubEdge(a,b,c,r))return true
+ if(a<7.613-r||a>10.132+r||b<.51||b>3.12||Math.abs(c)>25+r)return false
+ // Permit the player under hanging branches. The firm stems and
+ // shoulder-height crowns keep the camera out of the growing tips.
+ const radius=r+.036,rr=radius*radius
+ for(let j=Math.max(0,Math.floor(25+c-radius));j<=Math.min(49,Math.floor(25+c+radius));j++){
+    const tips=branchFootprints[j]
+    for(let k=0;k<tips.length;k+=2){
+        const dx=a-.001*tips[k],dz=c-.001*tips[k+1]
+        if(dx*dx+dz*dz<rr)return true
+    }
+ }
+ return false
 }
 export function buildingBlocks(x,y,z,r=.29){
  if(roadside(x,y,z,r))return true

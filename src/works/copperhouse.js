@@ -231,14 +231,15 @@ function windowBox(g,plan,id){
  const s=d*.5,e=L*.5
  // The end plates fold into a shallow V. Folded upper and lower edges
  // keep these long troughs rigid on their stone corbels.
- g.box(x,y-.087,z,d-.044,.174,L-.047,earth)
+ g.box(x,y-.087,z,d-.064,.174,L-.056,earth,47)
+ g.box(x,bottom+.012,z,d-.064,.024,L-.056,body,15)
  for(let sign of pair){
-    g.box(x,mid,z+sign*(e-.014),d-.021,H,.028,body,48)
-    g.box(x+(s-.016)*sign,mid,z,.032,H,L-.016,body,48)
-    g.box(x,bottom+.048,z+sign*(e-.009),d,.036,.033,M.iron,12)
+    g.box(x,mid,z+sign*(e-.014),d,H,.028,body,48)
+    g.box(x+(s-.016)*sign,mid,z,.032,H,L-.056,body,51)
+    g.box(x,bottom+.015,z+sign*(e+.008),d-.064,.013,.016,M.iron,sign>0?2:1)
     for(let [edge,w,t] of [[bottom+H,.079,.041],[bottom+.038,.047,.031]]){
-      g.box(x+s*sign,edge,z,w,t,L+.045,edge===bottom+H?M.zinc:body,3)
-      g.box(x,edge,z+e*sign,d-.022,t,.044,edge===bottom+H?M.zinc:body,12)
+      g.box(x+s*sign,edge,z,w,t,L+.044,edge===bottom+H?M.zinc:body)
+      g.box(x,edge,z+e*sign,d-w,t,.044,edge===bottom+H?M.zinc:body,12)
     }
  }
  const n=Math.round(L/.76)
@@ -261,7 +262,7 @@ function windowBox(g,plan,id){
  mulch(g,soil,s-.047,L-.068,39+id)
 }
 export function copperhouse(g){
- g.batch('stillhouse',{noBake:true},()=>{
+ g.batch('stillhouse',{sampling:.624},()=>{
    headerPipe(g)
    for(let [i,p] of hoops.entries()){
       cradle(g,p,i)

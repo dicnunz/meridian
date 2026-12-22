@@ -1,7 +1,7 @@
 import { M,tone,colour } from './material.js'
 import { TAU,PI,plus,X,Y,Z,radial,add,mul } from './casting.js'
 import { flange,tube,nut,valve } from './fittings.js'
-import { shaftHeight,throwRadius,rodLength,rodSeats } from './crank.js'
+import { shaftHeight,throwRadius,rodLength,rodSeats,reliefPosition } from './crank.js'
 import { bearings } from './bounds.js'
 // Delivery line downstream from the reciprocating plungers. The outlet
 // and its water simulation use the very same mouth and bore.
@@ -50,6 +50,21 @@ function petcock(g,x,y,z,n){
    [.283,.089],[.319,.082,M.brass],[.348,.082,M.brass],[.362,.043],[.519,.035,M.steel]],
    mat,14)
  valve(g,[x,y+.521,z],Y,.178,n===2?M.warn:M.flywheel)
+ // A serviceable needle and screwed retaining bush take the bleed
+ // away from the spindle. The vapour and the hiss use the rim itself
+ // for their common origin, including the angle of the initial jet.
+ const mouth=[...reliefPosition,z]
+ const nozzle=[.99604,-.08891,0]
+ g.lathe(mouth,nozzle,[[-.142,.031],[-.112,.042],[-.098,.042],[-.097,.039,M.brass],
+   [-.087,.039],[-.078,.032],[-.056,.032],[-.049,.039],[-.022,.039],[-.021,.036,M.iron],
+   [-.018,.038],[-.011,.038],[-.009,.041,M.brass],[-.002,.041,M.brass],[.0,.039,M.brass],
+   [0,.025,M.brass],[-.004,.023,M.copper],[-.052,.023,M.soot],[-.052,0,M.soot]],M.bronze,20)
+ g.lathe(mouth,nozzle,[[-.08,.03],[-.078,.046],[-.058,.046],[-.056,.036]],M.brass,6)
+ for(let k=0;k<4;k++){
+    const a=-.042+.0054*k
+    g.ring(plus(mouth,nozzle,a),nozzle,.0396,.0018,.0021,k===1?M.iron:M.copper,18)
+ }
+ if(n===2)g.lathe(mouth,nozzle,[[.0001,.01],[.0001,.03],[.014,.03],[.016,0]],M.iron,8)
 }
 function outlet(g,n){
  const a=delivery,y=.905
