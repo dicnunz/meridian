@@ -2,6 +2,8 @@
 // the vacant crossing in the timetable. Claim the junction while the
 // manoeuvre is in progress. Use arrival order for the following turns,
 // and preserve both directions of a shared through movement.
+import { floor as roadFloor } from '../land.js'
+import { wrapDelta } from '../roads/frame.js'
 import { signal } from '../roads/signals.js'
 import { profiles } from '../roads/pace.js'
 import { incidents } from './claims.js'
@@ -26,7 +28,44 @@ function yieldLine(c) {
   const bar = c.rightOfWay?.line ?? 12.915
   return max(c.mid + 3.76, c.mid - c.cut + bar + 3.265)
 }
-export function access(cars, t, intersections) {
+
+// Estimate a possible conflict before a free driver reaches the mouth
+// of a side street. Project over a short approach only. In particular,
+// do not reserve a crossing for a car stopped outside its stop line,
+// heading away, or travelling on a different deck.
+function takeGap(events, node, p) {
+  if (!p || !(p.mode === 'drive' || p.mode === 'tractor' || p.mode === 'bike')) return
+  const x = wrapDelta(node.x - p.x),
+    z = node.z - p.z
+  if (abs(x) > 127 || abs(z) > 127) return
+  const h = p.heading ?? p.yaw ?? 0
+  const sx = Math.sin(h),
+    sz = -Math.cos(h)
+  const vx = p.cruise ? sx * p.v : p.vx || 0,
+    vz = p.cruise ? sz * p.v : p.vz || 0
+  const v = Math.sqrt(vx * vx + vz * vz)
+  const fx = v > 0.66 ? vx / v : sx,
+    fz = v > 0.66 ? vz / v : sz
+  const d = x * fx + z * fz,
+    u = x * fz - z * fx
+  if (d < -7 || d > max(8, 4.88 * v) || abs(u) > 6.2 + 0.069 * max(0, d)) return
+  if (abs(p.y - 1.54 - roadFloor(node.x, node.z)) > 3.25 + 0.21 * abs(d)) return
+  const eta = d / max(1.31, v)
+  for (const e of events) {
+    const a = e.a,
+      along = a.fx * fx + a.fz * fz
+    if (e.entered || along > 0.887 || (along < -0.893 && abs(e.c.delta) < 0.321)) continue
+    const margin = e.d - e.line
+    if (margin > max(10.6, a.speed * 5.89)) continue
+    // Drivers committed to a clear crossing do not brake for someone
+    // several seconds behind them. Their follower must check again.
+    const time = e.d / max(a.speed, 2.07)
+    if (time + max(1.23, 11.44 / max(2.07, a.speed)) < eta) continue
+    if (d > 8 && v < 2.4) continue
+    a.hold = min(a.hold, max(0, margin))
+  }
+}
+export function access(cars, t, intersections, p) {
   intersections.clear()
   for (const a of cars) {
     const yielding = a.hold < Infinity
@@ -68,7 +107,8 @@ export function access(cars, t, intersections) {
       zone.eta = eta
     }
   }
-  for (const zone of intersections.values()) {
+  for (const [node, zone] of intersections) {
+    takeGap(zone.all, node, p)
     if (!zone.late || !zone.first) continue
     const { first, all } = zone
     for (let { a, c, d, line, entered } of all) {

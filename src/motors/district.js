@@ -491,7 +491,7 @@ export function mainRoads(source) {
       }
       if (p.mode === 'walk' || p.mode === 'bike' || a.offset || a.swing) room(a, p, order, dt)
     }
-    access(order, t, zones)
+    access(order, t, zones, p)
     function roll(a) {
       if (a.done === stamp) return
       a.done = stamp

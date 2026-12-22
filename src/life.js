@@ -261,7 +261,7 @@ export function life(cast) {
       visitors(p, t, people)
       bridgeCompany(p, t, people, U.fast.value)
       const activeRoad =
-        (p.mode === 'drive' && !p.cruise) || p.mode === 'tractor' || incidents.size ||
+        (p.mode === 'drive' && (!p.cruise || p.cruise.survey)) || p.mode === 'tractor' || incidents.size ||
         ((p.mode === 'walk' || p.mode === 'bike') && !p.deck && !p.lift && !p.wet)
       const pass = activeRoad ? countyRoads.draw : traffic
       pass(p, t, ({ x, z, angle, brake, seed, d: travel, speed, steer, intent, load, swing }, axis, dir, i, j, d) => {

@@ -303,10 +303,56 @@ export function movements(net) {
       crossings[n.key] = turns
     }
   for (const l of lanes) {
-    l.start = l.from.mid
-    l.offset = (l.from.outCut ?? l.from.cut) - l.start
-    l.finish = l.span - l.to.cut - l.offset
-    l.length = l.finish + l.to.mid
+    fitLane(l)
   }
   return (net.movements = { lanes, crossings })
+}
+function fitLane(l) {
+  l.start = l.from.mid
+  l.offset = (l.from.outCut ?? l.from.cut) - l.start
+  l.finish = l.span - l.to.cut - l.offset
+  l.length = l.finish + l.to.mid
+}
+
+// A continuous run across the cylinder can turn at a junction where
+// scheduled local traffic branches off. Keep the public lane table
+// immutable and reuse its measured arcs wherever the turns agree.
+export function turnAngle(l, r) {
+  if (l.next === r) return l.to.delta
+  return deflection(arm({ edge: l.edge, dir: -l.dir }), arm({ edge: r.edge, dir: r.dir }))
+}
+export function carriageway(path) {
+  if (!path.length) return null
+  const sequence = path.map((l) => lane(l.edge, l.dir))
+  let length = 0
+  for (let j = 0; j < path.length; j++) {
+    const i = (j + 1) % path.length
+    const a = path[j],
+      b = path[i],
+      l = sequence[j],
+      r = sequence[i]
+    if (a.target !== b.source) throw Error('Disconnected road itinerary')
+    let c = a.to
+    if (a.next !== b) {
+      c = {
+        entry: a.key,
+        exit: b.key,
+        signal: a.to.signal,
+        sector: a.to.sector,
+        axis: a.to.axis,
+        delta: turnAngle(a, b),
+        rightOfWay: a.to.rightOfWay,
+      }
+      corner(l.target, c, l, r)
+    }
+    l.to = r.from = c
+    l.next = r
+    r.prev = l
+  }
+  for (const l of sequence) {
+    fitLane(l)
+    l.roadStart = length
+    length += l.length
+  }
+  return { sequence, length }
 }

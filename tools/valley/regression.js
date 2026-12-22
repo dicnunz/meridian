@@ -8,6 +8,10 @@ export async function audit(page) {
   // the shed placement between runs so its collision can be checked again.
   await page.evaluate(initial=>Object.assign(check.tractor,initial),shed)
   const steps = await page.evaluate(() => {
+    // Restart the driving checks on the same dry tarmac and traffic
+    // phase even when the previous run ended at night in the rain.
+    Object.assign(check.p,{now:0,snow:false,rainLevel:0})
+    Object.assign(check.settings,{hour:16.11,cycle:3,weather:0})
     check.landAt(6.1, -25180, -0.12, 0.115)
     const { p, landAt, keys, move, mode, cruise, ground, frame, settings } = check
     const out = []
@@ -28,10 +32,17 @@ export async function audit(page) {
     step('stop at wall', 160, 'KeyW')
     landAt(40, -25236)
     step('barn', 380, 'KeyW')
-    // On the descent toward the works the grade exceeds 28 percent.
-    // Verify the original control sequence on that hill, and require
-    // a complete stop within two seconds from 44 km/h on the descent.
+    // The no-steering departure from the barn now leaves the bending
+    // road and descends a steep grass bank. Keep that physical test.
     p.model = 6
+    mode('drive')
+    step('bank pull',180,'KeyW')
+    step('bank brake',120,'Space')
+    step('bank hold',490,'Space')
+    // Repeat the unassisted 3 s pull on actual tarmac. This tangent
+    // is station 1518 on the reshaped descent, the same location used
+    // by the offline tyre tests in road.js.
+    landAt(123.394037938,-25444.80000167,-1.321642858)
     mode('drive')
     const hill = { x: p.x, z: p.z, angle: p.heading }
     step('drive', 180, 'KeyW')
@@ -57,9 +68,28 @@ export async function audit(page) {
     landAt(7000, -20312.5, Math.PI / 2)
     mode('drive')
     cruise()
-    // Drive a full circuit including the wrap and delays at town crossings.
-    for (let i = 0; i < 155000 && p.trip < 2 * Math.PI * 15000 + 735; i++) move(0.1)
-    if (p.trip < 2 * Math.PI * 15000) throw Error('Circumference drive stalled at ' + p.trip)
+    // Measure a turn in the unwrapped frame. The curving roads travel
+    // farther than the bare circumference. Require a genuine return to
+    // the starting point after the full eastbound revolution.
+    const C=2*Math.PI*15000, x0=p.x,z0=p.z,lap=p.cruise?.distance
+    if(!(lap>C))throw Error('Missing connected eastbound circuit')
+    let winding=0,passes=0
+    for (let i = 0; i < 155000 && p.trip < lap+735; i++) {
+      const x=p.x,z=p.z
+      move(.1)
+      const turn=Math.round((p.x-x)/C)
+      const dx=p.x-x-turn*C
+      winding+=dx
+      passes+=Math.abs(turn)
+      if(p.mode!=='drive'||p.wet||Math.hypot(dx,p.z-z)>2.61||!p.cruise?.survey)
+        throw Error('Lost the road at '+JSON.stringify([p.trip,p.mode,p.x,p.z,p.y]))
+      if(p.trip>=lap&&p.trip-lap<2.62){
+        if(Math.abs(winding-C)>3||Math.hypot(p.x-x0,p.z-z0)>3)throw Error('Open route at lap '+[winding,p.x,p.z])
+      }
+    }
+    if (p.trip < lap+735 ||passes<1||p.cruise.crossings<30||Math.abs(winding-C)>742)
+      throw Error('Circumference drive stalled at '+[p.trip,winding,passes])
+    check.lapReport={km:lap/1000, winding,passes,crossings:p.cruise.crossings}
     step('circle', 1)
     step('release', 1, 'KeyA')
     landAt(2, -25180)
@@ -73,7 +103,8 @@ export async function audit(page) {
     step('seam', 120, 'KeyW')
     return out
   })
-  console.log('Completed', steps.length, 'traversal scenarios')
+  const lap=await page.evaluate(()=>check.lapReport)
+  console.log('Completed', steps.length, 'traversal scenarios',lap)
   const result = Object.fromEntries(
     steps.map(([label, mode, x, y, z, v, c]) => [label, { mode, x, y, z, v, c }]),
   )
@@ -85,6 +116,7 @@ export async function audit(page) {
     result['enter house'].z < -25213,
     result['stop at wall'].z > -25222,
     result.barn.z < -25250,
+    result['bank pull'].v>19 && result['bank brake'].v<result['bank pull'].v && Math.abs(result['bank hold'].v)<.1,
     Math.abs(result.brake.v) < 0.1 && result['hill approach'].v > 10,
     result.drive.v > 19 && Math.abs(result['hill brake'].v) < result.drive.v * 0.64 &&
       Math.abs(result['hill halt'].v) < 0.1,
@@ -92,14 +124,14 @@ export async function audit(page) {
     result.fly.y > 200,
     result.fast.v > 700,
     result.land.mode === 'walk',
-    result.circle.c === false && result.circle.x > 7500 && result.circle.x < 8000,
+    result.circle.c === false && Math.abs(result.circle.x - 7000) < 744,
     result.release.c === null,
     result.road.c === true,
     result.pilot.v > 100,
     result.seam.x < 0,
   ]
   console.log('Motion checks', checks)
-  console.log('Braking runs (m/s)', ['drive', 'hill brake', 'hill halt', 'hill approach', 'brake', 'level pull', 'level stop'].map(k=>result[k].v.toFixed(2)))
+  console.log('Braking runs (m/s)', ['bank pull','bank brake','bank hold','drive', 'hill brake', 'hill halt', 'hill approach', 'brake', 'level pull', 'level stop'].map(k=>result[k].v.toFixed(2)))
   const contacts = await doors(page)
   console.log('Parking, nearby actions and direct links', contacts.summary)
   await page.evaluate(() => {
@@ -442,7 +474,7 @@ export async function audit(page) {
   assert.deepEqual(failed, [])
   const walk = await walkTest(page)
   return {
-    summary: { scenarios: steps.length, groups: Object.keys(results).length, walks: walk.length },
+    summary: { scenarios: steps.length, groups: Object.keys(results).length, walks: walk.length,lap },
     steps,
     results,
     walk,

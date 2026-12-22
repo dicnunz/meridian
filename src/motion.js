@@ -60,6 +60,8 @@ import { analog } from './controller.js'
 import { standUp, sitting } from './roastery.js'
 import { occupies, cultivate, dismount } from './tiller.js'
 import { leaveScope } from './scope.js'
+import { joinCounty } from './roads/locator.js'
+import { setCourse, followCourse } from './roads/journey.js'
 import { followRoad } from './driver.js'
 import { obstacles } from './scatter.js'
 import { grazingCollision, atRails } from './range.js'
@@ -345,7 +347,7 @@ export function mode(name) {
   if (p.mode === 'rail' && name === 'fly') return trackTrain(p)
   p.rail = null
   if (name === 'drive') {
-    if (!quayCars.join(p) && !findLane(p) && !pullUp(p) && !joinLocal(p)) {
+    if (!quayCars.join(p) && !findLane(p) && !pullUp(p) && !joinLocal(p) && !joinCounty(p)) {
       let a = lane(p.x, p.z),
         b = p.z - Z * Math.round(p.z / Z)
       if (Math.abs(a) < Math.abs(b) || Math.abs(p.z) > 49000) {
@@ -445,7 +447,8 @@ export function cruise() {
   if (joined) return joined
   const local = engageLocal(p)
   if (local) return local
-  // Lock to one road family and preserve a continuous heading through each junction.
+  if (setCourse(p)) return
+  // Unsurveyed test grids retain the original cardinal alignment.
   let along = Math.abs(Math.cos(p.heading)) > 0.707
   let dir = Math.sign(along ? -Math.cos(p.heading) : Math.sin(p.heading))
   let index = along ? Math.round((p.x - shift(p.z)) / X) : Math.round(clamp(p.z / Z, -31, 31))
@@ -566,10 +569,12 @@ export function move(dt) {
     const profile = chassis[p.model]
     let steer = 0
     const city = p.cruise?.urban
-    const guided = city || p.cruise?.guide || p.cruise?.motorway || p.cruise?.local || p.cruise?.canal
+    const guided = city || p.cruise?.survey || p.cruise?.guide || p.cruise?.motorway || p.cruise?.local || p.cruise?.canal
     if (guided) {
       p.assist = null
-      const next = p.cruise.canal
+      const next = p.cruise.survey
+        ? followCourse(p, dt, countyRoads)
+        : p.cruise.canal
         ? quayCars.drive(p, dt, boost)
         : p.cruise.local
           ? roundTrip(p, dt, boost)
