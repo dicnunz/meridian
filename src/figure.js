@@ -7,6 +7,7 @@ import { expedition } from './gear.js'
 import { sew, outfit as wardrobeFit } from './wardrobe.js'
 import { bindExpression } from './expression.js'
 import { portrait } from './face.js'
+import { bite } from './valley/people/speech.js'
 import { dressFace } from './valley/people/field.js'
 const tau = Math.PI * 2
 const skinTones = [
@@ -610,6 +611,7 @@ export function citizen(id, level, apron = false, outfit = null) {
     !!outfit?.crew,
     !outfit && !apron && id % 5 === 3,
   )
+  if (level === 2) bite(B, id)
   if (outfit?.fittings) outfit.fittings(B, id)
   else if (outfit?.crew) epaulettes(B, id)
   else if (outfit?.sport) {

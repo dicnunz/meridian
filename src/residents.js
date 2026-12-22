@@ -1,3 +1,4 @@
+import { enamel } from './valley/people/speech.js'
 import { upperLight } from './valley/people/field.js'
 import { portraitLight, portraitPass } from './portraitLight.js'
 import { arcadeLight } from './cays/crosshall.js'
@@ -155,7 +156,14 @@ export function articulated() {
         c+=vec3(.046,.012,.007)*(1.-directLight);
         directLight=.67*scattered+.33*directLight;
         gloss=.093+.192*nails;
-      }else if(id==2.||id==10.){
+        // Dark mucosa. The inner mouth has its own disconnected UV
+        // island which never receives the cheek and forehead albedo.
+        if(id==9.&&portraitUV.x<.0001&&portraitUV.y>.99){
+           c*=vec3(.221,.085,.077);
+           gloss=.006;
+        }
+      }${enamel}
+      else if(id==2.||id==10.){
         c*=.74+.24*max(.0,n.y);
         if(fade>.0)c+=fade*.037*noise(vec2(restPoint.x*690.+restPoint.z*216.,restPoint.y*120.));
         gloss=.083;
@@ -248,7 +256,7 @@ export function articulated() {
       float key=direct(vPos);
       float initialKey=key;
       if(materialTint.w>4.06&&materialTint.w<5.4)key=mix(.854,key,.31);
-      if(id==9.||id==8.||(id>=10.&&id<14.)||(id==1.&&restPoint.y>.442))key=mix(.92,key,.243);
+      if(id==9.||id==8.||id==6.||(id>=10.&&id<14.)||(id==1.&&restPoint.y>.442))key=mix(.92,key,.243);
       if(id>=15.){
         // Smooth out the changing slope of the shadow receiver across
         // small folds. Most of its fill light comes from the open sky.
@@ -417,7 +425,7 @@ export function articulated() {
       if(joint!=2.&&((tint.w>=1.&&tint.w<1.44)||tint.w==17.))materialTint.rgb*=skinMix;
       portraitUV=uv;
       // Preserve submillimetre detail even at the opposite end of the cylinder.
-      vec3 local=joint==2.?changeFace(position,floor(tint.w+.5)):position;
+      vec3 local=joint==2.?changeFace(position,tint.w):position;
       if(tint.w==17.&&grasp!=.0){
         vec3 heldNormal=normal;
         graspItem(local,heldNormal,joint,tint.w,grasp);

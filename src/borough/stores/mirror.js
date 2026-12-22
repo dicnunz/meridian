@@ -24,7 +24,7 @@ void main(){
   st=uv;
   int j=int(joint+.5);
   mat4 A=joints[j];
-  vec3 local=j==2?changeFace(position,floor(tint.w+.5)):position;
+  vec3 local=j==2?changeFace(position,tint.w):position;
   vec3 p=(A*vec4(local,1.)).xyz;
   vec3 n=mat3(A)*normal;
   if(tint.w>=15.){
@@ -101,6 +101,10 @@ void main(){
       float lift=smoothstep(.0,.749,dot(V,N))*.073;
       emission+=base*vec3(.39,.51,.62)*lift;
       gloss=.082;
+      if(id==9.&&st.x<.0001&&st.y>.99)base*=vec3(.208,.086,.072);
+   }else if(id==6.){
+      base*=.065+.287*expression.z;
+      gloss=.03;
    }else if(id>=11.&&id<=14.){
       vec4 lock=strand(id,st);
       base*=.329+lock.r*1.279;

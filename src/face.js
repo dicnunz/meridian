@@ -1,3 +1,4 @@
+import { linings } from './valley/people/speech.js'
 import { eyewear, streetHat } from './millinery.js'
 import { meshBytes } from './archive.js'
 // Head-only geometry, blended from CC0 MakeHuman adult shapes. Packed buffers
@@ -104,6 +105,7 @@ function features(B, id, skin, hair, build) {
       b: table.moves[second / 4],
       weight,
       coord: table.coord,
+      lining: linings(table),
       tile: a + (age > 0.58 ? 1 : 0),
     }
   const lips = blend(skin, build ? 0x9f4250 : 0x864639, 0.77)

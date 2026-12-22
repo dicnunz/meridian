@@ -79,7 +79,7 @@ struct Character {
        // Glasses and hats vary between costumes. Only sample
        // characteristic geometry which stays with the resident.
        unsigned k=kind[f.a];
-       if(k!=5&&k!=4)faces.push_back(f);
+       if(k!=5&&k!=4&&k!=6)faces.push_back(f);
     }
     scene=rtcNewScene(device);
     RTCGeometry g=rtcNewGeometry(device,RTC_GEOMETRY_TYPE_TRIANGLE);

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { enunciate } from './valley/people/speech.js'
 import { hash, clamp, smooth, mix, mod } from './land.js'
 
 // The full-resolution head contains the original lid loops. Keep the
@@ -14,8 +15,11 @@ export function bindExpression(g, shape) {
   const x = (tile % 4) * 65535,
     y = Math.floor(tile / 4) * 65535
   for (let i = 0; i < coord.length; i += 2) {
-    if (coord[i] === 0) continue
     const o = begin * 2 + i
+    if (coord[i] === 0) {
+      uv[o + 1] = shape.lining[i >> 1]
+      continue
+    }
     uv[o] = Math.round((coord[i] + x) / 4)
     uv[o + 1] = Math.round((coord[i + 1] + y) / 3)
   }
@@ -108,10 +112,11 @@ export function performanceAt(
 export const motionShader = `
 attribute vec3 lidDelta,smileDelta,partDelta,browDelta;
 uniform vec4 expression;
-vec3 changeFace(vec3 p,float id){
+vec3 changeFace(vec3 p,float code){
+  float id=floor(code+.5);
   if(id==9.){
     vec3 delta=lidDelta*expression.x+smileDelta*expression.y+
-      partDelta*expression.z+browDelta*expression.w;
+      partDelta*expression.z*1.58+browDelta*expression.w;
     p+=.0127*delta;
   }else if(id==8.)p.z-=.00245*expression.x;
   else if(id==10.||id==12.)p.y+=expression.w*.0037;
@@ -121,6 +126,7 @@ vec3 changeFace(vec3 p,float id){
     p.y-=expression.x*f*.0089;
     p.z+=expression.x*f*.0012;
   }
+  ${enunciate}
   return p;
 }
 `
