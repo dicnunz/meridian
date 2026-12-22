@@ -55,16 +55,34 @@ export function podium(B, d, extra) {
   if (!d.lift) return
   const radius = d.width + 2.122
   const h = d.roof - floor
-  // Open-sided lift rails on the outboard face.
+  // The rail heads carry the overhanging canopy on two steel brackets.
+  // The full cab, including its 4.14 m top, clears both brackets.
+  const spine = side * (width + 0.644)
+  const halfTrack = 2.24
+  const cap = h + 3.806
+  const railHeight = cap + 0.27
   for (const t of pair) {
-    B.box(side * (width + 0.644), h * 0.5, t * 2.157, 0.468, h + 3.58, 0.308, midnight, 14)
-    B.box(side * (width + 0.901), h * 0.5, t * 2.157, 0.127, h + 3.29, 0.176, zinc, 14)
-    B.box(side * (width + 1.934), -0.16, t * 2.144, 3.538, 0.373, 0.249, trim, 14)
-    B.block(side * (width + 0.691), h * 0.5, t * 2.157, 0.674, h + 3.58, 0.448)
+    const z = t * halfTrack
+    B.box(spine, cap - railHeight * 0.5, z, 0.468, railHeight, 0.27, midnight, 14)
+    B.box(side * (width + 0.901), cap - railHeight * 0.5, z, 0.127, railHeight, 0.176, zinc, 14)
+    B.box(side * (width + 1.934), -0.16, z, 3.538, 0.32, 0.238, trim, 14)
+    B.block(side * (width + 0.691), cap - railHeight * 0.5, z, 0.674, railHeight, 0.299)
+    B.box(side * radius, cap - 0.048, z, 4.145, 0.232, 0.226, midnight, 14)
+    B.beam([spine, h + 1.715, z], [side * (radius + 0.911), cap - 0.116, z], 0.159, zinc, 902)
+    B.box(side * (width + 0.928), h + 1.938, z, 0.167, 0.59, 0.249, midnight, 14)
+    B.box(side * (radius + 0.888), cap - 0.166, z, 0.432, 0.221, 0.236, zinc, 902)
+    // Short wall ties keep the running rails aligned with the core.
+    const floors = Math.max(2, Math.round(h / 6.42))
+    for (let k = 1; k <= floors; k++) {
+      const y = (k * h) / floors - 0.472
+      const ledge = k === floors ? width - d.rx : 0
+      B.box(side * (width + 0.214 - ledge * 0.5), y, z, 0.642 + ledge, 0.137, 0.214, zinc, 902)
+    }
   }
   B.box(side * radius, -2.21, 0, 3.991, 4.409, 4.693, zinc, 61)
-  B.box(side * radius, h + 3.864, 0, 4.416, 0.428, 4.728, col, 14)
-  B.box(side * radius, h + 3.603, 0, 3.973, 0.124, 4.253, trim, 14)
+  B.box(side * radius, cap + 0.214, 0, 4.416, 0.428, 4.823, col, 14)
+  B.box(side * radius, cap - 0.061, 0, 3.973, 0.124, 4.239, trim, 14)
+  B.box(side * radius, cap + 0.433, 0, 4.454, 0.076, 4.855, zinc, 902)
   B.box(
     0,
     h - 0.427,
