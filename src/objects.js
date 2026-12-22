@@ -4,6 +4,7 @@ import { lookAcross } from './downtown/neighbours.js'
 import { horizon } from './counties/valley.js'
 import { nearbyBounds } from './nearbyBounds.js'
 import { footlights } from './downtown/paving.js'
+import { glaze } from './downtown/display/glaze.js'
 import { dial } from './downtown/clocks.js'
 import { hedgeFinish } from './counties/yards.js'
 import { streetKey, streetDetail } from './counties/stream.js'
@@ -111,6 +112,7 @@ export function solid() {
  uniform sampler2D oak_wood_planks,bark_brown_02,asphalt_02,boards,statusBoard,gallery,directory;
  ${causeway}
  ${dial}
+ ${glaze}
  ${footlights}
  uniform float aboard;
  varying vec4 vc;
@@ -220,6 +222,7 @@ export function solid() {
  }
  ${hedgeFinish}
  if(m==565.)longHand(st,c,emission);
+ if(m>=920.&&m<=922.)polish(m,st,c,emission);
  if(m==566.||m==567.)walkLamp(st,m,c,emission);
  if(m==7.)emission=vc.rgb*1.25;
  if(m>=100.&&m<154.)emission=signalLight(m,st,c);

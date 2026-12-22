@@ -1,6 +1,7 @@
 // The glazed street windows have real depth. Cases, labels, frames
 // and small goods all sit in front of the parallax interior. Group
 // merchandise by trade so a stationer never shows a row of dresses.
+import { arrange } from '../downtown/display/stock.js'
 import { departments } from '../downtown/licenses.js'
 import { rng } from '../land.js'
 import { pigments, doorway, place, tar, tan, zinc } from './shell.js'
@@ -338,9 +339,10 @@ export function showcase(B, glazing, b, near = true) {
     }
     B.box(x, 2.397, d + 0.082, pitch - 0.044, 0.061, 0.093, light, 14)
     B.box(x, 0.476, d + 0.083, pitch - 0.077, 0.071, 0.092, light, 14)
-    if ((i + b.seed) % 5 === 2 && span > 1.28 && type !== 'album') {
-      prints(B, r, x, tier, lower, span, c.ink, type, b.seed + i * 3)
-    } else {
+    if (
+      !b.tenant ||
+      !arrange(B, x, 0.544, lower, span, 1.825, 0.688, c.ink, b.seed + 19 * i, b.tenant, i)
+    ) {
       fit[type](B, r, x, tier, lower, span, c.ink, type, b.seed + i * 3)
     }
     // Preserve the original material numbers and UVs for print and

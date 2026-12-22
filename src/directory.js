@@ -1,3 +1,4 @@
+import { worldPrint } from './downtown/worldPrint.js'
 import { X, Z, piers, shift, blocksOf, urban, ground } from './land.js'
 import { decks, info } from './decks.js'
 import { cafes } from './roastery.js'
@@ -183,34 +184,11 @@ export function directories() {
         n++
       }
       lettering('FROM THE MAIN JUNCTION', 28, 587, 16, '#56716d')
-    } else {
-      g.strokeStyle = ink
-      const x = 256,
-        y = 358
-      g.lineWidth = 4
-      for (let n = 0; n < 6; n++) {
-        const r = 143 - 11 * n
-        g.beginPath()
-        g.ellipse(x, y, r, r, 0.0, 0.0, tau)
-        g.stroke()
-      }
-      for (let n = 0; n < 16; n++) {
-        const a = (n * tau) / 16
-        g.beginPath()
-        g.moveTo(x + Math.cos(a) * 88, y + Math.sin(a) * 88)
-        g.lineTo(x + Math.cos(a) * 143, y + Math.sin(a) * 143)
-        g.stroke()
-      }
-      disk(x, y, 23, accent)
-      disk(x, y, 14, paper)
-      lettering('Habitat map', 32, 586, 51)
-      lettering('94.25 km around', 32, 648, 34, ink, false)
-      lettering('100 km end to end', 32, 697, 34, ink, false)
-    }
+    } else worldPrint(g)
     g.fillStyle = ink
     g.fillRect(0, 779, 512, 117)
-    lettering('Explore this district', 30, 833, 35, paper)
-    lettering('LOCAL MAP    /    WALKING ROUTES', 31, 872, 19, '#e4b981')
+    lettering(k === 2 ? 'Habitat Atlas' : 'District survey', 30, 833, 35, paper)
+    lettering(k === 2 ? 'ROAD NETWORK   /   MERIDIAN' : 'STREETS    /    LOCAL MAP', 31, 872, 19, '#e4b981')
     g.restore()
   }
   // Departure board in the fourth column of the wayfinding atlas.

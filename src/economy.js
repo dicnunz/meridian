@@ -1,6 +1,7 @@
 import { dishShade } from './dishShade.js'
 import { surfaceLighting } from './materialResponse.js'
 import { footlights } from './downtown/paving.js'
+import { glaze } from './downtown/display/glaze.js'
 import { dial } from './downtown/clocks.js'
 import { hedgeFinish } from './counties/yards.js'
 import { printWork } from './printWork.js'
@@ -338,6 +339,7 @@ ${carriageLamp}
  uniform sampler2D oak_wood_planks,asphalt_02,boards,statusBoard,gallery,directory;
  ${causeway}
  ${dial}
+ ${glaze}
  ${footlights}
  uniform float aboard;
  varying vec4 vc;
@@ -427,6 +429,7 @@ ${carriageLamp}
  }
  ${hedgeFinish}
  if(m==565.)longHand(st,c,glow);
+ if(m>=920.&&m<=922.)polish(m,st,c,glow);
  if(m==566.||m==567.)walkLamp(st,m,c,glow);
  vec3 fixtures=glow;
  if(d<24.){

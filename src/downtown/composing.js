@@ -45,7 +45,7 @@ const { max, min, cos, sin } = Math
 const glyph = new Int16Array(128).fill(-1)
 for (let k = 0; k < alphabet.length; k++) glyph[alphabet.charCodeAt(k)] = k
 const advance = (id, gap) => (id < 0 ? 0.423 : widths[id] + gap)
-function line(B, p, text, y, wide, tall, offset, face, gap, paint, tag) {
+export function transfer(B, p, text, y, wide, tall, offset, face, gap, paint, tag) {
   let natural = 0
   for (let i = 0; i < text.length; i++) natural += advance(glyph[text.charCodeAt(i)], gap)
   const scale = min(tall, wide / natural)
@@ -120,7 +120,7 @@ export function enamelBoard(B, card, x, y, z, w, h, yaw, colour, compact = false
   const stamp = 915 + type
   const title = pair ? brand : name
   const insetY = pair ? 0.139 * h : 0.017 * h
-  const width = line(
+  const width = transfer(
     B,
     p,
     capitals ? title.toUpperCase() : title,
@@ -135,7 +135,7 @@ export function enamelBoard(B, card, x, y, z, w, h, yaw, colour, compact = false
   )
   if (pair) {
     const family = trade.toUpperCase()
-    const length = line(B, p, family, -0.241 * h, 0.874 * w, 0.172 * h, 0.011, 1, 0.177, hue, stamp)
+    const length = transfer(B, p, family, -0.241 * h, 0.874 * w, 0.172 * h, 0.011, 1, 0.177, hue, stamp)
     if (length < w * 0.611) {
       const reach = min(w * 0.382, max(width * 0.461, length * 0.571 + 0.143))
       if (reach > length * 0.5 + 0.109) {
