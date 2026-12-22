@@ -46,6 +46,7 @@ import { entryAt, returnPoint, dive, swim } from './dive.js'
 import { startDrive, driveTrip } from './journey.js'
 import { pillar, atEntrance } from './viaduct.js'
 import { tennisStep, endMatch } from './tennis.js'
+import { roadRail } from './roads/trestle.js'
 import { roadsideBarrier } from './fences.js'
 import { assist } from './shoulder.js'
 import { animateFeet } from './pedals.js'
@@ -161,7 +162,7 @@ export function blocked(x, y, z, r = 0.29, skipTool = false, staticOnly = false)
   ))
     return true
   if (pillar(x, z, r) || atEntrance(x, z, r)) return true
-  if (roadsideBarrier(x, y, z, r)) return true
+  if (roadsideBarrier(x, y, z, r)||roadRail(x,y,z,r)) return true
   for (const b of retailShapes.select(x, z, r)) {
     if (y > b[1] - b[4] && y - 1.571 < b[1] + b[4] && contact(b, x, z, r)) return true
   }

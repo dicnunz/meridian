@@ -6,7 +6,8 @@ import { waterContact } from './contactTrail.js'
 import { floatHull } from './swell.js'
 import { pillar } from './viaduct.js'
 import { channel } from './ravine.js'
-import { C, X, Z, piers, jetty, ground, lane, clamp, mod, mix, wrap, shift } from './land.js'
+import { hitsPier } from './roads/trestle.js'
+import { C, X, piers, jetty, ground, roadGap, clamp, mod, mix, wrap, shift } from './land.js'
 
 export function nearWater(p) {
   if (p.mode !== 'walk' || p.deck) return false
@@ -39,10 +40,7 @@ export function openWater(x, z) {
   )
     return false
   // Bridge abutments and the piers under both families of causeways.
-  let col = Math.round((x - shift(z)) / X)
-  let bz = Math.round(z / Z) * Z
-  if (Math.abs(lane(x, z)) < 6.04 && Math.abs(z - 32 * Math.round(z / 32)) < 1.91) return false
-  if (Math.abs(z - bz) < 6.04 && Math.abs(x - 32 * Math.round(x / 32)) < 1.91) return false
+  if (hitsPier(x, z, 1.35)) return false
   if (Math.abs(z + 20312.5) < 16.7) {
     let cx = 4 * X + shift(-20312.5)
     if (Math.abs(x - cx - 98) < 6.54 || Math.abs(x - cx - 554) < 6.54) return false
@@ -68,7 +66,7 @@ export function launch(p, resume = false) {
       let x = wrap(p.x + Math.sin(ang) * d),
         z = p.z - Math.cos(ang) * d
       if (!openWater(x, z) || !skiffHull(x, z, p.yaw)) continue
-      if (!resume && (Math.abs(lane(x, z)) < 13 || Math.abs(z - Math.round(z / Z) * Z) < 13)) continue
+      if (!resume && roadGap(x, z) < 13) continue
       spot = { x, z }
       break
     }

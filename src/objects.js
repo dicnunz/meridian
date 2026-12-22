@@ -15,7 +15,8 @@ import { hallRoof, underGlass } from './bell/survey.js'
 import { printWork } from './printWork.js'
 import { energyVertex, indoorEnergy } from './irradiance.js'
 import { finishVertex, surfaceLighting } from './materialResponse.js'
-import { bridges } from './spans.js'
+import { spanRoof } from './roads/trestle.js'
+import { bridges, bridgeDetail } from './spans.js'
 import { causeway } from './causeway.js'
 import { trailPrint } from './pathGuide.js'
 import { uni, U } from './render.js'
@@ -221,7 +222,8 @@ export function solid() {
  if(m==566.||m==567.)walkLamp(st,m,c,emission);
  if(m==7.)emission=vc.rgb*1.25;
  if(m>=100.&&m<154.)emission=signalLight(m,st,c);
- if(m==208.)deckSurface(c,emission);
+ if(m==208.)deckSurface(c,emission,st.x);
+ if(m==682.||m==683.)bridgeFinish(c,st,m);
  if(m==8.){
  c*=texture2D(asphalt_02,st).r*2.28;
  if(day<.9)emission+=passingLights(vPos)*.77;
@@ -501,16 +503,7 @@ export function sheltered(p) {
     (underGlass(p) ? hallRoof : roofOfCar(p) || shelterRoof(p)) ||
     marketCover(p) ||
     roofs.find((box) => p.y >= box[1] && p.y < box[1] + box[4] && contact(box, p.x, p.z))
-  if (!p.roof && p.y < 2.32 && p.y >= 0 && ground(p.x, p.z) < 0.11) {
-    const road = p.x - shift(p.z)
-    const across = Z * Math.round(p.z / Z)
-    const along = X * Math.round(road / X) + shift(p.z)
-    if (Math.abs(p.z - across) < 5.36) p.roof = [p.x, 0, across, 32, 2.32, 5.36]
-    else if (Math.abs(p.x - along) < 5.36) {
-      const theta = Math.atan((shift(p.z + 7) - shift(p.z - 7)) / 14)
-      p.roof = [along, 0, p.z, 5.36, 2.32, 32, Math.cos(theta), Math.sin(theta)]
-    }
-  }
+  if (!p.roof && p.y < 2.32 && p.y >= 0 && ground(p.x, p.z) < 0.11) p.roof=spanRoof(p.x,p.z)
   if (p.deck?.railside && !p.lift) {
     const d = p.deck
     const canopy = [d.x - 6.771, d.top, d.z + 10.572, 58.921, 6.81, 20.388]
@@ -561,9 +554,11 @@ export function architecture() {
   const views = horizon()
   let edges = stream(128, 3, roadside, mat, 0)
   let water = stream(512, 4, bridges, mat, 0, false)
+  const bridgeRails=stream(128,2,bridgeDetail,mat,0)
   return (p) => {
     edges(p)
     water(p)
+    bridgeRails(p)
     homes(p)
     shops(p)
     let a = Math.round(p.x / X),

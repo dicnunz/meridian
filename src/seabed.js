@@ -1,9 +1,25 @@
+import { wetSupports, pierHalf, pierWidth } from './roads/trestle.js'
 import { anchored } from './cays/moorings.js'
 import { overhead as pierRoof, quayWall, pier } from './cays/book.js'
 // The submerged bathymetry uses the same height samples as the lake
 // surface. Add shallow sandbars, scattered stones and a few large ledges.
 // Tile numbers, vegetation and shoals repeat only after a full circuit.
-import { C, ground, mod, wrap, roadGap, shift, X, Z, clamp, smooth, noise, hash, rng, piers } from './land.js'
+import {
+  C,
+  ground,
+  mod,
+  wrap,
+  roadGap,
+  shift,
+  X,
+  Z,
+  clamp,
+  smooth,
+  noise,
+  hash,
+  rng,
+  piers,
+} from './land.js'
 
 export const tileWidth = C / 6144,
   tileDepth = 16,
@@ -92,22 +108,17 @@ export function tile(a, b) {
       if (h > 0.16) grass.push({ x, y: y - 0.092, z, h, kind, a: sample() * tau, seed: sample() })
     }
   }
-  const push = (x, z, u, v, material = 3) => {
+  const push = (x, z, u, v, material = 3, c = 1, s = 0) => {
     if (x < x0 || x >= x0 + tileWidth || z < z0 || z >= z0 + tileDepth) return
     const y = bed(x, z)
-    if (y < 0) stands.push({ x: wrap(x), y: y - 0.91, z, u, v, material })
+    if (y < 0) stands.push({ x: wrap(x), y: y - 0.91, z, u, v, material, c, s })
   }
   // Extend the causeway supports and timber piles into the lake.
   const u = x0 + tileWidth * 0.5,
     v = z0 + tileDepth * 0.5
-  for (let j = Math.floor(z0 / 32); j <= Math.ceil((z0 + tileDepth) / 32); j++) {
-    const z = j * 32,
-      x = Math.round((u - shift(z)) / X) * X + shift(z)
-    if (Math.abs(x - u) < 13) push(x, z, 5.74, 1.51)
-  }
-  for (let i = Math.floor(x0 / 32); i <= Math.ceil((x0 + tileWidth) / 32); i++) {
-    push(i * 32, Z * Math.round(v / Z), 1.51, 5.74)
-  }
+  wetSupports(x0, z0, tileWidth, tileDepth, (q) => {
+    push(q.x, q.z, pierHalf, pierWidth, 3, q.dx, -q.dz)
+  })
   for (const dock of piers) {
     if (Math.hypot(wrap(u - dock.x), v - dock.z) > 84) continue
     for (let n = 3; n <= 59; n += 8)
@@ -128,7 +139,7 @@ export function nearby(x, z, range, callback) {
 }
 export function overhead(x, z) {
   if (pierRoof(x, z) || anchored(x, z, 0.771)) return true
-  return roadGap(x,z) < 6.52
+  return roadGap(x, z) < 6.52
 }
 export function submergedGround(x, z) {
   if (quayWall(x, z, 0.564) || pier(x, z, 0.496)) return 1
@@ -136,7 +147,9 @@ export function submergedGround(x, z) {
   nearby(x, z, 1, ({ rocks, stands }) => {
     for (let n = 0; n < stands.length; n++) {
       const s = stands[n]
-      if (Math.abs(s.z - z) < s.v + 0.32 && Math.abs(wrap(s.x - x)) < s.u + 0.32) h = 1
+      const dx = wrap(s.x - x),
+        dz = s.z - z
+      if (Math.abs(s.s * dx + s.c * dz) < s.v + 0.32 && Math.abs(s.c * dx - s.s * dz) < s.u + 0.32) h = 1
     }
     for (let n = 0; n < rocks.length; n++) {
       const r = rocks[n]

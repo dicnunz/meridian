@@ -1,3 +1,5 @@
+import { streets } from './roads/state.js'
+import { viewAt, spansWater, railTest } from './roads/trestle.js'
 import { evening } from './counties/lanterns.js'
 import { crests, shadowHeight } from './downtown/capitals.js'
 // Artificial light at landscape scale. A household and a street lamp
@@ -72,28 +74,18 @@ export function lightingField(pixels) {
         if (ground(x, j * Z) > 3) expose(x, j * Z, scale * (1.72 - 0.11 * Math.abs(k)))
       }
     }
-  for (let i = -32; i < 32; i++) {
-    // The small twin markers occur on every eighth eight-metre bay.
-    // Sum the pair and leave a break where two through roads cross.
-    const z = i * Z,
-      off = shift(z)
-    for (let x = -64 * Math.floor(C / 128); x < C * 0.5; x += 64) {
-      const dx = x + 4 - off
-      if (Math.abs(dx - X * Math.round(dx / X)) < 10) continue
-      if (Math.min(ground(x, z), ground(x + 8, z)) <= 4) {
-        expose(x, z, 0.112)
+  const net = streets()
+  if (net)
+    for (const e of net.edges) {
+      for (let d = 0; d < e.length; d += 64) {
+        const a = viewAt(e, d),
+          b = viewAt(e, Math.min(e.length, d + 8))
+        if (!spansWater(a, b)) continue
+        if (railTest(net, e, a, 1) <= 0 && railTest(net, e, a, -1) <= 0) continue
+        expose(a.x, a.z, 0.112)
         bridges++
       }
     }
-    for (let b = -49984; b < 50000; b += 64) {
-      if (Math.abs(b + 4 - Z * Math.round((b + 4) / Z)) < 10) continue
-      const a = i * X + shift(b)
-      if (Math.min(ground(a, b), ground(i * X + shift(b + 8), b + 8)) <= 4) {
-        expose(a, b, 0.112)
-        bridges++
-      }
-    }
-  }
   for (const z of rings) for (let i = -16; i < 16; i++) expose(supportX(i), z, 1.34)
   for (const t of terraces) expose(t.x, t.z, 6)
   for (const t of piers) expose(t.x, t.z, 2.83)

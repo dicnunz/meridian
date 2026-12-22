@@ -337,7 +337,7 @@ export function benthos(mesh, group, offset) {
         grass[k].add(a, v.y, b, v.h, Math.cos(v.a), Math.sin(v.a), v.seed, v.kind)
       }
       for (const v of bank.stands) {
-        posts.add(wrap(v.x - x), v.y, v.z - z, 0.29 - v.y, 1, 0, v.u, v.v, v.material)
+        posts.add(wrap(v.x - x), v.y, v.z - z, 0.29 - v.y, v.c ?? 1, v.s ?? 0, v.u, v.v, v.material)
       }
     })
     const index = Math.round(0.5 * (x / X - 0.5))
