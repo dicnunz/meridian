@@ -5,17 +5,20 @@ import {hedgeCaster,hedgeGeometry,detailLeaf} from '../../src/works/leaves.js'
 import {dustGeometry,fleckVertex,fleckFragment} from '../../src/works/dust.js'
 import { construct } from '../../src/works/design.js'
 import { scanArray,plateImage,apparatus } from '../../src/works/scans.js'
+import {imprintCount} from '../../src/soles.js'
 import { worksGeometry,worksUniforms,orthographicSun } from '../../src/works/transfer.js'
 import {decodeBanks} from '../../src/works/receivers.js'
 import { plantAtmosphere } from '../../src/works/atmosphere.js'
 import { pipeVertex,workSurface,workGlass,workLiquid,casterVertex,workLeaf } from '../../src/works/light.js'
 const v3=(a)=>new T.Vector3(...a)
-export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale=1,debug=0,sheet=null}={}){
+export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale=1,debug=0,sheet=null,boots=false}={}){
  const renderer=new T.WebGLRenderer({antialias:scale===1,preserveDrawingBuffer:true,powerPreference:'high-performance'})
  renderer.setSize(Math.floor(w*scale),Math.floor(h*scale))
  const env=new T.Scene(),cam=new T.PerspectiveCamera(62,w/h,.025,180)
  const shadow=orthographicSun(size)
  const u=Object.assign(worksUniforms(),{
+  shoeCount:{value:0},shoeBox:{value:new T.Vector4()},
+  shoeData:{value:Array.from({length:imprintCount},()=>new T.Vector4())},
   sun:{value:v3([1,1,-.48]).normalize()},storm:{value:0},gold:{value:0},
   day:{value:1},clock:{value:5.04},civicHour:{value:16.11}
  })
@@ -88,6 +91,14 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
   const t=(hour-12.5)*Math.PI/12
   u.sun.value.set(Math.sin(t),Math.max(.14,Math.cos(t)*.76),-.48).normalize()
   u.clock.value=time
+  if(boots){
+   u.shoeCount.value=9
+   u.shoeBox.value.set(2.733-eye[0],-10.02-eye[2],8.73-eye[0],-9.18-eye[2])
+   for(let j=0;j<9;j++){
+     const s=j%2?1:-1,d=.39+.641*j
+     u.shoeData.value[j].set(2.751+d-eye[0],-9.6+.109*s-eye[2],1.571+.061*s,s*(7+.851*Math.exp(-d*.206)))
+   }
+  }
   u.civicHour.value=hour
   u.gold.value=1-T.MathUtils.smoothstep(Math.cos(t),0,.99)
   u.storm.value=weather

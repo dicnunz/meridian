@@ -1,3 +1,4 @@
+import {treadShader} from '../soles.js'
 import {leafProjector,bladeColour} from './leaves.js'
 import {flumeVertex,flumeFragment} from './flow.js'
 import {blackbody} from './radiometry.js'
@@ -193,6 +194,11 @@ void exposePlant(vec3 c,float alpha,vec3 eyeRay,float d){
 }
 `
 const material=`
+#ifdef POLISHED
+#define PUMP_TREAD 1
+${treadShader.replaceAll("hash(","grit(").replaceAll("noise(","crease(")}
+#undef PUMP_TREAD
+#endif
 ${needles}
 ${instrumentResponse}
 const vec3 neutral[12]=vec3[](
@@ -332,9 +338,21 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
   float mask=2.83*(.303-pool)+.338*crease(p.xz*.661)+.106*stain+.137*runoff+.118*storm;
   mask+=.121*(cracks-.512);
   moisture=smoothstep(.242,.331,mask-.197*micro.b);
+  float disturbed=.0;
+  #ifdef POLISHED
+  if(shoeCount>0&&distance<15.1){
+    vec2 uv=p.xz-worksEye.xz;
+    float sole=lim((1.-pressSoles(vec3(1.),uv,distance,(tex.a-.5)*.128).r)*2.46);
+    // A tread carries water across a dry flag but presses the film
+    // outwards when the tile is already soaked.
+    disturbed=smoothstep(.56,.94,moisture)*sole;
+    base*=1.-.128*sole;
+    moisture=mix(moisture,.961,sole)-.516*disturbed;
+  }
+  #endif
   base*=1.-.422*moisture;
   surface=normalize(mix(surface,normW,moisture*.941));
-  r=mix(r,.088+.148*tex.a,moisture);
+  r=mix(r,.088+.148*tex.a,moisture)+.18*disturbed;
  }
  return Skin(max(vec3(.003),base*base),surface,r,metal,moisture,cavity);
  #endif

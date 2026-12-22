@@ -15,10 +15,11 @@ export const materials = [
   'shore',
   'wet',
   'water',
+  'steel',
 ]
 export function soleSample(material, variant = 0) {
   const rate = foleyRate
-  const duration = material === 'tile' || material === 'wood' ? 0.483 : 0.386
+  const duration = material === 'steel' ? 0.612 : material === 'tile' || material === 'wood' ? 0.483 : 0.386
   const out = new Float32Array(Math.ceil(duration * rate))
   let seed = 853195 + Math.imul(41851, variant) + Math.imul(93481, materials.indexOf(material) + 1)
   const random = () => {
@@ -69,7 +70,7 @@ export function soleSample(material, variant = 0) {
   }
   const slap = 0.023 + 0.021 * random(),
     release = 0.109 + 0.033 * random()
-  const hard = material === 'wood' || material === 'road' || material === 'tile' || material === 'wet'
+  const hard = material === 'steel' || material === 'wood' || material === 'road' || material === 'tile' || material === 'wet'
   const loose = material === 'gravel' || material === 'leaves' || material === 'grass'
   // Initial compression of the heel, then contact of the flexible sole.
   knock(0.001, 76, 0.023, hard ? 0.53 : 0.313, 1.93)
@@ -82,6 +83,21 @@ export function soleSample(material, variant = 0) {
     brush(0.001, 1523, 0.943, 0.001, 0.009, 0.512)
     brush(slap + 0.001, 3049, 1.72, 0.001, 0.011, 0.231)
     brush(release, 1674, 1.371, 0.002, 0.019, 0.163)
+  }
+  if (material === 'steel') {
+    // Hinged slats against two long carrying beams. The short ring is
+    // inharmonic and rattles once when the forefoot takes the load.
+    for (let [f, gain, decay] of [
+      [81, 0.179, 0.095], [157, 0.231, 0.073], [279, 0.122, 0.15],
+      [470, 0.149, 0.087], [757, 0.096, 0.078], [1092, 0.068, 0.088], [1779, 0.056, 0.137],
+    ]) {
+      knock(0.002, f, decay, gain, 1.0023)
+      knock(slap + 0.007, f, 0.73 * decay, gain * 0.615, 1.0009)
+    }
+    for (let n of [0.004, slap, slap + 0.018, release]) {
+      brush(n, 2826, 2.78, 0.0007, 0.011, n === release ? 0.11 : 0.32)
+      brush(n + 0.002, 6224, 2.03, 0.0013, 0.013, 0.127)
+    }
   }
   if (material === 'wood') {
     for (let f of [109, 206, 257, 363, 674]) {

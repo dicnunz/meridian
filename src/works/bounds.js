@@ -11,3 +11,5 @@ export const worksPoint=(x,y,z)=>[x+shoreline.x,y+shoreline.y,z+shoreline.z]
 export function closeWorks(x,z,pad=0){
  return Math.abs(z-shoreline.z)<37+pad&&x>shoreline.x-28-pad&&x<shoreline.x+19+pad
 }
+export const tail = { left:.648,right:2.736,level:-.624,ports:[-21.6,-9.6,0,9.6,21.6] }
+export const apron={west:-20.4,east:15.61,top:-31.85,bottom:40.37}

@@ -1,7 +1,7 @@
 import {ahead,coveredShop,footLevel} from './walkways.js'
 import {kitObstacle} from './floorplan.js'
 import { shoreline,closeWorks,bearings,bayLength as B,width as W,length as L } from './bounds.js'
-import {apron,tail} from './paving.js'
+import {apron,tail} from './bounds.js'
 const top=shoreline.y, inside=(u,a,b,p=0)=>u>a-p&&u<b+p
 const southEdge=apron.bottom, landing=50.43
 export function pumpFoot(x,z,level,ground){

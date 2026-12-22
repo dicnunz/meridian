@@ -31,7 +31,7 @@ try{
  })
  await page.goto('https://works.test/')
  await page.addScriptTag({content:code.outputFiles[0].text})
- const opts={w,h,sheet,packed:process.env.PACK==='1',size:+process.env.SUN||2560,scale:+scale,quality:+process.env.LEVEL||0,debug:+debug}
+ const opts={w,h,sheet,boots:process.env.TREAD==="1",packed:process.env.PACK==='1',size:+process.env.SUN||2560,scale:+scale,quality:+process.env.LEVEL||0,debug:+debug}
  console.log('ready',await page.evaluate(o=>bay.stage(o),opts))
  for(let key of (names==='*'?Object.keys(views):names.split(','))){
   const pose=key==='custom'?JSON.parse(process.env.POSE):[...views[key]]

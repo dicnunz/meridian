@@ -4,8 +4,8 @@ import {rates} from './crank.js'
 import {M,colour,tone} from './material.js'
 import {PI,TAU,X,Y,Z,pseudo} from './casting.js'
 import {width as W,length as L,bayLength as B,shoreline} from './bounds.js'
-export const tail = { left:.648,right:2.736,level:-.624,ports:[-21.6,-9.6,0,9.6,21.6] }
-export const apron={west:-20.4,east:15.61,top:-31.85,bottom:40.37}
+import {tail,apron} from './bounds.js'
+export {tail,apron}
 const sides=[-1,1]
 function drains(g){
  const mid=(tail.left+tail.right)/2,width=tail.right-tail.left
