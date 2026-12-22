@@ -614,7 +614,17 @@ void main(){
    c+=vec3(1.,.703,.346)*(7.251*heat+.329*rim);
  }
  #endif
- if(code==${M.globe.id}||code==${M.lamp.id})c+=wPaint.rgb*wPaint.rgb*vec3(5.317,4.138,3.09);
+ if(code==${M.globe.id}){
+   // Short paths across the edge of the opal envelope carry less
+   // light. Keep the amber glass around the over-range filament.
+   float view=abs(dot(n,V));
+   float rim=smoothstep(.039,.816,view);
+   float hot=.052+.56*view*view+.51*rim*rim;
+   vec3 heat=mix(vec3(3.78,2.03,.858),vec3(5.337,4.146,3.38),rim);
+   c=min(c,vec3(1.))*mix(.123,.227,rim)+wPaint.rgb*wPaint.rgb*heat*hot;
+ }else if(code==${M.lamp.id}){
+   c+=wPaint.rgb*wPaint.rgb*vec3(5.317,4.138,3.09)*(.47+.53*abs(dot(N,V)));
+ }
  if(worksState.z>.5){
   if(worksState.z<1.5)c=.125*(1.+N);
   else if(worksState.z<2.5)c=vec3(shade);
