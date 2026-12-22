@@ -8,6 +8,7 @@ import {scuff} from '../../../src/works/scuff.js'
 import {windrows,obstructed} from '../../../src/works/drift.js'
 import {hedgeGeometry} from '../../../src/works/leaves.js'
 import {windowGroups} from '../../../src/works/sight.js'
+import {tubEdge} from '../../../src/works/beds.js'
 import {contours} from '../../../src/works/venation.js'
 const image=execFileSync('ffmpeg',['-v','error','-threads','1','-i','assets/cistern.webp','-pix_fmt','rgba','-f','rawvideo','-'],{maxBuffer:1<<24})
 const film=new RippleField(image)
@@ -25,6 +26,7 @@ const sample=p=>{
  const B=new Vector3().fromArray(a,i+8)
  const N=A.clone().cross(B)
  assert(Math.abs(A.dot(B))<1e-5&&Math.abs(N.length()-1)<1e-5)
+ assert(!tubEdge(p.x,p.y,p.z,.687*p.len))
  assert.equal(obstructed(p.x,p.z,.687*p.len),false)
  let lowest=Infinity
  for(let j=p.first;j<p.first+132;j+=4){

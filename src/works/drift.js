@@ -3,11 +3,12 @@
 // The worker and simulation agree about the unobstructed floor space.
 import {pseudo,TAU} from './casting.js'
 import {shoreline as O,tail,width,length} from './bounds.js'
-import {pumpBlocks} from './yardstick.js'
+import {tubEdge} from './beds.js'
+import {buildingBlocks} from './yardstick.js'
 
 export function obstructed(x,z,r){
  if(x<tail.right+.283+r||x>width-.009-r||Math.abs(z)>length-r)return true
- return pumpBlocks(x+O.x,O.y+.127,z+O.z,r)
+ return buildingBlocks(x+O.x,O.y+.127,z+O.z,r)
 }
 
 // Tightly wound ram's horns are much smaller than the five lobed
@@ -89,9 +90,12 @@ export function windrows(){
         list===straw?[1.057,.745+.262*rng(),.604+.217*rng()]:
         list===ivy?[1.062+.981*rng(),.834+.46*rng(),.714]:
         list===yellow?[1.04,.779+.26*rng(),.636]:[1.167,.939,.741]
+     have++
+     // Screen the mobile pots after choosing the windrow. Moving a
+     // planter does not replace the remaining floor's leaf pattern.
+     if(tubEdge(x,0,z,scale*.689))continue
      data.push(x-c*scale*.52,.00074,z-s*scale*.52,scale,
        -s,0,c,wide,c,0,s,age,...tint.map(v=>v*sun),-(16+id+phase))
-     have++
    }
  }
  return new Float32Array(data)

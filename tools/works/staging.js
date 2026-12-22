@@ -3,7 +3,7 @@ import * as T from 'three'
 import {stockRoom,chooseSet} from '../../src/works/locker.js'
 import {windowGroups} from '../../src/works/sight.js'
 import {verdure} from '../../src/works/growth.js'
-import {hedgeCaster,hedgeGeometry,detailLeaf} from '../../src/works/leaves.js'
+import {hedgeCaster,hedgeGeometry,detailLeaf,leafDetailAt} from '../../src/works/leaves.js'
 import {scuff} from '../../src/works/scuff.js'
 import {plantMaps} from '../../src/works/lamina.js'
 import {wetStone} from '../../src/works/puddles.js'
@@ -161,7 +161,7 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
       const opt=p.userData.options
       p.visible=!opt.transparent&&!opt.liquid
       if(!p.visible)continue
-      if(opt.leaf)detailLeaf(p.geometry,!quality)
+      if(opt.leaf)detailLeaf(p.geometry,false)
       if(opt.custody)chooseSet(p.geometry,1)
       p.material=opt.leaf?leafDepth:depth
     }
@@ -197,7 +197,7 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
   renderer.render(env,mirror)
   for(const p of things){
     p.visible=true
-    if(p.userData.options.leaf)detailLeaf(p.geometry,!quality)
+    if(p.userData.options.leaf)leafDetailAt(p.geometry,p.userData.options,cam.position,quality,false)
     if(p.userData.options.custody)chooseSet(p.geometry,Math.min(2,quality))
   }
   u.worksMirror.value=false

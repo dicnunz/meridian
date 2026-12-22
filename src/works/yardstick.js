@@ -3,6 +3,7 @@ import {yardHull} from './dockplan.js'
 import {roadside} from './paddock.js'
 import {turnpike} from './gateplan.js'
 import {ahead,coveredShop,footLevel} from './walkways.js'
+import {tubEdge} from './beds.js'
 import {kitObstacle} from './floorplan.js'
 import { shoreline,closeWorks,bearings,bayLength as B,width as W,length as L } from './bounds.js'
 import {apron,tail,orchard,quayExtension} from './bounds.js'
@@ -31,6 +32,9 @@ export function pumpRoof(p){
 }
 export const pumpInterior=p=>pumpRoof(p)!==null
 export function pumpBlocks(x,y,z,r=.29){
+ return buildingBlocks(x,y,z,r)||tubEdge(x-shoreline.x,y-shoreline.y,z-shoreline.z,r)
+}
+export function buildingBlocks(x,y,z,r=.29){
  if(roadside(x,y,z,r))return true
  if(!closeWorks(x,z,r+18))return false
  x-=shoreline.x

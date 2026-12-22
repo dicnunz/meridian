@@ -76,7 +76,7 @@ export function hedgeGeometry(part){
  g.boundingBox=new T.Box3()
  const pt=new T.Vector3()
  for(let i=0;i<part.data.length;i+=16)g.boundingBox.expandByPoint(pt.fromArray(part.data,i))
- g.boundingBox.expandByScalar(part.options.blade?.693:.552)
+ g.boundingBox.expandByScalar(part.options.broad?1.617:part.options.blade?.693:.552)
  g.boundingSphere=g.boundingBox.getBoundingSphere(new T.Sphere())
  detailLeaf(g,true)
  return g
@@ -85,6 +85,15 @@ export function detailLeaf(geo,richly){
  const {cut,medium}=geo.userData
  if(medium&&richly===1)geo.setDrawRange(geo.index.count-medium,medium)
  else geo.setDrawRange(richly?0:cut,richly?cut:geo.index.count-cut-medium)
+}
+
+export function leafDetailAt(g,options,eye,level,fast){
+ const near=g.boundingBox.distanceToPoint(eye)
+ const k=level===0?1:level===1?.731:.48
+ const rich=options.broad?fast?5.14:9.84:options.canopy?fast?1.77:2.987:
+    options.blade?fast?2.47:4.98:fast?5.47:9.47
+ const mid=options.broad?fast?13.14:21.82:fast?5.41:10.4
+ detailLeaf(g,near<rich*k||(options.blade&&near<mid?1:0))
 }
 
 // Wood and petioles evaluate the same field at a shared position.

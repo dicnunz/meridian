@@ -21,7 +21,10 @@ for(let [j,part] of one.entries()){
    const x=a.subarray(4,7),y=a.subarray(8,11)
    assert(Math.abs(dot(x,y))<1e-5)
    assert(Math.abs(dot(x,x)-1)<1e-5&&Math.abs(dot(y,y)-1)<1e-5)
-   assert(a[3]>.028&&a[3]<.312)
+   if(part.options.canopy){
+      assert(a[3]>=.024&&a[3]<(part.options.broad?1.351:.27))
+      assert(a[11]>.0&&a[11]<2.56)
+   }else assert(a[3]>.028&&a[3]<.312)
    assert(g.boundingSphere.containsPoint(new Vector3().fromArray(a)))
    if(a[15]<0)assert(a[1]>0&&a[1]<.019&&a[9]===0)
  }

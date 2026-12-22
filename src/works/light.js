@@ -319,6 +319,42 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
  vec2 dx=dFdx(uv),dy=dFdy(uv);
  mat3 frame=plantFrame(normW,dFdx(p),dFdy(p),dx,dy);
  #ifndef POLISHED
+ if(code==${M.bract.id}){
+   float t=uv.y;
+   float aa=length(dx)+length(dy);
+   vec3 dye=wPaint.rgb;
+   // Tight spirals in the inflorescence with yellow tips and cooler
+   // green at the base. Each cell throws its own tiny penumbra.
+   if(uv.x>1.5&&uv.x<3.5){
+      vec2 k=vec2(uv.x*13.+t*9.,t*16.-uv.x*8.);
+      vec2 g=fract(k)-.5;
+      float lod=1.-smoothstep(.018,.068,aa);
+      float fringe=lod*smoothstep(.264,.519,length(g));
+      vec3 h=normalize(frame*vec3(g*.897*lod,1.));
+      vec3 c=mix(vec3(.817,.839,.434),dye,smoothstep(.0,.29,t));
+      c=mix(c,vec3(.982,.913,.694),.457*smoothstep(.314,.983,t));
+      return Skin(c*c*(1.-.258*fringe),h,.564,.0,.0,.9-fringe*.333);
+   }
+   bool small=uv.x>3.5;
+   float u=uv.x-(small?4.5:.5);
+   float edge=abs(u)*2.;
+   float feather=1.-smoothstep(.009,.036,aa);
+   float vein=1.-smoothstep(.006,.019+aa,abs(u));
+   float zone=(t-edge*(.227+.138*t))*10.+.158*sin(21.*t)+.19*sin(7.*u+2.4*t);
+   float thread=sin(zone*13.7+.48*sin(19.28*u));
+   float side=(1.-smoothstep(.011,.051+aa*3.,abs(fract(zone)-.5)))*feather*(1.-edge*edge);
+   float f=crease(uv*126.);
+   float stria=thread*feather*(1.-vein);
+   float mid=vein*(1.-smoothstep(.614,.942,t));
+   vec2 warp=vec2(sign(u)*(mid*.286+side*.104),stria*.067+side*.093);
+   vec3 h=normalize(frame*vec3(warp+(f-.5)*feather*.091,1.));
+   vec3 base=small?vec3(.693,.17,.263):vec3(.64,.704,.261);
+   float collar=1.-smoothstep(-.217,.453,t);
+   vec3 lip=mix(dye,vec3(1.,.956,.867),.226*smoothstep(.79,1.,edge)+.174*mid);
+   lip=mix(lip,base,collar);
+   float grain=.913+.136*f+.043*stria+.095*side;
+   return Skin(lip*lip*grain,h,small?.49:.301+.123*f,.0,.0,1.-.335*collar);
+ }
  if(code==${M.canvas.id}||code==${M.drill.id}){
    bool heavy=code==${M.canvas.id};
    vec2 dims=heavy?vec2(2.39,1.91):vec2(.626,.361);
@@ -745,7 +781,8 @@ void main(){
  float coverageScale=fast?.43:.494;
  float shade=lim(1.-(1.-direct(vPos))/(coverageScale*(1.-.75*storm)));
  #else
- float shade=cosSun>.0?directPlant(p,n,cosSun):.0;
+ bool spathe=code==${M.bract.id};
+ float shade=cosSun>.0?directPlant(p,n,cosSun):(spathe?directPlant(p,-n,-cosSun):.0);
  #endif
  float occlusion=1.;
  #ifdef POLISHED
@@ -773,6 +810,9 @@ void main(){
  if(!worksMirror&&(rough<.621||skin.metal>.221||wTex.z<-.5))
     coat+=sheen(p,N,V,R,rough,f0,returnLight);
  if(code==${M.chart.id})crystalLight(p,N,V,wTex.xy,returnLight,coat);
+ #ifndef SIDING
+ if(spathe)nl+=.579*max(.0,-cosSun)+.091;
+ #endif
  vec3 diffuse=skin.base*kd*(key*nl+returnLight*skin.cavity);
  vec3 reflected=incidentEnvironment(p,R,rough);
  #ifdef POLISHED

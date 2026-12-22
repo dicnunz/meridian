@@ -3,13 +3,14 @@
 // Each blade retains its place after it settles.
 import * as T from 'three'
 import {contours} from './venation.js'
+import {tubEdge} from './beds.js'
 import {obstructed} from './drift.js'
 import {leafContacts} from './leafContacts.js'
 const {cos,sin,abs,floor,min,max}=Math
 const hz=120,h=1/hz
 const clamp=x=>max(0,min(1,x))
 const ease=t=>t*t*(3-2*t)
-const block=(p,x,z)=>obstructed(x,z,p.len*.689)
+const block=(p,x,z)=>obstructed(x,z,p.len*.689)||tubEdge(x,0,z,p.len*.689)
 function blade(buffer,k){
  const a=buffer.array
  const size=a[k+3],theta=Math.atan2(a[k+10],a[k+8])

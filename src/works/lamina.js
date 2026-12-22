@@ -96,7 +96,7 @@ vec3 measuredBlade(vec3 root,inout vec3 N){
  vec3 way=b*v-Z*u,up=b*u+Z*v;
  vec3 sideways=a*cos(turn)+up*sin(turn);
  up=up*cos(turn)-a*sin(turn);
- float ribs=.011*cos(64.*(t-.56*abs(r))+phase)*smoothstep(.0,.13,abs(r));
+ float ribs=.00625*cos(44.7*(t-.56*abs(r))+phase)*smoothstep(.0,.13,abs(r));
  float roll=abs(r)*(.161-.047*wave)-r*r*(.712+.211*wave)+ribs;
  N=normalize(up-sideways*(sign(r)*(.161-.047*wave)-r*(1.424+.422*wave))-way*((.321*wave+.413*stir)*x));
  return root+(spine+sideways*x+up*roll)*leafRoot.w;

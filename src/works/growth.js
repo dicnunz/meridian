@@ -1,3 +1,6 @@
+import {bloom} from './arum.js'
+import {propagate} from './propagate.js'
+import {copperhouse} from './copperhouse.js'
 import {windrows} from './drift.js'
 // Trained ivy in the lee of the piers, on the water side. Long laterals
 // follow the masonry. Their fingers trail into the translucent panes.
@@ -149,46 +152,27 @@ function shoots(g,parts,seed){
      }
    }
  }
- function shelf(z,s,len){
-   const x=10.437
-   const c=[x,2.0005,z]
-   const tin=tone(M.verdigris,.734)
-   g.lathe(c,Y,[[0,.116],[.04,.112],[.19,.152],[.233,.169],[.245,.182],[.267,.181],[.268,.147],[.207,.139],[.188,.002]],tin,16)
-   g.rod(plus(c,Y,.188),plus(c,Y,.236),.149,colour(M.cork,0x362a13),14,true)
-   for(let j=0;j<(len>1.3?9:5);j++){
-     const a=rng()*TAU,m=j===0?len:between(.257,1.026),sign=j===0?s:Math.sin(a)
-     const start=[x,2.237,z]
-     const root=[x-.183,2.237+between(.038,.278),z+.25*sign]
-     let bend=[x-.299,2.144,z+sign*m*.773]
-     let end=[x-.369,2.12-m*between(.459,1.184),z+sign*m]
-     if(j===1||j===3){
-       bend=[x-.166,2.412,z+sign*m*.642]
-       end=[x-.223,2.566+between(-.14,.362),z+sign*m]
-     }
-     ramble([start,root,bend,end],.0046,{sign:-1,size:.137,space:.062,pairs:.36})
-   }
- }
- return {train,shelf}
+ return {train}
 }
 export function growth(g){
  birches(g)
- const train=[],yard=[]
+ copperhouse(g)
+ const train=[]
  g.batch('runners',{noBake:true},()=>{
     const shootsEast=shoots(g,train,3761)
     for(let [i,[z,h]] of climbers.entries())shootsEast.train(z,h,i)
-    const windows=shoots(g,yard,20636)
-    for(let [z,s,l] of [[-20.1,-1,1.432],[-1.72,1,1.155],[8.814,-1,1.611],[12.512,1,1.272],[20.037,1,1.426]])windows.shelf(z,s,l)
     g.current.foliage=[
       ['garden',new Float32Array(train)],
-      ['sill',new Float32Array(yard)],
       ['loam',windrows(),'herbarium']
     ]
  })
+ propagate(g)
+ bloom(g)
 }
 export function verdure(parts){
  const pass=[]
  for(let part of parts)if(part.foliage){
-   for(const [name,data,blade] of part.foliage)pass.push({name,data,options:{leaf:true,noBake:true,blade,drift:name==='loam'}})
+   for(const [name,data,blade] of part.foliage)pass.push({name,data,options:{leaf:true,noBake:true,blade,drift:name==='loam',canopy:name==='frond'||name==='reed',broad:name==='frond'}})
  }
  return parts.concat(pass)
 }

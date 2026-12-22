@@ -66,6 +66,7 @@ export const M = {
  drill: finish(6,0x486375,.317,.693,.0,.0016),
  porcelain: finish(-1,0xf5e7cd,1,.423,.021,.0009),
  enamelWay: finish(9,0xd2bf90,2.25,.662,0,.0012),
+ bract: finish(-1,0xffd1a4,1,.351,0,.0001),
 }
 export const surfaces=samples
 export function colour(mat, pigment) {

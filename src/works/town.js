@@ -4,7 +4,7 @@ import {crop} from './sections.js'
 import {stationShadow} from './sun.js'
 import {eyeBox,spaceForMotion,roomMirror} from './sight.js'
 import {chooseSet} from './locker.js'
-import {hedgeCaster,hedgeGeometry,detailLeaf} from './leaves.js'
+import {hedgeCaster,hedgeGeometry,detailLeaf,leafDetailAt} from './leaves.js'
 import {installWater} from './tread.js'
 import {scuff} from './scuff.js'
 import {plantMaps} from './lamina.js'
@@ -345,13 +345,7 @@ function spawn(parts,u,plan,water){
   }
   for(const o of covered){
     if(o.userData.options.leaf){
-      const near=o.geometry.boundingBox.distanceToPoint(eye)
-      const crown=!!o.userData.options.blade
-      // A closed silhouette is enough when the fine teeth subtend
-      // less than one pixel. Keep the crease and full area at all times.
-      const reach=crown?(fast?[2.47,1.8,1.23]:[4.98,3.64,2.38]):(fast?[5.47,3.74,2.43]:[9.47,6.78,4.54])
-      const middle=crown&&near<(fast?5.41:10.4)?1:0
-      detailLeaf(o.geometry,near<reach[plan.level]||middle)
+      leafDetailAt(o.geometry,o.userData.options,eye,plan.level,fast)
     }
     if(o.userData.options.custody){
        const sphere=o.geometry.boundingSphere

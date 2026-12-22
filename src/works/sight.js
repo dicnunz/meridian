@@ -34,11 +34,11 @@ export function spaceForMotion(geometry,options){
 export function windowGroups(parts){
  const result=[]
  for(const part of parts){
-   if(!part.options.leaf||part.name!=='garden'&&!part.options.drift){result.push(part);continue}
+   if(!part.options.leaf||part.name!=='garden'&&!part.options.drift&&!part.options.canopy){result.push(part);continue}
    const spans=new Map()
    const data=part.data
    for(let offset=0;offset<data.length;offset+=16){
-     const row=Math.floor(data[offset+2]/7.2)
+     const row=Math.floor(data[offset+2]/7.2+(part.options.canopy?.5:0))
      const span=spans.get(row)||[]
      for(let i=offset;i<offset+16;i++)span.push(data[i])
      spans.set(row,span)
