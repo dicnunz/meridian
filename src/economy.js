@@ -228,7 +228,7 @@ void main(){
    vec2 cell=floor((p-vec2(laneShift(p.y),0.))/vec2(X,Z)+.5);
    float cityFlag=step(.5,siteAt((cell+.5)/64.+.5).r);
    vec4 way=cityFlag>.5?boulevards(cell,r,d):vec4(500.,500.,0.,-1.);
-   float city=way.w>0.?1.-smoothstep(7.23,8.73,max(coord.x-352.,coord.y-308.)):(1.-smoothstep(338.,390.,max(coord.x,coord.y)))*cityFlag;
+   float city=(1.-smoothstep(7.23,8.44,max(coord.x-352.,coord.y-308.)))*cityFlag;
    float tar=.32;
    if(d<160.&&dist<11.)tar=groundTex(asphalt_02,p,6.).r*.81+.064;
    c=mix(c,vec3(.43,.47,.175)*(1.+grain),1.-smoothstep(8.,15.,dist));
@@ -294,6 +294,7 @@ void main(){
      float binder=d<160.?groundTex(asphalt_02,p,6.).r*.81+.064:.332;
      c=boulevardGround(c,way,p,r,d,aa,vec3(binder),grain,nearest,grass_ground);
    }
+   if(h>1.&&cityFlag>.5)c=esplanade(c,cell,r,p,d,dist,grain,way,grass_ground);
    MillWay village=millSurvey(cell,p,r);
    if(h>1.&&village.edge<46.){
        float nearby=dist;
@@ -314,7 +315,7 @@ void main(){
      if(dist<19.||way.w>0.||village.edge<17.)extra+=passingLights(vPos)*.77;
      if(abs(p.y)>49840.&&h>1.)extra+=kerbSpill(d,smoothstep(.55,.891,storm))*(.34+.765*c);
      if(way.w>0.&&h>1.)extra+=pavementSpill(way,p,d,grain,c);
-     if(city>.0&&h>1.)extra+=city*downtownSpill(way,p,r,d,grain,c);
+     if(cityFlag>.5&&coord.x<444.&&coord.y<390.&&h>1.)extra+=downtownSpill(way,p,r,d,grain,c);
      vec2 spot=vec2(abs(r.x)-7.5,mod(p.y+16.,32.)-16.);
      vec2 crossroad=abs(r)-vec2(7.36,8.03);
      vec2 row=vec2(mod(r.x+21.9,43.8)-21.9,abs(r.y)-3.65);

@@ -187,11 +187,18 @@ export function streetCrowd(p, range, t, day, lag, pass) {
   const { x, z } = p
   const i = round((x - shift(z)) / X),
     j = round(z / Z)
-  if (abs(i * X - x) > 442 + range || abs(j * Z - z) > 312 + range) return
+  if (abs(i * X - x) > 505 + range || abs(j * Z - z) > 366 + range) return
   const town = blocks(i, j)
   if (!town) return
   const limit = range * range,
     share = 0.264 + 0.736 * day
+  for (const q of town.terrace) {
+    if (abs(q.x - x) > range || abs(q.z - z) > range) continue
+    const ds = (q.x - x) ** 2 + (q.z - z) ** 2
+    if (ds > limit) continue
+    if (ds > 55 * 55 || q.visible === undefined) q.visible = q.range <= share
+    if (q.visible) pass(town, q, q, 0, ds, true, q.bench)
+  }
   for (const block of town.wards) {
     if (abs(x - block.x) > range + 38 || abs(z - block.z) > range + 26) continue
     const { passing, rest } = crowd(block)
@@ -220,9 +227,9 @@ export function streetCrowd(p, range, t, day, lag, pass) {
         }
       }
       const speed = q.speed * (freeze?.speed ?? 1) * factor
-      if (!q.prop && ds < 74*74 && onLead(q.actor)) {
-        const u = chartPosition(block, q.along + (q.speed*h + advance(t,q.actor))*q.s, q.s)
-        spot.dog = step(block,u,q.s)
+      if (!q.prop && ds < 74 * 74 && onLead(q.actor)) {
+        const u = chartPosition(block, q.along + (q.speed * h + advance(t, q.actor)) * q.s, q.s)
+        spot.dog = step(block, u, q.s)
       }
       pass(town, q, spot, speed, ds, false, block)
     }

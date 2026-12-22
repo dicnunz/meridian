@@ -7,6 +7,8 @@ import { setback } from './parkway/rightOfWay.js'
 import { farBranch, farCrown, farLight, treeRange } from './overstory.js'
 import { roomToBuild, charge, fullView } from './streaming.js'
 import { bendStems } from './footfall.js'
+import { flank } from './downtown/greenway.js'
+import { perimeter } from './downtown/promenade.js'
 import { parkTrees } from './commons.js'
 import { belt } from './fields.js'
 import { gardenTrees } from './parcels.js'
@@ -282,7 +284,7 @@ export function vegetation() {
         parkTrees(i, j, x, z, s, add)
         const first = Math.max(-6, Math.round((z - j * Z) / 56) - 1)
         for (let k = first; k <= 6 && j * Z + k * 56 < z + s + 22; k++) {
-          if (!k) continue
+          if (!k || (Math.abs(k) === 6 && perimeter(i,j).wide)) continue
           for (let u = -5; u <= 5; u++) {
             if (!u) continue
             for (let side of [-1, 1]) {
@@ -294,6 +296,7 @@ export function vegetation() {
             }
           }
         }
+        flank(i, j, x, z, s, add)
       }
       wardTrees(x, z, s, add)
       commonOrchard(x, z, s, add)

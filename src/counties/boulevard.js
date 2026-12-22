@@ -1,8 +1,9 @@
+import { perimeter, pavingEdge } from '../downtown/promenade.js'
 import { avenues } from '../mill/green.js'
 import { entrance, garden } from '../parcels.js'
 // Every tree, pole and slatted seat has a reserved position in the
 // curb strip. The walking lane runs behind this strip to the gates.
-import { blocksOf, townSeed, hash, rng, shift, ground, X, Z } from '../land.js'
+import { blocksOf, hash, rng, shift, ground, X, Z } from '../land.js'
 import { pillar } from '../viaduct.js'
 import { suburbs, roadEdges, quarter, ringDistance } from './form.js'
 import { carriageways, bearing, clearance } from './chart.js'
@@ -36,7 +37,18 @@ function rank(plan, line, p, space) {
 // pass so that existing garden, bench and lamp seeds stay stable.
 function apron(plan, stock, forest) {
   const { i, j } = plan
-  if (townSeed(i, j)() < 0.75) return { stock, forest }
+  // A back-garden tree may reach over the edge of its lot into a
+  // public promenade. Keep the root outside the flags. Trees planted
+  // in the metal grates of the access roads remain on their own kerb.
+  const edge = perimeter(i, j)
+  forest = forest.filter(([x, z]) => {
+    const a = x - plan.x - shift(z),
+      b = z - plan.z
+    if (abs(a) > edge.west + 1.68 || abs(b) > 365.68) return true
+    if (max(abs(a) - 352, abs(b) - 308) < 6.71 || roadEdges(plan, a, b) < 5.82) return true
+    return pavingEdge(edge, abs(a), abs(b)) > 0.748
+  })
+  if (!edge.wide) return { stock, forest }
   const lots = new Map()
   for (const b of blocksOf(i, j)) {
     if (abs(b.u) === 6 || abs(b.v) === 6) lots.set(b.u * 16 + b.v, b)

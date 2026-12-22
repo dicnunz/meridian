@@ -1,4 +1,5 @@
 import {worksSole,hallFlags} from './works/tread.js'
+import { civicTread } from './downtown/promenade.js'
 import { canalEdge } from './cays/book.js'
 import { streetEdge } from './counties/form.js'
 import { bell, inGarden } from './bell/survey.js'
@@ -13,7 +14,6 @@ import {
   X,
   urban,
   shift,
-  mod,
   homeZ,
   driveDistance,
   woods,
@@ -66,14 +66,12 @@ export function treadAt(p, x, z, tyre = false) {
   if (road < 4.961) return 'road'
   const delta = streetEdge(x, z)
   if (delta < 3.12) return delta < 0 ? 'road' : 'tile'
-  if (
-    rx < 444 &&
-    rz < 421 &&
-    urban(round((x - shift(z)) / X), round(z / Z)) &&
-    abs(z - homeZ - 180) > 299
-  ) {
-    const gap = min(abs(mod(rx, 64) - 32), abs(mod(rz, 56) - 28))
-    if (road < 21.63 || gap < 8.3) return gap < 4.81 && road > 23 ? 'road' : 'tile'
+  if (rx < 420 && rz < 368) {
+    const i = round((x - shift(z)) / X), j = round(z / Z)
+    if (urban(i, j) && ((i & 63) !== 0 || j !== -16)) {
+      const surface = civicTread(i, j, rx, rz, road)
+      if (surface) return surface
+    }
   }
   if (h > 467) return 'snow'
   if (z < -38299 && z > -39094 && nearestPath(x, z)?.edge < 0.12) return 'gravel'

@@ -1364,7 +1364,7 @@ function makeGrid(n, min, levels, compact = false) {
  vec2 district=floor((p-vec2(laneShift(p.y),0.))/vec2(X,Z)+.5);
  float districtFlag=step(.5,siteAt((district+.5)/64.+.5).r);
  vec4 way=districtFlag>.5?boulevards(district,r,d):vec4(500.,500.,0.,-1.);
- float nearCity=way.w>0.?1.-smoothstep(7.23,8.73,max(city.x-352.,city.y-308.)):(1.-smoothstep(338.,390.,street))*districtFlag;
+ float nearCity=(1.-smoothstep(7.23,8.44,max(city.x-352.,city.y-308.)))*districtFlag;
  vec2 blocks=abs(mod(r+vec2(64.,56.),vec2(64.,56.))-vec2(32.,28.));
  float nearestStreet=min(dist,mix(88.,min(blocks.x,blocks.y),smoothstep(.04,.94,nearCity)));
  if(h>1.&&dist>5.){
@@ -1403,6 +1403,7 @@ function makeGrid(n, min, levels, compact = false) {
  if(h>1.&&village.edge<46.)c=millPaving(c,village,p,d,length(fwidth(uvw)),grain,junctionTar,nearestStreet,grass_ground);
  if(atFair(p))c=fairSurface(p,c,grain,d,grass_ground);
  if(h>1.&&way.w>0.)c=boulevardGround(c,way,p,r,d,aa,junctionTar,grain,nearestStreet,grass_ground);
+ if(h>1.&&districtFlag>.5)c=esplanade(c,district,r,p,d,dist,grain,way,grass_ground);
  vec2 aurora=p-vec2(-21653.647,29596.5);
  vec2 towers=p-vec2(38216.851,5113.5);
  if(h>1.&&dist>5.5&&(length(aurora)<71.||(abs(towers.x)<132.&&abs(towers.y)<38.))){
@@ -1474,7 +1475,7 @@ function makeGrid(n, min, levels, compact = false) {
  if(atFair(p))c+=fairSpill(p,d,grain);
  if(abs(p.y)>49840.&&h>1.)c+=kerbSpill(d,smoothstep(.55,.891,storm))*(.34+.765*unlit);
  if(way.w>0.&&h>1.)c+=pavementSpill(way,p,d,grain,unlit);
- if(nearCity>.0&&h>1.)c+=nearCity*downtownSpill(way,p,r,d,grain,unlit);
+ if(districtFlag>.5&&city.x<444.&&city.y<390.&&h>1.)c+=downtownSpill(way,p,r,d,grain,unlit);
  if(wetMirror>.001&&h>2.)c=wetPaving(c,p,ray,normal,nearestStreet,nearCity,d,grain,h);
  if(d<89.)c*=wardContact(p);
  if(d<19.6)c+=wetRear(vPos);

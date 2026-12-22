@@ -26,7 +26,7 @@ export function mirrorStreet(eye, storm) {
   if (cross > 34 && streetEdge(x, z) > 12.87) {
     const i = Math.round(lane / X),
       j = Math.round(z / Z)
-    if (Math.abs(lane - i * X) > 391 || Math.abs(z - j * Z) > 391 || Math.abs(j) > 31 || !urban(i, j))
+    if (Math.abs(lane - i * X) > 421 || Math.abs(z - j * Z) > 372 || Math.abs(j) > 31 || !urban(i, j))
       return 0
     // Side streets are staggered around the main routes.
     const a = Math.abs(lane - i * X),

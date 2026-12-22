@@ -1,3 +1,4 @@
+import { promenadePaint } from '../downtown/promenade.js'
 import { pavingLight } from './light.js'
 // Use the district atlas the farm paths and tower foundations already
 // sample. The expansion costs no additional material, mesh or sampler.
@@ -7,6 +8,7 @@ vec3 crescentData(vec2 town,float slot){
    vec2 texel=(town+32.)*16.+vec2(mod(slot,16.),floor(slot/16.));
    return siteAt((texel+.5)/1024.).gba*255.;
 }
+${promenadePaint}
 // Returns ring offset, secondary road distance, station and the
 // width of the secondary road. Negative width means country.
 vec4 boulevards(vec2 cell,vec2 r,float d){

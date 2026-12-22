@@ -1,6 +1,7 @@
 // The square commercial plots use the same sheared coordinates as
 // their street markings. u, v in a parcel are relative to its centre.
 // The path, the physical furniture and the lighting share one plan.
+import { terrace } from './terrace.js'
 import { verge } from './verge.js'
 import { blocksOf, X, Z, urban, ground, shift, hash, rng, smooth } from '../land.js'
 import { premise } from '../cityPlans.js'
@@ -196,6 +197,7 @@ export function blocks(i, j) {
       verge(town, block, lots.get(u * 16 + v))
       town.wards.push(block)
     }
+  terrace(town)
   if (cache.size >= 23) cache.delete(cache.keys().next().value)
   cache.set(key, town)
   return town

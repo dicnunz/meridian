@@ -1,3 +1,4 @@
+import { enterCourt } from './downtown/promenade.js'
 import { apron } from './mill/plots.js'
 import { hamlet, registerMill } from './mill/plan.js'
 import { crests, shadowHeight } from './downtown/capitals.js'
@@ -21,6 +22,7 @@ export function surveyBlocks() {
       if (town) {
         for (let slot = 0; slot < 256; slot++) table[store(slot)] = 255
         filePlan(suburbs(i, j), table, store)
+        enterCourt(table, store(245), i, j)
       } else {
         const v = hamlet(i, j)
         if (v) {
