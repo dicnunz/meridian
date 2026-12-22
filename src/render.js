@@ -1195,6 +1195,7 @@ function makeGrid(n, min, levels, compact = false) {
  c=grazingLand(p,c,grain,d,snow);
  reserveGround(p,h,c,grain,normal);
  dressGround(c,tar,p,d,h,forest,season,snow,dist,normal,k);
+ groundVariety(c,p,q,k,dist,terr.y,h,d,normal,grass_ground);
  c=yardGround(p,c,grain,d);
  c=driveway(p,c,grain,d);
  c=alderWay(c,p,h,d,grain);

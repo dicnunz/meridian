@@ -58,6 +58,7 @@ import { animatePost } from './post.js'
 import { showSwing } from './veranda.js'
 import { ruralPost } from './postbox.js'
 import { sward } from './sward.js'
+import { wetland } from './valley/brink.js'
 import { verge } from './verge.js'
 import { batting } from './batting.js'
 import { woodlandDeer } from './roe.js'
@@ -174,6 +175,7 @@ async function init() {
     plants = vegetation(),
     grass = meadow(),
     turf = sward(),
+    banks = wetland(),
     blades = verge(),
     groundCover = undergrowth(),
     town = architecture(),
@@ -935,6 +937,7 @@ async function init() {
       skyLayer(settings.weather, fast, U.volume.value)
       grass(p, fast)
       turf(p, fast)
+      banks(U.eye.value,fast)
       blades(p, fast)
       groundCover(p, fast)
       wheat(p, fast)

@@ -242,6 +242,7 @@ void main(){
    c=grazingLand(p,c,grain,d,frost(h));
    if(motionWater&&h<4.4&&d<145.&&dist>4.62)beach(c,p,h,d,normal);
    else compactSoil(c,p,normal,h,terr.y,dist,k,d);
+   groundVariety(c,p,q,k,dist,terr.y,h,d,normal,grass_ground);
    if(h>510.)c=snowTracks(c,p,grain,d);
    reserveGround(p,h,c,grain,normal);
    c=yardGround(p,c,grain,d);

@@ -1,3 +1,5 @@
+import { forage } from './valley/forage.js'
+import { estuary } from './valley/delta.js'
 import { maintenance } from './valley/asphalt.js'
 import { alderOffset, paper } from './surveyPaper.js'
 // Survey-scale colour stays in landcover. Only the top layer of the
@@ -19,7 +21,7 @@ vec3 grains(int id,vec2 q,vec2 ddx,vec2 ddy,vec3 normal,float streak){
 `
 // Both views use identical gravel and foam along the water line. The
 // moving view can omit other terrain layers on the submerged bank.
-export const shingle = `
+export const shingle = estuary + forage + `
 void applyShingle(inout vec3 c,vec2 p,float h,vec3 n,vec2 terrain,vec2 dx,vec2 dy,float a,float b,float variation,float fade){
     float edge=h+(a-.5)*.46+(b-.5)*.13;
     float wet=1.-smoothstep(.014,.903,edge+.21*sin(h*8.+clock*.81));
@@ -36,7 +38,23 @@ void applyShingle(inout vec3 c,vec2 p,float h,vec3 n,vec2 terrain,vec2 dx,vec2 d
     }
     float surf=smoothstep(.0,.536,wet)*pow(max(.0,dot(normalize(-vPos),reflect(-sun,n))),31.);
     base+=vec3(.97,.918,.82)*surf*.416;
-    c=mix(c,base,fade*(1.-smoothstep(1.889,4.378,h)));
+    float growth=marsh(p);
+    float reach=h+.417*(b-.5)+.317*(a-.5);
+    float marshy=smoothstep(.321,.745,growth+.33*(a-.5));
+    float stems=smoothstep(-.46,-.11,reach)*(1.-smoothstep(.47,1.226,reach));
+    float straw=smoothstep(.043,.91,reach)*(1.-smoothstep(1.99,3.798,reach));
+    float root=clamp(stems*marshy+straw*smoothstep(.19,.67,growth),.0,1.);
+    float grass=straw*marshy;
+    if(root>.0){
+      vec3 silt=grains(3,terrain/2.731,dx/2.731,dy/2.731,n,1.03);
+      vec3 sediment=mix(vec3(.233,.19,.109),vec3(.395,.371,.176),straw);
+      sediment=mix(sediment,vec3(.249,.294,.101),.731*grass);
+      float patchiness=root*(.812+.324*b+.212*(silt.r-.918));
+      base=mix(base,sediment*silt,clamp(patchiness,.0,.912));
+      base*=1.-root*(.063+.178*stems);
+    }
+    c=mix(c,base,fade*(1.-smoothstep(2.114,4.37,h)));
+    c*=1.-.126*root*(1.-fade);
 }
 void lapping(inout vec3 c,inout float realReflection,vec3 bankBed,vec2 p,float h,float d,vec3 swell,float f,float f1,float f2){
    float detail=1.-smoothstep(86.,441.,d);

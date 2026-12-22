@@ -1,0 +1,66 @@
+// Load the shader registry into a fresh WebGL2 context with a real
+// height field. Link all three passes before packaging the texture banks.
+import {build} from 'esbuild'
+import {chromium} from 'playwright'
+import {launchOptions} from '../chromium.js'
+import {readFileSync} from 'node:fs'
+import assert from 'node:assert/strict'
+const names=process.argv.slice(2)
+const make=names.length?names:['mainland','edge']
+const systems={
+  mainland:['render','terrain'],edge:['valley/brink','wetland']
+}
+for(const m of make)assert(Object.hasOwn(systems,m))
+const src=`
+ import * as T from 'three'
+ import {scene,renderer,camera,uni,U} from './src/render.js'
+ import {setHeightMap} from './src/land.js'
+ ${make.map((m,i)=>"import {"+systems[m][1]+" as build"+i+"} from './src/"+systems[m][0]+".js'").join('\n')}
+ window.checkPrograms=async()=>{
+   const bytes=new Uint8Array(await (await fetch('/chart')).arrayBuffer())
+   const map=new T.DataTexture(bytes,2048,2048)
+   map.needsUpdate=true
+   setHeightMap(bytes)
+   uni('height',map)
+   ${make.map((m,i)=>'build'+i+'()').join('\n')}
+   const gl=renderer.getContext(),log=[],done=new Set()
+   for(let o of scene.children)for(let k of ['complete','reduced','caster']){
+      const m=k==='caster'?o.userData.complete?.caster:o.userData[k]
+      if(!m?.isShaderMaterial||done.has(m))continue
+      done.add(m)
+      o.material=m
+      renderer.compile({traverse(fn){fn(o)},traverseVisible(fn){fn(o)},background:null,environment:null},camera,scene)
+      const p=renderer.properties.get(m).currentProgram
+      const ok=p&&gl.getProgramParameter(p.program,gl.LINK_STATUS)
+      const item={ok,k,name:o.name||o.userData.kind||'field'}
+      if(!ok){
+         item.reason=p?gl.getProgramInfoLog(p.program):'program missing'
+         if(p)for(let s of [p.vertexShader,p.fragmentShader]){
+           const msg=gl.getShaderInfoLog(s)
+           if(!msg)continue
+           const pos=Number(msg.match(/ERROR: [0-9]+:([0-9]+)/)?.[1])
+           item.reason+=msg+' '+gl.getShaderSource(s).split('\\n').slice(pos-3,pos+1).join('\\n')
+         }
+      }
+      log.push(item)
+   }
+   return log
+ }
+`
+const script=(await build({stdin:{contents:src,resolveDir:process.cwd()},bundle:true,write:false,target:'es2022'})).outputFiles[0].text
+process.env.MERIDIAN_MESA ??='1'
+const options=launchOptions()
+options.args=options.args.filter(a=>!['--no-sandbox','--disable-dev-shm-usage'].includes(a))
+const browser=await chromium.launch(options)
+try{
+ const page=await browser.newPage()
+ page.on('pageerror',e=>console.error(e))
+ await page.route('**/*',route=>route.fulfill(route.request().url().endsWith('/chart')?
+   {body:readFileSync('/tmp/heights'),contentType:'application/octet-stream'}:{body:'<!doctype html><body>',contentType:'text/html'}))
+ await page.goto('http://localhost/')
+ await page.addScriptTag({content:script})
+ const log=await page.evaluate(()=>window.checkPrograms())
+ const errors=log.filter(x=>!x.ok)
+ console.log(log.length,'programs',JSON.stringify(errors.length?errors:log.map(q=>[q.name,q.k])))
+ assert(log.length>0&&errors.length===0)
+}finally{await browser.close()}
