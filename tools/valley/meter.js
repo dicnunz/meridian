@@ -27,7 +27,7 @@ export async function installMeter(page){
    const target=renderer.getRenderTarget()
    const pass={target:target?[target.width,target.height,target.texture.name]:['screen'],
      type:tree===scene?'field':tree?.children?.length>4?'local':'pass',
-     layer:camera.layers.mask,ortho:camera.isOrthographicCamera||false,rows:{}}
+     layer:camera.layers.mask,mirror:!!check.U.mirroring?.value,ortho:camera.isOrthographicCamera||false,rows:{}}
    const prior=entry
    active.passes.push(entry=pass)
    const t=performance.now()

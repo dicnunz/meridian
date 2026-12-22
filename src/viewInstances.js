@@ -13,11 +13,14 @@ const byKind = {
   bird: ['anchor', null, 1.64, 0.41],
   objects: ['place', null, 1.19, 0.39],
   sapling: ['plant', null, 1.05, 0.37],
+  undergrowth: ['rooted','grade',1.74,.626,false,0],
+  pasture: ['rooted','span',1.31,.881],
+  marsh: ['rooted','stem',1.678,.177],
   'floor-far': ['rooted', 'form', 1.2, 0.53],
   'floor-close': ['rooted', 'form', 1.2, 0.58],
 }
 function clipper(src, kind, tiles, origin, pier) {
-  const [key, size, mult, pad, local] = pier
+  const [key, size, mult, pad, local, unit] = pier
     ? ['berth', null, 1, 0, true]
     : tiles
       ? ['fit', null, 1, 0]
@@ -26,7 +29,7 @@ function clipper(src, kind, tiles, origin, pier) {
   if (!root) return null
   const scale = size ? src.attributes[size] : root
   const step = root.itemSize,
-    at = size ? 2 : 3
+    at = unit ?? (size ? 2 : 3)
   const points = src.attributes.position
   let low = Infinity,
     high = -Infinity,
@@ -83,11 +86,14 @@ function clipper(src, kind, tiles, origin, pier) {
         ? Math.max(Math.abs(width[k + 2]), Math.abs(width[k + 3]), Math.abs(height[k + 3]))
         : local
           ? 1
-          : Math.abs(factors[4 * i + at])
+          : Math.abs(factors[scale.itemSize * i + at])
       const y = coords[k + 1] + yShift * factor
       const a = (coords[k] + x0) / R
       sphere.center.set((R - y) * Math.sin(a), R - eye.y - (R - y) * Math.cos(a), coords[k + 2] + z0)
       sphere.radius = pier ? (baseSize * 1.006 + pier) * factor + 0.23 : baseSize * factor + pad
+      // A walking body can bend a blade around its toe. Widen only
+      // within reach, where displacement is larger than the normal wind.
+      if(kind==='marsh'&&sphere.center.lengthSq()<69)sphere.radius+=factor*.917
       if (!planes.intersectsSphere(sphere) || streets?.covered(sphere, 0.295)) continue
       if (indices[num] !== i) changed = true
       indices[num++] = i

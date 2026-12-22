@@ -12,10 +12,13 @@ function bind(mat,species,level){
    g.setAttribute(name,new T.Float32BufferAttribute(array,dim))
  }
  g.setIndex(data.index)
- const anchor=new T.InstancedInterleavedBuffer(new Float32Array(capacity*10),10).setUsage(T.DynamicDrawUsage)
- g.setAttribute('rooted',new T.InterleavedBufferAttribute(anchor,3,0))
- g.setAttribute('stem',new T.InterleavedBufferAttribute(anchor,4,3))
- g.setAttribute('dye',new T.InterleavedBufferAttribute(anchor,3,7))
+ const channel=(name,n)=>{
+   const a=new T.InstancedBufferAttribute(new Float32Array(capacity*n),n)
+   g.setAttribute(name,a.setUsage(T.DynamicDrawUsage))
+   return a
+ }
+ const anchor=channel('rooted',3),stem=channel('stem',4),dye=channel('dye',3)
+ const fields=[anchor,stem,dye]
  const model=mesh(g,mat,2)
  model.visible=false
  model.name='Wetland '+species+'-'+level
@@ -26,18 +29,19 @@ function bind(mat,species,level){
  return {
   capacity,n:0,
   write(plant,limit){
-    const q=anchor.array,i=this.n*10
-    q[i]=plant.x;q[i+1]=plant.y;q[i+2]=plant.z
-    q[i+3]=Math.cos(plant.a);q[i+4]=Math.sin(plant.a)
-    q[i+5]=plant.h;q[i+6]=plant.r;q[i+7]=plant.age;q[i+8]=plant.b;q[i+9]=limit
+    anchor.setXYZ(this.n,plant.x,plant.y,plant.z)
+    stem.setXYZW(this.n,Math.cos(plant.a),Math.sin(plant.a),plant.h,plant.r)
+    dye.setXYZ(this.n,plant.age,plant.b,limit)
   },
   emit(){
     model.visible=this.n!==0
     g.instanceCount=this.n
     if(!this.n)return
-    anchor.clearUpdateRanges()
-    anchor.addUpdateRange(0,10*this.n)
-    anchor.needsUpdate=true
+    for(const field of fields){
+      field.clearUpdateRanges()
+      field.addUpdateRange(0,field.itemSize*this.n)
+      field.needsUpdate=true
+    }
   }
  }
 }

@@ -1,3 +1,4 @@
+import {intertidal} from './valley/stranding.js'
 import { wrap, Z, lane, woods, rng, hash, ground, crop, developed, jetty, homeZ } from './land.js'
 import { shelteredGrove } from './wild.js'
 import { pasture } from './range.js'
@@ -68,6 +69,7 @@ function survey(tx, tz) {
       }
     } else if (chance < 0.55 && dense) at(31, x, z, 1.81 + r() * 2.59, 0.049)
   }
+  if (centre> -6.317 && centre<9.13) intertidal(x0,z0,size,result)
   return result
 }
 export function scatter() {
@@ -88,7 +90,8 @@ export function scatter() {
     }
     const next = new Map()
     const ordered = []
-    const r = fast ? 1 : 3
+    const coast = Math.abs(ground(p.x,p.z)-1.81)<16.12
+    const r = (fast ? 1 : 3)+(coast?1:0)
     for (let i = tx - r; i <= tx + r; i++)
       for (let j = tz - r; j <= tz + r; j++) {
         const k = i + '/' + j
@@ -100,8 +103,13 @@ export function scatter() {
     for (let [d, pool] of ordered.sort((a, b) => a[0] - b[0]))
       for (let obj of pool) {
         const { id, s } = obj
+        if (obj.beach && d>(fast?2.93:4.89) || !obj.beach && d>(fast?1.415:4.243))continue
         if (!obj.w) obj.w = Math.max(...records[id].dims) * s
-        if (d < 2 && id === 24) obstacles.push([obj.x, obj.y, obj.z, 0.428 * s, 1.004 * s])
+        if (d < 2 && id === 24) {
+          const height=(obj.flatten||1)*1.004*s
+          if (!obj.beach||height>.694)
+            obstacles.push([obj.x, obj.y, obj.z, (obj.beach?.592:.428)*s, height])
+        }
         if (d > 1.3 && id >= 28 && obj.w < 0.594) continue
         list.push(obj)
       }

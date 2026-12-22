@@ -5,6 +5,7 @@ import { dishShade } from './dishShade.js'
 import { poseVisible } from './poseBounds.js'
 import { skyLight } from './skyLight.js'
 import { cityScreen } from './borough/occlusion.js'
+import {seesWater} from './valley/lakes.js'
 import { deckBottom, trimMirror } from './mirrorGate.js'
 import { texturePlan, decodeMaps, fitMap } from './texturePlan.js'
 import { shaderLibrary } from './shaderLibrary.js'
@@ -94,6 +95,7 @@ uni('mirroring', false)
 uni('deckMirror', false)
 uni('mirrorMap', null)
 uni('mirrorCrop', true)
+uni('lakeCull',true)
 uni('crowdContours', true)
 uni('poseCull', true)
 uni('tramContours', true)
@@ -692,7 +694,7 @@ export function draw(fast = false, balanced = false, driver = null) {
     Math.abs(eye.z - south.z) < 54 &&
     eye.y > south.top + 0.251 &&
     eye.y < south.top + 18
-  if (pond || terminal || atrium || wetRoad || (!fast && eye.y < 13 && ground(eye.x, eye.z) < 11)) {
+  if (pond || terminal || atrium || wetRoad || (!fast && eye.y < 13 && ground(eye.x, eye.z) < 11 && (!U.lakeCull.value || seesWater(eye,frustum)))) {
     // A local tangent-plane mirror is accurate at the dock. Fade back to
     // the curved-surface sky reflection as the water bends away.
     const ratio = Math.min(0.69, 1024 / U.pixels.value.x, 768 / U.pixels.value.y)
@@ -729,7 +731,7 @@ export function draw(fast = false, balanced = false, driver = null) {
       // and the filtered edge of the horizon, for the water shader.
       const clearAlpha = renderer.getClearAlpha()
       if (!pond && !terminal && !wetRoad && !atrium) renderer.setClearAlpha(0)
-      if (atrium && U.instanceCull.value) instanceView.select(frustum, U.eye.value, 0, cityScreen(U))
+      if (U.instanceCull.value) instanceView.select(frustum, U.eye.value, 0, atrium ? cityScreen(U) : null)
       renderer.render(scene, camera)
       instanceView.restore()
       renderer.setClearAlpha(clearAlpha)

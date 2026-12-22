@@ -206,7 +206,7 @@ export function verge() {
     const orientation = Math.round(p.yaw * 13) / 13
     const lateral = Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect)
     const key = [
-      fast,
+      fast, Math.round(p.y*2),
       Math.floor(p.x),
       Math.floor(p.z),
       orientation,
@@ -244,7 +244,13 @@ export function verge() {
           z = b - p.z
         const d2 = x * x + z * z
         if (d2 > (fast ? 44.89 : 365) || x * dx + z * dz < bound * Math.sqrt(d2) - 2.339) continue
-        const part = layers[!fast && d2 < 11.071 ** 2 ? 0 : 1]
+        // The outer whorl ceases to exist at 8.917 metres. Include its
+        // furthest root, cell drift, the ground gradient and curvature.
+        const horizontal = d2 * .941
+        const d3 = horizontal+(p.y-h)**2
+        const toes = size * 1.575 * Math.sqrt(1 + sx*sx + sz*sz)
+        if(d3 > ((fast ? 6.165 : 17.726)+1.739+.147*size)**2)continue
+        const part = layers[!fast && d3 < (8.917+1.749+toes)**2 ? 0 : 1]
         const { rooted, style, grade, count } = part
         if (count >= (fast ? 782 : rooted.count)) continue
         rooted.setXYZ(count, a, h, b)

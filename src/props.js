@@ -1,3 +1,4 @@
+import { surfWear } from './valley/scree.js'
 import { picnicProps } from './borough/gardens/arrangement.js'
 import { houseGardens } from './planting.js'
 import { meshBytes } from './archive.js'
@@ -39,7 +40,8 @@ function material(isMarket = false) {
   const mask = isMarket ? cutout.replaceAll('things', 'bushels') : cutout
   return shader(
     `
-    attribute vec4 place,adjust;
+    attribute vec4 place,adjust,setDown;
+    varying vec4 tides;
     varying vec2 st;
     varying vec3 lighting,stoneNormal;
     varying float porch;
@@ -49,7 +51,16 @@ function material(isMarket = false) {
       p.xz=rot*p.xz;
       vec3 n=normal;
       n.xz=rot*n.xz;
+      if(setDown.z>.0){
+        // A shear preserves the screened contact points. Use its inverse
+        // transpose so glancing highlights face the reshaped stone.
+        p.y=p.y*setDown.z+dot(setDown.xy,p.xz);
+        n.y/=setDown.z;
+        n.xz-=setDown.xy*n.y;
+        n=normalize(n);
+      }
       float h=position.y*adjust.w;
+      tides=vec4(place.y+p.y,h,setDown.w,setDown.w>.0?hash(place.xz+5.91):.0);
       float nl=dot(n,sun);
       float backlight=.0;
       if(adjust.z>27.5&&adjust.z<31.5){
@@ -63,7 +74,7 @@ function material(isMarket = false) {
       shade*=.69+.31*smoothstep(.0,.28,h);
       lighting=vec3(shade);
       porch=fract(adjust.z)*2.;
-      stoneNormal=adjust.z==24.?n:vec3(.0);
+      stoneNormal=adjust.z==24.||setDown.z>.0?n:vec3(.0);
       if(adjust.z>=24.&&adjust.z<32.)lighting*=mix(vec3(.94,.923,.85),vec3(1.02,1.05,1.),hash(place.xz));
       st=uv;
       project(p+place.xyz);
@@ -72,6 +83,7 @@ function material(isMarket = false) {
       homeLight +
       indoorLight +
       marketLamps +
+      surfWear +
       `
     varying vec3 lighting,stoneNormal;
     varying float porch;
@@ -86,14 +98,17 @@ function material(isMarket = false) {
     }
     void main(){
       vec4 tex=mask();
-      if(dot(stoneNormal,stoneNormal)>.001){
+      if(dot(stoneNormal,stoneNormal)>.001&&tides.z<1.5){
         vec3 n=pow(abs(stoneNormal),vec3(4.37));
         n/=max(.0001,n.x+n.y+n.z);
         vec3 w=(mod(eye,2.934)+vPos)/2.934;
         vec3 rock=rockPlane(w.zy)*n.x+rockPlane(w.xz)*n.y+rockPlane(w.xy)*n.z;
-        tex.rgb=rock*mix(vec3(1.19,1.164,1.173),vec3(.89,1.16,.742),max(.0,stoneNormal.y)*.518);
+        vec3 worn=rock*mix(vec3(1.19,1.164,1.173),vec3(.89,1.16,.742),max(.0,stoneNormal.y)*.518);
+        tex.rgb=tides.z<.51?worn:mix(worn,tex.rgb*(.891+.316*worn),.539);
       }
-      vec3 c=tex.rgb*lighting;
+      float specular=.0;
+      if(tides.z>.5)specular=bankWear(tex.rgb,normalize(stoneNormal));
+      vec3 c=tex.rgb*lighting+specular*vec3(.877,.958,1.);
       ${isMarket ? 'c+=.032*sqrt(max(c,vec3(0.)))+.084*vec3(1.,.97,.89)*smoothstep(.0,.216,dot(c,vec3(.49,.5,.21)));' : ''}
       vec3 glow=c*vec3(.96,.729,.452)*porch*(1.-smoothstep(.0,.816,day));
       float shade=direct(vPos);
@@ -119,7 +134,7 @@ function batch(record, near, mat) {
   g.setIndex(
     new T.BufferAttribute(near ? indices.subarray(0, record.near) : indices.subarray(record.near), 1),
   )
-  for (let tag of ['place', 'adjust'])
+  for (let tag of ['place', 'adjust', 'setDown'])
     g.setAttribute(
       tag,
       new T.InstancedBufferAttribute(new Float32Array(4 * 176), 4).setUsage(T.DynamicDrawUsage),
@@ -350,7 +365,7 @@ export function decorations() {
     windowDisplays(records, items)
     houseGardens(p, fast, records, items)
     if (includesMarket(p, 77)) items.push(...loadStalls())
-    for (let { x, y, z, a, s, id, w, stall, glow = 0 } of items) {
+    for (let { x, y, z, a, s, id, w, stall, glow = 0, beach, gx, gz, flatten } of items) {
       const dx = wrap(x - eye.x),
         dy = y - eye.y,
         dz = z - eye.z
@@ -358,11 +373,13 @@ export function decorations() {
       if (stall) limit = Math.min(fast ? 28 : 73, limit + Math.min(w, 0.231) * (fast ? 5 : 12))
       if (id >= 24 && id <= 31) {
         limit = Math.min(limit, (fast ? 11 : 40) * Math.min(1, w + 0.159) + 4)
+        if(beach)limit=Math.min(fast?27:57,w*(fast?27:59)+4)
       }
       if (Math.abs(dx) > limit || Math.abs(dz) > limit) continue
       const d = Math.sqrt(dx * dx + dy * dy + dz * dz)
       if (d > limit) continue
       let near = d < Math.min(57, focus * w * (fast ? 6 : 24) + (fast ? 2 : 3.5))
+      if(beach)near=d<Math.min(fast?9.1:23.71,1.9+w*(fast?4.79:12.32)*focus)
       if (!rear && d > 2.6) {
         test.center.set(dx * (1 - p.y / 15000), dy, dz)
         test.radius = 1.19 * w + 1.42 + 0.113 * d
@@ -380,13 +397,15 @@ export function decorations() {
       if (k === 176) continue
       g.attributes.place.setXYZW(k, eye.x + dx, y, z, s)
       g.attributes.adjust.setXYZW(k, Math.cos(a), Math.sin(a), id + glow * 0.5, 1 / records[id].dims[1])
+      if(beach)g.attributes.setDown.setXYZW(k,gx,gz,flatten,id===27?2:1)
+      else g.attributes.setDown.setXYZW(k,0,0,0,0)
       obj.visible = true
       g.instanceCount++
     }
     for (let ob of lookup.values())
       if (ob.visible) {
         const g = ob.geometry
-        for (let a of [g.attributes.place, g.attributes.adjust]) {
+        for (let a of [g.attributes.place, g.attributes.adjust, g.attributes.setDown]) {
           a.clearUpdateRanges()
           a.addUpdateRange(0, 4 * g.instanceCount)
           a.needsUpdate = true
@@ -431,7 +450,7 @@ export function decorations() {
     for (const ob of baskets.values())
       if (ob.visible) {
         const g = ob.geometry
-        for (let a of [g.attributes.place, g.attributes.adjust]) {
+        for (let a of [g.attributes.place, g.attributes.adjust, g.attributes.setDown]) {
           a.clearUpdateRanges()
           a.addUpdateRange(0, 4 * g.instanceCount)
           a.needsUpdate = true
