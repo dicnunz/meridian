@@ -1,3 +1,7 @@
+import {electrics} from './electrics.js'
+import {archiveRoom} from './records.js'
+import {shop} from './shop.js'
+import {access} from './bridge.js'
 import {benches} from './furniture.js'
 import {gantry} from './gantry.js'
 import {rails} from './rails.js'
@@ -15,6 +19,10 @@ export function construct(){
  const g=new Casting()
  paving(g)
  walls(g)
+ access(g)
+ shop(g)
+ archiveRoom(g)
+ electrics(g)
  roof(g)
  engines(g)
  plumb(g)

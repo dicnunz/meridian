@@ -90,11 +90,24 @@ export function circuits(g){
   for(let {kind,x,y,z,kelvin} of electric){
     const bulb=kelvin==='soft'?white:night
     if(kind==='pendant')overhead(g,x,y,z,bulb)
+    if(kind==='shop'||kind==='office'||kind==='rise'){
+      const top=kind==='rise'?7.137:3.922
+      const scale=kind==='rise'?.662:.724
+      g.place([x,y,z],()=>bell(g,scale,bulb))
+      g.rod([x,y+.214,z],[x,top,z],.018,M.zinc,9)
+      g.rod([x,top-.076,z],[x,top+.011,z],.075,M.green,10,true)
+      g.rod([x,top-.082,z],[x,top-.056,z],.047,M.bronze,9,true)
+      const side=kind==='rise'?1:-1
+      const h=kind==='rise'?7.055:3.884
+      tube(g,[[x,y+.263,z],[x+.143*side,y+.417,z],[x+.032*side,h-.103,z],[x+.033*side,h,z],
+        [x+.829*side,h,z]],.013,M.rubber,.073,6,4)
+    }
+    if(kind==='gate')g.yaw([x,y,z],-PI*.5,()=>wallLamp(g,.529,.614,bulb))
     if(kind==='bay'){
       const s=Math.sign(x)
       g.yaw([x,y,z],-s*PI*.5,()=>{
         wallLamp(g,.669,.572,bulb)
-        tube(g,[[0,.311,-.631],[.206,.311,-.631],[.206,1.553,-.631],[.206,1.553,-.737]],.018,M.zinc,.101,8,3)
+        tube(g,[[0,.311,-.631],[.206,.311,-.631],[.206,s>0?1.553:.64,-.631],[.206,s>0?1.553:.64,-.737]],.018,M.zinc,.101,8,3)
       })
     }
     if(kind==='door')g.yaw([x,y,z],z<0?PI:0,()=>wallLamp(g,.515,.771,bulb))

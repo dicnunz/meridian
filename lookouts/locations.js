@@ -2,6 +2,18 @@
 // Each panorama visits a live stop or uses a normal flight or tram position.
 const original = [
   {
+    slug: 'intake',
+    name: 'Haven Water and Power',
+    type: 'Lake Intake No. 4',
+    hour: 16.11,
+    time: 3.731,
+    at: [43.53, -25811.58],
+    yaw: -0.1184,
+    pitch: 0.054,
+    angle: 88,
+    detail: 'Three beam engines turn above the water channel. The far stair in the workshop leads to the gallery and a terrace on the lake.',
+  },
+  {
     slug: 'ridge',
     name: 'Haven Ridge',
     type: 'Farmstead',

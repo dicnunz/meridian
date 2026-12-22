@@ -129,12 +129,30 @@ export function sideWindow(g,i,east){
  const ground=east?1.944:5.47,mat=M.masonry
  const sf=east&&i===eastOpen
  const wf=!east&&westOpen.has(i)
+ const landing=!east&&(i===1||i===5)
  const open=sf||wf
  const doorWidth=sf?3.41:3.19,doorHeight=sf?3.94:3.29
- const sill=sf?4.279:ground
+ const sill=landing?7.247:sf?4.279:ground
  const leg=B*.5-r
  for(const t of sides)g.box(t*(r+leg/2),cap*.5,0,leg,cap,.636,mat,t>0?4:8)
- if(!open){
+ if(landing){
+  const h=6.954,w=1.123
+  g.box(0,(loft-.112)*.5,0,2*r,loft-.112,.636,mat,12)
+  g.box(0,(sill+h)*.5,0,2*r,sill-h,.636,mat,12)
+  const rise=h-loft+.112
+  for(let s of sides){
+    g.box(s*(r+w)/2,h-rise*.5,0,r-w,rise,.636,mat,s>0?4:8)
+    g.box(s*(w+.045),(loft+h)*.5,0,.144,h-loft,.787,M.coal,48)
+    for(let t of sides){
+      g.bevel(s*(w+.096),(loft+h)*.5,t*.383,.194,h-loft,.113,.013,M.green,48)
+      g.box(s*(w+.082),loft+.219,t*.394,.256,.438,.138,M.zinc,48)
+    }
+  }
+  g.box(0,h+.043,0,2*w+.488,.165,.842,M.green)
+  g.box(0,loft-.071,0,2*r,.154,.679,M.stone,12)
+  for(let z of [-.25,-.196,.196,.25])
+    g.box(0,loft+.008,z,w*2,.006,.036,M.bronze)
+ }else if(!open){
   g.box(0,sill*.5,0,r*2,sill,.636,mat,12)
  }else{
   const ret=r-doorWidth*.5

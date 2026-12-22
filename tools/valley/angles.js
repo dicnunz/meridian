@@ -11,7 +11,9 @@ const street = (slug, x, z, ...rest) => clip(slug, [bell.x+x,bell.z+z], ...rest)
 const stationCameras=Object.entries(intake).map(([slug,[from,to,fov,hour]])=>{
  const [x,y,z]=from,[a,b,c]=to
  const yaw=Math.atan2(a-x,z-c),pitch=Math.atan2(b-y,Math.hypot(a-x,c-z))
- return clip('plant-'+slug,[x+shoreline.x,z+shoreline.z],yaw,pitch,hour,3.731,0,fov)
+ const v=clip('plant-'+slug,[x+shoreline.x,z+shoreline.z],yaw,pitch,hour,3.731,0,fov)
+ if(y>1.91||y<1.39)v.pose={y:shoreline.y+y}
+ return v
 })
 export const views = [
  ...stationCameras,

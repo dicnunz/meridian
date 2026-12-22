@@ -84,7 +84,7 @@ function undercroft(g){
  g.box(0,-.34,(a.bottom+L)*.5,2*W,.639,a.bottom-L,M.floor)
  g.box(0,-3.181,(a.bottom+L)*.5,2*W,5.235,a.bottom-L-.121,M.stone)
  const z=(a.top-L)*.5,d=-a.top-L
- g.box(0,-.201,z,W*2,.393,d,M.floor)
+ g.box(0,-.201,z,W*2,.393,d,M.floor,1)
  g.box(0,-3.292,z,W*2-.688,5.901,d-.681,M.stone)
  for(let t of sides){
   const x=t>0?a.east:a.west

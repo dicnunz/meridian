@@ -108,7 +108,7 @@ export function typography(g){
      gauge(g,2.298,4.871,0,1.076,4,bronze)
      panel(g,[-4.73,5.641,0],'historic',4.172,M.iron)
    })
-   for(let z of [0,21.6])g.yaw([-W+.317,3.996,z],PI*.5,
+   for(let z of [0,21.6])g.yaw([-W+.317,z?3.996:3.747,z],PI*.5,
      ()=>panel(g,[0,0,0],z?'office':'workshop',z?1.67:1.777,M.iron))
    g.yaw([W-.324,2.164,-9.824],-PI*.5,()=>{
     panel(g,[0,0,0],'outfall',1.033,M.iron,false)

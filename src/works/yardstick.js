@@ -1,3 +1,4 @@
+import {ahead,coveredShop,footLevel} from './walkways.js'
 import {kitObstacle} from './floorplan.js'
 import { shoreline,closeWorks,bearings,bayLength as B,width as W,length as L } from './bounds.js'
 import {apron,tail} from './paving.js'
@@ -7,7 +8,7 @@ export function pumpFoot(x,z,level,ground){
  if(!closeWorks(x,z,15))return null
  x-=shoreline.x;z-=shoreline.z
  if(!inside(x,apron.west,apron.east))return null
- if(inside(z,apron.top,southEdge))return top
+ if(inside(z,apron.top,southEdge))return level==null?top:top+footLevel(x,z,level-top)
  if(inside(z,southEdge,landing)){
    const h=ground(x+shoreline.x,landing+shoreline.z)
    return top+(h+.053-top)*(z-southEdge)/(landing-southEdge)
@@ -18,11 +19,15 @@ export function pumpReserve(x,z,r=0){
  if(!closeWorks(x,z,r+18))return false
  return inside(x-shoreline.x,apron.west,apron.east,r)&&inside(z-shoreline.z,apron.top,landing,r)
 }
-export function pumpInterior(p){
- return Math.abs(p.z-shoreline.z)<L+.07&&Math.abs(p.x-shoreline.x)<W+.19&&
-    p.y>top-.3&&p.y<top+12.0+.42*(W-Math.abs(p.x-shoreline.x))
+const plantCover=[shoreline.x,top+5.91,shoreline.z,W+.326,6.18,L+.381]
+export function pumpRoof(p){
+ const z=p.z-shoreline.z
+ if(Math.abs(z)>L+.089)return null
+ const x=p.x-shoreline.x,y=p.y-top
+ if(Math.abs(x)<W+.196&&y>-.3&&y<12.0+.42*(W-Math.abs(x)))return plantCover
+ return coveredShop(x,y,z)
 }
-export const pumpRoof=[shoreline.x,top+5.91,shoreline.z,W+.326,6.18,L+.381]
+export const pumpInterior=p=>pumpRoof(p)!==null
 export function pumpBlocks(x,y,z,r=.29){
  if(!closeWorks(x,z,r+18))return false
  x-=shoreline.x
@@ -35,19 +40,29 @@ export function pumpBlocks(x,y,z,r=.29){
  if(over(apron.west-.12,apron.west+.12,apron.top,apron.bottom)||
     over(apron.east-.12,apron.east+.12,apron.top,apron.bottom)||
     over(apron.west,apron.east,apron.top-.12,apron.top+.12))return true
+ if(y<2.968&&(
+    over(-20.37,-20.138,4.176,4.878)||over(11.373,12.064,-31.83,-31.557)||
+    over(15.335,15.631,-13.041,-12.348)))return true
  if(x>W+.931-r&&Math.abs(x-12.091)<.302+r&&y<2.18){
    const j=Math.round(z/B+3.5)
    if(j>0&&j<7&&Math.hypot(x-12.091,z-(j-3.5)*B)<.302+r)return true
  }
+ if(ahead(x,y,z,r)||kitObstacle(x,y,z,r))return true
+ if(over(-18.409,-17.772,7.054,7.344)&&y<5.931)return true
  if(Math.abs(x)>W+2+r||Math.abs(z)>L+2+r)return false
- if(Math.abs(Math.abs(z)-L)<.584+r&&Math.abs(x)<W+.37+r){
+ if(Math.abs(Math.abs(z)-L)<.683+r&&Math.abs(x)<W+.37+r){
    const half=z>0?3.256:1.935
-   return y>(z>0?4.731:3.35)||Math.abs(x-4.73)>half-r-.187
+   if(y>(z>0?4.731:3.35)||Math.abs(x-4.73)>half-r-.187)return true
  }
+ if(y<3.81&&x>0&&Math.abs(x-W)<.676+r&&Math.abs(z+B)>1.725-r&&Math.abs(z)<L+.102+r)return true
  if(Math.abs(Math.abs(x)-W)<.55+r&&Math.abs(z)<L+.47+r){
-   const door=x>0?Math.abs(z+B)<1.695-r-.048:
-    Math.min(Math.abs(z),Math.abs(Math.abs(z)-3*B))<1.584-r-.048
-   if(!door||y>(x>0?3.94:3.29))return true
+   if(x<0&&y>4.493){
+     if(y>6.829||Math.abs(Math.abs(z)-2*B)>1.011-r)return true
+   }else{
+     const door=x>0?Math.abs(z+B)<1.695-r-.048:
+      Math.min(Math.abs(z),Math.abs(Math.abs(z)-3*B))<1.584-r-.048
+     if(!door||y>(x>0?3.94:3.29))return true
+   }
  }
  if(Math.abs(Math.abs(x)-W)<1.13+r){
    const j=Math.round(z/B+3.5)
@@ -61,9 +76,9 @@ export function pumpBlocks(x,y,z,r=.29){
    }
  }
  if(y<2.81&&over(8.028,9.188,8.161,11.317))return true
- if(kitObstacle(x,y,z,r))return true
  if(y>.9&&y<10.273&&over(7.981,8.165,5.513,5.673))return true
  if(y<2.52&&over(.314,.722,-5.277,-4.516))return true
+ if(y<2.96&&over(2.817,3.118,11.851,12.497))return true
  if(y<3.46&&over(tail.left-.203,tail.right+.197,-L,L)){
    for(const c of tail.ports)if(Math.abs(c-z)<1.126-r)return false
    return true

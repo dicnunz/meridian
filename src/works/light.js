@@ -5,7 +5,7 @@ import {needles,instrumentResponse} from './readout.js'
 import {machineTransform} from './crank.js'
 import {pigmentsGL,M} from './material.js'
 import {shoreline} from './bounds.js'
-import {sampleAir} from './atmosphere.js'
+import {sampleAir,shopMedium} from './atmosphere.js'
 export const casterVertex=`
 attribute vec2 receipt;
 uniform float clock;
@@ -136,9 +136,14 @@ float directPlant(vec3 pos,vec3 N,float diff){
     return vis;
   #endif
 }
+${shopMedium}
 float insideWorks(vec3 p){
  float main=(1.-smoothstep(10.407,11.281,abs(p.x)))*(1.-smoothstep(24.81,25.67,abs(p.z)));
- return main*(1.-smoothstep(11.18,12.,p.y-.425*(10.9-abs(p.x))));
+ return max(roomAir(p),main*(1.-smoothstep(11.18,12.,p.y-.425*(10.9-abs(p.x)))));
+}
+float inPorch(vec3 p){
+ float main=(1.-smoothstep(10.042,13.086,abs(p.x)))*(1.-smoothstep(24.5,31.211,abs(p.z)));
+ return max(roomAir(p),main*(1.-smoothstep(10.83,12.74,p.y-.425*(10.9-abs(p.x)))));
 }
 vec3 skyWorks(vec3 dir){
  float above=smoothstep(-.09,.87,dir.y);
@@ -149,21 +154,21 @@ vec3 skyWorks(vec3 dir){
  return v*mix(.022,1.,day)*(1.-.68*storm);
 }
 vec3 tintedSun(){
- return mix(vec3(1.228,.969,.771),vec3(1.463,.735,.343),gold*gold);
+ return mix(vec3(1.258,1.006,.729),vec3(1.463,.821,.366),gold*gold);
 }
 ${sampleAir}
 vec3 siteMist(vec3 rgb,vec3 p,vec3 I,float d){
- float envelope=insideWorks(worksEye);
+ float envelope=inPorch(worksEye);
  if(d<.154||envelope<.002||worksMirror)return rgb;
  float span=min(d,52.);
  float direction=lim(dot(I,sun));
  float depth=1.-exp(-.01028*span);
  float scatter=(.168+.712*direction+1.091*pow(direction,9.))*(1.-.881*storm);
- vec3 glowIn=vec3(.038,.052,.085)*(.264+.736*day);
+ vec3 glowIn=vec3(.035,.048,.099)*(.264+.736*day);
  float thickness=densityThrough(I,d);
  float optical=thickness*.0181;
- vec3 halo=(1.-exp(-optical))*tintedSun()*vec3(1.128,1.084,.767)*day*scatter;
- return rgb*(1.-depth*.762*envelope)+envelope*(glowIn*depth+halo);
+ vec3 halo=(1.-exp(-optical))*tintedSun()*vec3(1.158,1.091,.826)*day*scatter;
+ return rgb*(1.-depth*.803*envelope)+envelope*(glowIn*depth+halo);
 }
 mat3 plantFrame(vec3 N,vec3 dp,vec3 dq,vec2 dx,vec2 dy) {
  vec3 a=cross(dq,N),b=cross(N,dp);
@@ -178,7 +183,7 @@ vec3 testPrint(vec3 c){
  return pow(clamp(m,vec3(.0),vec3(1.)),vec3(.474));
 }
 void exposePlant(vec3 c,float alpha,vec3 eyeRay,float d){
- vec3 col=siteMist(max(vec3(.0),c),wPoint,eyeRay,d)*worksState.x*(1.+.231*day*insideWorks(worksEye));
+ vec3 col=siteMist(max(vec3(.0),c),wPoint,eyeRay,d)*worksState.x*(1.+.553*day*inPorch(worksEye));
  #ifdef TEST_PLANT
     gl_FragColor=vec4(worksMirror?col:testPrint(col),alpha);
  #else
@@ -334,8 +339,11 @@ vec3 incidentEnvironment(vec3 p,vec3 R,float rough){
  if(near>0.){
    // Analytic projection only supplies the missing offscreen directions.
    // Polished floors reflect the rendered hall at the true virtual eye.
-   vec3 hit=(sign(R)*vec3(10.68,7.6,24.91)-vec3(p.x,p.y-7.4,p.z))/max(abs(R),vec3(.0001))*sign(R);
-   float t=min(hit.x,min(hit.y,hit.z));
+   bool shop=p.x< -10.799;
+   vec3 room=shop?vec3(3.491,2.083,25.114):vec3(10.68,7.6,24.91);
+   vec3 ctr=shop?vec3(-14.169,1.963,0.):vec3(.0,7.4,.0);
+   vec3 hit=(sign(R)*room-(p-ctr))/max(abs(R),vec3(.0001))*sign(R);
+   float t=max(.0,min(hit.x,min(hit.y,hit.z)));
    vec3 spot=p+R*t;
    float edge=abs(mod(spot.z+3.6,7.2)-3.6);
    float soft=.118+(rough*rough)*t*.641;
@@ -343,6 +351,12 @@ vec3 incidentEnvironment(vec3 p,vec3 R,float rough){
    window*=smoothstep(1.974-soft,1.974+soft,spot.y)*(1.-smoothstep(9.827-soft,9.827+soft,spot.y));
    window*=1.-smoothstep(.01,.638+.441*soft,10.68-abs(spot.x));
    window*=mix(smoothstep(4.824-soft,5.827+soft,spot.y),1.,step(.0,spot.x));
+   if(shop){
+     float dx=abs(mod(spot.z+2.621,5.37)-2.685);
+     float win=1.-smoothstep(1.686-soft,1.686+soft,dx);
+     window=win*smoothstep(1.128-soft,1.128+soft,spot.y)*(1.-smoothstep(3.26-soft,3.26+soft,spot.y));
+     window*=1.-smoothstep(.01,.731+.114*soft,17.66+spot.x);
+   }
    vec3 indoor=(vec3(.052,.057,.061)+vec3(.897,.842,.676)*window*(1.-.881*rough))*day;
    indoor=mix(indoor,vec3(.077,.079,.081)*day,smoothstep(.231,.736,rough));
    radiance=mix(radiance,indoor+vec3(.009,.006,.004),near);
@@ -367,10 +381,10 @@ vec3 indirectPlant(vec3 p,vec3 N){
    #endif
    float blend=clamp(sun.x*1.166,-1.,1.);
    vec3 k=vec3(max(.0,-blend),1.-abs(blend),max(.0,blend));
-   vec3 diffuseSun=dot(k,warm)*tintedSun()*vec3(3.83,3.448,3.09);
+   vec3 diffuseSun=dot(k,warm)*tintedSun()*vec3(4.39,4.146,3.513);
    float directPower=day*(1.-storm*.871);
-   vec3 electric=lit*mix(1.,.168+.109*storm,day);
-   return diffuseSun*directPower +daylight*dayPower*vec3(.862,.935,1.07)+electric;
+   vec3 electric=lit*mix(1.,.266+.169*storm,day);
+   return diffuseSun*directPower +daylight*dayPower*vec3(.839,.957,1.18)*(1.+interior*.157)+electric;
  }
  vec3 sky=vec3(.338,.421,.536)*(.715+.285*N.y)*dayPower;
  float side=clamp(abs(p.x*.072),.0,1.);
@@ -398,7 +412,7 @@ void main(){
  vec3 N=skin.normal;
  float cosSun=dot(n,sun);
  float shade=cosSun>.0?directPlant(p,n,cosSun):.0;
- vec3 key=tintedSun()*(3.61*shade*day*(1.-.899*storm));
+ vec3 key=tintedSun()*(4.24*shade*day*(1.-.899*storm));
  vec3 returnLight=indirectPlant(p,N);
  vec3 R=reflect(-V,N);
  float nl=max(.0,dot(N,sun));

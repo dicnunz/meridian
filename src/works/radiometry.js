@@ -26,9 +26,19 @@ vec3 lampRay(vec3 vector,vec3 N,vec3 V,vec3 R,float rough,vec3 f0,float width,
  return energy*ggxCoat(N,V,S,sqrt(aa),f0)*(strength*strength);
 }
 vec3 sheen(vec3 p,vec3 N,vec3 V,vec3 R,float rough,vec3 f0,inout vec3 bounce){
- if(abs(p.z)>25.45||abs(p.x)>10.69||p.y>10.32)return vec3(.0);
+ if(abs(p.z)>25.45||p.x>10.69||p.x< -17.799||p.y>10.32)return vec3(.0);
  float drive=wTex.z<-.4?1.:.0;
  vec3 ornament=vec3(.0);
+ if(p.x< -10.69){
+    if(p.y>3.96)return ornament;
+    bool office=p.z>17.68;
+    vec4 bay=office?${by('office',-1)}:${by('shop',-1)};
+    float z=office?21.292:clamp(round((p.z+21.49)/6.142),.0,6.)*6.142-21.49;
+    vec3 position=vec3(bay.xy,z)-p;
+    float fade=1.-smoothstep(1.71,3.233,abs(position.z));
+    vec3 tint=vec3(1.,.711,.392)*(1.-day*(.748-.129*storm));
+    return lampRay(position,N,V,R,rough,f0,.112,bay.w,bay.z*fade,tint,drive,bounce);
+ }
  float interval=${fixed(B)};
  float center=floor(p.z/interval+.5);
  vec3 warm=vec3(1.,.532,.231)*(1.-day*(.814-.124*storm));

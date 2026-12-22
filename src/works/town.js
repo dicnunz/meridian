@@ -98,6 +98,11 @@ function silhouette(){
      g.box(s*11.108,.718,0,.32,1.438,51.63,M.keystone)
    }
    g.box(4.73,2.283,25.448,6.194,4.678,.228,M.soot)
+   g.box(-14.37,2.06,0,6.613,4.163,50.13,brick,32)
+   g.box(-14.497,4.103,0,6.803,.281,50.36,M.stone)
+   for(let z of [-21.6,-16.086,-10.372,-5.061,0,4.961,10.602,15.577,21.563])
+     g.box(-17.654,2.287,z,.213,2.121,2.547,M.iron,4)
+   g.roll([-14.542,7.278,12.41],.118,()=>g.box(0,0,0,6.737,.289,10.33,M.green))
  })
  return g.finish()[0]
 }
@@ -222,11 +227,13 @@ function spawn(parts,u,plan){
   u.motePlane.value.set(2./(Math.max(1,U.pixels.value.y)*camera.projectionMatrix.elements[5]),1.)
   closePose.copy(eye)
   const near=distance<48
-  const indoors=Math.abs(eye.x)<11.75&&Math.abs(eye.z)<26.62&&eye.y<16.
+  const indoors=eye.x> -18.345&&eye.x<13.6&&Math.abs(eye.z)<31.47&&eye.y<16.
   // Crossing the threshold should gradually change the balance of the
   // exterior and the adapted interior, including a drive through a door.
-  const setback=Math.min(11.74-Math.abs(eye.x),26.43-Math.abs(eye.z),16.36-eye.y)
-  u.worksState.value.x=.672+.369*T.MathUtils.smoothstep(setback,-1.21,2.96)
+  const inside=Math.min(11.74-Math.abs(eye.x),26.43-Math.abs(eye.z),16.36-eye.y)
+  const shop=Math.min(3.629-Math.abs(eye.x+14.183),25.089-Math.abs(eye.z),4.084-eye.y)
+  u.worksState.value.x=.698+.362*Math.max(T.MathUtils.smoothstep(inside,-4.117,2.96),
+     T.MathUtils.smoothstep(shop,-.4,1.52))
   if(sunDir.dot(u.sun.value)<.9999995||now<lastLight||now-lastLight>(fast?(near?.026:.5):.0002)){
     shadow.fit(u.sun.value,u)
     for(const o of covered){

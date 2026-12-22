@@ -10,6 +10,15 @@ void main(){
  gl_Position=vec4(position.xy,0.,1.);
 }
 `
+// Keep the volume continuous through the three shop entrances. The
+// terrace above the shop remains clear, including the outdoor stairs.
+export const shopMedium=`
+float roomAir(vec3 p){
+ vec3 cell=abs(p-vec3(-14.10,1.954,0.));
+ float s=1.-smoothstep(3.204,3.829,cell.x);
+ return s*(1.-smoothstep(1.858,2.209,cell.y))*(1.-smoothstep(24.371,25.427,cell.z));
+}
+`
 const depth=62
 const phase=`
 precision highp sampler2DShadow;
@@ -20,6 +29,7 @@ uniform mat3 inverseFlight;
 uniform vec3 worksEye;
 uniform float clock;
 varying vec2 vScreen;
+${shopMedium}
 float windSalt(vec2 p){
  vec3 c=fract(p.xyx*vec3(.1031,.1030,.0973));c+=dot(c,c.yzx+33.33);
  return fract((c.x+c.y)*c.z);
@@ -59,7 +69,7 @@ void main(){
      float lo=texture(quaySun,s);
      float main=(1.-smoothstep(10.38,11.22,abs(p.x)))*(1.-smoothstep(24.78,25.98,abs(p.z)));
      float top=1.-smoothstep(10.9,12.46,p.y-.43*(10.8-abs(p.x)));
-     float dust=main*top;
+     float dust=max(main*top,roomAir(p)*.817);
      dense+=dust*lo;
    }
    sum+=sag*span*dense/float(QUALITY);
