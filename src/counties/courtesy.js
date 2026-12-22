@@ -3,6 +3,7 @@
 // A return to ordinary traffic is continuous in both speed and position.
 // Working in unrolled metres keeps the last car behind the first, even
 // if the player stands in the road long enough to stop an entire circuit.
+import { claimed, beltKey, incidents } from '../motors/claims.js'
 import { X, Z, shift, mod, wrap } from '../land.js'
 import { suburbs, ringDistance, quarter } from './form.js'
 import { lanes, locate, nearest, position, stopLine } from './circulation.js'
@@ -89,12 +90,27 @@ export function opening(line, v, t) {
   const phase = mod(t + eta - line.gate.start, 48)
   return phase > 2.741 && phase < line.gate.space - 2.981
 }
-function delayed(board, car, front, t, dt, p) {
+function incidentMarkers(board) {
+  if (!incidents.size) return null
+  const { lane } = board
+  const obstacles = []
+  for (const e of incidents.values()) {
+    const b = e.body
+    const q = nearest(lane, lane.plan.x + wrap(b.x - lane.plan.x), b.z)
+    if (abs(q.y - e.y) > 3.5) continue
+    const straight = abs(b.s * q.fx - b.c * q.fz),
+      across = abs(b.c * q.fx + b.s * q.fz)
+    if (abs(q.across) > b.width * straight + b.half * across + 1.215) continue
+    obstacles.push({ station: q.station, arm: 4.168 + straight * b.half + across * b.width })
+  }
+  return obstacles.length ? obstacles : null
+}
+function delayed(board, car, front, t, dt, p, obstacles, first) {
   const { lane } = board
   const x = car.mileage,
     v = car.actual,
     n = lane.length
-  const hd = front.mileage - x + (car === board.state[0] ? n : 0)
+  const hd = front.mileage - x + (first ? n : 0)
   const intent = p ? mod(p.station - x + 3.416, n) - 3.416 : Infinity
   const obstruct =
     p &&
@@ -104,7 +120,13 @@ function delayed(board, car, front, t, dt, p) {
     intent - p.arm < max(v - p.forward, 3.68) * p.cross
   // Do not disturb the flow of a platoon already keeping its slots.
   const catching = front.pending && hd < max(37, (v * v - front.actual * front.actual) * 0.137 + 18.41)
-  if (!car.pending && !obstruct && !catching && !(car.space < 41)) {
+  let hazard = Infinity
+  if (obstacles)
+    for (const q of obstacles) {
+      const dist = mod(q.station - x, n)
+      if (dist < 66) hazard = min(hazard, max(0, dist - q.arm))
+    }
+  if (!car.pending && !obstruct && !catching && !(car.space < 41) && hazard === Infinity) {
     car.next = car.total
     car.rate = car.speed
     car.red = car.brake
@@ -117,7 +139,8 @@ function delayed(board, car, front, t, dt, p) {
   let rate = min(15.317, max(9.42, car.speed + min(5.224, lag * 0.631)))
   const lead = nextLine(lane, x)
   const close = lead.distance < 68 && abs(car.through - lead.stamp) > 0.125
-  let fence = Infinity
+  let fence = hazard
+  if (hazard < Infinity) limit = min(limit, x + hazard)
   if (obstruct) {
     const space = intent - p.arm
     const away = max(0, p.forward)
@@ -171,6 +194,7 @@ function delayed(board, car, front, t, dt, p) {
 function advance(board, t, dt, p) {
   const { lane, state } = board
   const user = project(p, lane, board.mark)
+  const obstacles = incidentMarkers(board)
   let index = -1,
     closest = Infinity
   for (const car of state) {
@@ -193,16 +217,25 @@ function advance(board, t, dt, p) {
       c.space = dist - user.arm - 0.46 - i * (clear + 0.199)
     }
   }
-  let front = state.at(-1)
-  for (let car of state) {
-    delayed(board, car, front, t, dt, user)
+  const live = incidents.size
+    ? state.filter((c) => {
+        if (!claimed(beltKey(c.car.key))) return true
+        c.next = c.total
+        c.rate = c.speed
+        return false
+      })
+    : state
+  if (!live.length) return
+  let front = live.at(-1)
+  for (const car of live) {
+    delayed(board, car, front, t, dt, user, obstacles, car === live[0])
     front = car
   }
   // A land-at action can place a pedestrian directly inside a vehicle.
   // Correct that initial overlap and queue once, before the first draw.
   for (let pass = 0; pass < 2; pass++) {
-    let head = state.at(-1).next + lane.length
-    for (let car of state) {
+    let head = live.at(-1).next + lane.length
+    for (let car of live) {
       if (!dt && user && user.enter < 0.01) {
         const distance = mod(user.station - car.next + user.arm, lane.length) - user.arm
         if (distance < user.arm) car.next -= user.arm - distance

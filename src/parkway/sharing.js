@@ -1,3 +1,6 @@
+import { incidents, claimed, obstruction } from '../motors/claims.js'
+import { halfLength, halfWidth } from '../motors/platform.js'
+import { chooseLane } from './passingLane.js'
 import { closedTo } from './club/timing.js'
 // Local changes to the timetable. Cars move into the available space
 // to pass a slower vehicle, tuck in afterwards and queue on narrow
@@ -6,7 +9,7 @@ import { closedTo } from './club/timing.js'
 import { clamp, wrap, mix, smooth } from '../land.js'
 import { onLine } from './alignment.js'
 import { available } from './tape.js'
-import { motoring, trafficSide } from './surface.js'
+import { motoring, trafficSide, underTyre } from './surface.js'
 import { stripes } from './plans.js'
 import { roster, locate } from './roster.js'
 import { signed, paceTraffic, proximity } from './laneWatch.js'
@@ -151,6 +154,44 @@ function applyOffset(a, dt) {
 function pull(net, a, t) {
   return locate(net, a.car.line, a.j, t - a.lag, a.car)
 }
+// Locate stopped vehicles on the deck, not on a straight ray tangent
+// to a curve. The same pair of coordinates may carry several roads.
+function catalogue(local) {
+  local.obstacles.length = 0
+  for (const e of incidents.values()) {
+    const b = e.body
+    const q = underTyre(b.x, b.z, e.y + 1.49, (e.deck ??= {}))
+    if (!q?.r) continue
+    const x = q.r.dx[q.k],
+      z = q.r.dz[q.k]
+    const co = abs(b.s * x - b.c * z),
+      si = abs(b.s * z + b.c * x)
+    q.half = b.half * co + b.width * si
+    q.width = b.width * co + b.half * si
+    local.obstacles.push(q)
+  }
+}
+function clearAhead(a, local, arrival = false) {
+  const u = a.car,
+    v = u.v * u.dir + a.offset
+  let room = Infinity
+  for (const q of local.obstacles) {
+    if (q.r !== u.r) continue
+    const delta = signed(q.r, (q.s - u.s) * u.dir)
+    if (delta <= (arrival ? -u.length * 0.5 - q.half : 0) || delta > 248) continue
+    const margin = q.width + 0.5 * u.width + 0.324
+    if (abs(v - q.v * u.dir) > margin && (!a.transfer || abs(u.v + a.transfer.to * u.dir - q.v) > margin))
+      continue
+    room = min(room, delta - q.half - 0.5 * u.length - 2.315)
+  }
+  if (room < Infinity || u.r?.closed) return room
+  const span = a.offset * u.dir
+  return (
+    obstruction(u.x - span * u.dz, u.y, u.z + span * u.dx, u.fx, u.fz, 0.5 * u.width, 89) -
+    0.5 * u.length -
+    2.315
+  )
+}
 function giveWay(net, local, a, t, dt) {
   const u = a.car
   const single = !u.r?.closed
@@ -162,13 +203,16 @@ function giveWay(net, local, a, t, dt) {
   // in the outside lane before its tyres actually cross the stripe.
   const joining = u.slot === 2 && u.r?.closed && u.line.parts[u.frame].g?.enter
   const reserve = top >= local.lower - margin && (joining ? stripes[2] : top) <= local.upper + margin
-  const stay =
+  const staying =
     a.same &&
     !single &&
     reserve &&
     (local.guiding ||
       (local.driving && local.speed > 11.3) ||
       (local.speed > 17.24 && local.speed > u.speed - 7.06))
+  const stay = local.manual
+    ? a.coast && (abs(a.lateral - top - a.offset) < margin || (joining && reserve))
+    : staying
   a.following = stay && behind
   const along = a.same ? local.speed : local.projection(u)
   let gap = Infinity,
@@ -182,16 +226,29 @@ function giveWay(net, local, a, t, dt) {
     gap = d - local.half - u.length * 0.5 - 2.45
     follow = max(0, along)
   }
-  if (!single && a.lag === 0 && gap === Infinity && !local.stopped.length) return
+  if (incidents.size) {
+    const stop = clearAhead(a, local)
+    if (stop < gap) {
+      gap = stop
+      follow = 0
+    }
+  }
+  if (!single && a.lag === 0 && gap === Infinity && !local.stopped.length && !local.manual) return
   // Accumulate the queue from front to back on the slip. A free
   // follower sees this driver's actual speed, not its former target.
-  for (let b of local.stopped) {
+  for (let b of local.manual ? local.near : local.stopped) {
     const v = b.car
     if (v.r !== u.r || b === a || v.dir !== u.dir) continue
     // Let the merge start with room for the queue. Delayed vehicles
     // can otherwise aim at the same slot in the timetable.
     if (
-      abs(b.straight - top) > 2.06 &&
+      (local.manual
+        ? min(
+            abs(v.v * v.dir + b.offset - top - a.offset),
+            abs(v.v * v.dir + (b.transfer?.to ?? b.offset) - top - a.offset),
+          ) >
+          (v.width + u.width) * 0.5 + 0.301
+        : abs(b.straight - top) > 2.06) &&
       !(u.slot === 2 && v.slot === 2 && u.r?.closed && (joining || v.line.parts[v.frame].g?.enter))
     )
       continue
@@ -200,7 +257,7 @@ function giveWay(net, local, a, t, dt) {
     const free = delta - (v.length + u.length) * 0.5 - 2.51
     if (gap > free) {
       gap = free
-      follow = v.speed
+      follow = local.manual && b.rate >= 0 ? b.rate : v.speed
     }
   }
   if (gap === Infinity && a.lag === 0) return
@@ -214,11 +271,14 @@ function giveWay(net, local, a, t, dt) {
   const aim = min(free, limit)
   const initial = a.rate < 0 ? nominal : a.rate
   // A hard stop at the wheel can exceed the normal 0.6 g queue limit.
-  const brake = local.guiding
-    ? clamp((max(0, initial - follow) ** 2 * 0.58) / max(0.4, gap - 1), 5.837, 16.76)
-    : 5.837
+  const brake = local.manual
+    ? clamp((max(0, initial * initial - follow * follow) * 0.541) / max(0.06, gap), 4.271, 8.437)
+    : local.guiding
+      ? clamp((max(0, initial - follow) ** 2 * 0.58) / max(0.4, gap - 1), 5.837, 16.76)
+      : 5.837
   let rate = initial + clamp(aim - initial, -brake * dt, 3.208 * dt)
-  if (gap < 1.01 && (local.guiding || follow < 3)) rate = min(rate, follow + max(0, gap) * 1.254)
+  if (!local.manual && gap < 1.01 && (local.guiding || follow < 3))
+    rate = min(rate, follow + max(0, gap) * 1.254)
   const add = dt * (1 - ((initial + rate) * 0.5) / max(0.001, nominal))
   if (a.lag === 0 && add <= 0.000001) return
   a.lag = max(0, a.lag + add)
@@ -254,6 +314,7 @@ export function roadUsers(net) {
   const local = {
     near: [],
     stopped: [],
+    obstacles: [],
     stack: [],
     q: null,
     cross: false,
@@ -285,6 +346,8 @@ export function roadUsers(net) {
     if (!a) {
       a = recycle.pop() || { car: {} }
       a.spawn = true
+      a.transfer = null
+      a.arc = a.signal = a.cool = 0
       a.uid = u.uid
       a.j = u.uid - u.line.roster.base
       a.skip = a.passing = false
@@ -297,7 +360,7 @@ export function roadUsers(net) {
     Object.assign(a.car, u)
   }
   function watch(p, t = p.now) {
-    if (t === time && px === p.x && pz === p.z) return local
+    if (abs(t - time) < 1e-6 && abs(wrap(px - p.x)) + abs(pz - p.z) < 4.17) return local
     const q =
       (p.mode === 'walk' || p.mode === 'bike' || p.mode === 'drive') && !p.deck && motoring(p, query)
     // A give-way queue keeps its clock while the player's front
@@ -337,6 +400,22 @@ export function roadUsers(net) {
     local.speed = q ? local.side * (local.dx * q.r.dx[q.k] + local.dz * q.r.dz[q.k]) : p.v
     local.lower = local.upper = (q?.v ?? 0) * local.side
     const c = p.cruise
+    local.manual = car && !c && !!(p.dynamics || p.borrow)
+    if (local.manual) {
+      const fx = sin(p.heading),
+        fz = -cos(p.heading)
+      const u = q?.r ? q.r.dx[q.k] * local.side : fx
+      const v = q?.r ? q.r.dz[q.k] * local.side : fz
+      const dot = abs(fx * u + fz * v),
+        tilt = abs(fx * v - fz * u)
+      local.half = halfLength(p.model) * dot + halfWidth(p.model) * tilt
+      local.radius = halfWidth(p.model) * dot + halfLength(p.model) * tilt
+      if (p.dynamics && Number.isFinite(p.vx + p.vz)) {
+        local.dx = p.vx
+        local.dz = p.vz
+        local.speed = u * p.vx + v * p.vz
+      }
+    }
     local.driving = !!c?.motorway && car
     local.guiding = !!p.assist?.turn
     if (local.driving && q?.r.closed) {
@@ -352,7 +431,8 @@ export function roadUsers(net) {
     }
     local.near.length = 0
     local.stopped.length = 0
-    fleet.read(p, t, 223, include)
+    catalogue(local)
+    fleet.read(p, t, local.manual ? 324 : 223, include)
     let sort = false
     for (let a of cache.values()) {
       const u = a.car
@@ -369,8 +449,15 @@ export function roadUsers(net) {
         drop(a)
         continue
       }
-      if (p.trial && closedTo(p.trial, u)) continue
+      if (claimed(u.uid) || (p.trial && closedTo(p.trial, u))) continue
       crossing(p, q, u, a)
+      if (
+        !dt &&
+        a.spawn &&
+        incidents.size &&
+        clearAhead(a, local, true) < 4.5 + 0.518 * u.speed + (u.speed * u.speed) / 13.914
+      )
+        a.skip = true
       if (
         a.spawn &&
         a.coast &&
@@ -389,13 +476,20 @@ export function roadUsers(net) {
     }
     if (sort || local.near.length > 1) local.near.sort(order)
     for (let a of local.near) {
-      giveWay(net, local, a, t, dt)
       a.before = a.offset
-      steerAround(a, local, dt)
+      if (local.manual) chooseLane(a, local, dt)
+      giveWay(net, local, a, t, dt)
+      if (!local.manual) steerAround(a, local, dt)
       a.spawn = false
     }
-    if (q?.r.closed) adjust(local)
-    for (let a of local.near) applyOffset(a, dt)
+    if (!local.manual && q?.r.closed) adjust(local)
+    for (let a of local.near) {
+      applyOffset(a, dt)
+      if (local.manual && a.transfer) {
+        a.car.curve += a.arc
+        a.car.signal = a.signal
+      }
+    }
     return local
   }
   function leader(p, c, limit, boost) {

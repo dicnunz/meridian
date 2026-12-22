@@ -122,6 +122,25 @@ export async function audit(page, o = {}) {
           cam: p.driveCam,
           blocked: check.blocked(p.x, p.y, p.z, 0.162),
           meters: f(p.trip),
+          dents: p.dents?.map((d) => ({ ...d })),
+          incidents:
+            check.physicalTraffic &&
+            [...check.physicalTraffic.incidents.values()].map((e) => ({
+              uid: e.uid,
+              model: e.body.id,
+              x: f(e.body.x),
+              y: f(e.y),
+              z: f(e.body.z),
+              angle: f(e.body.heading),
+              speed: f(e.v),
+              yawRate: f(e.body.omega),
+              dents: e.dents?.map((d) => ({ ...d })),
+            })),
+          roadside:
+            check.physicalTraffic &&
+            [...check.physicalTraffic.countyRoads.cars.values()]
+              .filter((a) => Math.hypot(a.x - p.x, a.z - p.z) < 45)
+              .map((a) => [a.uid, f(a.x), f(a.z), f(a.speed), f(a.lag)]),
         }
         return {
           sample,

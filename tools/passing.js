@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { shift, wrap } from '../src/land.js'
 import { neighbourhood } from '../src/passing.js'
+import { setup } from './valley/road.js'
+
+setup()
 
 let miss,
   wait,

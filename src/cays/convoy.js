@@ -1,3 +1,4 @@
+import { claimed, harbourKey } from '../motors/claims.js'
 import { local, harbourFloor } from './book.js'
 import { quayCars } from './avenues.js'
 const { abs, hypot, atan2 } = Math
@@ -7,6 +8,7 @@ export function convoy(p, t, cars, lights, spray, U) {
   quayCars.observe(p, t)
   const range = U.fast.value ? 145 : 282
   for (let c of quayCars.cars) {
+    if (claimed(harbourKey(c.id))) continue
     const x = c.x,
       z = c.z,
       dx = x - eye.x,

@@ -1,3 +1,4 @@
+import { powered } from './motors/dent.js'
 import { dip } from './dipped.js'
 import { streetSources } from './counties/light.js'
 import { contactScale, halfLength, optics } from './motors/platform.js'
@@ -101,14 +102,15 @@ export function cityLights() {
     const h = variant === 11 ? 0.779 : 0.832
     const spacing = (size?.width || 2.25) * 0.392
     for (const side of [-1, 1]) {
-      if (head > 0.02) {
+      const dents = chassis.userData.dents
+      if (head > 0.02 && powered(dents, side * (unit?.[0] ?? spacing), unit?.[2] ?? run)) {
         lamp
           .set(side * (unit?.[0] ?? spacing), unit?.[1] ?? h, unit?.[2] ?? run + 0.006)
           .applyQuaternion(chassis.quaternion)
           .add(chassis.position)
         put(lamp.x, lamp.y, lamp.z, head, head * 0.97, head * 0.81, 1.1)
       }
-      if (tail > 0.02) {
+      if (tail > 0.02 && powered(dents, side * (unit?.[3] ?? spacing), unit?.[5] ?? -run)) {
         lamp
           .set(side * (unit?.[3] ?? spacing), unit?.[4] ?? h + 0.005, unit?.[5] ?? -run - 0.006)
           .applyQuaternion(chassis.quaternion)

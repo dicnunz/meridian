@@ -1,3 +1,4 @@
+import { claimed, capitalKey } from '../motors/claims.js'
 import { axleStation, halfTrack, contactScale, detailAt, lensFactor } from '../motors/platform.js'
 import { train } from '../platoon.js'
 import { vehiclesAbove } from '../parkway/procession.js'
@@ -42,7 +43,7 @@ export function boulevard(cars, lights, spray) {
       const splitSq = split * split
       candidates.length = 0
       for (let d of flow.drivers) {
-        if (d.hero) continue
+        if (d.hero || claimed(capitalKey(d.id))) continue
         const { p: point, v: forward } = frameAt(d, carProgress(d, frac), sample)
         let dx = point[0] - u,
           dz = point[1] - v
@@ -113,6 +114,7 @@ export function boulevard(cars, lights, spray) {
         if (tier === 2) {
           const body = cars.place(x, z, ang, y, style, d, travel, stop, -steer, steer * 0.086, !!where)
           body.userData.indicator = signal
+          body.userData.dents = where?.dents
           if (car) lights.vehicle(eye, body, ang, variant, d, stop)
           continue
         }

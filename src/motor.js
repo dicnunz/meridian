@@ -31,6 +31,10 @@ export function coachwork() {
   uni('drive', new T.Vector3(1, 0, 0))
   uni('steering', 0)
   uni('chassisLoad', new T.Vector4(0, 0, 0, 0))
+  uni('crush0', new T.Vector4(0, 0, 0, 0))
+  uni('crush1', new T.Vector4(0, 0, 0, 0))
+  uni('crush2', new T.Vector4(0, 0, 0, 0))
+  uni('scrapes', new T.Vector3())
   uni('inCoach', 0)
   uni('motorCentre', new T.Vector3())
   uni('indicator', 0)
@@ -42,6 +46,14 @@ export function coachwork() {
     body: shader(moving, coating, { mask: 'void main(){gl_FragColor=vec4(1.);}' }),
     windows: shader(moving, '#define WINDSCREEN\n' + coating, { transparent: true, depthWrite: false }),
   }
+}
+function press(mark, uniform) {
+  if (mark) {
+    uniform.value.set(mark.x, mark.z, mark.depth * mark.nx, mark.depth * mark.nz)
+    return Math.min(1, mark.scuff * 0.0625)
+  }
+  uniform.value.set(0, 0, 0, 0)
+  return 0
 }
 export function motion(ob, body) {
   const state = body?.userData || ob.userData
@@ -63,7 +75,20 @@ export function motion(ob, body) {
     U.drive.value = state.wheels
     U.steering.value = state.steering || 0
     const load = state.load
-    U.chassisLoad.value.set(load?.bodyPitch || 0, load?.bodyLean || 0, load?.heaveLoad || 0, state.warp || 0)
+    U.chassisLoad.value.set(
+      load?.bodyPitch || 0,
+      load?.bodyLean || 0,
+      load?.heaveLoad || 0,
+      state.warp || 0,
+    )
+    const dents = state.dents
+    if (dents || U.crush0.value.z || U.crush0.value.w) {
+      U.scrapes.value.set(
+        press(dents?.[0], U.crush0),
+        press(dents?.[1], U.crush1),
+        press(dents?.[2], U.crush2),
+      )
+    }
     U.indicator.value = state.indicator || 0
     U.enamel.value = state.enamel
     m.uniformsNeedUpdate = true

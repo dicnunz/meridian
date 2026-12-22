@@ -11,6 +11,9 @@ import { localTraffic } from './counties/flow.js'
 import { bridgeHeight } from './downtown/link.js'
 import { frontWall } from './counties/lots.js'
 import { tickClock } from './parkway/club/timing.js'
+import { countyRoads } from './motors/district.js'
+import { roadStep, resetRoad } from './motors/physical.js'
+import { occupiesIncident, incidents } from './motors/claims.js'
 import { throttle, advanceGround } from './motors/contact.js'
 import { coachBoard, nextChange, leaveCoach, walkAisle } from './parkway/windowSeat.js'
 import { engageHighway, highwayDrive, settleInto, placeCar } from './parkway/pilot.js'
@@ -140,16 +143,18 @@ export function footing(x, z) {
   y = gardenLevel(x, z, p.y, streetLevel(x, z, walkingFloor(x, z, p.y, y)))
   return nearPark(x, z) ? bankFloor(x - park.x, z - park.z, y) : loftFloor(x, z, p.y, y)
 }
-export function blocked(x, y, z, r = 0.29, skipTool = false) {
+export function blocked(x, y, z, r = 0.29, skipTool = false, staticOnly = false) {
   if(pumpBlocks(x,y,z,r))return true
   if (rack(x, y, z, r) || frontWall(x, y, z, r)) return true
   if (gardenBlocked(x, y, z, r) || streetBlocked(x, y, z, r)) return true
   if (wallAt(x, y, z, r) || fairBlock(x, y, z, r) || balloonFence(x, y, z, r)) return true
-  if (
+  if (!staticOnly && (
     carBlocks(x, y, z, r) ||
     localTraffic.barrier(x, y, z, r) ||
-    quayCars.occupied(x, y, z, r, p.mode === 'walk' && (x !== p.x || z !== p.z))
-  )
+    (p.mode==='walk' && countyRoads.occupied(x,y,z,r)) ||
+    quayCars.occupied(x, y, z, r, p.mode === 'walk' && (x !== p.x || z !== p.z)) ||
+    (incidents.size && occupiesIncident(x, y, z, r))
+  ))
     return true
   if (pillar(x, z, r) || atEntrance(x, z, r)) return true
   if (roadsideBarrier(x, y, z, r)) return true
@@ -219,7 +224,9 @@ export function landAt(x, z, ang = 0, pitch = 0.04, alt = 0) {
   infrastructure()?.traffic?.reset()
   localTraffic.reset()
   quayCars.reset()
+  resetRoad()
   returnToBay(p)
+  p.dents = null
   endMatch(p)
   leaveScope(p)
   p.aerostat = p.plane = p.bike = p.hiker = p.walkRig = null
@@ -352,6 +359,7 @@ export function mode(name) {
     p.braking = false
     p.switchFoot = p.pressGas = 0
     p.wheelTravel = 0
+    p.dents = null
   }
   if (name === 'fly') {
     p.y = Math.max(p.y, Math.max(0, ground(p.x, p.z)) + 17)
@@ -473,12 +481,15 @@ export function look(dx, dy) {
   }
 }
 function driveBlock(x, y, z, r) {
-  return blocked(wrap(x), y, z, r)
+  return blocked(wrap(x), y, z, r, false, true)
 }
 export function move(dt) {
   p.now += dt
   localTraffic.observe(p)
   quayCars.observe(p)
+  if ((p.mode==='walk'||p.mode==='bike'||p.mode==='tractor') && !p.deck && !p.lift && !p.wet)
+    countyRoads.sample(p)
+  if (incidents.size && p.mode !== 'drive') roadStep(p, null, dt, driveBlock)
   waterTraffic(p, dt)
   if (p.trial && (p.trial.status === 'done' || p.trial.status === 'out')) return
   if (p.pastime) return p.pastime.step(dt)
@@ -661,7 +672,7 @@ export function move(dt) {
     }
   }
   let r = drive ? 1 : 0.28
-  if (drive && !p.cruise && p.dynamics) advanceGround(p, dt, driveBlock)
+  if (drive && !p.cruise && p.dynamics) advanceGround(p, dt, driveBlock, roadStep)
   else {
     if (p.deck ? onDeck(p.deck, x, p.z, p.y) : fly || p.cruise || !blocked(x, p.y, p.z, r)) p.x = x
     else if (drive) p.v *= 0.1

@@ -2,6 +2,7 @@
 import { dynamics, driveFor, velocity, rockBody } from './dynamics.js'
 import { vehicle, place } from './impacts.js'
 import { sweep } from './walls.js'
+import { stamp } from './dent.js'
 import { ride } from './ride.js'
 import { fleet } from './tuning.js'
 import { treadAt } from '../footfall.js'
@@ -69,7 +70,10 @@ export function impact(p, b, c, other) {
   const w = p.dynamics
   const du = (b.s * c.jx - b.c * c.jz) * b.im
   const dv = (b.c * c.jx + b.s * c.jz) * b.im
-  if (du * du + dv * dv > 0.14) rockBody(w, du, dv, p.now)
+  if (du * du + dv * dv > 0.14) {
+    rockBody(w, du, dv, p.now)
+    stamp(p, b, c, Math.hypot(du, dv))
+  }
   if (c.force < 1.165 || (p.rub && p.now - p.rub.at < 0.164 && c.force < p.rub.force * 1.17)) return
   const x = c.x - b.x,
     z = c.z - b.z
@@ -100,7 +104,7 @@ export function commitBody(p, b) {
   w.yawRate = clamp(b.omega, -4.68, 4.68)
   velocity(p, w)
 }
-export function advanceGround(p, dt, blocked) {
+export function advanceGround(p, dt, blocked, road) {
   const w = p.dynamics
   const b = vehicle((w.hull ??= {}), p.model, p.x, p.z, p.heading, p.v, w.lateral, w.yawRate)
   place(b, p.x, p.z, p.heading - w.turn)
@@ -111,6 +115,7 @@ export function advanceGround(p, dt, blocked) {
   sweep(b, p.y, p.x + w.dx, clamp(p.z + w.dz, -49992, 49992), p.heading, dt, barrier, (b, c) =>
     impact(p, b, c),
   )
+  if (road) road(p, b, dt, blocked)
   commitBody(p, b)
   ride(p, w, dt, fleet[p.model].softness)
 }

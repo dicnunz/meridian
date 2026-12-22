@@ -1,3 +1,6 @@
+import { countyRoads, finishOf } from './motors/district.js'
+import { incidents, claimed, districtKey } from './motors/claims.js'
+import { disabledCars } from './motors/disabled.js'
 import { axleStation, halfTrack, contactScale, detailAt, lensFactor } from './motors/platform.js'
 import { convoy } from './cays/convoy.js'
 import { portCompany } from './cays/voices.js'
@@ -30,13 +33,12 @@ import { passengers } from './commute.js'
 import { coachHeight } from './transit.js'
 import { birds } from './aviary.js'
 import { customers } from './roastery.js'
-import { pavement } from './traffic.js'
+import { pavement, traffic } from './traffic.js'
 import { wheelSpray } from './wheelSpray.js'
-import { neighbourhood } from './passing.js'
 import { roadModel } from './parkway/depot.js'
 import { coachwork, motion, environment } from './motor.js'
 import { residents } from './residents.js'
-import { X, Z, wrap, ground, shift, hash, floor, homeZ, smooth } from './land.js'
+import { X, Z, wrap, ground, shift, hash, floor, homeZ } from './land.js'
 import { Batch, solid, urban } from './objects.js'
 import { mesh, camera, U } from './render.js'
 import { cityLights } from './lighting.js'
@@ -77,6 +79,7 @@ function motorPool(mat) {
     obj.userData.wheels.set(Math.cos(spin), Math.sin(spin), parked ? -1 : brake ? 1 : 0)
     obj.userData.colour(id)
     obj.userData.load = null
+    obj.userData.dents = null
     obj.userData.warp = 0
     obj.userData.steering = steering
     obj.userData.inCoach = false
@@ -187,7 +190,6 @@ function windmill(mat) {
 }
 export function life(cast) {
   const mat = solid(),
-    traffic = neighbourhood(),
     cars = motorPool(coachwork()),
     lights = cityLights(),
     spray = wheelSpray(),
@@ -231,7 +233,10 @@ export function life(cast) {
         rider ? roadModel(8, 2, false, true) : null,
       )
       if (rider) coach = body
-      else body.userData.load = p.dynamics
+      else {
+        body.userData.load = p.dynamics
+        body.userData.dents = p.dents
+      }
       body.userData.inCoach = rider && p.driveCam === 2
       body.userData.indicator =
         p.cruise?.urban || p.cruise?.motorway || p.cruise?.canal
@@ -241,36 +246,24 @@ export function life(cast) {
       const paved = motorway || p.dynamics?.rough < 0.35 || inTraffic(p) || streetEdge(p.x, p.z) < 3.113
       spray.vehicle(p.x, surface, p.z, angle, p.v, d, paved ? -body.rotation.x : null)
     }
+    if (incidents.size) disabledCars(p, t, cars, lights, spray)
     sideStreets(p, t)
     convoy(p, t, cars, lights, spray, U)
     if (p.y - ground(p.x, p.z) < 500) {
       visitors(p, t, people)
       bridgeCompany(p, t, people, U.fast.value)
-      traffic(p, t, ({ x, z, angle, brake, seed, d: travel, speed, queued }, axis, dir, i, j, d) => {
-        let lat = axis ? i * X + shift(p.z) - dir * 2.12 - p.x : z - p.z
-        let ahead = axis ? z - p.z : x - p.x
-        if (
-          !queued &&
-          !motorway &&
-          ((p.mode === 'drive' && !p.cruise && !p.assist?.turn) || p.mode === 'tractor')
-        ) {
-          const near = 2.35
-          let side = axis ? -dir : dir
-          let avoid =
-            side *
-            (near + 0.34) *
-            (1 - smooth(0.38, near, Math.abs(lat))) *
-            (1 - smooth(4, 26, Math.abs(ahead)))
-          if (axis) x += avoid
-          else z += avoid
-          d = Math.hypot(x - p.x, z - p.z)
-        }
+      const activeRoad =
+        (p.mode === 'drive' && !p.cruise) || p.mode === 'tractor' || incidents.size ||
+        ((p.mode === 'walk' || p.mode === 'bike') && !p.deck && !p.lift && !p.wet)
+      const pass = activeRoad ? countyRoads.draw : traffic
+      pass(p, t, ({ x, z, angle, brake, seed, d: travel, speed, steer }, axis, dir, i, j, d) => {
+        if (claimed(districtKey(seed))) return
         if (motorway) d = Math.hypot(d, p.y - floor(x, z))
-        if (d < 1.48) return
+        if (!activeRoad && d < 1.48) return
         if (!p.pass || d < p.pass.d) p.pass = { x: x - p.x, z: z - p.z, d, angle }
-        const id = Math.floor(hash(seed, 988231, 71) * 512)
+        const id = finishOf(seed)
         const h = floor(x, z) + 0.024
-        const chassis = cars.place(x, z, angle, h, id, Math.hypot(d, p.y - h), travel, brake)
+        const chassis = cars.place(x, z, angle, h, id, Math.hypot(d, p.y - h), travel, brake, steer || 0)
         const eye = U.eye.value
         const dist = chase || p.mode === 'bike' || p.footView ? Math.hypot(x - eye.x, z - eye.z) : d
         lights.vehicle(eye, chassis, angle, (id >> 4) & 7, dist, brake)

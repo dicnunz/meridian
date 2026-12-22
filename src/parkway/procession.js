@@ -1,3 +1,4 @@
+import { claimed } from '../motors/claims.js'
 import { axleStation, lensFactor, detailAt } from '../motors/platform.js'
 import { localTraffic } from '../counties/flow.js'
 import * as T from 'three'
@@ -28,6 +29,7 @@ export function vehiclesAbove(cars, lamps, spray, mat, batches) {
   let range = 0,
     split = 0
   function put(u, d2) {
+    if (claimed(u.uid)) return
     stats.samples++
     const freight = u.variant >= 8
     if (d2 > split * (freight ? 2.397 : 1)) {

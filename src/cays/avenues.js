@@ -1,6 +1,7 @@
 // Clockwise circulation through the harbour. Each car knows the one
 // ahead on its bank. Slowdowns transmit backward along the queue,
 // including over the seam of a circuit or through a narrow return.
+import { claimed, harbourKey, obstruction, incidents } from '../motors/claims.js'
 import { local, toss, harbourFloor } from './book.js'
 import { routes, mileage, roadAt, align } from './tidalRoad.js'
 const { round, abs, ceil, floor, min, max, sin, cos, sqrt, atan2 } = Math
@@ -172,9 +173,10 @@ function yieldAhead(car, p, room) {
 }
 function forecast(c, p, dt) {
   c.passing = false
-  const lane = c.lane,
-    lead = c.lead
-  let space = delta(lane, lead.d, c.d) - headway,
+  const lane = c.lane
+  let lead = c.lead
+  while (lead !== c && claimed(harbourKey(lead.id))) lead = lead.lead
+  let space = lead === c ? Infinity : delta(lane, lead.d, c.d) - headway,
     speed = lead.velocity
   const controlled = p.cruise?.canal
   if (controlled) {
@@ -192,6 +194,13 @@ function forecast(c, p, dt) {
         p.mode === 'walk' ? 0.0 : (p.v || 0) * (c.fx * sin(p.heading || 0) - c.fz * cos(p.heading || 0))
       space = d
       speed = max(0, projected)
+    }
+  }
+  if (incidents.size) {
+    const d = obstruction(c.x, c.h ?? 3, c.z, c.fx, c.fz, 1.05, 39, harbourKey(c.id)) - 4.62
+    if (d < space) {
+      space = Math.max(0, d)
+      speed = 0
     }
   }
   rules(c, dt, c.speed * c.cruise, space, speed)
@@ -255,6 +264,7 @@ export function circulation() {
   function occupied(x, y, z, r = 0.3, stepping = false) {
     if (!close.length || y > 13 || y < 2.42) return false
     for (let c of close) {
+      if (claimed(harbourKey(c.id))) continue
       if (y < c.h - 0.327 || y > c.h + 3.156) continue
       const u = x - c.x,
         v = z - c.z
@@ -375,6 +385,7 @@ export function circulation() {
       time = undefined
       close.length = 0
     },
+    close,
     get cars() {
       return cars || []
     },

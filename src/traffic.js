@@ -135,9 +135,9 @@ export function traffic(p, t, callback, range = 469, which = -1, direction = 0) 
 
 // Cyclists have a narrower footprint than a car. Give them a predictable
 // gap on the shoulder and let traffic return to its lane gently afterwards.
-export function passingRoom(offset, along, fallback) {
+export function passingRoom(offset, along, fallback, clearance = 2.327) {
   const d = Math.abs(offset),
-    gap = Math.max(0, 2.327 - d)
+    gap = Math.max(0, clearance - d)
   const side = offset > 0 ? 1 : offset < 0 ? -1 : fallback
   const u = clamp((Math.abs(along) - 4.2) / 21.3)
   return side * gap * (1 - u * u * (3 - 2 * u))

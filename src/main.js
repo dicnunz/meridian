@@ -1,3 +1,4 @@
+import { physicalTraffic } from './motors/physical.js'
 import { preparePlant } from './works/town.js'
 import { pumpInterior } from './works/yardstick.js'
 import { matchingView, stationView } from '../lookouts/locations.js'
@@ -650,6 +651,7 @@ async function init() {
       fleetStock,
       roadModel,
       localTraffic,
+      physicalTraffic,
       quayCars,
       motoring,
       motorwayTrip,

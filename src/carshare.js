@@ -125,6 +125,15 @@ export function closeCars(x, z, range = 7) {
   grid = { x, z, list, range: r - 10, version }
   return list
 }
+// Detach a single registration from the procedural parking row. The
+// physics pass updates this pose as the vehicle rolls to rest. A moved
+// city car shares the normal active-car path instead of its static stand.
+export function shiftParked(car) {
+  const d = { ...car, city: false, moved: true, rolling: true }
+  relocated.set(car.id, d)
+  version++
+  return d
+}
 export function carBlocks(x, y, z, r) {
   if (y > 1580) return false
   for (const d of closeCars(x, z)) {
@@ -157,6 +166,7 @@ export function byCar(p) {
   let best,
     score = Infinity
   for (let car of closeCars(p.x, p.z)) {
+    if (car.rolling) continue
     const dx = wrap(p.x - car.x),
       dz = p.z - car.z
     const along = dx * car.s - dz * car.c,
@@ -177,6 +187,7 @@ export function boardAuto(p, car, eye) {
   Object.assign(p, {
     dynamics: null,
     borrow: car,
+    dents: car.dents || null,
     mode: 'drive',
     x: wrap(car.x),
     y: car.y + eye,
@@ -200,7 +211,7 @@ export function boardAuto(p, car, eye) {
     steer: 0,
     switchFoot: 0,
     pressGas: 0,
-    wheelTravel: 0,
+    wheelTravel: car.progress || 0,
     trip: 0,
     wet: false,
     landing: false,
@@ -212,6 +223,7 @@ export function boardAuto(p, car, eye) {
 export function returnToBay(p) {
   if (!p.borrow) return
   const d = p.borrow
+  if (p.dents) d.dents = p.dents
   if (d.moved) relocated.set(d.id, d)
   else relocated.delete(d.id)
   version++
@@ -219,7 +231,8 @@ export function returnToBay(p) {
 }
 export function unload(p, blocked) {
   if (!p.borrow || p.mode !== 'drive') return
-  if (Math.abs(p.v) > 1.251 || p.cruise) return 'Brake to park'
+  if (Math.hypot(p.v, p.dynamics?.lateral || 0, 1.6 * (p.dynamics?.yawRate || 0)) > 1.251 || p.cruise)
+    return 'Brake to park'
   const x = p.x,
     z = p.z,
     y = wheelLevel(x, z)
@@ -236,21 +249,29 @@ export function unload(p, blocked) {
       b = z + u * s - v * c
     return [a, b, wheelLevel(a, b)]
   }
+  // The car may already be resting against another bumper. When it
+  // has not moved since boarding, only the doorway needs fresh space.
+  const sameBay =
+    Math.hypot(wrap(x - p.borrow.x), z - p.borrow.z) < 0.027 && Math.abs(angle - p.borrow.heading) < 0.007
   const side = halfTrack(p.model),
     end = halfLength(p.model) - 0.147,
     axle = axleStation(p.model)
-  for (let u of [-side, 0, side])
-    for (let v of [-end, -axle, 0, axle, end]) {
-      const [a, b, h] = spot(u, v)
-      if (Math.abs(h - y) > 0.333 || blocked(a, h + 1.48, b, 0.239)) return 'Find a clear spot to park'
-    }
+  if (!sameBay)
+    for (let u of [-side, 0, side])
+      for (let v of [-end, -axle, 0, axle, end]) {
+        const [a, b, h] = spot(u, v)
+        if (Math.abs(h - y) > 0.333 || blocked(a, h + 1.48, b, 0.239)) return 'Find a clear spot to park'
+      }
   for (let u of [-1.94, 1.94, -1.583, 1.583, -2.32, 2.32])
     for (let v of [0.32, -0.39]) {
       const [a, b, h] = spot(u, v)
       if (Math.abs(h - y) > 0.344 || blocked(a, h + 1.72, b, 0.351)) continue
       const car = registered(p.borrow.id, x, z, angle, p.model * 16 + p.paint)
       car.door = { u, v }
+      car.dents = p.dents
+      car.progress = p.wheelTravel || 0
       car.moved =
+        !!p.dents ||
         p.borrow.moved ||
         Math.hypot(wrap(x - p.borrow.x), z - p.borrow.z) > 0.012 ||
         Math.abs(angle - p.borrow.heading) > 0.01 ||
@@ -298,12 +319,13 @@ export function parkedCars(p, cars, fast, contact) {
       car.y,
       car.colour,
       dist,
-      0,
+      car.progress || 0,
       false,
       0,
       0,
       true,
     )
+    body.userData.dents = car.dents
     if (dist < 57 && contact) contact(car, p.x + dx, body)
   }
 }

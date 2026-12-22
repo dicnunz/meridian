@@ -1,6 +1,7 @@
 import { clearCoat } from '../chrome.js'
 import { turningMetal } from '../motors/rubber.js'
-export const moving = `
+import { creases, paintLoss } from '../motors/beaten.js'
+export const moving = creases + `
     attribute vec4 tint;
     #ifdef PLATOON
       attribute vec4 positioning,spindle,controls,tone;
@@ -117,9 +118,16 @@ export const moving = `
       vc.a=floor(vc.a+.5)+.31*occluded;
       local=q;
       #ifndef PLATOON
-        if(alloy || vc.a==55.){
+        if(alloy || castingId==55. || castingId==61. || castingId==160.){
           q.y+=sign(rest.x*rest.z)*chassisLoad.w;
         }else{
+          if(dot(crush0.zw,crush0.zw)>.0&&(castingId<73.||castingId>109.)&&(castingId<144.||castingId==149.||castingId>=157.)){
+            foldMetal(crush0,scrapes.x,local,q,n);
+            foldMetal(crush1,scrapes.y,local,q,n);
+            foldMetal(crush2,scrapes.z,local,q,n);
+            // The thin registration bows out of the bent carrier.
+            if(castingId==56.)q.z+=sign(local.z)*min(.027,.181*length(local-q));
+          }
           // Rotate the suspended parts around the roll centre. Keep
           // the wheel contacts and the shaft at the pavement height.
           vec2 lift=vec2(-chassisLoad.y,chassisLoad.x);
@@ -149,6 +157,7 @@ export const moving = `
 export const coating =
   clearCoat +
   turningMetal +
+  paintLoss +
   `
     varying vec4 vc;
     varying vec2 st;
@@ -236,7 +245,7 @@ export const coating =
          vec3 diode=rear?vec3(1.94,.024,.009):vec3(1.353,1.506,1.739);
          float current=drive.z<-.5?0.:(.29+.73*(1.-day));
          if(rear)current=.64*current+max(0.,drive.z);
-         if(local.x*indicator<-.568){diode=vec3(1.985,.689,.023);current=1.43;}
+         if(local.x*indicator<-.568||abs(indicator)>1.5){diode=vec3(1.985,.689,.023);current=1.43;}
          emission+=diode*current*layers.b;
       }
       if(id==50.||id==49.)c*=enamel.rgb;
@@ -426,7 +435,7 @@ export const coating =
       if(id==54.)emission=vec3(1.21,1.235,1.24)*(.22+1.09*(1.-day));
       if(id==57.)emission=vec3(.9,.29,.035)*(.119+.61*(1.-day));
       if(drive.z<-.5&&(id==52.||id==54.||id==57.))emission=vec3(.0);
-      if((id==57.||id==52.||id==54.)&&local.x*indicator<-.625){
+      if((id==57.||id==52.||id==54.)&&(local.x*indicator<-.625||abs(indicator)>1.5)){
         c*=.24;
         emission=vec3(2.7,1.138,.047);
       }
@@ -437,13 +446,21 @@ export const coating =
          if(aft)litUp=.623*litUp+max(.0,drive.z);
          vec3 diode=aft?vec3(1.87,.031,.008):vec3(1.306,1.521,1.75);
          emission+=diode*litUp;
-         if(local.x*indicator<-.551)emission=vec3(2.06,.773,.053);
+         if(local.x*indicator<-.551||abs(indicator)>1.5)emission=vec3(2.06,.773,.053);
       }
       if(id==56.){
         vec2 uv=(vec2(mod(enamel.w,8.),15.-floor(enamel.w*.125))+.008+.984*st)*vec2(.125,.0625);
         c=texture2D(registry,uv).rgb;
         emission=c*.17*(1.-day);
       }
+      #ifndef PLATOON
+      if(dot(crush0.zw,crush0.zw)>.0&&id!=55.&&(id<73.||id>=120.)&&(id<144.||id==149.||(id>=157.&&id<160.))){
+        float px=length(fwidth(local))*.685;
+        abrasion(crush0,scrapes.x,local,id,px,c,emission,alpha);
+        abrasion(crush1,scrapes.y,local,id,px,c,emission,alpha);
+        abrasion(crush2,scrapes.z,local,id,px,c,emission,alpha);
+      }
+      #endif
       float under=.582+.418*smoothstep(.004,.489,local.y);
       // Short-range accessibility affects diffuse and bounced light.
       // The sun still comes from the live moving shadow and the emitters

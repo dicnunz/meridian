@@ -212,7 +212,11 @@ function roll(h, a, w, ctrl, speed, pedal, brake, sport, dt, friction, grade, ro
   // solution. During a collision the impulse must remain free to rotate.
   const rolling = ease(1.67, 6.46, s)
   let angular = w.yawRate + yaw * dt
-  const low = (1 - rolling) * (1 - ease(0.76, 4, abs(w.lateral))) * (1 - exp(-dt * 29))
+  const low =
+    (1 - ease(0.12, 0.82, w.impact)) *
+    (1 - rolling) *
+    (1 - ease(0.76, 4, abs(w.lateral))) *
+    (1 - exp(-dt * 29))
   const rollingRate = clamp((tan(steer) * speed) / a.length, -peak / max(0.55, s), peak / max(0.55, s))
   angular = mix(angular, rollingRate, low)
   const change = (angular + w.yawRate) * 0.5 * dt

@@ -1,6 +1,7 @@
 // One set of positions for collision, braking, sound and the renderer.
 // Only cars around the player keep mutable state. The farthest vehicles
 // use the same distance and palette as the near, fully modelled ones.
+import { claimed, beltKey } from '../motors/claims.js'
 import { X, Z, wrap, ground } from '../land.js'
 import { widths, lengths } from '../parkway/roster.js'
 import { suburbs } from './form.js'
@@ -20,7 +21,7 @@ function place(out, car, d) {
   out.camber = -across
   out.curve = Math.tan(out.steer) / 2.931
   out.variant = car.style >> 4
-  out.uid = 7744112 + car.key
+  out.uid = beltKey(car.key)
   out.id = car.style
   out.width = widths[out.variant]
   out.length = lengths[out.variant]
@@ -93,6 +94,9 @@ export function localFleet() {
           obj.speed = a.actual
           wheelsAt(obj)
           obj.key = a.car.key
+          obj.uid = beltKey(a.car.key)
+          obj.id = a.car.style
+          obj.mileage = a.mileage
           obj.cover = widths[a.car.style >> 4] * 0.5
           obj.stopped = a.red
           active.push(obj)
@@ -103,6 +107,7 @@ export function localFleet() {
   }
   function barrier(x, y, z, r) {
     for (let c of active) {
+      if (claimed(c.uid)) continue
       const dx = wrap(x - c.x),
         dz = z - c.z
       if (abs(dx) > 3 + r || abs(dz) > 3 + r || y > c.y + 3.238 || y < c.y - 0.421) continue

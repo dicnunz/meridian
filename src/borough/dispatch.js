@@ -1,6 +1,9 @@
 import { crossingParties } from './footways/cross.js'
 import { crossingReserved } from './semaphore.js'
 import { hash } from '../land.js'
+import { bell } from '../bell/survey.js'
+import { grade } from './grade.js'
+import { incidents, obstruction, claimed, capitalKey } from '../motors/claims.js'
 import { clamp } from './axis.js'
 import { state, stopAtRail, gateClosed } from './timing.js'
 import { cityRoutes, overlap, cornerSpeed, pick, frameAt, wheelLine } from './routes.js'
@@ -145,6 +148,30 @@ function approach(d, viewer) {
   if (abs(offset) < w && abs(side) < w + 6.5 && f < max(10, d.speed * 2.761)) return max(0, f - back)
   return Infinity
 }
+const sight = { p: [0, 0], v: [0, 0], s: 0 }
+function roadClear(d, viewer) {
+  let space = approach(d, viewer)
+  if (!incidents.size) return space
+  const r = d.run
+  const first = r.link.junction.p,
+    last = r.link.partner.p
+  // Intersections and bridges can cross without sharing a surface.
+  for (const e of incidents.values()) {
+    const x = e.body.x - bell.x,
+      z = e.body.z - bell.z
+    if (
+      abs(x - 0.5 * (first[0] + last[0])) > 0.5 * abs(last[0] - first[0]) + 84 ||
+      abs(z - 0.5 * (first[1] + last[1])) > 0.5 * abs(last[1] - first[1]) + 84
+    )
+      continue
+    const a = frameAt(d, d.s, sight)
+    const y = grade(a.p[0], a.p[1])
+    const gap = obstruction(a.p[0] + bell.x, y, a.p[1] + bell.z, a.v[0], a.v[1], 1.049, 64)
+    space = min(space, max(0, gap - 4.168))
+    break
+  }
+  return space
+}
 function sorted(a, b) {
   return b.s - a.s
 }
@@ -213,6 +240,17 @@ export function trafficControl(network = cityRoutes(), amount = 1) {
   function simulate(t, viewer) {
     tick++
     for (let row of population) row.length = 0
+    if (incidents.size) {
+      for (let i = drivers.length - 1; i >= 0; i--) {
+        const d = drivers[i]
+        if (!d.hero && claimed(capitalKey(d.id))) {
+          // No driver or junction reservation may outlive a car
+          // that the rigid-body solver has taken off its route.
+          d.removed = true
+          drivers.splice(i, 1)
+        }
+      }
+    }
     for (let d of drivers) population[d.run.id].push(d)
     requests.length = 0
     for (let row of locks) if (row.length) prune(row)
@@ -255,7 +293,7 @@ export function trafficControl(network = cityRoutes(), amount = 1) {
         target = min(target, sqrt(5.681 * max(0, r - 1.63) + d.corner * d.corner))
         if (!d.granted) free = max(0, r - f.stop)
         const gate = f.gate
-        const walker = approach(d, viewer)
+        const walker = roadClear(d, viewer)
         const arrival = d.arrival && d.visits === d.arrival.visit
         if (arrival) free = min(free, max(0, d.arrival.s - d.s))
         if (gate && !d.tGate) {
