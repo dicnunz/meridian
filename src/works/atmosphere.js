@@ -21,7 +21,7 @@ float roomAir(vec3 p){
 }
 `
 const depth=62
-const phase=`
+export const volumeSection=`
 precision highp sampler2DShadow;
 uniform sampler2DShadow quaySun;
 uniform vec4 hazeStep;
@@ -84,7 +84,12 @@ void main(){
      vec3 p=worksEye+D*t;
      vec3 s=a+b*t;
      offset=rotate*offset;
-     s.xy+=offset*cone*sqrt(fract(phase+float(j)*.618034));
+     // A weathered pane passes a clear image and diffuses a second,
+     // wider lobe. Preserve the narrow slats next to the window but
+     // let the reflected light reach the dust behind a sash.
+     float u=fract(phase+float(j)*.618034);
+     float ring=j==0?12.63:(j==1&&QUALITY>4?4.163:1.469);
+     s.xy+=offset*cone*(ring*sqrt(u));
      float lo=texture(quaySun,s);
      float main=(1.-smoothstep(10.38,11.22,abs(p.x)))*(1.-smoothstep(24.78,25.98,abs(p.z)));
      float top=1.-smoothstep(10.9,12.46,p.y-.43*(10.8-abs(p.x)));
@@ -183,7 +188,7 @@ export function plantAtmosphere(u,width=304,height=174,quality=5,hdr=true){
  u.flight={value:new T.Matrix3()}
  const inv=new T.Matrix3()
  const layer=new T.ShaderMaterial({
-   vertexShader:vertex,fragmentShader:phase,uniforms:{
+   vertexShader:vertex,fragmentShader:volumeSection,uniforms:{
      foundryFrame:u.foundryFrame,quaySun:u.quaySun,worksEye:u.worksEye,
      clock:u.clock,day:u.day,storm:u.storm,sun:u.sun,siteMetric:u.siteMetric,hazeStep:step,inverseFlight:{value:inv}
    },defines:{...packing,QUALITY:quality},

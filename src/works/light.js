@@ -171,9 +171,9 @@ vec3 siteMist(vec3 rgb,vec3 p,vec3 I,float d){
  float daylight=day*(1.-.881*storm);
  vec3 energy=tintedSun()*vec3(1.158,1.091,.826)*(daylight*scatter)
     +vec3(1.,.567,.212)*(.216*(1.-daylight));
- vec3 glowIn=mix(vec3(.012,.026,.061),vec3(.035,.048,.099),day);
+ vec3 glowIn=mix(vec3(.012,.026,.061),vec3(.056,.069,.097),day);
  float thickness=densityThrough(I,d);
- float optical=thickness*.0181;
+ float optical=thickness*.01867;
  vec3 halo=(1.-exp(-optical))*energy;
  return rgb*(1.-depth*.803*envelope)+envelope*(glowIn*depth+halo);
 }
@@ -428,7 +428,11 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
   float pool=texture(worksScan,vec3(p.xz*vec2(.094,.134)+vec2(.321,.546),9.)).r;
   float runoff=1.-smoothstep(1.1,4.314,abs(p.x-1.684));
   float cracks=crease(p.xz*2.576);
-  float mask=2.83*(.303-pool)+.338*crease(p.xz*.661)+.106*stain+.137*runoff+.118*storm;
+  float mask=2.83*(.303-pool)+.338*crease(p.xz*.661)+.106*stain+.157*runoff+.118*storm;
+  if(layer==1){
+    float water=crease(p.xz*vec2(.49,.205)+2.1951);
+    mask+=runoff*(smoothstep(.391,.731,water)*.159-.027);
+  }
   mask+=.121*(cracks-.512);
   moisture=smoothstep(.242,.331,mask-.197*micro.b);
   float disturbed=.0;
@@ -462,13 +466,16 @@ vec3 ggxCoat(vec3 N,vec3 V,vec3 L,float roughness,vec3 F){
 }
 ${blackbody}
 vec3 waterMirror(vec3 p,vec3 n,float rough,vec3 fallback){
- vec4 clip=quayProject*vec4(p,1.);
- vec2 v=clip.xy/(max(.013,clip.w))*.5+.5;
- v+=n.xz*vec2(.056,.036);
+ // Project the perturbed ray into the mirror camera, so the ripple
+ // tilts the image in the right direction as the player turns.
+ vec3 I=normalize(p-worksEye);
+ vec3 direction=reflect(I,normalize(mix(vec3(.0,1.,.0),n,.673)));
+ vec4 clip=quayProject*vec4(p+direction*5.1,1.);
+ vec2 v=clip.xy/max(.013,clip.w)*.5+.5;
  vec2 edge=min(v,1.-v);
  float f=smoothstep(.0,.037,min(edge.x,edge.y));
  if(f<.001||worksMirror)return fallback;
- float lod=clamp(rough*10.26-1.143,.0,5.64);
+ float lod=clamp(rough*10.13-1.419,.0,5.64);
  vec3 a=textureLod(basinImage,v,lod).rgb;
  return mix(fallback,a,f);
 }
@@ -551,7 +558,7 @@ void main(){
  vec3 N=skin.normal;
  float cosSun=dot(n,sun);
  float shade=cosSun>.0?directPlant(p,n,cosSun):.0;
- vec3 key=tintedSun()*(4.24*shade*day*(1.-.899*storm));
+ vec3 key=tintedSun()*(5.27*shade*day*(1.-.899*storm));
  vec3 returnLight=indirectPlant(p,N);
  vec3 R=reflect(-V,N);
  float nl=max(.0,dot(N,sun));
