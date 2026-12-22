@@ -1,6 +1,7 @@
 // A rolled, five-pointed blade. The same outline is rasterised for
 // the window shadows, the player and the mirror in the wet tiles.
 import * as T from 'three'
+import {formName,cutLeaf,measuredPoint,measuredColour} from './lamina.js'
 const margin=[
  [.181,-.082],[.313,-.041],[.457,.068],[.311,.135],[.396,.22],
  [.462,.296],[.55,.452],[.32,.392],[.255,.371],[.214,.45],
@@ -61,7 +62,7 @@ const silver=(()=>{
 export function hedgeGeometry(part){
  const g=new T.InstancedBufferGeometry()
  g.name=part.name
- const form=part.options.blade==='silver'?silver:ivy
+ const form=part.options.blade===formName?cutLeaf:part.options.blade==='silver'?silver:ivy
  g.setAttribute('position',new T.BufferAttribute(form.points,3))
  g.setAttribute('normal',new T.BufferAttribute(form.normals,3))
  g.setIndex(new T.BufferAttribute(form.order,1))
@@ -103,9 +104,12 @@ vec3 lakeBreeze(vec3 p,float t){
 export const leafProjector=`
 ${branchWind}
 attribute vec4 leafRoot,leafAxis,leafGuide,leafTint;
+${measuredPoint}
 vec3 bladePoint(inout vec3 N){
  vec3 g=leafRoot.xyz;
  if(g.x>11.977)g+=lakeBreeze(g,clock);
+ if(abs(leafTint.w)>=16.)return measuredBlade(g,N);
+ specimenST=position.xy;
  vec3 a=leafAxis.xyz,b=leafGuide.xyz;
  vec3 z=cross(a,b);
  float var=leafGuide.w;
@@ -140,6 +144,7 @@ void main(){
 }
 `
 export const bladeColour=`
+${measuredColour}
 // Distances to the three middle nerves and their laterals. Fine
 // markings fall away with the projected diameter of the blade.
 float venation(vec2 p,vec2 q){
@@ -155,6 +160,12 @@ void main(){
  vec3 V=worksEye-wPoint;
  float dist=max(.001,length(V));V/=dist;
  vec3 n=normalize(wNormal);
+ if(abs(wTex.w)>=16.){
+   vec3 light=specimenLight(wPoint,V,n,dist);
+   if(worksMirror){gl_FragColor=vec4(light,1.);return;}
+   exposePlant(light,1.,-V,dist);
+   return;
+ }
  vec3 N=n*(dot(n,V)>.0?1.:-1.);
  float forward=dot(sun,N);
  float ndv=lim(dot(N,V));

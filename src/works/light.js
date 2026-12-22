@@ -64,7 +64,7 @@ void main(){
   #ifdef VINE
     p=bladePoint(wNormal);
     wPaint=leafTint;
-    wTex=vec4(position.xy,leafGuide.w,leafTint.w);
+    wTex=vec4(specimenST,leafGuide.w,leafTint.w);
   #else
   engineTrack(p,wNormal,receipt,clock);
   woodMotion(p,pigment,clock);
@@ -239,7 +239,8 @@ void exposePlant(vec3 c,float alpha,vec3 eyeRay,float d){
 `
 const material=`
 #ifdef POLISHED
-uniform sampler2D millPond,displacementField;
+uniform sampler2D millPond,displacementField,leafCast;
+uniform vec4 driftBox;
 uniform vec4 waterWindow;
 uniform vec4 capillary[12],capillaryBox;
 uniform int capillaryCount;
@@ -317,6 +318,7 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
  vec2 uv=wTex.xy;
  vec2 dx=dFdx(uv),dy=dFdy(uv);
  mat3 frame=plantFrame(normW,dFdx(p),dFdy(p),dx,dy);
+ #ifndef POLISHED
  if(code==${M.canvas.id}||code==${M.drill.id}){
    bool heavy=code==${M.canvas.id};
    vec2 dims=heavy?vec2(2.39,1.91):vec2(.626,.361);
@@ -396,6 +398,7 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
    vec3 faded=mix(pigment,brown,.037)*marks;
    return Skin(faded*faded,normalize(frame*vec3(brush*.64,1.)),.687+.168*patina,.0,.0,.98);
  }
+ #endif
  vec3 view=vec3(dot(V,frame[0]),dot(V,frame[1]),max(.146,dot(V,normW)));
  #ifdef POLISHED
  mat2 flagFrame=mat2(1.);
@@ -744,6 +747,19 @@ void main(){
  #else
  float shade=cosSun>.0?directPlant(p,n,cosSun):.0;
  #endif
+ float occlusion=1.;
+ #ifdef POLISHED
+ if(driftBox.w>.0&&n.y>.9&&abs(p.y)<.018){
+    vec2 uv=(p.xz-driftBox.xy)*driftBox.z;
+    vec2 ed=abs(uv-.5);
+    float fade=1.-smoothstep(.294,.398,max(ed.x,ed.y));
+    if(fade>.0){
+       vec2 imprint=textureLod(leafCast,uv,.0).rg*fade;
+       shade*=1.-.986*imprint.g;
+       occlusion=1.-.924*imprint.r;
+    }
+ }
+ #endif
  vec3 key=tintedSun()*(5.27*shade*day*(1.-.899*storm));
  vec3 returnLight=indirectPlant(p,N);
  vec3 R=reflect(-V,N);
@@ -834,6 +850,7 @@ void main(){
    c+=red*(red+.173)*(.714+.539*skin.water);
  }
  #endif
+ c*=occlusion;
  if(worksState.z>.5){
   if(worksState.z<1.5)c=.125*(1.+N);
   else if(worksState.z<2.5)c=vec3(shade);

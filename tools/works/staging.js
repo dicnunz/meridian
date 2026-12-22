@@ -1,8 +1,11 @@
 import {bedHeight} from '../../src/works/folio.js'
 import * as T from 'three'
 import {stockRoom,chooseSet} from '../../src/works/locker.js'
+import {windowGroups} from '../../src/works/sight.js'
 import {verdure} from '../../src/works/growth.js'
 import {hedgeCaster,hedgeGeometry,detailLeaf} from '../../src/works/leaves.js'
+import {scuff} from '../../src/works/scuff.js'
+import {plantMaps} from '../../src/works/lamina.js'
 import {wetStone} from '../../src/works/puddles.js'
 import {condensate,beadVertex,beadFragment} from '../../src/works/beads.js'
 import {steamGeometry,steamVertex,steamFragment} from '../../src/works/steam.js'
@@ -41,7 +44,7 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
    noise.needsUpdate=true
    return noise
  }):null
- const settling=wetStone(url,quality)
+ const settling=wetStone(url,quality),nursery=plantMaps(url,quality)
  const maps=scanArray(url,quality),plates=plateImage(url,quality)
  const tools=apparatus(url,quality),stockSheet=plateImage(url,Math.min(quality,1),'folio',2048,bedHeight)
  const stock=new Uint16Array(await (await fetch(url('rigging.dat'))).arrayBuffer())
@@ -52,13 +55,13 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
  const things=[]
  const depth=new T.ShaderMaterial({colorWrite:false,side:T.DoubleSide,
    uniforms:{clock:u.clock},vertexShader:casterVertex,fragmentShader:'void main(){gl_FragColor=vec4(1.);}'})
- const leafDepth=depth.clone();leafDepth.uniforms=depth.uniforms;leafDepth.vertexShader=hedgeCaster
+ const leafDepth=depth.clone();leafDepth.uniforms=u;leafDepth.vertexShader=hedgeCaster
  const reflection=new T.WebGLRenderTarget(Math.max(w,848),Math.max(h,477),{
   minFilter:T.LinearMipMapLinearFilter,magFilter:T.LinearFilter,generateMipmaps:true,
   type:packed?T.UnsignedByteType:T.HalfFloatType,format:T.RGBAFormat,
  })
  const mirror=new T.PerspectiveCamera()
- for(let part of verdure(source)){
+ for(let part of windowGroups(verdure(source))){
   const options=part.options
   const key=options.custody?'shop':options.leaf?'leaf':options.glass?'glass':options.polished?'floor':options.liquid?'liquid':'solid'
   let mat=materials.get(key)
@@ -104,7 +107,7 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
  drops.userData.options={transparent:true,liquid:true}
  env.add(drops);things.push(drops)
  const water=await settling
- Object.assign(u,await tools,water.uniforms)
+ Object.assign(u,await tools,water.uniforms,await nursery)
  u.worksScan.value=await maps
  u.foundryType.value=await plates
  u.printedStock.value=await stockSheet
@@ -116,6 +119,8 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
    console.error('GLSL',v,f)
  }
  renderer.info.autoReset=false
+ const litter=scuff(things,water.film,u,quality)
+ let scattered=false
  const contact=closeSun(u,env,things,depth,quality===2?0:quality?1152:1792)
  let previousHour=-1,previousTime=-1
  const clear=new T.Color()
@@ -142,6 +147,11 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
   u.storm.value=weather
   u.day.value=T.MathUtils.smoothstep(Math.cos(t),-.24,.29)
   u.worksState.value.set(level,sheet?sheet.size/sheet.rows:0,contrast,1)
+  if(boots===3&&time>=4&&!scattered){
+    litter.contact(4.687,18.626,0,1,4,4.23)
+    scattered=true
+  }
+  litter.update(cam.position.fromArray(eye),time,weather,u.sun.value)
   const start=performance.now()
   renderer.info.reset()
   if(previousHour!==hour||previousTime!==time){

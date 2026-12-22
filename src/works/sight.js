@@ -15,6 +15,7 @@ export function eyeBox(box,dx,dy,dz,local,fat=.04){
  return box
 }
 export function spaceForMotion(geometry,options){
+ if(options.drift)return geometry.boundingBox
  const b=geometry.boundingBox.clone()
  if(options.animated){
    if(geometry.name==='rotor'){
@@ -33,7 +34,7 @@ export function spaceForMotion(geometry,options){
 export function windowGroups(parts){
  const result=[]
  for(const part of parts){
-   if(!part.options.leaf||part.name!=='garden'){result.push(part);continue}
+   if(!part.options.leaf||part.name!=='garden'&&!part.options.drift){result.push(part);continue}
    const spans=new Map()
    const data=part.data
    for(let offset=0;offset<data.length;offset+=16){
@@ -43,7 +44,7 @@ export function windowGroups(parts){
      spans.set(row,span)
    }
    for(let [row,span] of spans){
-     result.push({name:'garden'+(3+row),data:new Float32Array(span),options:part.options})
+     result.push({name:part.name+((part.options.drift?4:3)+row),data:new Float32Array(span),options:part.options})
    }
  }
  return result

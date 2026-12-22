@@ -1,3 +1,4 @@
+import {windrows} from './drift.js'
 // Trained ivy in the lee of the piers, on the water side. Long laterals
 // follow the masonry. Their fingers trail into the translucent panes.
 // Each shoot carries its own colour, growth direction and live leaf ages.
@@ -167,46 +168,27 @@ function shoots(g,parts,seed){
      ramble([start,root,bend,end],.0046,{sign:-1,size:.137,space:.062,pairs:.36})
    }
  }
- return {train,shelf,fallen:(x,y,z,n,span,drift)=>{
-   // Dry russet and olive blades collect against the kerb. Their
-   // petioles and folded edges stay on the three-dimensional floor.
-   for(let j=0;j<n;j++){
-     const a=TAU*rng(),rad=rng()**1.52
-     const dx=span*rad*Math.cos(a),dz=drift*rad*Math.sin(a)
-     const scale=between(.046,.143)
-     const q=rng()*TAU
-     leaf([x+dx,y+.0021+.005*rng(),z+dz],Y,[Math.cos(q),0,Math.sin(q)],scale,
-      digest(rng,wet),rng(),0,-1-rng())
-   }
- }}
+ return {train,shelf}
 }
 export function growth(g){
  birches(g)
- const train=[],yard=[],dead=[]
+ const train=[],yard=[]
  g.batch('runners',{noBake:true},()=>{
     const shootsEast=shoots(g,train,3761)
     for(let [i,[z,h]] of climbers.entries())shootsEast.train(z,h,i)
     const windows=shoots(g,yard,20636)
     for(let [z,s,l] of [[-20.1,-1,1.432],[-1.72,1,1.155],[8.814,-1,1.611],[12.512,1,1.272],[20.037,1,1.426]])windows.shelf(z,s,l)
-    const flakes=shoots(g,dead,1297)
-    for(let [x,z,n,span,d] of [
-      [9.413,18.442,63,.391,1.47],[9.254,-8.064,31,.684,1.804],
-      [9.48,-2.832,28,.287,1.141],[8.915,4.021,49,1.323,2.046],
-      [3.391,24.369,34,.374,1.214],[7.014,23.743,38,.644,1.416],
-      [4.632,18.722,26,1.764,3.914],[5.178,-24.628,43,1.414,1.212],
-      [3.644,-7.964,14,.564,2.316],[6.292,-6.224,28,2.682,1.364]
-    ])flakes.fallen(x,0,z,n,span,d)
     g.current.foliage=[
       ['garden',new Float32Array(train)],
       ['sill',new Float32Array(yard)],
-      ['loam',new Float32Array(dead)]
+      ['loam',windrows(),'herbarium']
     ]
  })
 }
 export function verdure(parts){
  const pass=[]
  for(let part of parts)if(part.foliage){
-   for(const [name,data,blade] of part.foliage)pass.push({name,data,options:{leaf:true,noBake:true,blade}})
+   for(const [name,data,blade] of part.foliage)pass.push({name,data,options:{leaf:true,noBake:true,blade,drift:name==='loam'}})
  }
  return parts.concat(pass)
 }

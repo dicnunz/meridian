@@ -6,6 +6,8 @@ import {eyeBox,spaceForMotion,roomMirror} from './sight.js'
 import {chooseSet} from './locker.js'
 import {hedgeCaster,hedgeGeometry,detailLeaf} from './leaves.js'
 import {installWater} from './tread.js'
+import {scuff} from './scuff.js'
+import {plantMaps} from './lamina.js'
 import {wetStone} from './puddles.js'
 import {condensate,beadVertex,beadFragment} from './beads.js'
 import {steamGeometry,steamVertex,steamFragment} from './steam.js'
@@ -71,11 +73,10 @@ export function preparePlant(){
  const bank=workerSheets?build.then(result=>result.bank):Promise.resolve()
  const loaded=Promise.all([build,bank.then(b=>scanArray(url,plan.level,b)),plateImage(url,plan.level),
    bank.then(b=>apparatus(url,plan.level,b)),
-   plateImage(url,Math.min(1,plan.level),'folio',2048,bedHeight),wetStone(url,plan.level),decodeBanks(url,sheet,null,u)])
+   plateImage(url,Math.min(1,plan.level),'folio',2048,bedHeight),wetStone(url,plan.level),plantMaps(url,plan.level),decodeBanks(url,sheet,null,u)])
  return async()=>{
-  const [result,scans,plates,tools,leaves,water]=await loaded
-  Object.assign(u,tools,water.uniforms)
-  installWater(water.film,u.storm)
+  const [result,scans,plates,tools,leaves,water,botany]=await loaded
+  Object.assign(u,tools,water.uniforms,botany)
   u.foundryType.value=plates
   u.printedStock.value=leaves
   u.worksScan.value=scans
@@ -145,7 +146,7 @@ function spawn(parts,u,plan,water){
  })
  const depth=new T.ShaderMaterial({colorWrite:false,side:T.DoubleSide,
    uniforms:{clock:u.clock},vertexShader:casterVertex,fragmentShader:'void main(){gl_FragColor=vec4(1.);}'})
- const leafDepth=depth.clone();leafDepth.uniforms=depth.uniforms;leafDepth.vertexShader=hedgeCaster
+ const leafDepth=depth.clone();leafDepth.uniforms={clock:u.clock,nurseryCuts:u.nurseryCuts};leafDepth.vertexShader=hedgeCaster
  const fog=plantAtmosphere(u,plan.level?194:320,plan.level?114:184,plan.level?3:5,hdr)
  // Common uniforms may be created later during world streaming. Only
  // this district owns the decal plate and secondary lighting targets.
@@ -257,6 +258,8 @@ function spawn(parts,u,plan,water){
      covered.push(proxy)
    }
  }
+ const litter=scuff(covered,water.film,siteUniforms,plan.level)
+ installWater(water.film,u.storm,litter)
  const contact=closeSun(u,local,covered,depth,[1792,1152,0][plan.level])
  const waterView=new T.Frustum()
  const direct=stationShadow(shadow,u,local,covered,depth,leafDepth,plan.level)
@@ -290,6 +293,7 @@ function spawn(parts,u,plan,water){
   const previous=renderer.getRenderTarget(),now=U.clock.value
   water.update(eye,now,u.storm.value)
   beads.update(eye,now,water.film)
+  litter.update(eye,now,u.storm.value,u.sun.value)
   camera.updateMatrixWorld()
   u.motePlane.value.set(2./(Math.max(1,U.pixels.value.y)*camera.projectionMatrix.elements[5]),1.)
   closePose.copy(eye)
@@ -358,5 +362,5 @@ function spawn(parts,u,plan,water){
   renderer.setRenderTarget(previous)
   if(indoors)fog.update(renderer,camera)
  }
- scene.userData.pumphouse={draw,prepare,all,covered,sheet,shadow,fog,direct,contact}
+ scene.userData.pumphouse={draw,prepare,all,covered,sheet,shadow,fog,direct,contact,litter}
 }

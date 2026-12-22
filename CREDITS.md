@@ -245,6 +245,15 @@ The surface library uses photographic scans from [Poly Haven](https://polyhaven.
 - [Worn Concrete Floor](https://polyhaven.com/a/worn_concrete_floor) by Dimitrios Savva
 - [Peeling Painted Wall](https://polyhaven.com/a/peeling_painted_wall) by Dimitrios Savva
 
+### Leaves and window gardens
+
+The 36 blade profiles and the associated color, normal, roughness and opacity atlas use the following material scans from [Poly Haven](https://polyhaven.com/license), all released under CC0.
+
+- [Calathea Orbifolia 01](https://polyhaven.com/a/calathea_orbifolia_01), [Anthurium Botany 01](https://polyhaven.com/a/anthurium_botany_01) and [Nettle Plant](https://polyhaven.com/a/nettle_plant) by Rob Tuytel and Rico Cilliers
+- [Shrub 04](https://polyhaven.com/a/shrub_04) by Rico Cilliers
+- [Searsia Lucida](https://polyhaven.com/a/searsia_lucida) by James Ray Cock and Jenelle van Heerden
+- [Periwinkle Plant](https://polyhaven.com/a/periwinkle_plant) by Amal Kumar
+
 ### Maintenance stores and equipment
 
 The following [Poly Haven](https://polyhaven.com/license) models and material maps are released under CC0. The station uses locally packed geometry with three levels of detail and physically based surface maps.
