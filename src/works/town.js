@@ -55,11 +55,13 @@ export function preparePlant(){
    navigator.deviceMemory,window.matchMedia('(pointer: coarse)').matches)
  const url=n=>files[n]
  const u=Object.assign(worksUniforms(),{clock:U.clock,civicHour:U.civicHour,sun:U.sun,day:U.day,gold:U.gold,storm:U.storm})
- const loaded=Promise.all([job(),scanArray(url,plan.level),plateImage(url,plan.level),apparatus(url,plan.level),decodeBanks(url,sheet,null,u)])
+ const loaded=Promise.all([job(),scanArray(url,plan.level),plateImage(url,plan.level),apparatus(url,plan.level),
+   plateImage(url,Math.min(1,plan.level),'folio',2048),decodeBanks(url,sheet,null,u)])
  return async()=>{
-  const [result,scans,plates,tools]=await loaded
+  const [result,scans,plates,tools,leaves]=await loaded
   Object.assign(u,tools)
   u.foundryType.value=plates
+  u.printedStock.value=leaves
   u.worksScan.value=scans
   spawn(result.parts,u,plan)
  }

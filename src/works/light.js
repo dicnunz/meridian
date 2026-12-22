@@ -91,7 +91,7 @@ uniform vec4 siteMetric,worksState;
 uniform mat4 foundryFrame,quayProject;
 uniform sampler2DShadow quaySun;
 uniform sampler2DArray worksScan;
-uniform sampler2D basinImage,foundryBounce,foundryGas,foundryLamp,foundryType;
+uniform sampler2D basinImage,foundryBounce,foundryGas,foundryLamp,foundryType,printedStock;
 uniform bool worksMirror;
 uniform float switchTime;
 #ifdef TEST_PLANT
@@ -230,6 +230,34 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
  vec2 uv=wTex.xy;
  vec2 dx=dFdx(uv),dy=dFdy(uv);
  mat3 frame=plantFrame(normW,dFdx(p),dFdy(p),dx,dy);
+ if(code==${M.faience.id}||code==${M.letterpress.id}){
+   vec3 pigment=textureGrad(printedStock,uv,dx,dy).rgb*wPaint.rgb;
+   vec2 local=vec2(p.x+p.z*.511,p.y+p.x*.177);
+   vec3 salt=texture(worksScan,vec3(local*.978,6.)).rgb;
+   vec3 brown=texture(worksScan,vec3(local*.362,3.)).rgb;
+   float patina=luminaire(salt);
+   vec2 brush=(texture(worksScan,vec3(local*.47,18.)).xy-.5);
+   if(code==${M.faience.id}){
+     // A turned lip in the fired glaze, worn edges and flecks where
+     // salt in the bedding has lifted the colour down to the clay.
+     vec2 tile=fract((vec2(-p.x,p.y)-vec2(6.588,3.773))/.1825);
+     vec2 edge=min(tile,1.-tile);
+     float dt=min(.537,max(length(dx),length(dy))*37.88);
+     float t=min(edge.x,edge.y);
+     float wear=(1.-smoothstep(.012,.034+dt*.7,t))*(1.-dt);
+     float chip=smoothstep(.67,.77,patina*.363+.83*luminaire(brown)+.287*wear);
+     vec3 raw=mix(vec3(.34,.234,.162),salt,.47);
+     vec3 colour=mix(pigment,raw,chip*.848);
+     colour*=.787+patina*.317+.093*luminaire(brown);
+     vec2 rim=sign(tile-.5)*(1.-smoothstep(vec2(.009),vec2(.029+dt*.28),edge))*(1.-dt);
+     vec3 bump=normalize(frame*vec3(.178*rim+brush*.143,1.));
+     float rough=clamp(.397-.176*patina+.41*chip+.071*wear,.183,.778);
+     return Skin(colour*colour,bump,rough,.026,.0,1.-wear*.162);
+   }
+   float marks=.894+.186*patina-.073*(1.-brown.g);
+   vec3 faded=mix(pigment,brown,.037)*marks;
+   return Skin(faded*faded,normalize(frame*vec3(brush*.64,1.)),.687+.168*patina,.0,.0,.98);
+ }
  vec3 view=vec3(dot(V,frame[0]),dot(V,frame[1]),max(.146,dot(V,normW)));
  #ifndef ECONOMY
  if(distance<14.1&&ink.w>.005&&view.z<.933){

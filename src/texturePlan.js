@@ -27,6 +27,7 @@ const onDemand = new Set([
   'toolmark',
   'burnish',
   'plates',
+  'folio',
   'rigging',
   'rubbed',
   'salvage',

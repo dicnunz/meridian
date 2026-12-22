@@ -37,6 +37,7 @@ function shoots(g,parts,seed){
    let dist=0
    const count=points.length-1
    let prev=points[0]
+   const wood=[prev],widths=[r]
    const spacing=options.space||.107
    const side=options.sign||1
    let next=spacing*rng(),hand=rng()<.5?-1:1,phase=TAU*rng()
@@ -53,7 +54,7 @@ function shoots(g,parts,seed){
        const radius=r*(1.003-.796*prog**1.6)
        if(d<.0001)continue
        const forward=norm(sub(p,prev))
-       if(radius>.00138)g.rod(prev,p,radius,r>.018?bark:r>.006?stock:twig,r>.019?6:3,false,radius*(.978-.192*prog))
+       if(radius>.00138){wood.push(p);widths.push(radius)}
        while(next<=dist+d){
          const point=blend(prev,p,(next-dist)/d)
          const along=norm([0,forward[1],forward[2]])
@@ -82,6 +83,7 @@ function shoots(g,parts,seed){
        prev=p;dist+=d
      }
    }
+   if(wood.length>1)g.sweep(wood,widths,r>.018?bark:r>.006?stock:twig,r>.019?6:3)
  }
  function train(z,h,index){
    const ext=11.698, potX=12.091

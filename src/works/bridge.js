@@ -140,8 +140,8 @@ function gallery(g){
  const left=u+.235,right=v-.237
  g.box(u+.112,H-.04,0,.232,.08,2*L,old)
  g.box(v-.113,H-.032,0,.236,.064,2*L,enamel)
- g.box(v-.037,H-.053,0,.03,.308,2*L,M.green)
- g.box(v-.047,H+.083,0,.044,.052,2*L,M.warn)
+ g.box(v-.037,H-.053,0,.03,.308,2*L-.012,M.green)
+ g.box(v-.047,H+.083,0,.044,.052,2*L-.022,M.warn)
  g.accuracy(.311,()=>{
   for(let j=0;j<39;j++){
      const a=left+(right-left)*(j+.5)/39

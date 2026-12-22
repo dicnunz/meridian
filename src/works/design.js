@@ -1,3 +1,4 @@
+import {publicArt} from './artwork.js'
 import {electrics} from './electrics.js'
 import {archiveRoom} from './records.js'
 import {shop} from './shop.js'
@@ -31,6 +32,7 @@ export function construct(){
  rails(g)
  gantry(g)
  benches(g)
+ publicArt(g)
  growth(g)
  const parts=g.finish()
  // The glazing has no lightmap. Preserve its corner coordinates so

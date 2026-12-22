@@ -49,9 +49,16 @@ function backing(g,a,b,y0,y1){
  g.box(c,y,0,w,h,.436,M.masonry,2)
  g.plane([c,y,-.218],[-w,0,0],[0,h,0],plaster)
  if(y0<.011){
-   g.box(c,.478,-.234,w,.947,.051,M.tileDark,12)
-   g.box(c,.083,-.26,w,.168,.055,blue,12)
-   g.box(c,.968,-.251,w,.075,.074,enamel,12)
+   // The returns on the short walls run behind the skirting. Trim
+   // the last length to that face so the enamel never flickers.
+   const trim=(height,offset,h,d,mat)=>{
+     const inset=offset+d*.5-.219
+     const l=a< -24?a+inset:a,r=b>24?b-inset:b
+     g.box((l+r)*.5,height,-offset,r-l,h,d,mat,12)
+   }
+   trim(.478,.234,.947,.051,M.tileDark)
+   trim(.083,.26,.168,.055,blue)
+   trim(.968,.251,.075,.074,enamel)
    g.box(c,.401,.239,w,.812,.087,M.stone,12)
    g.box(c,.827,.257,w,.084,.103,M.keystone,12)
  }

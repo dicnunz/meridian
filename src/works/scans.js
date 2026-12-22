@@ -51,15 +51,15 @@ export async function scanArray(url, level = 0) {
 // Type, numerals and fine engineering drawings share the same paper
 // and enamel sheet. Coordinates are retained in master pixels even
 // when this is downsampled for a low-memory device.
-export async function plateImage(url,level=0){
+export async function plateImage(url,level=0,key='plates',size=4096){
   const im=new Image()
-  im.src=url('plates.webp')
+  im.src=url(key+'.webp')
   await im.decode()
-  if(im.width!==4096||im.height!==4096)throw Error('Incorrect printing sheet dimensions')
+  if(im.width!==size||im.height!==size)throw Error('Incorrect printing sheet dimensions')
   let source=im
   if(level){
     source=document.createElement('canvas')
-    source.width=source.height=4096>>level
+    source.width=source.height=size>>level
     const context=source.getContext('2d',{alpha:false})
     context.imageSmoothingQuality='high'
     context.drawImage(im,0,0,source.width,source.height)

@@ -1,3 +1,4 @@
+import {shoreline} from '../works/bounds.js'
 // A short-range visibility integral for a moving camera. Reconstruct the
 // camera-space hemisphere from the same depth samples that shaded the view.
 // Each azimuth stores a horizon. A farther obstacle can only cover the
@@ -7,18 +8,30 @@ export const hemisphere = `
 vec4 localTransfer(vec3 p,float jitter){
   float z=-p.z;
   if(z>336. || occlusion<=0.)return vec4(0.,0.,0.,1.);
+  // The intake already has a multi-bounce solution on every surface
+  // and a separate light integral in the air. Applying metre-scale
+  // occlusion a second time would darken the shafts between the eye
+  // and the receivers. Keep a little contact for feet and moving parts.
+  float contact=1.;
+  if(abs(eye.z-(${shoreline.z}.0))<410.&&habitat>.5){
+    vec3 q=eye-vec3(${shoreline.x}.0,${shoreline.y},${shoreline.z}.0)+viewToWorld*p;
+    vec3 d=abs(q-vec3(-2.377,5.36,4.27))-vec3(17.611,11.,35.916);
+    float nearField=1.-smoothstep(-.44,1.63,max(max(d.x,d.y),d.z));
+    contact=1.-nearField*(.704+.296*smoothstep(2.3,9.71,z));
+    if(contact<.013)return vec4(.0,.0,.0,1.);
+  }
   vec3 dx=derivative(p,vec2(texel.x,0.)),dy=derivative(p,vec2(0.,texel.y));
   vec3 crossN=cross(dx,dy);
   vec3 n=crossN*inversesqrt(max(1.e-20,dot(crossN,crossN)));
   vec3 outgoing=-p*inversesqrt(max(1.e-9,dot(p,p)));
   if(dot(n,outgoing)<0.) n=-n;
   float pixel=texel.y*2.*tanHalf.y*z;
-  float radius=clamp(.42+.112*z,.36,5.4);
+  float radius=mix(.086,clamp(.42+.112*z,.36,5.4),contact);
   float maxStep=clamp(radius/max(.0001,pixel),4.,67.);
-  int rays=compactDepth?4:reduced?5:7;
-  int levels=compactDepth?2:reduced?3:4;
+  int rays=compactDepth||contact<.41?4:reduced?5:7;
+  int levels=compactDepth||contact<.41?2:reduced?3:4;
   vec2 first=vec2(cos(6.2831853*jitter),sin(6.2831853*jitter));
-  vec2 rotate=compactDepth?vec2(0.,1.):reduced?vec2(.30901699,.95105652):vec2(.623489802,.78183148);
+  vec2 rotate=rays==4?vec2(0.,1.):rays==5?vec2(.30901699,.95105652):vec2(.623489802,.78183148);
   mat2 turn=mat2(rotate.x,rotate.y,-rotate.y,rotate.x);
   float flux=0.;
   vec3 bounce=vec3(.0);
@@ -62,7 +75,7 @@ vec4 localTransfer(vec3 p,float jitter){
     first=turn*first;
   }
   float range=1.-smoothstep(86.,336.,z);
-  float normalized=range/float(rays);
+  float normalized=contact*range/float(rays);
   float cover=flux*normalized;
   // The sky hemisphere contributes more light to exposed horizontal planes.
   // A shadowed recess should retain a little diffuse return from the ground.

@@ -18,7 +18,7 @@ export function worksGeometry(part){
 }
 export function worksUniforms(){
  const u={
-  foundryType:null, worksScan:null, quaySun:null, basinImage:null,
+  foundryType:null, printedStock:null, worksScan:null, quaySun:null, basinImage:null,
   foundryFrame:new T.Matrix4(),quayProject:new T.Matrix4(),
   worksEye:new T.Vector3(),worksMirror:false,
   siteMetric:new T.Vector4(1/3072,1/3072,.026,0),

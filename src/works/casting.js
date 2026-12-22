@@ -251,12 +251,13 @@ export class Casting {
      ref=a
      const done=loop&&j===path.length-1
      const ns=done?startNormals:Array.from({length:steps+1},(_,i)=>radial(a,b,TAU*i/steps))
-     const cur=done?start:ns.map(n=>plus(p,n,r))
+     const width=typeof r==='number'?r:r[j]
+     const cur=done?start:ns.map(n=>plus(p,n,width))
      if(j===0){start=cur;startNormals=ns}
      if(j){
        const ds=mag(sub(p,path[j-1]))/mat.repeat
        for(let i=0;i<steps;i++){
-        const w=TAU*r/steps/mat.repeat,u=i*w
+        const w=TAU*(typeof r==='number'?r:r[0])/steps/mat.repeat,u=i*w
         this.face(previous[i],previous[i+1],cur[i+1],cur[i],mat,
         [previousNormal[i],previousNormal[i+1],ns[i+1],ns[i]],
         [[u,dist],[u+w,dist],[u+w,dist+ds],[u,dist+ds]])

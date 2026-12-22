@@ -26,7 +26,8 @@ uniform sampler2DShadow quaySun;
 uniform vec4 hazeStep;
 uniform mat4 foundryFrame;
 uniform mat3 inverseFlight;
-uniform vec3 worksEye;
+uniform vec3 worksEye,sun;
+uniform vec4 siteMetric;
 uniform float clock;
 varying vec2 vScreen;
 ${shopMedium}
@@ -51,6 +52,13 @@ void main(){
  float phase=fract(52.982*fract(dot(pixel,vec2(.06711056,.00583715))+section*.09171));
  vec3 a=(foundryFrame*vec4(worksEye,1.)).xyz;
  vec3 b=mat3(foundryFrame)*D;
+ // A finite emitter subtends half a degree. Cover its projected disc
+ // across the successive shadow tests along the ray. A mullion close
+ // to the sunward pane casts a fine line that softens into the room.
+ vec2 offset=vec2(cos(phase*6.28318),sin(phase*6.28318));
+ const mat2 rotate=mat2(-.737369,.67549,-.67549,-.737369);
+ vec2 solar=siteMetric.xy*(.00524/max(.001,siteMetric.z));
+ vec3 ray=1./max(vec3(.14),abs(sun));
  float front=(section*section)*${depth}.0/1024.;
  float sum=0.;
  vec4 value=vec4(.0);
@@ -61,11 +69,17 @@ void main(){
    vec3 m=worksEye+D*(front+.5*span);
    float wisp=turbulence(m.xz*.462+vec2(m.y*.161+clock*.017,m.y*.214));
    float sag=.702+.361*wisp+.261*exp(-.294*abs(m.y));
+   vec3 edge=(vec3(10.91,13.91,25.26)-m*sign(sun))*ray;
+   float through=min(min(edge.x,edge.y),edge.z);
+   if(m.x< -10.92)through=min(abs(m.x+14.1)+2.4,through+6.9);
+   vec2 cone=solar*clamp(through,.0,18.);
    float dense=.0;
    for(int j=0;j<QUALITY;j++){
      float t=front+span*(float(j)+phase)/float(QUALITY);
      vec3 p=worksEye+D*t;
      vec3 s=a+b*t;
+     offset=rotate*offset;
+     s.xy+=offset*cone*sqrt(fract(phase+float(j)*.618034));
      float lo=texture(quaySun,s);
      float main=(1.-smoothstep(10.38,11.22,abs(p.x)))*(1.-smoothstep(24.78,25.98,abs(p.z)));
      float top=1.-smoothstep(10.9,12.46,p.y-.43*(10.8-abs(p.x)));
@@ -164,7 +178,7 @@ export function plantAtmosphere(u,width=304,height=174,quality=5,hdr=true){
  const layer=new T.ShaderMaterial({
    vertexShader:vertex,fragmentShader:phase,uniforms:{
      foundryFrame:u.foundryFrame,quaySun:u.quaySun,worksEye:u.worksEye,
-     clock:u.clock,hazeStep:step,inverseFlight:{value:inv}
+     clock:u.clock,sun:u.sun,siteMetric:u.siteMetric,hazeStep:step,inverseFlight:{value:inv}
    },defines:{...packing,QUALITY:quality},
    depthWrite:false,depthTest:false
  })

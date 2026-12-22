@@ -59,6 +59,8 @@ export const M = {
  rust: finish(7,0xa45927,.543,.737,.258,.0035),
  jet: finish(9,0x95afaa,.412,.103,0,.002),
  spray: finish(9,0xdbdedb,.412,.132,0,.002),
+ faience: finish(-1,0xddd9d0,.1825,.224,0,.0),
+ letterpress: finish(-1,0xb2a67b,.556,.71,0,.0),
 }
 export const surfaces=samples
 export function colour(mat, pigment) {

@@ -3,6 +3,7 @@
 // are printed from separate plates, down to the initials of the staff.
 import {M,tone,colour} from './material.js'
 import {PI,TAU,X,Y,Z,plus,add,blend,mul,pseudo,radial} from './casting.js'
+import {labelUV} from './folio.js'
 import {stamp,legend} from './legend.js'
 import {gauge,panel} from './indicators.js'
 import {nut,tube,flange,valve} from './fittings.js'
@@ -42,6 +43,12 @@ function records(g,w,h,rng,unit=.29){
    const z=.135-.037*rng(),b=Math.min(h-.02,unit*(.767+.236*rng()))
    const k=colour(M.paint,covers[Math.floor(rng()*covers.length)])
    g.box(x+a*.5,b*.5,z-.101,a,b,.202,k,32)
+   if(a>.047&&j===6&&b>.227&&k.colour===0x2c4d4b){
+     g.plane([x+a*.5,b*.488,z+.001],[a*.88,0,0],[0,b*.956,0],
+       colour(M.letterpress,0xf2f1ed),labelUV('filing'))
+     x+=a+.003
+     continue
+   }
    g.box(x+a*.5,b*.713,z+.001,a*.887,.068,.003,paper,2)
    g.box(x+a*.5,b*.783,z+.003,a*.653,.012,.003,ink,2)
    if(rng()>.39){
