@@ -1,0 +1,169 @@
+// Continuous distance to the fitted street, with no scene-space atlas
+// filtering. All arithmetic after cell selection is local. The end caps
+// are important: otherwise a stub would have an infinite strip of paint
+// across the street it feeds. The same chart evaluates the vertex bed.
+import { stepX, stepZ, frames } from './frame.js'
+import { dirScale, locScale, unitScale } from './book.js'
+import { hScale, bScale, gScale } from './grade.js'
+export const crossings = `
+#ifndef MERIDIAN_STREETS
+#define MERIDIAN_STREETS
+uniform highp sampler2D towns;
+vec4 siteAt(vec2 v){
+   return textureLod(towns,vec2(fract(v.x),clamp(v.y,.00005,.99995))*.5,0.);
+}
+ivec4 atlasEntry(int i){
+  return ivec4(texelFetch(towns,ivec2(i & 2047,i >> 11),0)*255.+.5);
+}
+int atlasIndex(ivec4 v){ return v.r+(v.g<<8)+(v.b<<16); }
+int atlasWord(ivec2 v){ return v.x+(v.y<<8); }
+ivec2 roadCell(vec2 p,out vec2 local){
+  const vec2 cellSize=vec2(${stepX},${stepZ});
+  ivec2 tile=ivec2(floor(p/cellSize));
+  tile.y=clamp(tile.y,-512,511);
+  local=p-(vec2(tile)+.5)*cellSize;
+  ivec2 id=ivec2(((tile.x+512)&1023)+1024,tile.y+512);
+  ivec4 entry=ivec4(texelFetch(towns,id,0)*255.+.5);
+  return ivec2(atlasIndex(entry),entry.a);
+}
+struct Road {
+  vec2 pos;
+  vec2 ends;
+  int first;
+  int flags;
+  int centre;
+  float h;
+  float phase;
+};
+Road roadFrom(int index,vec2 cell){
+  ivec4 a=atlasEntry(index);
+  ivec4 b=atlasEntry(index+1);
+  ivec4 c=atlasEntry(index+2);
+  int mode=a.a&3;
+  vec2 uv=mode==0?cell:mode==1?cell.yx:
+    (mode==2?vec2(cell.x+cell.y,cell.y-cell.x):vec2(cell.x-cell.y,cell.x+cell.y))*.707106781186548;
+  vec2 ends=(vec2(atlasWord(b.rg),atlasWord(b.ba))-32768.)/${unitScale}.;
+  float h=mode==0?${frames[0].h}:mode==1?((a.a&4)!=0?${frames[1].h * 0.25}:${frames[1].h}):${frames[2].h};
+  return Road(uv,ends,atlasIndex(a),a.a,atlasWord(c.ba),h,float(atlasWord(c.rg))/65535.);
+}
+vec2 knotXY(int index,int centre){
+  ivec4 a=atlasEntry(index);
+  int value=((atlasWord(a.rg)-centre+32768)&65535)-32768;
+  return vec2(float(value)/${locScale}.,float(atlasWord(a.ba)-32768)/${dirScale}.);
+}
+vec3 knotY(int index){
+  ivec4 v=atlasEntry(index);
+  return vec3(3.+float(atlasWord(v.rg))/${hScale}., float(v.b-128)/${gScale}., float(v.a-128)/${bScale}.);
+}
+// Ordinate, slope and change of slope in the local chart.
+vec3 surveyCurve(Road a,float u,out int at,out float t,out vec2 rate){
+  float j=u/a.h+a.phase;
+  t=fract(j);
+  at=a.first+int(floor(j))*2;
+  vec2 left=knotXY(at,a.centre);
+  vec2 right=knotXY(at+2,a.centre);
+  rate=vec2(left.y,right.y);
+  float r=1.-t;
+  float d=right.x-left.x;
+  float y=left.x+d*t*t*(3.-2.*t)+a.h*r*t*(left.y*r-right.y*t);
+  float b=d/a.h;
+  float slope=b*6.*r*t+left.y*(1.+t*(3.*t-4.))+right.y*t*(3.*t-2.);
+  float change=(b*(6.-12.*t)+left.y*(6.*t-4.)+right.y*(6.*t-2.))/a.h;
+  return vec3(y,slope,change);
+}
+vec3 surveyCurve(Road a,float u){
+ int id;float t;vec2 rate;
+ return surveyCurve(a,u,id,t,rate);
+}
+float between(Road a,float u){ return clamp(u,a.ends.x,a.ends.y); }
+float nearestPoint(Road a){
+  float u=between(a,a.pos.x);
+  if((a.flags&4)==0){
+    vec3 s=surveyCurve(a,u);
+    float v=between(a,u+(a.pos.x-u+s.y*(a.pos.y-s.x))/(1.+s.y*s.y));
+    if(abs(v-u)<3.91)return v;
+    s=surveyCurve(a,v);
+    float d=a.pos.y-s.x;
+    float k=1.+s.y*s.y;
+    return between(a,v+(a.pos.x-v+s.y*d)/max(.521*k,k-s.z*d));
+  }
+  float lo=max(a.ends.x,a.pos.x-36.51),hi=min(a.ends.y,a.pos.x+36.51);
+  if(hi<=lo)return u;
+  for(int i=0;i<6;i++){
+    vec3 s=surveyCurve(a,u);
+    vec2 delta=a.pos-vec2(u,s.x);
+    float tangent=delta.x+s.y*delta.y;
+    if(abs(tangent)<.0001)break;
+    float k=1.+s.y*s.y;
+    float rate=k-s.z*(delta.y-s.y*delta.x)/k;
+    if(tangent>0.)lo=u;else hi=u;
+    float v=u+tangent/max(.127*k,rate);
+    u=v>=lo&&v<=hi?v:.5*(lo+hi);
+  }
+  return u;
+}
+float surfaceY(int at,float t,vec2 rate,float h,float side,float extension){
+  vec3 p=knotY(at+1);
+  vec3 q=knotY(at+3);
+  vec2 g=vec2(p.y,q.y)*sqrt(vec2(1.)+rate*rate);
+  float r=1.-t;
+  float curve=p.x+(q.x-p.x)*t*t*(3.-2.*t)+h*r*t*(g.x*r-g.y*t);
+  float slope=(q.x-p.x)*6.*r*t/h+g.x*(1.+t*(3.*t-4.))+g.y*t*(3.*t-2.);
+  return curve+side*mix(p.z,q.z,t)+extension*slope;
+}
+float embankment(vec2 p,float y){
+  if(y<2.7)return y;
+  vec2 local;
+  ivec2 head=roadCell(p,local);
+  if(head.y==0)return y;
+  float shift=0.,sum=0.,amount=0.;
+  for(int j=0;j<head.y;j++){
+     Road a=roadFrom(head.x+3*j,local);
+     float u=nearestPoint(a);
+     int at;float t;vec2 rate;
+     vec3 s=surveyCurve(a,u,at,t,rate);
+     vec2 d=a.pos-vec2(u,s.x);
+     float dd=dot(d,d);
+     if(dd>625.)continue;
+     float k=1.+s.y*s.y;
+     float signum=(a.flags&3)==1?-1.:1.;
+     float side=signum*(d.y-d.x*s.y)*inversesqrt(k);
+     float extension=(d.x+d.y*s.y)/k;
+     float grade=surfaceY(at,t,rate,a.h,side,extension);
+     float crown=.0059*min(dd,16.)/(sqrt(dd+.64)+.8);
+     float move=grade-y-crown*smoothstep(3.35,6.2,grade);
+     float extent=13.4+min(10.8,abs(move)*2.13);
+     float w=1.-smoothstep(5.59,extent,sqrt(dd));
+     shift+=w*move;
+     sum+=w;
+     amount=max(amount,w);
+  }
+  return sum>0.?y+smoothstep(2.7,4.42,y)*shift*amount/sum:y;
+}
+// Signed offset and distance from a true junction. Maintain the
+// north/east channel convention used by the road painter.
+vec2 pavement(vec2 p){
+  vec2 local;
+  ivec2 head=roadCell(p,local);
+  if(head.y==0)return vec2(36.);
+  float best=36.*36.,side=36.,junction=36.;
+  bool alongZ=false;
+  for(int j=0;j<head.y;j++){
+    Road a=roadFrom(head.x+3*j,local);
+    float u=nearestPoint(a);
+    vec3 s=surveyCurve(a,u);
+    vec2 d=a.pos-vec2(u,s.x);
+    float dist=dot(d,d);
+    if(dist>=best)continue;
+    best=dist;
+    alongZ=(a.flags&3)==1;
+    side=(d.y<s.y*d.x?-1.:1.);
+    float endU=min((a.flags&8)!=0?u-a.ends.x:36.,(a.flags&16)!=0?a.ends.y-u:36.);
+    junction=endU*sqrt(1.+s.y*s.y);
+  }
+  float r=sqrt(best);
+  float far=min(36.,sqrt(best+junction*junction));
+  return alongZ?vec2(r*side,far):vec2(far,r*side);
+}
+#endif
+`
