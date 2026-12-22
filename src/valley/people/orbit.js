@@ -202,6 +202,13 @@ export function cilia(B, start, scale) {
           p[3 * n] = x + dx
           p[3 * n + 1] = y + dy
           p[3 * n + 2] = z + dz
+          // The surface follows the animated lid. Give each lash a
+          // continuous root-to-tip coordinate on that swept surface.
+          // The atlas coordinates remain available to shadow casters.
+          const along = k
+            ? [0.01, 0.052, 0.127, 0.248, 0.377, 0.519, 0.658, 0.782, 0.866, 0.928, 0.973, 0.999]
+            : [0.01, 0.053, 0.127, 0.241, 0.382, 0.513, 0.642, 0.752, 0.831, 0.903, 0.943, 0.975, 0.999]
+          B.tint[n * 4 + 3] = 13 + (j + k * 5 + 0.05 + 0.9 * along[column]) / 32
           map.push({ n, a, b, f, amount: k ? 0 : j / 4 })
         }
       }

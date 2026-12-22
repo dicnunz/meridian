@@ -1,3 +1,4 @@
+import { bindBrows } from './valley/people/arch.js'
 import { closeLids } from './valley/people/orbit.js'
 import * as T from 'three'
 import { enunciate } from './valley/people/speech.js'
@@ -50,6 +51,7 @@ export function bindExpression(g, shape) {
     g.attributes.smileDelta.array.set(flow, 3 * begin)
     g.attributes.partDelta.array.set(grain, 3 * begin)
   }
+  bindBrows(g, shape.brows)
 }
 
 // Blinks have a fast closure, a short hold, then a slower release.
@@ -131,6 +133,7 @@ vec3 changeFace(vec3 p,float code){
       partDelta*expression.z*1.58+browDelta*expression.w;
     p+=.0127*delta;
   }else if(id==8.)p.z-=(code>8.002?${settle}:.00245)*expression.x;
+  else if(id==12.&&code>12.01)p+=.0127*(lidDelta*expression.x+partDelta*expression.y+browDelta*expression.w);
   else if(id==10.||id==12.)p.y+=expression.w*.0037;
   ${enunciate}
   return p;

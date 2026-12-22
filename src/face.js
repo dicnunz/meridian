@@ -1,3 +1,4 @@
+import { browSurface } from './valley/people/arch.js'
 import { throat } from './valley/people/throat.js'
 import { easeMouth } from './valley/people/lips.js'
 import { orbit } from './valley/people/orbit.js'
@@ -144,31 +145,7 @@ function features(B, id, skin, hair, build) {
   for (let i of indices) B.index.push(start + i)
   if (B.garments && table.collar) joinShoulders(B, table, start, skin)
   if (B.detailedHead) throat(B, start, build)
-  // Barycentric surface sampling anchors the eyebrow curves to the brow bone.
-  function front(x, y) {
-    let max = 0.047
-    for (let i = 0; i < indices.length; i += 3) {
-      let a = (start + indices[i]) * 3,
-        b = (start + indices[i + 1]) * 3,
-        c = (start + indices[i + 2]) * 3
-      let p = B.pos
-      if (Math.abs(p[a] - x) > 0.044 || Math.abs(p[a + 1] - y) > 0.05) continue
-      let u = p[a] - x,
-        t = p[a + 1] - y,
-        s = p[b] - x,
-        m = p[b + 1] - y,
-        v = p[c] - x,
-        w = p[c + 1] - y
-      let den = (m - w) * (u - v) + (v - s) * (t - w)
-      if (Math.abs(den) < 1e-11) continue
-      let A = ((w - m) * v + (s - v) * w) / den
-      let D = ((t - w) * v + (v - u) * w) / den
-      let C = 1 - A - D
-      if (A >= -0.0001 && D >= -0.0001 && C >= -0.0001)
-        max = Math.max(max, A * p[a + 2] + D * p[b + 2] + C * p[c + 2])
-    }
-    return max
-  }
+  const front = B.detailedHead ? browSurface(B.pos, start, indices) : null
   return { front, age, mixShape: { a, b, age, weight, width, depth } }
 }
 export function portrait(B, id, skin, hair, hat, build, clearEyes = false, publicHat = false) {
@@ -196,14 +173,14 @@ export function portrait(B, id, skin, hair, hat, build, clearEyes = false, publi
         const f = j / steps
         const a = s * (0.014 + 0.041 * f)
         const y = 0.1395 + 0.0042 * Math.sin(f * 2.94) - 0.005 * Math.pow(f, 4) + 0.003 * hash(id, 1, 45)
-        let top = [a, y, near ? front(a, y) + 0.0007 : 0.101 - Math.pow(f, 2) * 0.016]
+        let top = [a, y, 0.101 - Math.pow(f, 2) * 0.016]
         if (previous) B.beam(previous, top, 0.003 - 0.0017 * f, 0.00176 - 0.0007 * f, hair, 10, 5)
         previous = top
       }
     if (!clearEyes) eyewear(B, id, s)
     if (near && build && id % 2) B.ellipse(0.079 * s, 0.074, 0.008, 0.003, 0.006, 0.004, 0xe4bb79, 5, 7)
   }
-  fitHair(B, tables()[0].locks, mixShape, id, hair, hat, build)
+  fitHair(B, tables()[0].locks, mixShape, id, hair, hat, build, front)
   if (typeof hat === 'function') return hat(B)
   if (hat) {
     B.shell(

@@ -18,7 +18,10 @@ export function localPose(g, blink, smile, open, brows) {
       for (let j = a; j < a + 3; j++)
         v[j] +=
           0.0001 * (L.array[j] * blink + S.array[j] * smile + O.array[j] * open * 1.58 + B.array[j] * brows)
-    else if (k === 6 && code > 6.1) {
+    else if (k === 12 && code > 12.01) {
+      for (let j = a; j < a + 3; j++)
+        v[j] += 0.0001 * (L.array[j] * blink + O.array[j] * smile + B.array[j] * brows)
+    } else if (k === 6 && code > 6.1) {
       v[a + 1] -= 0.00448 * open
       v[a + 2] -= 0.00085 * open
       if (code > 6.2) v[a + 1] += 0.00148 * Math.sin(smile * 3.147 + open * 6.384)

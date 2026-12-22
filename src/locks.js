@@ -1,3 +1,4 @@
+import { arch } from './valley/people/arch.js'
 import { layHair } from './valley/people/groom.js'
 import { cilia } from './valley/people/orbit.js'
 import { hash, smooth, mix, clamp } from './land.js'
@@ -58,7 +59,7 @@ export function outline(B, id, hair, hat, build) {
     B.ellipse(0, 0.161, 0.115, 0.087, 0.012, 0.092, hat, 4, 7, 3)
   }
 }
-export function fitHair(B, library, mixShape, id, hair, hat, build) {
+export function fitHair(B, library, mixShape, id, hair, hat, build, front) {
   const { a, b, age, weight, width, depth } = mixShape
   const blend = (v, w, x, y) => mix(mix(v, w, age), mix(x, y, age), weight)
   const refs = library.refs
@@ -117,6 +118,7 @@ export function fitHair(B, library, mixShape, id, hair, hat, build) {
       const hang = mat !== 11 ? 0 : style === 7 ? 0.311 : style === 8 ? 0.111 : style === 9 ? 0.211 : 0
       B.vertex(x, y, z, tone, mat + hang)
     }
+    if (mat === 12 && B.detailedHead) arch(B, begin, size, style, id, build, front)
     if (mat === 13 && B.detailedHead)
       cilia(B, begin, (build ? 0.88 : 0.798) * (0.92 + 0.161 * hash(id, 473, 108)))
     for (const k of idx) B.index.push(begin + k)

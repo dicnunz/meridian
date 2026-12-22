@@ -87,6 +87,32 @@ export function articulated() {
         c=fabric(id,c,portraitUV,n,d,materialTint.w-15.);
         directLight=max(0.,dot(sun,n));
         gloss=id==16.?.091:.036;
+      #ifndef STREET_CAST
+      }else if(id==13.&&materialTint.w>13.0001){
+        float sweep=restPoint.x,v=restPoint.y,lower=restPoint.z;
+        float scale=mix(84.,43.,lower);
+        float unit=sweep*scale;
+        float gather=sin(unit*1.177+variation.x)*.409+.526*sin(unit*.326+variation.y)-.22*cos(unit*1.539);
+        float row=unit-v*(gather+1.17*sweep-.336)+.119*sin(2.117*unit-.93*variation.w);
+        float glint=hash(vec2(floor(row),variation.z));
+        float w=.239+.523*glint;
+        float tip=abs(fract(row)-w);
+        float ratio=1.-.217*smoothstep(.611,.98,sweep);
+        float size=(.583+.417*hash(vec2(floor(row),11.17)))*ratio;
+        size*=.362+.638*smoothstep(.012,.27,sweep);
+        size*=1.-.118*lower;
+        float base=1.-smoothstep(.009,.18,v);
+        float width=(.207-.063*lower)*(.616+.788*glint);
+        width*=.214+.786*(1.-smoothstep(.069,size+.139,v));
+        float afar=smoothstep(.431,1.642,fwidth(unit));
+        float fill=clamp(.47+width-tip,.0,1.);
+        float mask=mix(fill,.312+.278*base,afar);
+        if((v>size||mask<.468)&&v>mix(.064,.178,afar)*(1.-.63*lower))discard;
+        c=vec3(.152,.119,.091)*(.736+.477*glint)+vec3(.101,.063,.044)*lower;
+        c*=1.-.119*base;
+        gloss=.029;
+        directLight=.144+.68*directLight;
+      #endif
       }else if(id==14.){
         vec2 q=portraitUV;
         float seed=restPoint.x;
@@ -452,6 +478,10 @@ export function articulated() {
       outward=mat3(pose)*normal;
       restPoint=position;
       if(joint==2.&&tint.w>10.5&&tint.w<14.5)restPoint=smileDelta;
+      if(joint==2.&&tint.w>13.0001&&tint.w<13.4){
+         float lane=(tint.w-13.)*32.;
+         restPoint=vec3((fract(lane)-.05)/.9,.25*mod(floor(lane),5.),step(4.99,lane));
+      }
       if(tint.w>8.002&&tint.w<8.5)restPoint.y+=.0035-(tint.w-8.)/64.;
       materialTint=tint;
       if(joint==2.&&tint.w>=8.&&tint.w<14.)materialTint.rgb*=keySide(mat3(pose),alternate);
@@ -527,7 +557,7 @@ export function articulated() {
       // Scalar alignment survives interpolation even across a hair
       // part where adjacent tangent vectors have opposite signs.
       fibreAngles=vec2(1.);
-      if(joint==2.&&tint.w>10.5&&tint.w<14.5&&dot(partDelta,partDelta)>.01){
+      if(joint==2.&&(tint.w>10.5&&tint.w<11.5||tint.w>13.5&&tint.w<14.5)&&dot(partDelta,partDelta)>.01){
         vec3 line=mat3(pose)*partDelta;
         if(hanging(tint.w,local)){
           line=mix(line,mat3(modelMatrix*joints[0])*partDelta,smoothstep(-.127,.188,-local.y));
