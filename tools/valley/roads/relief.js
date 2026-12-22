@@ -25,6 +25,39 @@ const weight = (p) => {
 const sampleH = (ar, k) => ar[k * 4] * 4 + ar[k * 4 + 1] / 64 - 256
 const index = (i, j) => (i & mask) + j * N
 
+// The north roof of the cut follows three 48.8 m rows. The fixed
+// amount on one side of each building is compensated on the other side,
+// so all three foundations remain at their original elevation. Values in
+// the survey's native 1/64 m units.
+export const cutFill = new Map()
+for (let [j, west, centre, east] of [
+  [-5, 480, 0, 0],
+  [-6, 590, 492, -74],
+  [-7, 320, 375, 128],
+  [-8, 78, 70, 60],
+]) {
+  const row = 512 + j
+  const mark = (i, d) => cutFill.set(index(1024 + i, row), d)
+  mark(-2, round((-west * (2 - 84 / sx)) / (84 / sx - 1)))
+  mark(-1, west)
+  mark(0, centre)
+  mark(1, east)
+}
+// Settle the back slope into the same contour as the road before the
+// fine, banked section is added. Taper away into the eastern fields.
+function southBank(target) {
+  for (let j = 513; j <= 531; j++) {
+    const t = (j - 512) * sz
+    const head = shift(t - 25000)
+    const fall = 10.8 * min(1, t / 95) * min(1, (940 - t) / 736)
+    for (let i = 1016; i <= 1032; i++) {
+      const x = (i - 1024) * sx
+      const d = abs(x - head)
+      target[index(i, j)] += fall * (1 - weight((d - 42) / 244))
+    }
+  }
+}
+
 // Elevations in and around existing art which was sculpted into the
 // mountain. These are metre extents, plus one bilinear sampling cell.
 export const monuments = [
@@ -278,6 +311,7 @@ export function earthworks(ar, net, options = {}) {
   const waves = envelopes(original, slope, keep, options.cycles || 3)
   const h0 = fair(original, waves, slope, keep, options)
   const target = hillside(original, h0, dist, slope, keep, options)
+  southBank(target)
   const out = Buffer.from(ar)
   let cut = 0,
     fill = 0,
@@ -296,9 +330,14 @@ export function earthworks(ar, net, options = {}) {
     }
     if (keep[k] === 1) {
       protectedCount++
+      if (cutFill.has(k)) {
+        const mark = (y + 256) * 64 + cutFill.get(k)
+        out[k * 4] = mark >> 8
+        out[k * 4 + 1] = mark & 255
+      }
       continue
     }
-    const h = round((target[k] + 256) * 64)
+    const h = cutFill.has(k) ? (y + 256) * 64 + cutFill.get(k) : round((target[k] + 256) * 64)
     const change = h / 64 - 256 - y
     assert(h > 0 && h < 65536)
     if (!change) continue

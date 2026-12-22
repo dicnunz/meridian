@@ -1,3 +1,4 @@
+import { buildGrade, roadHeight } from './roads/grade.js'
 import { useAlignment, streets, builtUp } from './roads/state.js'
 import {bySiding,sidingLift} from './works/approach.js'
 import {pumpFoot,pumpReserve} from './works/yardstick.js'
@@ -111,6 +112,7 @@ export function setHeightMap(p, {legacy=false,packet}={}) {
   fillRidge(p)
   useAlignment(legacy,packet)
   pixels = p
+  if(streets())buildGrade(streets(),raw)
   resetGlades()
   clearSurvey()
   resetPlans()
@@ -171,6 +173,14 @@ export function floor(x, z) {
     const { u, v } = room(x, z)
     if (Math.abs(u) < 10.22 && Math.abs(v) < 7.14) return observatory.y + 0.028
   }
+  if (t < 10 && streets()) {
+    if (t < 3 && jetty(x, z)) return Math.max(t, 1.04)
+    // The projected height of a bridge may already be several metres
+    // above its bank. Evaluate the overlap on the unmodified shore.
+    const offset=raw(x,z)
+    if(offset<6.3)return mix(roadHeight(streets(),x,z,t,true),t,smooth(4.43,6.3,offset))
+    return t
+  }
   if (t < 3) {
     if (jetty(x, z)) return Math.max(t, 1.04)
     let a = Math.min(Math.abs(lane(x, z)), Math.abs(z - Z * Math.round(z / Z)))
@@ -196,6 +206,9 @@ export const estate = [
   [-84, homeZ - 150, 8, 8],
 ]
 export function ground(x, z) {
+  return roadHeight(streets(),x,z,substrate(x,z))
+}
+function substrate(x,z) {
   if (Math.abs(z - falls.z) < 192 && reserve(wrap(x), z)) return sculpted(wrap(x), z)
   let y = raw(x, z)
   if (Math.abs(z - aerodrome.z) < 24) {

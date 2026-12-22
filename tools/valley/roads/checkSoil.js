@@ -7,7 +7,7 @@ import { hamlet } from '../../../src/mill/plan.js'
 import { suburbs } from '../../../src/counties/form.js'
 import { streets } from '../../../src/roads/state.js'
 import { station, atStation } from '../../../src/roads/chain.js'
-import { maskField } from './relief.js'
+import { maskField, cutFill } from './relief.js'
 
 const base = surveyImage(undefined, true).rgba
 const next = surveyImage().rgba
@@ -22,7 +22,7 @@ for (let k = 0; k < keep.length; k++) {
   if (h <= (256 + 5.5) * 64 || keep[k] === 1) {
     if (h <= (256 + 5.5) * 64) wet++
     else fixed++
-    assert.equal(next[t] * 256 + next[t + 1], h)
+    assert.equal(next[t] * 256 + next[t + 1], h + (cutFill.get(k) ?? 0))
   } else if (next[t] * 256 + next[t + 1] !== h) work++
 }
 function census() {
@@ -66,10 +66,19 @@ function check(net) {
 }
 setHeightMap(next)
 const net = streets()
+const houses = [
+  [32, -25217],
+  [40, -25256],
+  [-84, -25330],
+]
+const elevations = houses.map((p) => raw(...p))
 const after = census(),
   result = check(net)
 setHeightMap(base, { legacy: true })
 assert.equal(streets(), null)
+const drift = Math.max(...houses.map((p, i) => Math.abs(raw(...p) - elevations[i])))
+console.log({ drift })
+assert(drift < 0.006)
 const before = census(),
   original = check(net)
 assert.deepEqual(before, after)
