@@ -2,6 +2,7 @@
 // to a point on that road, then index it in both the terrain grid and
 // the settlement grid. Keep grade, roofing and tenant data out of the
 // packing loop. Only clients needing a building compute its survey.
+import { walkPlan, walkway } from './curb.js'
 import { library } from '../archive.js'
 import { ribbonPacket } from './table.js'
 import { stride, recover } from './parcel.js'
@@ -24,8 +25,10 @@ function unpack(net, packet) {
   let commercial = 0,
     works = 0
   const b = {}
+  const walk = walkPlan(net)
   for (let i = 0, k = 0; i < count; i++, k += size) {
     recover(net, data, stride * i, i, b)
+    walk.submit(b)
     if (b.kind === 'shops') serials[i] = commercial++
     else if (b.kind === 'works') serials[i] = works++
     const { x, z, a, b: q, w, d, yard } = b
@@ -57,7 +60,8 @@ function unpack(net, packet) {
         list.push(i)
       }
   }
-  return { net, packet, data, cells, serials, count, regions, map }
+  walk.finish()
+  return { walk, net, packet, data, cells, serials, count, regions, map }
 }
 export function prepareRibbon(net, packet = ribbonPacket) {
   if (!net || !packet) current = null
@@ -101,3 +105,6 @@ export function parcelIndex(x, z, pad = 0, wall = false) {
   return -1
 }
 export const ribbonClearance = (x, z, pad = 0) => parcelIndex(x, z, pad) >= 0
+export function ribbonPaving(x, z, pad = 0) {
+  return current && walkway(current.walk, x, z, pad)
+}

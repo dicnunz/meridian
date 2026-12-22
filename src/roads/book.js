@@ -9,7 +9,9 @@ import { hScale, gScale, bScale } from './grade.js'
 const { round, floor, min, max, abs } = Math
 // Two one-byte approach records per reference. The remaining strip
 // fits both rural right-of-way and the clearance at the tightest merge.
-export const signStart = 2048 * 1992
+import { signStart, engrave } from '../ribbon/pages.js'
+import { survey } from '../ribbon/survey.js'
+export { signStart }
 export const refStart = 2048 * 1024,
   // Give a sharp bend a ±512 m range. A remote knot in its local
   // frame can be over 430 m from a cell that also sees the road.
@@ -31,6 +33,8 @@ export function roadBook(net, towns = null) {
       const base = row * 4096
       book.set(towns.subarray(base, base + 4096), base * 2)
     }
+  const walk = survey()?.net === net ? survey().walk : null
+  if (walk) walk.layout = engrave(book, origin, walk, used)
   const cursor = (at, ptr, flags) => {
     book[at] = ptr
     book[at + 1] = ptr >> 8
@@ -66,7 +70,8 @@ export function roadBook(net, towns = null) {
         (e.a.arms.length > 2 ? 8 : 0) +
         (e.b.arms.length > 2 ? 16 : 0) +
         (e.a.arms.length === 1 ? 32 : 0) +
-        (e.b.arms.length === 1 ? 64 : 0)
+        (e.b.arms.length === 1 ? 64 : 0) +
+        (walk?.lines[e.id] ? 128 : 0)
       if (flags & 8) book[signStart * 4 + 2 * k] = rule(e.a, e)?.code ?? 0
       if (flags & 16) book[signStart * 4 + 2 * k + 1] = rule(e.b, e)?.code ?? 0
       cursor(p, origin + 2 * (e.first + a - left), flags)

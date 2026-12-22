@@ -2,6 +2,7 @@
 // filtering. All arithmetic after cell selection is local. The end caps
 // are important: otherwise a stub would have an infinite strip of paint
 // across the street it feeds. The same chart evaluates the vertex bed.
+import { walkMask } from '../ribbon/shader.js'
 import { spread } from './headland.js'
 import { stepX, stepZ, frames } from './frame.js'
 import { dirScale, locScale, unitScale, refStart, signStart } from './book.js'
@@ -83,7 +84,9 @@ float nearestPoint(Road a){
   if((a.flags&4)==0){
     vec3 s=surveyCurve(a,u);
     float v=between(a,u+(a.pos.x-u+s.y*(a.pos.y-s.x))/(1.+s.y*s.y));
-    if(abs(v-u)<3.91)return v;
+    // On a paved frontage the final projection also chooses which
+    // side of a transverse joint the shoe is on.
+    if(abs(v-u)<3.91&&((a.flags&128)==0||abs(v-u)<.21))return v;
     s=surveyCurve(a,v);
     float d=a.pos.y-s.x;
     float k=1.+s.y*s.y;
@@ -175,15 +178,18 @@ void taper(inout vec3 paint,float path,float pixel,float grain){
  paint=mix(paint,walk*(1.-.55*saw*(1.-smoothstep(.022,.124,aa))),terrace);
 }
 vec4 giveWay = vec4(0.);
+${walkMask}
 vec2 pavement(vec2 p){
   giveWay=vec4(0.);
   turnout=vec4(0.);
+  walkStation=vec2(0.,-1.);
   vec2 local;
   ivec2 head=roadCell(p,local);
   if(head.y==0)return vec2(36.);
   float best=36.*36.,other=best,side=36.,junction=36.,end1=36.,end2=36.;
   bool alongZ=false;
-  int index=-1;
+  int index=-1,wallKnot=-1;
+  float phaseKnot=0.;
   bool lower=false;
   float terminal=100.;
   float hand=1.;
@@ -191,7 +197,8 @@ vec2 pavement(vec2 p){
     int id=head.x+3*j;
     Road a=roadFrom(id,local);
     float u=nearestPoint(a);
-    vec3 s=surveyCurve(a,u);
+    int at;float t;vec2 rate;
+    vec3 s=surveyCurve(a,u,at,t,rate);
     vec2 d=a.pos-vec2(u,s.x);
     float dist=dot(d,d);
     if(dist>=other)continue;
@@ -205,11 +212,15 @@ vec2 pavement(vec2 p){
     vec2 bound=vec2((a.flags&8)!=0?ends.x:36.,(a.flags&16)!=0?ends.y:36.);
     junction=min(bound.x,bound.y)*sqrt(1.+s.y*s.y);
     index=id;
+    wallKnot=(a.flags&128)!=0?at:-1;
+    phaseKnot=t;
     lower=bound.x<bound.y;
     terminal=(a.flags&32)!=0?ends.x:(a.flags&64)!=0?ends.y:100.;
     hand=(a.flags&32)!=0?1.:-1.;
   }
   float r=sqrt(best);
+  if(wallKnot>=0&&r>4.24&&r<35.9)
+    walkStation=laneCut(wallKnot,phaseKnot,(side>0.)!=alongZ);
   if(terminal<55.&&r<23.)turnout=vec4(r*side*hand,terminal,7.84*(1.-smoothstep(27.,55.,terminal)),1.);
   if(index>=0&&r<11.29&&junction<35.97){
     int entry=(index-${refStart})/3;

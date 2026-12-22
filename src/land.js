@@ -2,7 +2,7 @@ import { widening } from './roads/headland.js'
 import { distance as streetGap } from './roads/tiles.js'
 import { skyline } from './downtown/zoning.js'
 import { buildGrade, roadHeight } from './roads/grade.js'
-import { prepareRibbon, ribbonClearance } from './ribbon/survey.js'
+import { prepareRibbon, ribbonClearance, ribbonPaving } from './ribbon/survey.js'
 import { useAlignment, streets, builtUp } from './roads/state.js'
 import {bySiding,sidingLift} from './works/approach.js'
 import {pumpFoot,pumpReserve} from './works/yardstick.js'
@@ -349,7 +349,7 @@ function civicStrip(i, j, u, v, pad) {
   return Math.abs(u) < 417.25 + pad && Math.abs(v) < 392 + pad && urban(i, j)
 }
 export function developed(x, z, pad = 0, roads = true) {
-  if(roads && ribbonClearance(x,z,pad))return true
+  if(roads && (ribbonClearance(x,z,pad)||ribbonPaving(x,z,pad)))return true
   if(pumpReserve(x,z,pad+1.8)||bySiding(x,z,pad+1.02))return true
   if (grounds(x, z, pad) || setback(x, z, pad)) return true
   if (inBorough(x, z, pad)) return true

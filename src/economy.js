@@ -295,6 +295,7 @@ void main(){
      c=boulevardGround(c,way,p,r,d,aa,vec3(binder),grain,nearest,grass_ground);
    }
    if(h>1.&&cityFlag>.5)c=esplanade(c,cell,r,p,d,dist,grain,way,grass_ground);
+   if(h>1.)c=serviceWalk(c,p,dist,d,aa,grain);
    MillWay village=millSurvey(cell,p,r);
    if(h>1.&&village.edge<46.){
        float nearby=dist;

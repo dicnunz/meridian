@@ -1,4 +1,5 @@
 import {worksSole,hallFlags} from './works/tread.js'
+import { ribbonPaving } from './ribbon/survey.js'
 import { civicTread } from './downtown/promenade.js'
 import { canalEdge } from './cays/book.js'
 import { streetEdge } from './counties/form.js'
@@ -64,6 +65,7 @@ export function treadAt(p, x, z, tyre = false) {
     return p.street ? 'tile' : 'wood'
   }
   if (road < 4.961) return 'road'
+  if (road < 7.93 && ribbonPaving(x, z)) return 'tile'
   const delta = streetEdge(x, z)
   if (delta < 3.12) return delta < 0 ? 'road' : 'tile'
   if (rx < 420 && rz < 368) {

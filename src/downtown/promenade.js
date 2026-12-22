@@ -57,6 +57,33 @@ export function civicTread(i, j, x, z, road) {
 }
 
 export const promenadePaint = `
+vec3 curledLeaves(vec3 lawn,vec2 p,float d,float verge,float along){
+   #ifndef ECONOMY
+   if(d<28.&&along> -1.857&&along<1.27){
+      vec2 wind=(p+vec2(p.y,-p.x)*.536)*4.524;
+      vec2 cell=floor(wind);
+      float pick=hash(cell);
+      float dust=.173+.81*exp(-2.01*abs(along+.221));
+      float clutter=.18+smoothstep(.239,.68,verge+.213*noise(.63*p))*.754;
+      if(pick<dust*clutter){
+         float husk=hash(cell+vec2(6.,71.));
+         vec2 axis=vec2(cos(husk*31.),sin(husk*31.));
+         vec2 delta=fract(wind)-.5;
+         vec2 plane=vec2(dot(delta,axis),dot(delta,vec2(-axis.y,axis.x)));
+         float vein=1.-smoothstep(.004,.031,abs(plane.y));
+         float face=length(plane*vec2(.81,1.74))-.137*(.77+husk);
+         face+=.026*sin(37.*plane.x);
+         float soft=clamp(.0049*d,.011,.119);
+         float leaf=1.-smoothstep(-soft,soft,face);
+         vec3 tone=mix(vec3(.199,.141,.067),vec3(.782,.434,.076),husk);
+         float dissolve=1.-smoothstep(10.,28.,d);
+         lawn*=1.-dissolve*.291*(1.-smoothstep(-.024,.09,face));
+         lawn=mix(lawn,tone*(.781+.24*vein+plane.y*2.471),leaf*dissolve);
+      }
+   }
+   #endif
+   return lawn;
+}
 vec3 esplanade(vec3 ground,vec2 district,vec2 r,vec2 p,float d,float road,float grain,vec4 way,sampler2D meadow){
    vec2 a=abs(r);
    float margin=max(a.x-352.,a.y-308.);
@@ -157,30 +184,7 @@ vec3 esplanade(vec3 ground,vec2 district,vec2 r,vec2 p,float d,float road,float 
    float bed=1.-smoothstep(.14,1.96,abs(along-.184));
    lawn*=1.-bed*(.313+.234*verge);
    lawn=mix(lawn,paving,walk);
-   #ifndef ECONOMY
-   if(d<28.&&along> -1.857&&along<1.27){
-      vec2 wind=(p+vec2(p.y,-p.x)*.536)*4.524;
-      vec2 cell=floor(wind);
-      float pick=hash(cell);
-      float dust=.173+.81*exp(-2.01*abs(along+.221));
-      float clutter=.18+smoothstep(.239,.68,verge+.213*noise(.63*p))*.754;
-      if(pick<dust*clutter){
-         float husk=hash(cell+vec2(6.,71.));
-         vec2 axis=vec2(cos(husk*31.),sin(husk*31.));
-         vec2 delta=fract(wind)-.5;
-         vec2 plane=vec2(dot(delta,axis),dot(delta,vec2(-axis.y,axis.x)));
-         float vein=1.-smoothstep(.004,.031,abs(plane.y));
-         float face=length(plane*vec2(.81,1.74))-.137*(.77+husk);
-         face+=.026*sin(37.*plane.x);
-         float soft=clamp(.0049*d,.011,.119);
-         float leaf=1.-smoothstep(-soft,soft,face);
-         vec3 tone=mix(vec3(.199,.141,.067),vec3(.782,.434,.076),husk);
-         float dissolve=1.-smoothstep(10.,28.,d);
-         lawn*=1.-dissolve*.291*(1.-smoothstep(-.024,.09,face));
-         lawn=mix(lawn,tone*(.781+.24*vein+plane.y*2.471),leaf*dissolve);
-      }
-   }
-   #endif
+   lawn=curledLeaves(lawn,p,d,verge,along);
    return mix(ground,lawn,gate);
 }
 `

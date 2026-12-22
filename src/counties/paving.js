@@ -1,3 +1,4 @@
+import {streetRibbon} from '../ribbon/paint.js'
 import { promenadePaint } from '../downtown/promenade.js'
 import { pavingLight } from './light.js'
 // Use the district atlas the farm paths and tower foundations already
@@ -9,6 +10,7 @@ vec3 crescentData(vec2 town,float slot){
    return siteAt((texel+.5)/1024.).gba*255.;
 }
 ${promenadePaint}
+${streetRibbon}
 // Returns ring offset, secondary road distance, station and the
 // width of the secondary road. Negative width means country.
 vec4 boulevards(vec2 cell,vec2 r,float d){

@@ -59,6 +59,34 @@ if (process.argv.includes('--priority')) {
       }
     }
 }
+import { survey, ribbonPaving } from '../../../src/ribbon/survey.js'
+const landings = new Map()
+if (process.argv.includes('--walk')) {
+  const { walk } = survey()
+  for (const line of walk.segments) {
+    const e = net.edges[line.edge],
+      w = line.side
+    for (const s of [
+      line.from - 0.26,
+      line.from + 0.26,
+      line.to - 0.26,
+      line.to + 0.26,
+      line.from + (line.to - line.from) * 0.35,
+      line.from + (line.to - line.from) * 0.81,
+    ]) {
+      for (const u of [-6.6, 5.05, 6.4, 7.74]) {
+        const p = metre(e, s, w * u)
+        if (used >= size * size) throw Error('Increase probe texture')
+        probe(p.x + ((used % 3) - 1) * C, p.z)
+        const j = (used - 1) * 4
+        input[j + 3] = -1
+        const track = ribbonPaving(input[j], input[j + 1])
+        landings.set(used - 1, { track, edge: e.id, s, w, u })
+      }
+    }
+  }
+  console.log(walk.stats, walk.layout, landings.size)
+}
 const hill = net.edges.find((e) => e.f.fine)
 // An ordinary knot is measured relative to its cell using a signed
 // 16-bit local displacement. Check every knot the projection can
@@ -159,7 +187,7 @@ try {
         gl.FRAGMENT_SHADER,
         '#version 300 es\nprecision highp float;precision highp int;\n' +
           crossings +
-          '\nuniform highp sampler2D testPoints;out vec4 answer;void main(){vec4 p=texelFetch(testPoints,ivec2(gl_FragCoord.xy),0);vec2 g=pavement(p.xy);answer=p.w>0.?giveWay:vec4(g,embankment(p.xy,p.z),1.);}',
+          '\nuniform highp sampler2D testPoints;out vec4 answer;void main(){vec4 p=texelFetch(testPoints,ivec2(gl_FragCoord.xy),0);vec2 g=pavement(p.xy);answer=p.w>0.?giveWay:vec4(g,embankment(p.xy,p.z),p.w<0.?walkStation.y:1.);}',
       )
       gl.linkProgram(program)
       if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
@@ -234,7 +262,12 @@ try {
       dz = abs(gpu[j + 1])
     const dy = abs(gpu[j + 2] - truth[i * 2 + 1])
     const d = abs(min(dx, dz) - truth[i * 2])
-    assert(gpu[j + 3] === 1 && Number.isFinite(d + dy))
+    const lane = landings.get(i)
+    if (lane) {
+      if (lane.track !== gpu[j + 3] >= 0)
+        errs.push([i, lane.edge, lane.s, lane.w, lane.u, gpu[j + 3], +lane.track, dx, dz])
+    } else assert(gpu[j + 3] === 1)
+    assert(Number.isFinite(d + dy))
     heights.push(dy)
     offsets.push(d)
     if (d > 0.043 || dy > 0.027) errs.push([i, input[j], input[j + 1], truth[i * 2], min(dx, dz), d, dy])

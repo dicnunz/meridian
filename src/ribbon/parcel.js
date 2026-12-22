@@ -1,13 +1,13 @@
 // A property on the country road is addressed by its distance along
 // the surveyed curve and by a setback perpendicular to the tangent.
-// Eleven bytes describe the plan and the resulting street elevation.
+// Twelve bytes describe the plan and the resulting street elevation.
 // Neighbouring streets on the far side of the join are in the same
 // local frame. Evaluate heights only for a parcel in sight of a person.
 import { metre } from '../roads/chain.js'
 import { wrapDelta } from '../roads/frame.js'
 const { abs, max, min, hypot, imul, round } = Math
 const sorts = ['villa', 'row', 'courts', 'shops', 'works']
-export const stride = 11
+export const stride = 12
 export function addressRecord(buf, k, edge, distance, side, w, d, yard, kind, floors, style, quarter) {
   const s = round(distance * 16)
   if (s < 0 || s >= 65536 || edge >= 8192 || floors < 1 || floors > 8 || !sorts.includes(kind))
@@ -23,6 +23,7 @@ export function addressRecord(buf, k, edge, distance, side, w, d, yard, kind, fl
   buf[k + 8] = quarter
   buf[k + 9] = quarter >> 8
   buf[k + 10] = quarter >> 16
+  buf[k + 11] = 0
   if (
     abs(w - buf[k + 4] * 0.1 - 5) > 0.051 ||
     abs(d - buf[k + 5] * 0.1 - 5) > 0.051 ||
@@ -76,6 +77,7 @@ export function recover(net, data, k, id, p = {}) {
   lot.d = d
   lot.r = hypot(w, d) * 0.5
   lot.style = data[k + 7] & 15
+  lot.link = (data[k + 11] & 1) !== 0
   return lot
 }
 export function pitchGround(b, ground) {

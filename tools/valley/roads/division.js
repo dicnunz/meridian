@@ -148,5 +148,43 @@ export function getParcels(net) {
     parcels.push({ b, site, record: packet.slice(), demand, kind, rule })
   }
   subdivide(net, submit)
+  for (let i = 0; i < parcels.length; i++) {
+    const { b, record } = parcels[i]
+    if (linkRoad(net, b, parcels[i + 1]?.b, stats)) {
+      record[11] |= 1
+      b.link = true
+      count('links')
+    }
+  }
   return { parcels, stats }
+}
+
+// Garden gaps can keep a continuous public frontage. An unbridged
+// inlet, a pasture gate or the mouth of another road breaks the run.
+function linkRoad(net, a, b, stats) {
+  if (!b || a.edge !== b.edge || a.side !== b.side) return false
+  const low = a.t + a.w * 0.5,
+    high = b.t - b.w * 0.5
+  const gap = high - low
+  if (gap > 45.8) return false
+  const e = net.edges[a.edge]
+  const n = max(1, ceil(gap / 2.613))
+  for (let j = 0; j < n; j++) {
+    const t = low + ((j + 0.5) * gap) / n
+    const p = metre(e, t, a.side * 6.53),
+      x = wrap(p.x),
+      z = p.z
+    if (
+      raw(x, z) < 4.02 ||
+      ground(x, z) < 4.051 ||
+      abs(angular(e, p.u)) > 0.00689 ||
+      distance(net, x, z, 16, e) < 10.247 ||
+      conflict(1.91, p) ||
+      setback(x, z, 1.734, 3.1)
+    ) {
+      stats.blockedLink = (stats.blockedLink || 0) + 1
+      return false
+    }
+  }
+  return true
 }

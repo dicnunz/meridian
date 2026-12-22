@@ -1,6 +1,7 @@
 // Build physical and visible roadside furniture from the same records.
 // A drawing patch owns a feature by its first post. Collision streams
 // independently, even when the car has moved beyond the last rendered tile.
+import { ribbonClearance, ribbonPaving } from './ribbon/survey.js'
 import { bySiding } from './works/approach.js'
 import { setback, infrastructure } from './parkway/rightOfWay.js'
 import { inBorough } from './bell/survey.js'
@@ -43,9 +44,8 @@ export const barrier = 1,
   junctionSign = 7
 const services = new Map()
 let current, survey
-import { ribbonClearance } from './ribbon/survey.js'
-function reserved(x, z, pad = 1.32) {
-  if (ribbonClearance(x,z,pad)) return true
+function reserved(x, z, pad = 1.32, sign=false) {
+  if (!sign && (ribbonClearance(x, z, pad) || ribbonPaving(x, z, pad))) return true
   if (bySiding(x, z, pad + 1.23) || inBorough(x, z, pad + 17) || jetty(x, z, pad + 1)) return true
   if (z > 49830 && southApron(x, z, pad + 0.1)) return true
   if (entrance(x, z, pad) || driveDistance(x, z) < 1.973 + pad) return true
@@ -209,7 +209,10 @@ function makePatch(x0, z0) {
       for (const offset of [0, 1.71, 3.89, 6.184]) {
         const station = dir > 0 ? at + offset : e.length - at - offset
         const pos = metreAt(e, station, off)
-        const q = place(pos, -dir, 7.395)
+        let q = place(pos, -dir, 7.395)
+        // A warning at a developed approach goes on the kerb edge,
+        // leaving the through walking line and front gates clear.
+        if (ribbonPaving(q.x,q.z,0.95)) q = place(pos, -dir, 5.217)
         // Include a halo around the tile in the choice of station so
         // two tiles cannot disagree which adjustment was necessary.
         if (q.x < x0 - 9 || q.z < z0 - 9 || q.x > x0 + fenceSize + 9 || q.z > z0 + fenceSize + 9) break
@@ -218,7 +221,7 @@ function makePatch(x0, z0) {
           q.y < 3.37 ||
           reserveHouse(q) ||
           urbanAt(q) ||
-          reserved(q.x, q.z, 0.71) ||
+          reserved(q.x, q.z, 0.71, true) ||
           distance(net, q.x, q.z, 8, e) < 6.47 ||
           pasture(q.x, q.z, 0.63)
         )
@@ -297,7 +300,7 @@ function makePatch(x0, z0) {
             x = a.x + (b.x - a.x) * t,
             z = a.z + (b.z - a.z) * t
           const y = a.y + (b.y - a.y) * t + 8.595 - 5.54 * t * (1 - t)
-          if (ground(x, z) + 5.966 > y || setback(x, z, 2.3, 11.1)) {
+          if (ground(x, z) + 5.966 > y || setback(x, z, 2.3, 11.1) || ribbonClearance(x,z,2.53)) {
             clearSpan = false
             break
           }

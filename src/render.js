@@ -1399,6 +1399,7 @@ function makeGrid(n, min, levels, compact = false) {
     float joinPath=dist<5.?1.:smoothstep(4.77,6.211,min(junction.x,junction.y));
     c=streetwear(c,r,p,d,dist,nearCity*joinPath,grain);
  }
+ if(h>1.)c=serviceWalk(c,p,dist,d,aa,grain);
  MillWay village=millSurvey(district,p,r);
  if(h>1.&&village.edge<46.)c=millPaving(c,village,p,d,length(fwidth(uvw)),grain,junctionTar,nearestStreet,grass_ground);
  if(atFair(p))c=fairSurface(p,c,grain,d,grass_ground);
