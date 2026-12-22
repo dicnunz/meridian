@@ -47,7 +47,9 @@ function verify(bays, previous, record) {
       y = st[8 * j + 5]
     const u = s[16 * j + 2] / 4096,
       v = s[16 * j + 3] / 4096
-    const m = c[j * 16 + 3]
+    const codeByte = c[j * 16 + 3]
+    const m = codeByte >= 16 ? 3 : codeByte
+    if (codeByte >= 16) assert(codeByte - 16 < x)
     assert(x > 0 && y > 0 && Number.isInteger(x) && Number.isInteger(y))
     assert(m >= 1 && m <= 9 && x < 65536 && y < 65536)
     const L = j * 12

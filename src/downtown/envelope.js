@@ -4,6 +4,7 @@
 import { BufferGeometry, BufferAttribute } from 'three'
 import { Batch } from '../batch.js'
 import { C } from '../roads/frame.js'
+import { storeys as elevations, balconyBay } from './courses.js'
 const { min, max, round, abs, hypot, imul } = Math
 const ring = (x) => x - round(x / C) * C
 const stone = 14
@@ -14,7 +15,6 @@ function digest(x) {
 }
 const byte = (x) => max(0, min(255, round(x)))
 const dim = (x) => max(1, min(65535, round(x * 4096)))
-export const elevations = (height) => max(1, round(height / 3.55))
 export function elevationPitch(m, key, type) {
   if (type === 6) return 2.83
   const p = (key >>> 7) & 7
@@ -57,7 +57,22 @@ class Curtain {
     const r = byte((col >> 16) * tint),
       g = byte(((col >> 8) & 255) * tint),
       z = byte((col & 255) * tint)
-    const type = m >= 390 ? 4 + (m - 390) : m === 6 ? 1 : m === 17 ? 2 : 3
+    const panel = world.tenant
+    const gallery =
+      panel?.style === 2 &&
+      panel.shop > 0 &&
+      a[1] >= panel.shop - 0.01 &&
+      abs(b[2] - a[2]) < 0.1 &&
+      m === 39
+    const type = gallery
+      ? 16 + balconyBay(panel.seed, x)
+      : m >= 390
+        ? 4 + (m - 390)
+        : m === 6
+          ? 1
+          : m === 17
+            ? 2
+            : 3
     const u = dim(width / x),
       v = dim(h / y)
     this.p.push(...left, ...right, ...world.point(...c), ...world.point(...d))
@@ -111,7 +126,7 @@ export class District extends Batch {
     const x = round(ring(this.x) * 16),
       z = round(this.z * 16)
     const id = digest(imul(x, 0x5b1d36f1) ^ imul(z, 0xdab89bc1) ^ seed)
-    this.tenant = { id, style, shop }
+    this.tenant = { id, style, shop, seed }
   }
   quad(a, b, c, d, col, m = 0, u = 1, v = 1, shade = 1, form = 1) {
     const fitted = m >= 390 && m <= 395

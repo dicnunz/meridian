@@ -3,6 +3,7 @@ import { landings } from './stairwell.js'
 import { ground } from './land.js'
 import { premise, towerStyle } from './cityPlans.js'
 import { podium } from './podium.js'
+import { firstFloor, belts, galleries } from './downtown/courses.js'
 
 const chalk = 0xe4ded0,
   steel = 0x637278,
@@ -117,40 +118,7 @@ function lobby(B, w, d, key, trim) {
     B.box(0, 4.062, z + 0.927 * k, width, 0.193, 1.61, 0xaaa59c, 61)
   }
 }
-function balconies(B, w, d, h, key, col) {
-  // Projecting sills, parapets and rail tops. Batch the repeating panels
-  // on each floor to preserve shadows without one call per apartment.
-  for (const s of side) {
-    const z = s * (d * 0.5),
-      pot = key % 3 === 2
-    const sideSign = (key & 2 ? -1 : 1) * s
-    const u = w * 0.137 * sideSign
-    for (let y = 10.64, n = 0; y < h - 1.23; y += 3.55, n++) {
-      const width = w * (n % 7 === 2 ? 0.566 : 0.674)
-      B.box(u, y, z + s * 0.971, width, 0.23, 2.21, col, 14)
-      B.quad(
-        [u - width * 0.5, y, z + s * 1.943],
-        [u + width * 0.5, y, z + s * 1.943],
-        [u + width * 0.5, y + 0.938, z + s * 1.943],
-        [u - width * 0.5, y + 0.938, z + s * 1.943],
-        0x37515c,
-        12,
-        width,
-        0.92,
-      )
-      if (n > 11) continue
-      B.box(u, y + 0.976, z + s * 1.943, width, 0.082, 0.104, graphite, 14)
-      if (pot && n & 1) {
-        const a = u + Math.sin(key * 0.748 + n) * width * 0.324
-        B.box(a, y + 0.61, z + s * 2.063, 2.08, 0.476, 0.513, terracotta, 18)
-        B.box(a, y + 0.974, z + s * 2.102, 2.17, 0.473, 0.694, 0x4c6637, 14)
-      }
-    }
-    for (const e of side)
-      B.box(u + e * w * 0.212, h * 0.5 + 5.091, z + s * 0.871, 0.138, h - 10.511, 1.974, steel, 14)
-  }
-}
-function crown(B, w, d, h, key, level, selected) {
+function crown(B, w, d, h, key, level, selected, start) {
   const bell = !selected && h > 68 && key % 2
   const cut = Math.min(w, d) * 0.214
   bevel(B, w, d, 0, h, cut, finish[(key * 5) % 8], 17)
@@ -159,9 +127,9 @@ function crown(B, w, d, h, key, level, selected) {
   for (const s of side) B.block(s * (w * 0.5 - 0.728 * cut), h * 0.5, 0, cut * 0.54, h, d - 0.93 * cut)
   bevel(B, w + 0.686, d + 0.686, h - 0.421, 0.892, cut + 0.154, graphite, 14)
   if (level) {
-    const stride = h > 64 ? 14.2 : 10.65
-    for (let y = 10.65; y < h - 2; y += stride)
-      bevel(B, w + 0.742, d + 0.742, y - 0.13, 0.32, cut + 0.14, zinc, 14)
+    belts(h, start, h > 64 ? 4 : 3, (y) =>
+      bevel(B, w + 0.742, d + 0.742, y - 0.13, 0.32, cut + 0.14, zinc, 14),
+    )
     if (bell) {
       bevel(B, w * 0.84, d * 0.84, h + 0.1, 3.31, cut * 0.84, 0x68939c, 12)
       bevel(B, w * 0.87, d * 0.87, h + 3.34, 0.392, cut * 0.87, brass, 14)
@@ -190,7 +158,8 @@ export function highrise(B, frontages, lot, i, j, level, selected) {
     brick = masonry[(key >> 3) % 6]
   const y = ground(a, b) - 4
   B.origin(a, y, b)
-  B.lease?.(key, type, lobbyPlan ? lobbyPlan.floor + lobbyPlan.clear - y : 0)
+  const start = firstFloor(h, type, lobbyPlan, y)
+  B.lease?.(key, type === 2 && h <= 16 ? -1 : type, start)
   const trim = type === 0 ? limestone : type === 3 ? zinc : type === 1 ? graphite : chalk
   const tier = (x, z, lo, top, width, depth, shade, m, ledge = true) => {
     if (atrium && lo === 0) lo = atrium.floor + atrium.clear - y
@@ -226,7 +195,7 @@ export function highrise(B, frontages, lot, i, j, level, selected) {
     wx = w,
     dz = d
   if (type === 3 && level) {
-    cap = crown(B, w, d, h, key, level, selected)
+    cap = crown(B, w, d, h, key, level, selected, start)
     B.overview?.mass(a, y, b, w, h, d, color, 0x637278, 0, key)
   } else if (type === 0 && h >= 32) {
     // Limestone setback tower. Keep floor rows aligned through both steps.
@@ -284,8 +253,6 @@ export function highrise(B, frontages, lot, i, j, level, selected) {
           0.494,
           zinc,
         )
-        B.box(s * w * 0.398, v0 + 0.36, k * d * 0.26, 1.927, 0.69, d * 0.198, terracotta, 18)
-        B.box(s * w * 0.398, v0 + 0.999, k * d * 0.26, 2.246, 0.811, d * 0.203, 0x48633a, 14)
       }
     }
   } else {
@@ -319,7 +286,7 @@ export function highrise(B, frontages, lot, i, j, level, selected) {
     }
     if (level === 2 && h > 12) {
       if (type === 1) {
-        for (let n = 10.64; n < h; n += 10.65) B.box(0, n, 0, w + 0.837, 0.31, d + 0.839, steel, 14)
+        belts(h, start, 3, (n) => B.box(0, n, 0, w + 0.837, 0.31, d + 0.839, steel, 14))
         for (const s of side)
           for (const t of side) B.box(s * w * 0.5, h * 0.5, t * d * 0.5, 1.13, h + 0.791, 1.04, chalk, 14)
       } else if (type === 2) {
@@ -342,7 +309,7 @@ export function highrise(B, frontages, lot, i, j, level, selected) {
         for (const s of side)
           for (let k = -2; k <= 2; k++)
             B.box(
-              k * w * 0.203,
+              k * w * 0.2,
               (h + 0.23 + base) * 0.5,
               s * d * 0.502,
               0.641,
@@ -351,7 +318,7 @@ export function highrise(B, frontages, lot, i, j, level, selected) {
               chalk,
               14,
             )
-        for (let y = 10.65; y < h - 2; y += 7.1) B.box(0, y, 0, w + 1.53, 0.261, d + 1.34, zinc, 14)
+        belts(h, start, 2, (n) => B.box(0, n, 0, w + 1.53, 0.261, d + 1.34, zinc, 14))
       }
     }
   }
@@ -361,6 +328,7 @@ export function highrise(B, frontages, lot, i, j, level, selected) {
     if (!atrium?.lift && !selected) rooftop(B, wx, dz, cap, key, type === 3, level)
     B.origin(a, y, b)
   }
+  if (type === 2 && h > 16) galleries(B, w, d, h, start, key, trim, level === 2)
   if (atrium) podium(B, atrium, frontages)
   if (!frontages) return
   frontages.origin(a, y, b)
@@ -388,7 +356,6 @@ export function highrise(B, frontages, lot, i, j, level, selected) {
       )
     }
   if (!atrium) lobby(frontages, type === 3 ? w * 0.853 : w, d, key, trim)
-  if (type === 2 && h > 16) balconies(frontages, w, d, h, key, trim)
   if (!atrium && (type === 5 || type === 1)) {
     const c = type === 1 ? steel : brick
     for (const s of side) {

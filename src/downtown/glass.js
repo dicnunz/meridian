@@ -40,8 +40,8 @@ float joineryBand(float k,float w,float aa){
    return 1.-smoothstep(w-aa,w+aa,abs(k));
 }
 float arcEdge(vec2 p,vec2 e,float arch){
-   float y=max(.0,p.y-e.y+.328*e.x);
-   return e.y-abs(p.y)-arch*min(.34*e.x,.337*y*3.05*p.x*p.x/(e.x*e.x));
+   float bend=arch*min(.384*e.x,.236*p.x*p.x/e.x);
+   return min(e.y+p.y,e.y-p.y-bend);
 }
 float opening(vec2 p,vec2 e,float arch){
    return min(e.x-abs(p.x),arcEdge(p,e,arch));
@@ -83,7 +83,7 @@ vec3 elevationStone(vec3 base,vec2 q,vec2 id,float close,float d,float width,flo
 #endif
    return mix(base,wall*(.969-.128*storm),close);
 }
-vec3 reflectionDome(vec3 I,vec3 N,vec3 side,vec3 up,vec2 uv,float d,vec2 id,float salt,float r,float dim,vec3 tint){
+vec3 reflectionDome(vec3 I,vec3 N,vec3 side,vec3 up,vec2 uv,float d,float salt,float r,float dim,vec3 tint){
    vec2 warp=vec2(salt-.5,r-.5)*.012;
    warp+=.014*(uv-.5)*sin(uv.y*3.168+2.633*r);
    vec3 face=normalize(N+side*warp.x+up*warp.y);
@@ -103,7 +103,7 @@ vec3 reflectionDome(vec3 I,vec3 N,vec3 side,vec3 up,vec2 uv,float d,vec2 id,floa
    image+=vec3(1.238,1.146,.92)*day*(1.-storm)*dim*(.349*pow(sunBeam,21.)+1.713*pow(sunBeam,319.+461.*r));
    return image*tint;
 }
-vec3 windowLight(vec2 uv,vec2 slope,vec2 floorId,vec2 landlord,float d,float facing,float r,float style,float office,float shop,float dim,vec3 reflection){
+vec3 windowLight(vec2 uv,vec2 slope,vec2 floorId,vec2 landlord,float d,float facing,float r,float office,float shop,float dim,vec3 reflection){
    float seed=hash(floorId+7.172);
    float turn=hash(floorId+78.889);
    vec2 family=landlord+floor((floorId-landlord)*vec2(.376,.999)+.21);
@@ -122,8 +122,13 @@ vec3 windowLight(vec2 uv,vec2 slope,vec2 floorId,vec2 landlord,float d,float fac
    const float range=212.;
 #endif
    if(d<range&&facing>.065){
-      float place=floor(hash(floorId+27.843)*16.);
-      if(office>.5)place=16.+mod(place,8.);
+      // Adjacent flats never share a plan, even if the lighting and
+      // the colours of a row have been chosen by the same tenant.
+      vec2 h=round(floorId-landlord);
+      vec2 lane=mod(h,2.);
+      float bank=4.*(lane.x+2.*lane.y);
+      float place=bank+floor(hash(floorId+27.843)*4.);
+      if(office>.5)place=16.+bank*.5+mod(place,2.);
       if(shop>.5)place=24.+place;
       float running=max(awake,day*mix(.61,.84,office));
       vec3 image=cutaway(uv,slope,place,turn,seed,r,group,d,facing,shop,running,0.);
@@ -140,7 +145,7 @@ vec3 windowLight(vec2 uv,vec2 slope,vec2 floorId,vec2 landlord,float d,float fac
 
 vec3 curtainWall(vec2 q,vec3 n,vec3 side,vec3 up,float d,float sunlight){
    vec3 I=vPos/max(.001,d);
-   float m=wash.w;
+   float m=wash.w>15.?3.:wash.w;
    vec2 scale=site.zw;
    vec2 cell=fract(q),p=(cell-.5)*scale;
    vec2 unit=floor(q);
@@ -159,12 +164,15 @@ vec3 curtainWall(vec2 q,vec3 n,vec3 side,vec3 up,float d,float sunlight){
    float early=float((m==1.&&style<.317)||(m==3.&&style<.664)||m==4.);
    float arch=early*float(pigment>.612);
    vec2 inset=m==1.?mix(vec2(.097,.144),vec2(.216,.187),early):
-              m==2.?mix(vec2(.017,.043),vec2(.041,.104),style):
+              m==2.?mix(vec2(.022,.092),vec2(.046,.118),style):
               m==3.?mix(vec2(.116,.158),vec2(.196,.211),early):
               m==4.?vec2(.201,.202):m==5.?vec2(.116,.168):m==6.?vec2(.034,.071):
               m==7.?vec2(.099,.261):m==8.?vec2(.252,.189):vec2(.128,.141);
    vec2 e=scale*(.5-inset);
-   float height=max(.01,scale.y);
+   float door=float(wash.w>15.&&unit.x==wash.w-16.);
+   float adjustment=door*(inset.y*scale.y-.076)*.5;
+   e.y+=adjustment;
+   p.y+=adjustment;
    float facing=clamp(abs(dot(n,I)),.001,1.);
    vec2 view=vec2(dot(I,side),dot(I,up))/max(.087,facing);
    vec2 pixel=fwidth(q)*scale;
@@ -193,6 +201,10 @@ vec3 curtainWall(vec2 q,vec3 n,vec3 side,vec3 up,float d,float sunlight){
    float lintel=joineryBand(edge+.084,.083,aa)*smoothstep(.0,.273,e.y-p.y+.391);
    vec3 trim=mix(stone,vec3(.836,.795,.714)*warmth,.77*early+.14*(1.-seal));
    stone=mix(stone,trim,lintel);
+   // Mortar reveals and water staining beneath the masonry band.
+   float flashing=joineryBand(edge+.181,.017,aa)*clear;
+   float crown=max(.0,joineryBand(p.y-e.y-.123,.034,aa)-step(e.x+.276,abs(p.x)));
+   stone*=1.+early*(crown*.41-.263*flashing-.107*exp(-abs(edge+.195)*17.))*clear;
    float grain=.5;
    if(close>.0)grain=noise(vec2(q.x*37.41,q.y*2.117)+id);
    float soil=max(.0,.631-grain)*(.47+storm);
@@ -202,6 +214,8 @@ vec3 curtainWall(vec2 q,vec3 n,vec3 side,vec3 up,float d,float sunlight){
    float band=1.-smoothstep(.042-aa,.117+aa,abs(p.y+e.y+.112));
    float sill=band*float(abs(p.x)<e.x+.17)*(1.-seal);
    stone=mix(stone,trim*1.203,sill);
+   float wet=exp(-5.371*abs(p.y+e.y+.302))*float(abs(p.x)<e.x+.143);
+   stone*=1.-.241*wet*clear;
    // The sun sees the same aperture as the camera. A return facing
    // away from the sun falls into shadow before the main wall does.
    float jamb=float(abs(plane.x)-e.x>abs(plane.y)-e.y);
@@ -212,9 +226,9 @@ vec3 curtainWall(vec2 q,vec3 n,vec3 side,vec3 up,float d,float sunlight){
    float rebound=.364+.281*dim*occlusion+.154*cell.y;
    vec3 surround=mix(stone,trim*rebound,inside);
    vec3 tint=mix(vec3(.957,.99,1.),mix(vec3(.647,.89,.917),vec3(.943,.817,.67),pigment),.43+.531*seal);
-   vec3 reflection=reflectionDome(I,n,side,up,cell,d,id,salt,r,dim*topLight,tint);
-   vec2 uv=plane/scale+.5;
-   vec3 pane=windowLight(clamp(uv,.0,1.),view/scale,paneCode,id,d,facing,r,style,office,shop,dim*topLight,reflection);
+   vec3 reflection=reflectionDome(I,n,side,up,cell,d,salt,r,dim*topLight,tint);
+   vec2 uv=(plane-vec2(.0,adjustment))/scale+.5;
+   vec3 pane=windowLight(clamp(uv,.0,1.),view/scale,paneCode,id,d,facing,r,office,shop,dim*topLight,reflection);
    vec3 frame=mix(vec3(.061,.096,.104),vec3(.242,.187,.132),pigment);
    if((early>.5&&era<.38)||m==8.)frame=vec3(.697,.664,.587);
    float mullion=m==3.?abs(plane.x)-e.x*.392:plane.x;
@@ -226,10 +240,16 @@ vec3 curtainWall(vec2 q,vec3 n,vec3 side,vec3 up,float d,float sunlight){
    float divider=max(surroundFrame,max(bar,transom));
    float bright=joineryBand(contact-.031,.013,aa);
    float polish=.121*bright+.064*bar+.047*transom;
-   vec3 lead=lit(frame)*(.491+.411*dim*topLight)+reflection*(.048+.12*seal+polish);
+   float rim=joineryBand(abs(mullion)-.023,.009,aa)*.054;
+   rim+=.19*joineryBand(contact-.024,.012,aa);
+   vec3 lead=lit(frame)*(.56+.416*dim*topLight+rim)+reflection*(.097+.18*seal+polish+rim);
    float insetShade=1.-.371*exp(-11.2*abs(contact));
    pane*=insetShade*(.871+.129*topLight);
    pane=mix(pane,lead,divider*clear);
+   if(door>.5){
+      float latch=joineryBand(plane.x-.097,.022,aa)*joineryBand(p.y+e.y-.968,.126,aa);
+      pane=mix(pane,lit(vec3(.706,.497,.226))+.234*reflection,latch*clear);
+   }
 #ifndef ECONOMY
    if(d<58.&&storm>.421){
       vec2 run=plane*vec2(39.,6.12)+vec2(.0,clock*.831)+paneCode;
