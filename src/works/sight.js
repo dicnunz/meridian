@@ -1,0 +1,60 @@
+import * as T from 'three'
+import {shoreline} from './bounds.js'
+
+// Cull long batches by all six support planes in the tangent frame of
+// the eye. Each axis has a monotone projection across this narrow tract
+// except height at the tangent, which we must check separately.
+const R=15000
+export function eyeBox(box,dx,dy,dz,local,fat=.04){
+ const low=local.min,high=local.max,x0=(dx+low.x)/R,x1=(dx+high.x)/R
+ const ax=Math.sin(x0),bx=Math.sin(x1),a=Math.cos(x0),b=Math.cos(x1)
+ const far=R-shoreline.y-low.y,near=R-shoreline.y-high.y
+ const foot=x0<0&&x1>0?1:Math.max(a,b),crown=Math.min(a,b)
+ box.min.set(Math.min(ax*far,ax*near)-fat,dy+low.y+far*(1-foot)-fat,dz+low.z-fat)
+ box.max.set(Math.max(bx*far,bx*near)+fat,dy+high.y+near*(1-crown)+fat,dz+high.z+fat)
+ return box
+}
+export function spaceForMotion(geometry,options){
+ const b=geometry.boundingBox.clone()
+ if(options.animated){
+   if(geometry.name==='rotor'){
+     // The full wheel has already been swept. Allow for its crosshead.
+     b.expandByVector(new T.Vector3(.048,.18,.18))
+   }else b.expandByVector(new T.Vector3(.048,1.53,.81))
+ }
+ if(options.liquid)b.expandByVector(new T.Vector3(.87,.53,.87))
+ return b
+}
+
+// Consecutive shoots share an outline and can move between the detailed
+// and the reduced profiles together. Never discard a whole plant merely
+// because its roots or the window it spans are behind the camera.
+export function windowGroups(parts){
+ const result=[]
+ for(const part of parts){
+   if(!part.options.leaf||part.name!=='garden'){result.push(part);continue}
+   const spans=new Map()
+   const data=part.data
+   for(let offset=0;offset<data.length;offset+=16){
+     const row=Math.floor(data[offset+2]/7.2)
+     const span=spans.get(row)||[]
+     for(let i=offset;i<offset+16;i++)span.push(data[i])
+     spans.set(row,span)
+   }
+   for(let [row,span] of spans){
+     result.push({name:'garden'+(3+row),data:new Float32Array(span),options:part.options})
+   }
+ }
+ return result
+}
+
+const tiles=new T.Box3(new T.Vector3(-10.903,-1.176,-25.57),new T.Vector3(10.903,.468,25.57))
+export function roomMirror(){
+ const matrix=new T.Matrix4(),clip=new T.Frustum(),origin=new T.Matrix4()
+ return (camera,eye)=>{
+   matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+   matrix.multiply(origin.makeTranslation(-eye.x,-eye.y,-eye.z))
+   clip.setFromProjectionMatrix(matrix)
+   return clip.intersectsBox(tiles)
+ }
+}

@@ -65,13 +65,31 @@ try{
      writeFileSync('qa/lab/live-walk.json',JSON.stringify(record,null,1))
    }
    if(o.watch)for(const key of o.watch.split(','))await watch(key)
+   if(o.lens||o.flags)console.log('switches',await page.evaluate(({lens,flags})=>{
+      const change=(uniforms,v)=>{
+        const values={}
+        for(const [name,value] of Object.entries(v||{})){
+          const u=uniforms[name]
+          if(!u)throw Error('Unknown uniform '+name)
+          if(value!==null){
+            if(Array.isArray(value))u.value.fromArray(value)
+            else if(['number','boolean'].includes(typeof u.value))u.value=value
+            else throw Error('Use vector data')
+          }
+          values[name]=u.value
+        }
+        return values
+      }
+      return [change(check.lens.uniforms,lens),change(check.U,flags)]
+   },o))
    if(o.plant)console.log(await page.evaluate(s=>{
      const {scene}=check
      const engine=scene.userData.pumphouse
      if(!engine)return {missing:true}
      const a=engine.all[0].material.uniforms
      if(typeof s==='number')a.worksState.value.z=s
-     return Object.fromEntries(['eye','worksEye','sun','worksState','flight','siteMetric','worksMirror','clock','day','gold','storm'].map(key=>[key,a[key].value]))
+     const info={telemetry:engine.direct?.counts}
+     return Object.assign(info,Object.fromEntries(['eye','worksEye','sun','worksState','flight','siteMetric','worksMirror','clock','day','gold','storm'].map(key=>[key,a[key].value])))
    },o.plant))
    if(o.stats)console.log(await page.evaluate(()=>{
     const {renderer:r,scene:s,cascadeStats:c}=check

@@ -1,3 +1,5 @@
+import {stationShadow} from './sun.js'
+import {eyeBox,spaceForMotion,roomMirror} from './sight.js'
 import {chooseSet} from './locker.js'
 import {hedgeCaster,hedgeGeometry,detailLeaf} from './leaves.js'
 import {dustGeometry,fleckVertex,fleckFragment} from './dust.js'
@@ -145,7 +147,7 @@ function spawn(parts,u,plan){
  dust.userData.bays=(eye)=>{
    const dx=eye.x-shoreline.x,dy=eye.y-shoreline.y,dz=eye.z-shoreline.z
    dust.layers.mask=1
-   dust.visible=dx*dx+dy*dy+dz*dz<102*102
+   dust.visible=!U.mirroring.value&&dx*dx+dy*dy+dz*dz<102*102
  }
  const shade=(key,opts)=>{
    if(paint.has(key))return paint.get(key)
@@ -175,7 +177,7 @@ function spawn(parts,u,plan){
   reflectionMaterials.set(key,mat)
   return mat
  }
- let distant=true
+ const canReflect=roomMirror(),screenBox=new T.Box3()
  parts.push(quayLanding(),silhouette())
  for(let part of parts){
    const opts=part.options
@@ -184,22 +186,24 @@ function spawn(parts,u,plan){
    const material=shade(key,opts)
    const solid=mesh(geometry,material,opts.glass?1.77:.171)
    solid.name='Waterworks '+part.name
+   const hull=spaceForMotion(geometry,opts)
+   if(opts.proxy)solid.userData.fixedShade='local'
    solid.userData.bays=(eye,fast,frustum,sphere)=>{
      // The game frustum is in the tangent frame at the eye. Geometry
      // remains local to the intake for material and light precision.
      let dx=shoreline.x-eye.x,dz=shoreline.z-eye.z,dy=shoreline.y-eye.y
      let rr=dx*dx+dz*dz+dy*dy
-     distant=rr>216*216
-     const hidden=rr>2430*2430||!!opts.proxy!==distant
-     if(hidden){solid.layers.mask=0;solid.visible=false;return}
-     const center=geometry.boundingSphere.center
-     const a=(dx+center.x)/15000,r=15000-shoreline.y-center.y
-     sphere.center.set(r*Math.sin(a),dy+center.y+r*(1-Math.cos(a)),dz+center.z)
-     sphere.radius=geometry.boundingSphere.radius+1.862
-     const here=frustum.intersectsSphere(sphere)
-     const casts=!fast&&!opts.glass&&!opts.liquid&&rr<185*185
-     solid.visible=here||casts
-     solid.layers.mask=(here?1:0)|(casts?2:0)
+     // The exterior cascades light the road and fields. Only the
+     // shell casts there. The actual moving machinery and every leaf
+     // have their own projection, including on the apron outside.
+     const ocean=U.mirroring.value,far=rr>216*216||ocean
+     const casts=opts.proxy&&!ocean&&rr<(fast?159*159:195*195)
+     let mask=casts?(fast?8:2):0
+     if(rr<=2430*2430&&!!opts.proxy===far){
+       if(frustum.intersectsBox(eyeBox(screenBox,dx,dy,dz,hull)))mask|=1
+     }
+     solid.layers.mask=mask
+     solid.visible=mask!==0
    }
    all.push(solid)
    if(!opts.proxy){
@@ -212,10 +216,11 @@ function spawn(parts,u,plan){
      covered.push(proxy)
    }
  }
- const sunDir=new T.Vector3(),lastPose=new T.Quaternion(),lastPosition=new T.Vector3(123,456,789)
+ const direct=stationShadow(shadow,u,local,covered,depth,leafDepth,plan.level)
+ const lastPose=new T.Quaternion(),lastPosition=new T.Vector3(123,456,789)
  const aim=new T.Vector3(),eye=u.worksEye.value
  const prevColor=new T.Color()
- let lastLight=-423,lastImage=-233
+ let lastImage=-233
  const closePose=new T.Vector3()
  function draw(fast){
   const pos=U.eye.value
@@ -226,7 +231,6 @@ function spawn(parts,u,plan){
   camera.updateMatrixWorld()
   u.motePlane.value.set(2./(Math.max(1,U.pixels.value.y)*camera.projectionMatrix.elements[5]),1.)
   closePose.copy(eye)
-  const near=distance<48
   const indoors=eye.x> -18.345&&eye.x<13.6&&Math.abs(eye.z)<31.47&&eye.y<16.
   // Crossing the threshold should gradually change the balance of the
   // exterior and the adapted interior, including a drive through a door.
@@ -234,22 +238,8 @@ function spawn(parts,u,plan){
   const shop=Math.min(3.629-Math.abs(eye.x+14.183),25.089-Math.abs(eye.z),4.084-eye.y)
   u.worksState.value.x=.698+.362*Math.max(T.MathUtils.smoothstep(inside,-4.117,2.96),
      T.MathUtils.smoothstep(shop,-.4,1.52))
-  if(sunDir.dot(u.sun.value)<.9999995||now<lastLight||now-lastLight>(fast?(near?.026:.5):.0002)){
-    shadow.fit(u.sun.value,u)
-    for(const o of covered){
-      const opt=o.userData.options
-      o.visible=!opt.transparent&&!opt.liquid
-      if(opt.leaf)detailLeaf(o.geometry,!fast&&plan.level===0)
-      if(opt.custody)chooseSet(o.geometry,near?1:2)
-      o.material=opt.leaf?leafDepth:depth
-    }
-    renderer.setRenderTarget(shadow.target)
-    renderer.render(local,shadow.cam)
-    for(const o of covered)o.material=o.userData.base
-    sunDir.copy(u.sun.value)
-    lastLight=now
-  }
-  if(distance<64&&eye.y>-.12&&(
+  direct.update(renderer,now,fast,distance)
+  if(distance<64&&eye.y>-.12&&canReflect(camera,eye)&&(
     !fast||now<lastImage||now-lastImage>.101||lastPosition.distanceToSquared(eye)>.21||
     1-Math.abs(lastPose.dot(camera.quaternion))>.0013)){
     const width=fast?[608,512,384][plan.level]:[1264,864,576][plan.level]
@@ -285,7 +275,10 @@ function spawn(parts,u,plan){
     lastImage=now;lastPosition.copy(eye);lastPose.copy(camera.quaternion)
   }
   for(const o of covered){
-    if(o.userData.options.leaf)detailLeaf(o.geometry,plan.level<2&&distance<43)
+    if(o.userData.options.leaf){
+      const near=o.geometry.boundingBox.distanceToPoint(eye)
+      detailLeaf(o.geometry,near<(fast?[12,9,6]:[21,17,10])[plan.level])
+    }
     if(o.userData.options.custody){
        const sphere=o.geometry.boundingSphere
        const dist=Math.max(.01,eye.distanceTo(sphere.center)-sphere.radius)
@@ -295,5 +288,5 @@ function spawn(parts,u,plan){
   renderer.setRenderTarget(previous)
   if(indoors)fog.update(renderer,camera)
  }
- scene.userData.pumphouse={draw,all,covered,sheet,shadow,fog}
+ scene.userData.pumphouse={draw,all,covered,sheet,shadow,fog,direct}
 }
