@@ -18,6 +18,7 @@ export const moving = creases + `
       uniform vec4 enamel;
       uniform vec3 motorCentre;
       uniform vec4 chassisLoad;
+      uniform vec4 doorMotion;
     #endif
     varying vec4 vc;
     varying vec2 st;
@@ -44,7 +45,7 @@ export const moving = creases + `
           vec2 hi=floor(tint.xy/256.);
           colourIn=vec4(vec3(lo.x,hi.x,lo.y)/255.,mod(tint.w,256.)+(tint.z-32768.)/65536.);
           occluded=1.-hi.y/63.;
-          contact=(floor(tint.w/256.)+768.)*.001;
+          contact=(mod(floor(tint.w/256.),128.)+768.)*.001;
         }
       #endif
       vc=colourIn;
@@ -127,6 +128,14 @@ export const moving = creases + `
             foldMetal(crush2,scrapes.z,local,q,n);
             // The thin registration bows out of the bent carrier.
             if(castingId==56.)q.z+=sign(local.z)*min(.027,.181*length(local-q));
+          }
+          // The inner panels, weather seals, mirror and glass are all
+          // clipped to the same jamb in the coachworks. Dents follow
+          // the original metal before the leaf pivots about the pin.
+          if(tint.w>=32768.&&doorMotion.x*rest.x>0.){
+             mat2 rotation=mat2(doorMotion.zw,-doorMotion.w,doorMotion.z);
+             q.xz=doorMotion.xy+rotation*(q.xz-doorMotion.xy);
+             n.xz=rotation*n.xz;
           }
           // Rotate the suspended parts around the roll centre. Keep
           // the wheel contacts and the shaft at the pavement height.

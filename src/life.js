@@ -87,6 +87,7 @@ function motorPool(mat) {
     obj.userData.steering = steering
     obj.userData.inCoach = false
     obj.userData.indicator = 0
+    obj.userData.gate = null
     obj.visible = true
     const station = build ? 1.44 : axleStation(type)
     const dx = Math.sin(angle) * station,

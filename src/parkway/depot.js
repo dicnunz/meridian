@@ -2,6 +2,12 @@
 // and WebGL objects stay in the main view. Only typed geometry crosses.
 import { commercial } from './freight.js'
 import { makeAuto } from '../vehicles.js'
+import { operate } from '../motors/panel.js'
+
+function vehicle(type, tier, parked) {
+  const shell = makeAuto(type, tier, parked, true)
+  return parked && tier === 2 ? operate(shell, type) : shell
+}
 const stock = new Map()
 export const fleetStock = () => stock.size
 const key = (v, tier, parked, inside) => v * 3 + tier + (parked && tier === 2 ? 36 : 0) + (inside ? 72 : 0)
@@ -9,7 +15,7 @@ export function roadModel(v, tier, parked = false, inside = false) {
   const id = key(v, tier, parked, inside)
   let shape = stock.get(id)
   if (!shape) {
-    shape = v < 8 ? makeAuto(v, tier, parked, true) : commercial(v, tier, inside)
+    shape = v < 8 ? vehicle(v, tier, parked) : commercial(v, tier, inside)
     stock.set(id, shape)
   }
   return shape
@@ -23,7 +29,7 @@ export function receiveVehicles(packages) {
 export function* vehicleParts() {
   function build(type, tier, parked = false, inside = false) {
     const { body, windows, tyre, radius } =
-      type < 8 ? makeAuto(type, tier, parked, true) : commercial(type, tier, inside)
+      type < 8 ? vehicle(type, tier, parked) : commercial(type, tier, inside)
     return [body, windows, { id: key(type, tier, parked, inside), tyre, radius }]
   }
   for (let tier of [0, 1]) yield Array.from({ length: 12 }, (_, v) => build(v, tier))

@@ -358,7 +358,10 @@ function shutLines(d, s) {
 }
 export function fittings(d) {
   for (const s of sides) {
+    const start = d.B.positions.length / 3
     mirror(d, s)
+    // Move the complete stalk with the leaf, including the repeater.
+    if (d.fine && d.parked) (d.B.hinged ??= []).push([start, d.B.positions.length / 3])
     skirt(d, s)
     doors(d, s)
     gills(d, s)

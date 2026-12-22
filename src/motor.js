@@ -38,6 +38,7 @@ export function coachwork() {
   uni('inCoach', 0)
   uni('motorCentre', new T.Vector3())
   uni('indicator', 0)
+  uni('doorMotion', new T.Vector4())
   uni('horizon', new T.Vector4(1, 0, 0, 0))
   uni('enamel', new T.Vector4(1, 1, 1, 0))
   uni('registry', registrations())
@@ -90,6 +91,9 @@ export function motion(ob, body) {
       )
     }
     U.indicator.value = state.indicator || 0
+    const gate = state.gate
+    if (gate) U.doorMotion.value.set(gate.x, gate.z, gate.c, gate.s)
+    else U.doorMotion.value.set(0, 0, 1, 0)
     U.enamel.value = state.enamel
     m.uniformsNeedUpdate = true
   }

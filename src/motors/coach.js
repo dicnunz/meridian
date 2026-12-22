@@ -26,10 +26,15 @@ export function coach(B, G, variant, tier, parked) {
       } else rearPanel(d)
     }
     fittings(d)
+    if (parked && tier > 1) B.fixedFrom = B.positions.length / 3
     trimCabin(d)
   }
   const body = B.build(),
     windows = G.build()
+  if (B.hinged) {
+    body.userData.hinged = B.hinged
+    body.userData.fixedFrom = B.fixedFrom
+  }
   stretch(body, variant)
   stretch(windows, variant)
   return { body, windows }

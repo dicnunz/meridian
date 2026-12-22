@@ -61,7 +61,7 @@ function coordinates(g, position) {
   }
   if (k < ix.length) g.setIndex(new BufferAttribute(ix.subarray(0, k), 1))
 }
-function pack(g, id, data) {
+export function pack(g, id, data) {
   if (!g) return
   const { position, normal, uv, tint } = g.attributes
   const { count } = position
