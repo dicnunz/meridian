@@ -33,6 +33,16 @@ export function construct(){
  benches(g)
  growth(g)
  const parts=g.finish()
+ // The glazing has no lightmap. Preserve its corner coordinates so
+ // condensation and rain can stop against the rebate of each sash,
+ // even on an open leaf which has turned away from the wall.
+ for(const part of parts)if(part.options.glass){
+    for(let j=0;j<part.count*4;j++){
+       const i=j%4,offset=j*14
+       part.data[offset+12]=i===1||i===2?1.05:.05
+       part.data[offset+13]=i>=2?1:0
+    }
+ }
  prepareMotion(parts)
  return parts
 }

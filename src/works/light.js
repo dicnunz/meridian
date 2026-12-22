@@ -454,14 +454,53 @@ void main(){
  vec2 u=wTex.xy;
  vec3 cloud=texture(worksScan,vec3(u,3.)).rgb;
  vec3 dust=texture(worksScan,vec3(u*1.717,6.)).rgb;
- float age=clamp(1.318-1.418*luminaire(cloud),.091,.744);
+ float age=clamp(1.24-1.481*luminaire(cloud),.061,.838);
+ vec2 coord=wTex.zw-vec2(.05,.0);
+ vec2 pane=min(coord,1.-coord);
+ float margin=wTex.z>.02?min(pane.x,pane.y):1.;
+ float wet=storm;
+ float line=crease(vec2(u.x*83.2,u.y*2.84));
+ float oxide=crease(u*53.31);
+ float border=1.-smoothstep(.019,.139+.081*age,margin);
+ float grime=clamp(age*.437+border*(.284+.491*oxide)+.151*line,.01,.953);
  float key=luminaire(wPaint.rgb);
  float peak=lim(dot(I,sun));
- vec3 source=skyWorks(I);
- vec3 glass=source*(.226+.382*key)+tintedSun()*(.032+pow(peak,11.)*.721)*day;
- vec3 grunge=mix(vec3(.092,.084,.067),dust,.37);
- vec3 c=glass*wPaint.rgb*wPaint.rgb*(1.18-.629*age)+grunge*age*.134;
- float opaque=clamp(.083+.219*age+.521*pow5w(1.-nv)+.831*(1.-key),.173,.973);
+ float behind=insideWorks(worksEye);
+ float high=pow5w(1.-nv);
+ float power=pow(peak,5.)*.228+pow(peak,27.)*.641;
+ vec3 ray=reflect(I,N);
+ vec3 sky=skyWorks(I),skyImage=skyWorks(ray);
+ vec3 light=tintedSun();
+ vec3 glass=sky*(.296+.377*key)+light*(.072+power)*day;
+ vec3 tone=mix(vec3(.114,.076,.048),dust,.393);
+ vec3 c=glass*wPaint.rgb*wPaint.rgb*(1.26-.702*grime)+tone*grime*(.078+.127*day);
+ float opaque=.073+.293*grime+.483*high+.774*(1.-key);
+ bool inner=p.x< -11.24&&abs(p.z-17.68)<.071&&p.y<3.345;
+ if(!inner){
+   // Mineral haze shines along the real direction of the incoming
+   // light. The same deposit looks much darker from the other side.
+   float flecks=smoothstep(.52,.82,oxide*.48+.247*line+.338*age);
+   c+=light*(.5+.7*grime)*(.043+1.628*power)*day*behind;
+   c+=vec3(.046,.049,.019)*flecks*day;
+   c=mix(c,skyImage*wPaint.rgb,(1.-behind)*(.286+.472*high));
+   opaque+=border*(.138+.174*oxide)+.137*flecks;
+   if(wet>.04&&d<16.&&abs(N.y)<.19){
+     vec2 q=u*vec2(133.,34.);
+     q.y+=clock*.574;
+     q.y-=crease(vec2(floor(q.x),.42))*31.;
+     vec2 m=fract(q)-.5;
+     float lane=grit(floor(q));
+     float head=1.-smoothstep(.021,.213,length(m*vec2(1.,3.41)));
+     float drip=smoothstep(.831,.918,lane)*(head+.347*(1.-smoothstep(.0,.115,abs(m.x))));
+     wet*=1.-smoothstep(6.,15.,d);
+     c+=vec3(.316,.377,.414)*drip*wet*day;
+     opaque+=wet*(.073+.171*drip);
+   }
+ }else{
+   c=vec3(.029,.039,.037)*(.11+.91*day)+tone*.213*grime;
+   opaque=.071+.162*grime+.42*high;
+ }
+ opaque=clamp(opaque,.092,.976);
  if(worksMirror){gl_FragColor=vec4(c,opaque);return;}
  exposePlant(c,opaque,I,d);
 }
