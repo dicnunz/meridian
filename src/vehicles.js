@@ -1,6 +1,7 @@
 // Parametric road vehicles. Body and glass are independent, reusable indexed
 // surfaces. Local +Z points forward, the two axle centres are 2.88 m apart.
 import * as T from 'three'
+import { axle, wheelAtSpeed } from './motors/alloy.js'
 import { Figure } from './figure.js'
 import { portrait } from './face.js'
 const PI = Math.PI,
@@ -77,6 +78,15 @@ export class Panels {
       }
       if (loop) this.welds.push(row, row + n - 1)
     }
+  }
+  triangle(a, b, c, colour, id = 0) {
+    const first = this.positions.length / 3
+    for (const p of [a, b, c]) {
+      this.positions.push(...p)
+      this.uv.push(0, 0)
+      this.tints.push((colour >> 16) / 255, ((colour >> 8) & 255) / 255, (colour & 255) / 255, id)
+    }
+    this.index.push(first, first + 1, first + 2)
   }
   quad(a, b, c, d, colour, id = 0) {
     this.patch(1, 1, (x, y) => (y ? (x ? c : d) : x ? b : a), colour, id)
@@ -157,152 +167,6 @@ export class Panels {
     return g
   }
 }
-function tyre(B, s, e, w, variant, detail) {
-  const z = e * 1.44,
-    cap = w - 0.008,
-    radius = variant === 4 || variant === 1 ? 0.211 : 0.239
-  const point = (a, r, p) => [s * (cap + p), 0.37 + r * cos(a), z + r * sin(a)]
-  function turn(section, colour, n) {
-    B.patch(
-      n,
-      section.map((_, j) => j),
-      (u, j) => point(u * tau, ...section[j]),
-      colour,
-      wheel,
-      true,
-    )
-  }
-  const N = detail ? 27 : 11
-  turn(
-    detail
-      ? [
-          [0.227, -0.224],
-          [0.316, -0.233],
-          [0.352, -0.211],
-          [0.369, -0.185],
-          [0.37, -0.056],
-          [0.352, -0.019],
-          [0.309, -0.006],
-          [radius + 0.013, -0.01],
-          [radius, -0.02],
-        ]
-      : [
-          [0.284, -0.219],
-          [0.37, -0.184],
-          [0.366, -0.027],
-          [0.329, -0.005],
-          [radius, -0.01],
-        ],
-    rubber,
-    N,
-  )
-  turn(
-    [
-      [radius + 0.003, -0.014],
-      [radius, -0.005],
-      [radius - 0.015, -0.002],
-      [radius - 0.023, -0.017],
-    ],
-    0x989b9c,
-    N,
-  )
-  turn(
-    [
-      [radius, -0.049],
-      [0.001, -0.049],
-    ],
-    0x47494c,
-    detail ? 20 : 10,
-  )
-  if (!detail) {
-    for (let i = 0; i < 6; i++) {
-      let a = (i * tau) / 6
-      B.quad(
-        point(a - 0.31, 0.028, -0.009),
-        point(a - 0.085, radius - 0.009, -0.013),
-        point(a + 0.21, radius - 0.009, -0.012),
-        point(a + 0.31, 0.028, -0.008),
-        silver,
-        wheel,
-      )
-    }
-    return
-  }
-  turn(
-    [
-      [0.261, -0.008],
-      [0.269, -0.003],
-      [0.273, -0.008],
-    ],
-    0x27282a,
-    N,
-  )
-  turn(
-    [
-      [radius * 0.821, -0.039],
-      [radius * 0.736, -0.039],
-      [0.075, -0.041],
-    ],
-    0x727477,
-    21,
-  )
-  const spokes = [6, 5, 8, 6, 5, 7, 10, 5][variant]
-  const double = variant === 5 || variant === 7 || variant === 4
-  for (let k = 0; k < spokes; k++) {
-    const a = (k * tau) / spokes,
-      span = double ? 0.089 : 0.151
-    for (let t of double ? [-1, 1] : [0]) {
-      const end = a + 0.13 * t + 0.038
-      B.patch(
-        [-1, 0, 1],
-        [0.0, 0.314, 1],
-        (u, v) => {
-          const mid = mix(a + t * 0.04, end, v),
-            f = mid + u * span * mix(1.56, 0.579, v)
-          return point(
-            f,
-            mix(0.052, radius - 0.012, v),
-            -0.021 + 0.019 * sin(v * PI) + 0.0065 * (1 - abs(u)),
-          )
-        },
-        0xbdbcb7,
-        wheel,
-      )
-    }
-  }
-  turn(
-    [
-      [0.076, -0.027],
-      [0.064, 0.003],
-      [0.052, 0.008],
-      [0.002, 0.012],
-    ],
-    0xaaa9a6,
-    14,
-  )
-  turn(
-    [
-      [0.031, 0.009],
-      [0.026, 0.014],
-      [0.001, 0.014],
-    ],
-    0x41444a,
-    12,
-  )
-  for (let k = 0; k < 5; k++) {
-    const a = (tau * k) / 5,
-      h = 0.045
-    B.quad(
-      point(a - 0.158, h - 0.006, 0.012),
-      point(a - 0.16, h + 0.007, 0.012),
-      point(a + 0.16, h + 0.007, 0.012),
-      point(a + 0.158, h - 0.006, 0.012),
-      0x181a1e,
-      wheel,
-    )
-  }
-}
-
 function ends(B, e, variant, edge, faceZ, detail, base) {
   const tip = e * 2.158
   const snub = variant === 1 || variant === 4
@@ -598,7 +462,7 @@ export function makeAuto(variant, tier, parked = false) {
           },
           rubber,
         )
-        B.patch(lip, 1, (z, u) => [s * (width - 0.316), mix(base - 0.09, arch(z), u), z], soot)
+        B.patch(lip, 1, (z, u) => [s * (width - 0.316), mix(base - 0.013, arch(z), u), z], soot)
         if (detail) {
           B.patch(
             lip,
@@ -614,11 +478,25 @@ export function makeAuto(variant, tier, parked = false) {
             high ? 0 : shell,
           )
         }
-        tyre(B, s, e, width, variant, detail)
+        if (detail) axle(B, s, e, width, variant, variant === 5 ? 3 : 2)
+        else wheelAtSpeed(B, s, e, width, variant)
       }
     }
   }
-  B.quad([-width, base, -2.12], [width, base, -2.12], [width, base, 2.12], [-width, base, 2.12], rubber)
+  // Leave clearance for the wheels. A single full-width undertray
+  // used to pass through the front faces of all four rims.
+  const tray = width - 0.335
+  B.quad([-tray, base, -2.112], [tray, base, -2.112], [tray, base, 2.112], [-tray, base, 2.112], rubber)
+  if (!far) {
+    for (const [a, b] of [
+      [-2.096, -1.895],
+      [-0.969, 0.969],
+      [1.895, 2.096],
+    ]) {
+      for (const s of sides)
+        B.quad([s * tray, base, a], [s * tray, base, b], side(s, b, 0), side(s, a, 0), soot)
+    }
+  }
   const sections = far ? [-2.158, rear, nose, 2.158] : [...rings, rear, nose].sort((a, b) => a - b)
   for (const [l, r, m, c] of [
     [-2.158, rear, shell, white],

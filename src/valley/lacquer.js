@@ -1,4 +1,5 @@
 import { clearCoat } from '../chrome.js'
+import { turningMetal } from '../motors/rubber.js'
 export const moving = `
     attribute vec4 tint;
     #ifdef PLATOON
@@ -20,21 +21,29 @@ export const moving = `
     varying vec3 local,worldN;
     void main(){
       #ifdef PLATOON
-        enamel=vec4(tone.rgb,mod(tone.w,32.));
-        indicator=floor(tone.w/32.)-1.;
+        enamel=vec4(tone.rgb,mod(tone.w,64.));
+        indicator=floor(tone.w/64.)-1.;
         drive=controls.xyz;
         float steering=controls.w;
       #endif
       vc=tint;st=uv;
       vec3 q=position;
       vec3 n=normal;
-      if(tint.w==55.||tint.w==61.){
+      bool alloy=tint.w>=110.&&tint.w<120.;
+      if(tint.w==55.||tint.w==61.||alloy){
         bool truck=tint.w==61.;
         vec2 axle=truck?uv:vec2(.37,sign(position.z)*1.44);
-        vc.a=55.;
+        if(!alloy)vc.a=55.;
         mat2 spin=mat2(drive.x,drive.y,-drive.y,drive.x);
-        q.yz=axle+spin*(position.yz-axle);
-        n.yz=spin*n.yz;
+        if(tint.w!=114.&&tint.w!=119.){
+          q.yz=axle+spin*(position.yz-axle);
+          n.yz=spin*n.yz;
+        }
+        if(alloy&&q.y<.095){
+          float load=1.-smoothstep(.009,.086,q.y);
+          q.y=max(.0005,q.y-.011*load);
+          q.x+=load*sign(q.x)*smoothstep(.877,.94,abs(q.x))*.005;
+        }
         if(position.z>0.&&abs(steering)>.001){
           mat2 turn=mat2(cos(steering),sin(steering),-sin(steering),cos(steering));
           vec2 hub=vec2(sign(position.x)*(truck?axle.x*2.1:.852),axle.y);
@@ -72,6 +81,7 @@ export const moving = `
   `
 export const coating =
   clearCoat +
+  turningMetal +
   `
     varying vec4 vc;
     varying vec2 st;
@@ -86,7 +96,7 @@ export const coating =
       uniform float indicator;
       uniform float inCoach;
     #endif
-    uniform sampler2D registry,transfers;
+    uniform sampler2D transfers;
     uniform highp samplerCube streetCube;
     uniform vec4 around;
 
@@ -186,7 +196,7 @@ export const coating =
         else emission=c*(.073+.14*line);
       }
       #ifndef PLATOON
-      if(id>=76.&&id!=79.){
+      if(id>=76.&&id<110.&&id!=79.){
          vec2 uv;
          float column=id-75.;
          if(id>=80.){
@@ -225,7 +235,7 @@ export const coating =
         emission=vec3(2.7,1.138,.047);
       }
       if(id==56.){
-        vec2 uv=(vec2(mod(enamel.w,4.),7.-floor(enamel.w*.25))+.01+.98*st)*vec2(.25,.125);
+        vec2 uv=(vec2(mod(enamel.w,8.),15.-floor(enamel.w*.125))+.008+.984*st)*vec2(.125,.0625);
         c=texture2D(registry,uv).rgb;
         emission=c*.17*(1.-day);
       }
@@ -233,6 +243,9 @@ export const coating =
       float under=.582+.418*smoothstep(.004,.489,local.y);
       if(id==58.)shade=.766+.234*shade;
       vec3 colour=lit(c)*illumination*under*shade+emission;
+      if(id>=110.&&id<120.){
+        colour=spindleSurface(id,c,local,n,reflection,st,shade,illumination,under,angle,d);
+      }
       #ifndef PLATOON
       if(inCoach>.5&&local.y>1.151&&abs(local.x)<1.21&&id!=51.){
          float edge=1.-smoothstep(2.445,3.,local.y);

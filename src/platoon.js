@@ -35,7 +35,7 @@ export function train(mat, variant, tier, shape = roadModel(variant, tier)) {
       (c >> 16) / 255,
       ((c >> 8) & 255) / 255,
       (c & 255) / 255,
-      (id % 32) + 32 * (1 + signal),
+      (id % 64) + 64 * (1 + signal),
     )
     count++
   }

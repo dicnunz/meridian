@@ -1,3 +1,4 @@
+import { transfers as details } from './motors/lettering.js'
 import { contractSheet } from './parkway/transfers.js'
 import * as T from 'three'
 import { U, shader, uni } from './render.js'
@@ -7,38 +8,7 @@ import { moving, coating } from './valley/lacquer.js'
 
 // A small station registry with letterpress numbers for both bumpers.
 function registrations() {
-  const c = document.createElement('canvas')
-  c.width = 1024
-  c.height = 512
-  const g = c.getContext('2d')
-  const letters = 'ACDEFGHKMNPRSTVW'
-  g.textAlign = 'center'
-  for (let i = 0; i < 32; i++) {
-    const x = (i % 4) * 256,
-      y = Math.floor(i / 4) * 64
-    g.fillStyle = '#182431'
-    g.fillRect(x, y, 256, 64)
-    g.fillStyle = i % 5 ? '#e7e4cc' : '#e4ae4f'
-    g.fillRect(x + 2, y + 2, 252, 60)
-    g.fillStyle = '#223849'
-    g.fillRect(x + 2, y + 1, 252, 16)
-    g.fillStyle = '#f0e9c7'
-    g.font = 'bold 13px sans-serif'
-    g.fillText('M E R I D I A N', x + 128, y + 14)
-    g.fillStyle = '#202837'
-    g.font = 'bold 46px monospace'
-    g.fillText(
-      letters[i % 16] + letters[(i * 7 + 5) % 16] + ' · ' + (132 + ((i * 193) % 867)),
-      x + 128,
-      y + 55,
-    )
-    for (let a of [17, 239]) {
-      g.fillStyle = '#899498'
-      g.beginPath()
-      g.arc(x + a, y + 9, 3, 0, Math.PI * 2)
-      g.fill()
-    }
-  }
+  const c = details()
   const tx = new T.CanvasTexture(c)
   tx.anisotropy = 2
   return tx
@@ -75,7 +45,7 @@ export function motion(ob, body) {
     state.enamel = new T.Vector4()
     state.colour = (id) => {
       const c = autoColours[id % 16]
-      state.enamel.set((c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255, id % 32)
+      state.enamel.set((c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255, id % 64)
     }
   }
   ob.userData.kind = 'motor'
