@@ -14,6 +14,7 @@ import { tickClock } from './parkway/club/timing.js'
 import { countyRoads } from './motors/district.js'
 import { roadStep, resetRoad } from './motors/physical.js'
 import { occupiesIncident, incidents } from './motors/claims.js'
+import { passage } from './motors/residue.js'
 import { throttle, advanceGround } from './motors/contact.js'
 import { coachBoard, nextChange, leaveCoach, walkAisle } from './parkway/windowSeat.js'
 import { engageHighway, highwayDrive, settleInto, placeCar } from './parkway/pilot.js'
@@ -125,6 +126,9 @@ export const p = {
   pressGas: 0,
 }
 export const start = { x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch }
+function tyreSurface(x, z) {
+  return tarLevel(x, z, p.y) ?? bridgeLevel(x, z, p.y) ?? floor(x, z)
+}
 export function footing(x, z) {
   const works=pumpFoot(x,z,p.y,hillSurface)
   if(works!=null)return works
@@ -221,6 +225,7 @@ export function landAt(x, z, ang = 0, pitch = 0.04, alt = 0) {
   p.shopUntil = 0
   p.dynamics = p.turnQueue = p.assist = p.highwayGoal = p.rub = null
   p.warnUntil = 0
+  passage.forget()
   infrastructure()?.traffic?.reset()
   localTraffic.reset()
   quayCars.reset()
@@ -722,6 +727,8 @@ export function move(dt) {
       p.vy = 0
     }
   }
+  if (drive && !p.cruise && p.dynamics && p.mode === 'drive')
+    passage.step(p, dt, surface, tyreSurface)
   if (p.deck?.suite && p.vy > 0) {
     const ceil = suiteCeiling(p.deck, p.x, p.z, p.y) - 0.244
     if (p.y > ceil) {

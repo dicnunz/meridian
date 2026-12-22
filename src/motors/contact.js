@@ -36,6 +36,11 @@ function fourCorners(p, w, x, z, angle) {
     r = read(x1 + x2, z1 + z2)
   const bl = read(-x1 - x2, -z1 - z2),
     br = read(-x1 + x2, -z1 + z2)
+  const substrate = (w.substrate ??= new Float32Array(4))
+  substrate[0] = l
+  substrate[1] = r
+  substrate[2] = bl
+  substrate[3] = br
   w.patchX = x
   w.patchZ = z
   w.patchH = angle
@@ -46,6 +51,7 @@ export function throttle(p, dt, f, s, brake, quick) {
   p.assist = null
   const w = driveFor(p)
   const slope = roadGrade(p)
+  w.onGrade = slope != null
   const rough = slope == null ? fourCorners(p, w, p.x, p.z, p.heading) : 0
   const a = fleet[p.model]
   const reach = 0.5 * a.length

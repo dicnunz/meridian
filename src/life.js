@@ -1,3 +1,4 @@
+import { residue } from './motors/silt.js'
 import { clearEngines, nearbyEngine } from './motors/earshot.js'
 import { countyRoads, finishOf } from './motors/district.js'
 import { incidents, claimed, districtKey } from './motors/claims.js'
@@ -194,6 +195,7 @@ export function life(cast) {
     cars = motorPool(coachwork()),
     lights = cityLights(),
     spray = wheelSpray(),
+    trails = residue(),
     sideStreets = boulevard(cars, lights, spray),
     rotor = windmill(mat),
     people = residents(cast),
@@ -205,6 +207,7 @@ export function life(cast) {
     resetFocus(p)
     lights.start()
     spray.begin()
+    trails(t)
     clearEngines()
     p.pass = null
     p.street = false
@@ -245,8 +248,10 @@ export function life(cast) {
           ? p.cruise.direction
           : (p.assist?.direction ?? blink(p.cruise?.guide, t))
       lights.vehicle(focus, body, angle, rider ? 8 : p.model, d, p.braking, null, !rider)
-      const paved = motorway || p.dynamics?.rough < 0.35 || inTraffic(p) || streetEdge(p.x, p.z) < 3.113
-      spray.vehicle(p.x, surface, p.z, angle, p.v, d, paved ? -body.rotation.x : null)
+      if (p.cruise || !p.dynamics) {
+        const paved = motorway || inTraffic(p) || streetEdge(p.x, p.z) < 3.113
+        spray.vehicle(p.x, surface, p.z, angle, p.v, d, paved ? -body.rotation.x : null)
+      }
     }
     if (incidents.size) disabledCars(p, t, cars, lights, spray)
     sideStreets(p, t)

@@ -43,6 +43,12 @@ export async function audit(page, o = {}) {
       if (start.y == null) p.y = check.ground(p.x, p.z) + 1.52
     }, start)
   if (o.chase) await page.keyboard.press('c')
+  // A reposition in a running studio can inherit the previous drive's
+  // rainfall until the weather pass sees the car. Settle at time zero
+  // unless the caller already asks for a frame before moving.
+  const first = steps.find(([n, , label]) => n || label)
+  if (!o.first && first?.[0] && steps.some(([, , label]) => label))
+    await page.evaluate(() => check.frame(performance.now(), undefined, check.p.now))
   const list = [],
     events = []
   let held = []
@@ -109,7 +115,38 @@ export async function audit(page, o = {}) {
         all.sort((a, b) => a - b)
         const x = p.x - S.x,
           z = p.z - S.z
+        const tracks = {}
+        if (label)
+          for (const node of check.scene.children) {
+            if (!['Airborne spray', 'Tyre contact', 'Impact fragments'].includes(node.name)) continue
+            const g = node.geometry
+            const buf = g.attributes.startPoint.data
+            const timeline = {
+              count: 0,
+              show: node.visible,
+              limit: buf.count,
+              start: 1e8,
+              end: -1e8,
+              kinds: {},
+            }
+            if (node.visible)
+              for (let i = 0; i < g.instanceCount; i++) {
+                const k = i * buf.stride
+                const a = buf.array
+                const t = a[k + 3],
+                  expires = t + (buf.stride === 16 ? a[k + 7] : a[k + 19])
+                if (!Number.isFinite(expires)) throw Error('Bad particle')
+                if (t < 0 || t > p.now || expires < p.now) continue
+                const kind = a[k + (buf.stride === 16 ? 8 : 18)]
+                timeline.kinds[kind] = (timeline.kinds[kind] || 0) + 1
+                timeline.count++
+                timeline.start = Math.min(timeline.start, t)
+                timeline.end = Math.max(timeline.end, t)
+              }
+            tracks[node.name] = timeline
+          }
         const sample = {
+          tracks,
           n,
           key,
           keys: [...keys],
@@ -118,15 +155,18 @@ export async function audit(page, o = {}) {
           x: f(x),
           y: f(p.y - S.y),
           z: f(z),
-          lamp: label && check.U.lampPower ? {
-            ...check.scene.userData.reflectors,
-            map: check.U.lampMap.value.toArray(),
-            power: check.U.lampPower.value.toArray(),
-            shape: check.U.lampShape.value.toArray(),
-            rear: check.U.lampTail.value.toArray(),
-            frame: check.U.lampFrame.value.toArray(),
-            fast: check.U.fast.value,
-          } : null,
+          lamp:
+            label && check.U.lampPower
+              ? {
+                  ...check.scene.userData.reflectors,
+                  map: check.U.lampMap.value.toArray(),
+                  power: check.U.lampPower.value.toArray(),
+                  shape: check.U.lampShape.value.toArray(),
+                  rear: check.U.lampTail.value.toArray(),
+                  frame: check.U.lampFrame.value.toArray(),
+                  fast: check.U.fast.value,
+                }
+              : null,
           heading: f(p.heading),
           vel: f(p.v),
           slide: f(w.lateral),
@@ -142,6 +182,7 @@ export async function audit(page, o = {}) {
           lean: f(w.lean),
           pitch: f(w.pitch),
           grade: f(w.grade),
+          skid: [w.slipFront, w.slipRear, w.wheelSlip].map(f),
           accel: f(w.ax),
           model: p.model,
           rain: f(p.rainLevel),
