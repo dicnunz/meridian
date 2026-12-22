@@ -1,5 +1,6 @@
 import { travelHistory, travelPrint, resolveHistory } from './travelLens.js'
 import { reconstruction } from './reconstruction.js'
+import {breathing} from './valley/accommodation.js'
 import { closeFocus } from './macroLens.js'
 import { gatherLight, printResponse, indirectResolve, opticalResolve } from './photometry.js'
 import { homeZ, smooth } from './land.js'
@@ -34,6 +35,7 @@ uniform bool panoramic;
 ${printResponse}
 ${reconstruction}
 ${resolveHistory}
+${breathing}
 
 // On the balanced tier, interpolate along only the highest-contrast
 // diagonal edges instead of allocating four full-size depth buffers.
@@ -65,6 +67,7 @@ void main(){
     if(filterEdge>.5)c=edgeFilter(c);
     c=microContrast(c);
   }
+  if(!panoramic)c=nearImage(c,src,decodeZ(texture2D(depthMap,src).r));
   ${indirectResolve.replace(/\bst\b/g, 'src')}
   if(volume>.0){
     vec2 u=volumeTexel*.799;
@@ -200,6 +203,9 @@ export function optics(renderer, U, floatDepth = false) {
     dust: { value: 0 },
     printWeight: { value: 1 },
     latitude: { value: 1 },
+    accommodate: { value: true },
+    accommodation: { value: 0 },
+    pupilRadius: { value: 1 },
     chromaticity: { value: 0.956 },
     clarity: { value: 0.304 },
     indirect: { value: 1 },
@@ -294,6 +300,7 @@ export function optics(renderer, U, floatDepth = false) {
         moving.samples = samples
       }
       moving.setSize(width, height)
+      uniforms.accommodation.value = uniforms.accommodate.value ? 1 : 0
       U.movingLens.value = U.motionResolve.value && U.motionLens.value
       if (U.movingLens.value) {
         travelLight.setSize(Math.ceil(width * 0.5), Math.ceil(height * 0.5))
@@ -376,6 +383,7 @@ export function optics(renderer, U, floatDepth = false) {
       uniforms.reduced.value = !!balanced
       uniforms.habitat.value = habitat ? 1 : 0
       dust(habitat)
+      uniforms.accommodation.value = uniforms.accommodate.value && !still.active && !uniforms.macroPlane.value && habitat ? 1 : 0
       uniforms.inverseZ.value = inverse
       const samples =
         balanced || postAA || width * height > 4350000 ? 0 : Math.min(4, renderer.capabilities.maxSamples)

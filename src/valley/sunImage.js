@@ -31,7 +31,7 @@ export const opticalSun=`
 uniform vec4 daylightImage;
 vec3 diffract(vec2 uv,vec2 pixel,float amber){
  if(daylightImage.w<.001||eyeAdapt<.001)return vec3(.0);
- float opening=texture2D(meter,vec2(.5)).b;
+ float opening=texture2D(meter,vec2(.25,.5)).b;
  if(opening<.003)return vec3(.0);
  vec2 q=(uv-daylightImage.xy)*vec2(pixel.y/pixel.x,1.)/max(daylightImage.z,.039);
  float r=length(q);

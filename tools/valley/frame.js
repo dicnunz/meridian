@@ -41,14 +41,18 @@ export function expose(page,v,scale,passes){
    }
    vals.sort((a,b)=>a-b)
    const percentile=[.01,.10,.5,.9,.99].map(k=>+vals[Math.floor(k*vals.length)].toFixed(1))
-   let meter=null
+   let meter=null,focus=null
    if(check.lens?.exposure&&check.lens.uniforms.eyeAdapt.value>0){
      const q=new Uint8Array(4)
      r.readRenderTargetPixels(check.lens.exposure(),0,0,1,1,q)
      meter=[...q]
+     if(check.lens.exposure().width>1){
+      r.readRenderTargetPixels(check.lens.exposure(),1,0,1,1,q)
+      focus=[(q[0]*256+q[1])/16383.75,(q[2]*256+q[3])/16383.75]
+     }
    }
    const image=cv.toDataURL('image/jpeg',.964).slice(23)
-   return {name:v.slug,meter,mode:p.mode,pose:[p.x,p.y,p.z,p.yaw,p.pitch,p.now],w:cv.width,h:cv.height,timings,
+   return {name:v.slug,meter,focus,mode:p.mode,pose:[p.x,p.y,p.z,p.yaw,p.pitch,p.now],w:cv.width,h:cv.height,timings,
     calls:r.info.render.calls,triangles:r.info.render.triangles,programs:r.info.programs.length,
     mean:total/vals.length,black:black/vals.length,white:white/vals.length,percentile,
     cam:check.camera.matrixWorld.elements,eye:check.U.eye.value.toArray(),sun:check.U.sun.value.toArray(),

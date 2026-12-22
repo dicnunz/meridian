@@ -621,6 +621,7 @@ async function init() {
       )
       const droplets = p.spill ? 0.51 : Math.min(1, nearSpray * 0.92 + drench)
       lens.uniforms.spray.value.set(clock, droplets, drench)
+      lens.uniforms.accommodate.value = p.mode === 'walk' && !p.scope
       lens.uniforms.macroPlane.value = manual !== undefined ? p.focusPlane : 0
       lens.uniforms.macroIris.value = manual !== undefined ? p.filmIris : 0.019
       U.volume.value = settings.weather !== 1 && settings.weather !== 4 ? 1 : 0

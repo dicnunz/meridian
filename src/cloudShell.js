@@ -1,3 +1,4 @@
+import {breathing} from './valley/accommodation.js'
 import { harbourGlass } from './harbourGlass.js'
 import { travelResponse, travelResolve, opticalResolve } from './photometry.js'
 import { darkAdaptation } from './afterdark.js'
@@ -21,11 +22,13 @@ ${movingGlass}
 ${harbourGlass}
 ${darkAdaptation}
 ${travelResponse}
+${breathing}
 void main(){
  vec2 src=st+motionPhase;
  vec3 sampled=motionFilter?enlarge(src,motionTuning):texture2D(colour,src).rgb;
  vec3 c=sampled;
  float z=decodeZ(texture2D(depthMap,src).r);
+ if(movingLens)c=nearImage(c,src,z);
  if(floorEye>.0)c=glimpse(c,src,z);
  else if(movingLens&&motionWater&&motionHarbour&&eye.y>.053&&eye.y<13.)c=lakeImage(c,src,z);
  if(volume>0.&&z>3.){

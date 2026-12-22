@@ -11,7 +11,7 @@ export const rangeMeter=`
  float dayStock=.494+.506*range;
  float eveningStock=.147+.284*separation;
  float emulsion=mix(eveningStock,dayStock,smoothstep(.036,.757,day));
- float prior=texture2D(previousMeter,vec2(.5)).a;
+ float prior=texture2D(previousMeter,vec2(.25,.5)).a;
  float surround=mix(prior,emulsion,response);
  if(abs(emulsion-prior)>.007&&abs(surround-prior)<.00196)surround=prior+.00394*sign(emulsion-prior);
 `

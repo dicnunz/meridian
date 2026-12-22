@@ -119,7 +119,7 @@ vec3 stock(vec3 c,vec2 uv){
   vec3 emulsion=mix(vec3(density),mid,chroma)+tone;
   vec2 q=uv*(1.-uv);
   float edge=1.-smoothstep(.0,.058,q.x*q.y);
-  float surround=eyeAdapt>.001?texture2D(meter,vec2(.5)).a:mix(.156,.491,day);
+  float surround=eyeAdapt>.001?texture2D(meter,vec2(.25,.5)).a:mix(.156,.491,day);
   emulsion=gradePrint(emulsion,surround,edge);
   return mix(c,emulsion,printWeight*mix(.76,.985,day))*(1.-.078*edge);
 }

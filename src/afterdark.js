@@ -1,7 +1,8 @@
-// Geometric scene metering in a one-pixel GPU target. A bright street
+// Geometric scene metering in a two-pixel GPU target. A bright street
 // lamp covers too little of the field to send the entire view to black.
 // Reset the meter on map jumps, clock rewinds and long frame gaps.
 import * as T from 'three'
+import {measurePupil} from './valley/accommodation.js'
 import {rangeMeter} from './valley/stock.js'
 import {sourceMask,opticalSun} from './valley/sunImage.js'
 const measure = `
@@ -9,7 +10,12 @@ const measure = `
   uniform float response,day;
   uniform vec3 eye;
   ${sourceMask}
+  ${measurePupil}
   void main(){
+    if(gl_FragCoord.x>1.){
+       gl_FragColor=rackFocus();
+       return;
+    }
     float logs=0.,light=0.,samples=0.;
     float squareSum=0.,under=0.,over=0.;
     for(int i=0;i<144;i++){
@@ -31,14 +37,14 @@ const measure = `
     float low=1.-smoothstep(.065,.248,mean);
     low*=1.-.687*smoothstep(.015,.167,light/samples);
     float needed=low*(1.-smoothstep(.084,.51,day));
-    float previous=texture2D(previousMeter,vec2(.5)).r;
+    float previous=texture2D(previousMeter,vec2(.25,.5)).r;
     float value=mix(previous,needed,response);
     if(abs(value-previous)<.00196&&abs(needed-previous)>.003)value=previous+.00394*sign(needed-previous);
     // Use the log mean in daylight too. Protect small, intense
     // highlights while giving the eye time to settle inside a room.
     float gain=clamp(pow(.395/max(mean,.065),.345),.843,1.462);
     float level=clamp((gain-.75)/.78,0.,1.);
-    float oldGain=texture2D(previousMeter,vec2(.5)).g;
+    float oldGain=texture2D(previousMeter,vec2(.25,.5)).g;
     float next=mix(oldGain,level,min(1.,response*(level<oldGain?1.87:.852)));
     if(response>.999)next=level;
     if(abs(next-oldGain)<.00196&&abs(level-oldGain)>.003)next=oldGain+.00394*sign(level-oldGain);
@@ -49,7 +55,7 @@ const measure = `
 `
 export function exposureMeter(uniforms, material) {
   const options = { depthBuffer: false, minFilter: T.NearestFilter, magFilter: T.NearestFilter }
-  let front = new T.WebGLRenderTarget(1, 1, options),
+  let front = new T.WebGLRenderTarget(2, 1, options),
     back = front.clone()
   uniforms.previousMeter = { value: front.texture }
   uniforms.response = { value: 1 }
@@ -115,10 +121,10 @@ uniform float eyeAdapt,daylightGain;
 ${opticalSun}
 vec3 lowLight(vec3 c){
   if(eyeAdapt<.001)return c;
-  float amount=texture2D(meter,vec2(.5)).r;
+  float amount=texture2D(meter,vec2(.25,.5)).r;
   vec3 shoulder=clamp(1.-c,0.,1.);
   vec3 light=c*(1.+amount*shoulder*shoulder*vec3(.767,.694,.557));
-  float gain=.75+.78*texture2D(meter,vec2(.5)).g;
+  float gain=.75+.78*texture2D(meter,vec2(.25,.5)).g;
   return light*mix(1.,gain,daylightGain*smoothstep(.12,.82,day));
 }
 `
