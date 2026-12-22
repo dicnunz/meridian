@@ -1,3 +1,4 @@
+import {daylightStock} from './valley/stock.js'
 import { hemisphere, resolveTransfer } from './valley/bounce.js'
 // The surface shaders use a perceptual, approximately square-root response.
 // Keep their over-range values through the scene resolve. At the lens,
@@ -84,6 +85,7 @@ void main(){
 `
 
 const printStock = `
+${daylightStock}
 uniform sampler2D exchange;
 uniform float printWeight,chromaticity,clarity;
 uniform bool reduced;
@@ -117,6 +119,8 @@ vec3 stock(vec3 c,vec2 uv){
   vec3 emulsion=mix(vec3(density),mid,chroma)+tone;
   vec2 q=uv*(1.-uv);
   float edge=1.-smoothstep(.0,.058,q.x*q.y);
+  float surround=eyeAdapt>.001?texture2D(meter,vec2(.5)).a:mix(.156,.491,day);
+  emulsion=gradePrint(emulsion,surround,edge);
   return mix(c,emulsion,printWeight*mix(.76,.985,day))*(1.-.078*edge);
 }
 `

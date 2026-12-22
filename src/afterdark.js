@@ -2,6 +2,7 @@
 // lamp covers too little of the field to send the entire view to black.
 // Reset the meter on map jumps, clock rewinds and long frame gaps.
 import * as T from 'three'
+import {rangeMeter} from './valley/stock.js'
 import {sourceMask,opticalSun} from './valley/sunImage.js'
 const measure = `
   uniform sampler2D previousMeter,colour;
@@ -10,6 +11,7 @@ const measure = `
   ${sourceMask}
   void main(){
     float logs=0.,light=0.,samples=0.;
+    float squareSum=0.,under=0.,over=0.;
     for(int i=0;i<144;i++){
       float k=float(i);
       vec2 point=fract(vec2(.754877666,.56984029)*k+.3617);
@@ -17,7 +19,11 @@ const measure = `
       vec2 rel=point-.5;
       float weight=1.22-.96*dot(rel,rel);
       float value=dot(rgb,vec3(.236,.667,.097));
-      logs+=weight*log(max(.019,value));
+      float lv=log(max(.019,value));
+      logs+=weight*lv;
+      squareSum+=weight*lv*lv;
+      under+=weight*(1.-smoothstep(.204,.398,value));
+      over+=weight*smoothstep(.612,1.009,value);
       light+=weight*smoothstep(.31,.68,value);
       samples+=weight;
     }
@@ -36,7 +42,9 @@ const measure = `
     float next=mix(oldGain,level,min(1.,response*(level<oldGain?1.87:.852)));
     if(response>.999)next=level;
     if(abs(next-oldGain)<.00196&&abs(level-oldGain)>.003)next=oldGain+.00394*sign(level-oldGain);
-    gl_FragColor=vec4(value,next,apertureMeasure(),mean);
+    float pow2log=(logs/samples)*(logs/samples);
+    ${rangeMeter}
+    gl_FragColor=vec4(value,next,apertureMeasure(),surround);
   }
 `
 export function exposureMeter(uniforms, material) {

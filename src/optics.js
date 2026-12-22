@@ -199,6 +199,7 @@ export function optics(renderer, U, floatDepth = false) {
     shafts: { value: 1 },
     dust: { value: 0 },
     printWeight: { value: 1 },
+    latitude: { value: 1 },
     chromaticity: { value: 0.956 },
     clarity: { value: 0.304 },
     indirect: { value: 1 },
