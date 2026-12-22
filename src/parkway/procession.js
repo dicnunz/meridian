@@ -1,5 +1,6 @@
 import { claimed } from '../motors/claims.js'
 import { axleStation, lensFactor, detailAt } from '../motors/platform.js'
+import { branchFleet } from '../lanes/fleet.js'
 import { localTraffic } from '../counties/flow.js'
 import * as T from 'three'
 import { wrap } from '../land.js'
@@ -50,6 +51,8 @@ export function vehiclesAbove(cars, lamps, spray, mat, batches) {
     c.width = u.width
     c.length = u.length
     c.speed = u.speed
+    c.branch = !!u.branch
+    c.load = u.branch ? u.load : null
     c.brake = u.brake
     c.signal = u.signal
     c.curve = u.curve
@@ -72,6 +75,7 @@ export function vehiclesAbove(cars, lamps, spray, mat, batches) {
     split = min(quick ? 394 : 814, (quick ? 161 : 314) / zoom) ** 2
     traffic.view(p, t, eye, range, put)
     localTraffic.view(p, t, eye, quick ? 902 : night ? 2671 : 1724, split, put)
+    branchFleet.view(p, t, eye, quick ? 411 : night ? 829 : 631, put)
     near.sort(byDistance)
     net.audible.length = 0
     for (let u of near) {
@@ -85,7 +89,7 @@ export function vehiclesAbove(cars, lamps, spray, mat, batches) {
       if (v === 8) stats.coach++
       const angle = atan2(u.fx, u.fz)
       const turn = atan((large ? 5.7 : 2 * axleStation(v)) * u.curve)
-      const lean = -turn * 0.129
+      const lean = u.load ? -u.load.bodyLean : -turn * 0.129
       const signal = floor((t + 0.07 * (u.uid & 15)) * 2.762) % 2 === 0 ? u.signal : 0
       const x = eye.x + wrap(u.x - eye.x),
         z = u.z
@@ -112,12 +116,13 @@ export function vehiclesAbove(cars, lamps, spray, mat, batches) {
           u.mileage,
           stop,
           turn,
-          lean,
+          u.load ? 0 : lean,
           false,
-          grade(u),
+          u.branch ? null : grade(u),
           build,
         )
         body.userData.indicator = signal
+        body.userData.passingLoad = u.load
         lamps.vehicle(eye, body, angle, v, d, stop, u)
         stats.high++
       } else {

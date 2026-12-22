@@ -41,6 +41,7 @@ function routes(d) {
     publicRoad = [],
     loops = [],
     used = new Set()
+  let orders = 0
   for (const first of rows) {
     if (used.has(first)) continue
     const path = []
@@ -71,6 +72,7 @@ function routes(d) {
         width: m ? trackWidth : pathWidth,
         arm: m ? null : r,
       }
+      if (m) leg.slot = orders++
       loop.length += Math.abs(end - start)
       legs.push(leg)
       const table = m ? publicRoad : local

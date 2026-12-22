@@ -2,6 +2,7 @@
 // accumulate delay, brake for a queue, and recover it in its own lane.
 // During the delay the actual pose, not the timetable, goes to the
 // renderer, tyres, mirrors, noise and collision solver.
+import { enteringAhead, passingLocal } from '../lanes/shared.js'
 import { besideParked } from './kerb.js'
 import { traffic, passingRoom } from '../traffic.js'
 import { approach, moveAlong, trip, locate } from '../roads/readout.js'
@@ -128,7 +129,7 @@ function room(a, p, cars, dt) {
       a.route &&
       (abs(a.curve) > 0.019 || a.intent || (a.route.to.node.arms.length >= 3 && a.route.length - a.at < 49))
     )
-    if (a.route && request > 1.23) safe = false
+    if (a.route && (request > 1.23 || passingLocal(a, along.at))) safe = false
     if (request * outside < -1.34) {
       // Time the whole pass relative to the bicycle. At 20 km/h a
       // rider covers several car lengths before the driver can tuck in.
@@ -234,6 +235,7 @@ function regulate(a, p, t, dt, leader) {
   const arrival = dt === 0 && !(abs(p.v) > 1.34)
   focus(a, p, arrival)
   if (a.gap === Infinity) a.givingWay = false
+  enteringAhead(a)
   let headway = Infinity
   if (leader) {
     const gap = between(leader, a) - a.half - leader.half - 2.247
@@ -304,9 +306,9 @@ function regulate(a, p, t, dt, leader) {
 // Acceleration is resolved in the moving chassis frame. Reuse the
 // suspension rates of the corresponding driveable model. The sprung
 // shell can move without lifting the rubber or its contact shadow.
-function settleBody(a, before, dt) {
-  if (!a.route || !dt) return
-  const { softness } = fleet[a.model]
+export function settleBody(a, before, dt) {
+  if ((!a.route && !a.branch) || !dt) return
+  const { softness } = fleet[a.model ?? a.variant]
   const load = (a.load ??= { bodyPitch: 0, bodyLean: 0, heaveLoad: 0, rollRate: 0, diveRate: 0 })
   const ax = clamp((a.speed - before) / dt, -8.7, 4.81)
   const ay = clamp((a.speed * a.speed * Math.tan(a.steer)) / 2.889, -7.16, 7.16)

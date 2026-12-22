@@ -7,6 +7,7 @@ import { movementInput } from './movementInput.js'
 import { fairBlock, fairFloor } from './peach/concourse.js'
 import { controls, releaseView, stepView, stepAmount } from './controls.js'
 import { joinLocal, engageLocal, roundTrip } from './counties/rounds.js'
+import { branchFleet } from './lanes/fleet.js'
 import { localTraffic } from './counties/flow.js'
 import { bridgeHeight } from './downtown/link.js'
 import { ribbonWall } from './ribbon/town.js'
@@ -161,6 +162,7 @@ export function blocked(x, y, z, r = 0.29, skipTool = false, staticOnly = false)
   if (!staticOnly && (
     carBlocks(x, y, z, r) ||
     localTraffic.barrier(x, y, z, r) ||
+    branchFleet.barrier(x, y, z, r) ||
     (p.mode==='walk' && countyRoads.occupied(x,y,z,r)) ||
     quayCars.occupied(x, y, z, r, p.mode === 'walk' && (x !== p.x || z !== p.z)) ||
     (incidents.size && occupiesIncident(x, y, z, r))
@@ -234,6 +236,7 @@ export function landAt(x, z, ang = 0, pitch = 0.04, alt = 0) {
   passage.forget()
   infrastructure()?.traffic?.reset()
   localTraffic.reset()
+  branchFleet.reset()
   quayCars.reset()
   resetRoad()
   p.carStep = null
@@ -518,6 +521,7 @@ function driveBlock(x, y, z, r) {
 export function move(dt) {
   p.now += dt
   localTraffic.observe(p)
+  branchFleet.observe(p)
   quayCars.observe(p)
   if ((p.mode==='walk'||p.mode==='bike'||p.mode==='tractor') && !p.deck && !p.lift && !p.wet)
     countyRoads.sample(p)

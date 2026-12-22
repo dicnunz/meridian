@@ -1,9 +1,10 @@
-// The five traffic sources live on different roads. In the vicinity of
+// Each service has its own timetable. In the vicinity of
 // an impact they all use the same coordinates, clock and mass solver.
 // Reuse temporary hulls for undisturbed traffic and retain the few that
 // actually leave their paths. Nothing here depends on a draw call.
 import { floor, wrap, clamp } from '../land.js'
 import { closeCars, shiftParked } from '../carshare.js'
+import { branchFleet } from '../lanes/fleet.js'
 import { localTraffic } from '../counties/flow.js'
 import { quayCars } from '../cays/avenues.js'
 import { infrastructure } from '../parkway/rightOfWay.js'
@@ -38,6 +39,7 @@ export function resetRoad() {
   incidents.clear()
   bodies.length = 0
   countyRoads.clear()
+  branchFleet.reset()
 }
 function translate(b, p) {
   const x = p.x + wrap(b.x - p.x)
@@ -117,12 +119,12 @@ function detach(b, p) {
 function candidates(p, dt, radius, visit = null) {
   let count = 0
   const r2 = radius * radius
-  const add = (uid, model, colour, x, y, z, h, speed, travel, steer = 0, bay = null) => {
+  const add = (uid, model, colour, x, y, z, h, speed, travel, steer = 0, bay = null, front = null) => {
     const dx = wrap(x - p.x),
       dz = z - p.z
     if (dx * dx + dz * dz > r2 || claimed(uid) || abs(y - p.y + 1.49) > 4.1 + 0.38 * radius) return
     if (visit) return visit(uid, model, colour, x, y, z, h, speed, travel, steer, bay)
-    const yaw = (speed * steer) / (model >= 8 ? 5.73 : 2.89)
+    const yaw = front ? front.curve * speed : (speed * steer) / (model >= 8 ? 5.73 : 2.89)
     const b = vehicle(
       (pool[count] ??= {}),
       model,
@@ -135,6 +137,13 @@ function candidates(p, dt, radius, visit = null) {
       widths[model],
       lengths[model],
     )
+    if (front) {
+      // The path speed is measured at the rear axle. Transfer it
+      // to the rigid body's centre of mass before exchanging impulses.
+      const slide = (front.car.axle + b.offset) * yaw
+      b.vx += b.c * slide
+      b.vz += b.s * slide
+    }
     b.index = count++
     b.dynamic = false
     b.uid = uid
@@ -150,6 +159,9 @@ function candidates(p, dt, radius, visit = null) {
     if (d.rolling) continue
     add('bay:' + d.id, (d.colour >> 4) & 7, d.colour, d.x, d.y, d.z, d.heading, 0, d.progress || 0, 0, d)
   }
+  branchFleet.observe(p)
+  for (const u of branchFleet.active)
+    add(u.uid, u.variant, u.id, u.x, u.y, u.z, atan2(u.fx, -u.fz), u.speed, u.mileage, u.steer, null, u)
   countyRoads.sample(p)
   for (const a of countyRoads.cars.values())
     add(a.uid, a.model, a.colour, a.x, a.y, a.z, atan2(a.fx, -a.fz), a.speed * a.mult, a.d, a.steer)
