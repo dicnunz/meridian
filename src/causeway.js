@@ -20,7 +20,7 @@ void bridgeFinish(inout vec3 paint, vec2 st,float m){
  vec3 ray=vPos/max(.01,d);
  if(dot(ray,n)>0.)n=-n;
  float flakes=texture2D(asphalt_02,(st+vec2(.188,.56))*.97).r-.44;
- if(m==682.){
+ if(m==901.){
    vec2 uv=vec2(p.x+p.y+.056,p.y-p.x+.228);
    float w=noise(uv*.511);
    float seep=noise(uv*5.+.132*h);

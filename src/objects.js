@@ -223,7 +223,7 @@ export function solid() {
  if(m==7.)emission=vc.rgb*1.25;
  if(m>=100.&&m<154.)emission=signalLight(m,st,c);
  if(m==208.)deckSurface(c,emission,st.x);
- if(m==682.||m==683.)bridgeFinish(c,st,m);
+ if(m==901.||m==902.)bridgeFinish(c,st,m);
  if(m==8.){
  c*=texture2D(asphalt_02,st).r*2.28;
  if(day<.9)emission+=passingLights(vPos)*.77;
