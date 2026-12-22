@@ -1,5 +1,6 @@
 import { hamlet } from '../mill/plan.js'
 import { region } from '../ribbon/survey.js'
+import { streetside } from '../ribbon/stock.js'
 import { subdivision, ribbonTile as width } from '../ribbon/town.js'
 import { X, Z, urban } from '../land.js'
 import { suburbs } from './form.js'
@@ -30,7 +31,9 @@ export function search(k) {
         v = z - j * Z
       const village = hamlet(i, j)
       const town = !village && urban(i, j)
-      const edge = subdivision(i, j)?.tiles
+      const wayside = subdivision(i, j)
+      const edge = wayside?.tiles
+      const items = streetside(wayside)?.tiles
       if (!village && !town && !edge) continue
       const expanded = town && !!suburbs(i, j)
       const floorX = floor(max(-805, u - broad) / width),
@@ -41,7 +44,7 @@ export function search(k) {
         for (let b = floorZ; b <= ceilZ; b++) {
           const dx = (a + 0.5) * width,
             dz = (b + 0.5) * width
-          if (!edge?.has(a + 64 * b)) {
+          if (!edge?.has(a + 64 * b) && !items?.has(a + 64 * b)) {
             if (village) {
               if (
                 abs(dx - village.offset) > village.half + step + 58 ||

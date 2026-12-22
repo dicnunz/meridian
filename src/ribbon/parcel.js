@@ -78,6 +78,7 @@ export function recover(net, data, k, id, p = {}) {
   lot.r = hypot(w, d) * 0.5
   lot.style = data[k + 7] & 15
   lot.link = (data[k + 11] & 1) !== 0
+  lot.avoid = data[k + 11] & 6
   return lot
 }
 export function pitchGround(b, ground) {

@@ -1,3 +1,4 @@
+import { ribbonTrees } from './ribbon/stock.js'
 import { ribbonClearance, ribbonPaving } from './ribbon/survey.js'
 import { fieldHedges, coppice, approachWood } from './valley/belt.js'
 import { harbourTrees } from './cays/lots.js'
@@ -211,16 +212,16 @@ export function vegetation() {
         detail = [],
         indices = [],
         data = []
-      function add(a, b, w, type, planted = false, level) {
+      function add(a, b, w, type, planted = false, level, frontage = false) {
         let h = level ?? ground(a, b)
         if (
           h < 1 ||
           Math.abs(b) > 49998 ||
-          roadGap(a,b) < 7.35
+          roadGap(a,b) < (frontage ? 5.18 : 7.35)
         )
           return
         if (setback(a, b, Math.min(8.85, w * 0.374), w, h)) return
-        if (planted && (ribbonClearance(a,b,Math.min(4.7,w*0.32))||ribbonPaving(a,b,1.23))) return
+        if (planted && !frontage && (ribbonClearance(a,b,Math.min(4.7,w*0.32))||ribbonPaving(a,b,1.23))) return
         if (!planted && (pasture(a, b, 1.4) || developed(a, b, 3) || crop(a, b))) return
         let i = pts.length / 3,
           brightness = 0.72 + rnd() * 0.6
@@ -306,6 +307,7 @@ export function vegetation() {
       fieldHedges(x, z, s, add)
       coppice(x, z, s, add)
       approachWood(x, z, s, add)
+      ribbonTrees(x, z, s, add)
       if (!pts.length) return null
       let g = geo({ position: [pts, 3], uv: [uv, 2], detail: [detail, 4] }, indices)
       g.userData.trees = data

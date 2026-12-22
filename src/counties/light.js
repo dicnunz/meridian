@@ -1,3 +1,5 @@
+import { subdivision } from '../ribbon/town.js'
+import { streetside } from '../ribbon/stock.js'
 import { hamlet } from '../mill/plan.js'
 import { plantings } from '../mill/green.js'
 import { blocks } from '../downtown/grid.js'
@@ -36,7 +38,7 @@ export function streetSources(p, U, put) {
     }
   }
   for (let i = ceil((x - 989) / X); i * X < x + 989; i++)
-    for (let j = ceil((z - 912) / Z); j * Z < z + 912; j++) {
+    for (let j = ceil((z - 1036) / Z); j * Z < z + 1036; j++) {
       const plan = suburbs(i, j)
       const a = abs(i * X - x),
         b = abs(j * Z - z)
@@ -44,8 +46,9 @@ export function streetSources(p, U, put) {
       const ring = plan && (a >= 71 || b >= 84) ? positions(plan) : null
       const mill = !plan && a < 817 && b < 464 && hamlet(i, j)
       const village = mill && abs(x - mill.mx) < mill.half + 226 && plantings(mill).lamps
-      if (!centre && !ring && !village) continue
-      for (const batch of [centre?.lamps, ring, village])
+      const lanterns = streetside(subdivision(i, j))?.lamps
+      if (!centre && !ring && !village && !lanterns) continue
+      for (const batch of [centre?.lamps, ring, village, lanterns])
         if (batch)
           for (const q of batch) {
             const dx = q[0] - x,

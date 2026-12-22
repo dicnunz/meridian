@@ -1,3 +1,4 @@
+import { countryWalk } from '../ribbon/outing.js'
 import { heel, resident } from '../hounds/neighbours.js'
 import { streetCrowd } from '../downtown/walk.js'
 import { tradingTips } from '../downtown/gossip.js'
@@ -32,7 +33,7 @@ export function afternoon(p, t, people, U) {
       steered: !!block,
     })
     pose.quiet = ds > 53
-    if (ds < 12.43 && pose.local === undefined)
+    if (!plan.roadside && ds < 12.43 && pose.local === undefined)
       pose.local = (block ? tradingTips : tip)(plan, x, z, actor.actor)
     const time = t + actor.early
     pose.look = seated ? 0.213 * sin(0.497 * time) : 0.253 * sin(0.674 * time) * max(0, cos(0.372 * time))
@@ -42,7 +43,7 @@ export function afternoon(p, t, people, U) {
     if (ds < 219 && (!seated || reading)) {
       hearOutside(pose, time, x, z, speed, who, false, reading)
     }
-    pose.dog = walk.dog ? heel((actor.dog ??= resident(actor.actor)),time,walk.dog,speed) : null
+    pose.dog = walk.dog ? heel((actor.dog ??= resident(actor.actor)), time, walk.dog, speed) : null
     const body = people.place(p, x, z, time, who, angle, speed, pose)
     if (seated || !wet || hash(actor.actor, 621, 308) < 0.156)
       equip(body, actor.prop, time, speed, 1, seated, false, p, fast)
@@ -53,4 +54,5 @@ export function afternoon(p, t, people, U) {
     )
   })
   streetCrowd(p, range, t, U.day.value, walkDelay, show)
+  countryWalk(p, range, t, U.day.value, walkDelay, show)
 }

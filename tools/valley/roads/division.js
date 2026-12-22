@@ -156,6 +156,32 @@ export function getParcels(net) {
       count('links')
     }
   }
+  // Workers laying out tree wells and lanterns have the road survey
+  // without the live viaduct. Save its service strips with each lot.
+  for (let i = 0; i < parcels.length; i++) {
+    const { b, record } = parcels[i],
+      prev = parcels[i - 1]?.b
+    const low = prev?.link ? 0.5 * (b.t + prev.t) : b.t - b.w * 0.5 - 5.2
+    const high = b.link ? 0.5 * (b.t + parcels[i + 1].b.t) : b.t + b.w * 0.5 + 5.2
+    const n = ceil((high - low) / 2.46)
+    for (let k = 0; k <= n; k++) {
+      const p = metre(net.edges[b.edge], low + ((high - low) * k) / n, b.side * 5.38)
+      if (setback(wrap(p.x), p.z, 5.728, 11.7)) {
+        record[11] |= 2
+        count('service')
+        break
+      }
+    }
+    for (let k = -1; k <= 1; k++) {
+      const a = point(b, k * b.w * 0.365, b.d * 0.5 + 5.1),
+        c = point(b, k * b.w * 0.365, -b.d * 0.5 - 5.1)
+      if (setback(a.x, a.z, 8.23, 14.44) || setback(c.x, c.z, 8.23, 14.44)) {
+        record[11] |= 4
+        count('canopy')
+        break
+      }
+    }
+  }
   return { parcels, stats }
 }
 

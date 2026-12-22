@@ -1,3 +1,4 @@
+import { streetside } from '../ribbon/stock.js'
 import { subdivision, ribbonTile } from '../ribbon/town.js'
 import { departments } from '../downtown/licenses.js'
 import { greens } from '../commons.js'
@@ -55,7 +56,8 @@ export function dressTile(i, j, a, b, detail, Builder = StreetBatch) {
   const core = !p?.mill && Math.abs(a + 0.5) < 7.5 && Math.abs(b + 0.5) < 5.5 ? center(i, j) : null
   const edge = subdivision(i, j)
   const extra = edge?.tiles.get(a + 64 * b)
-  if (!p && !core && !extra) return []
+  const group = streetside(edge)?.tiles.get(a + 64 * b)
+  if (!p && !core && !extra && !group) return []
   const datum = p || core || edge
   const row = core ? plotsAt(core, tileWidth).get(a + 64 * b) : null
   const streets = core ? terraced(greens(i, j), tileWidth, core).get(a + 64 * b) : null
@@ -89,16 +91,18 @@ export function dressTile(i, j, a, b, detail, Builder = StreetBatch) {
   }
   if (plots) fit(plots, p)
   if (extra) fit(extra, edge)
+  if (group) for (const o of group.items) fixture(B, o, detail)
   if (streets) for (const site of streets) occupy(B, site, detail)
   if (backs) for (let shop of backs) receiving(B, shop, detail)
   if (row) for (let t of row) completeBlock(B, glass, t, detail)
   if (items) for (const o of items) streetItem(B, glass, o, detail)
   const g = B.build()
   if (g && Builder === StreetBatch) precut(g, detail ? 3.9 : 9.8)
-  if ((plots || extra || row || items || streets) && !detail && g) {
+  if ((plots || extra || group || row || items || streets) && !detail && g) {
     const map = footprint(datum.x + a * tileWidth, datum.z + b * tileWidth)
     for (let site of plots || []) if (site.sector != null) map.building(site)
     if (extra) for (let site of extra) map.building(site)
+    if (group) for (const tree of group.trees) map.tree(tree)
     for (let tree of plots?.trees || []) map.tree(tree)
     if (streets) for (const site of streets) stampHouses(map, site)
     map.bounds(B)

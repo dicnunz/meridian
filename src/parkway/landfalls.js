@@ -1,7 +1,7 @@
 // On the map a diamond has two one-way crossings, 96 m apart.
 // u is the cross street, v runs down the district road. Swing both
 // axes a quarter turn together on the N–S leg of the Northway.
-import { ground, shift, lane } from '../land.js'
+import { ground, shift, lane, wrap } from '../land.js'
 import { cells, tile } from './grid.js'
 import { enterToward } from './guideposts.js'
 import { regionOf } from './swath.js'
@@ -14,7 +14,7 @@ export function station(c, u, v, level = true) {
   return level ? { x, z, y: ground(x, z) } : { x, z }
 }
 export function localAt(c, x, z) {
-  return c.axis ? { u: lane(x, z), v: z - c.z } : { u: c.z - z, v: x - c.x }
+  return c.axis ? { u: lane(x, z), v: z - c.z } : { u: c.z - z, v: wrap(x - c.x) }
 }
 function facing(c, p, du, dv) {
   const drift = c.axis ? (shift(p.z + 1) - shift(p.z - 1)) * 0.5 : 0
@@ -82,7 +82,7 @@ export function assessLandings(network) {
     }
   }
   function keep(c, x, z, pad) {
-    const time = abs(c.axis ? z - c.z : x - c.x)
+    const time = abs(c.axis ? z - c.z : wrap(x - c.x))
     const lateral = abs(c.axis ? lane(x, z) : z - c.z)
     if (time > 88 + pad || lateral > 18 + pad) return false
     if (abs(time - callWidth) < 9.61 + pad && lateral < 15.801 + pad) return true
@@ -95,13 +95,13 @@ export function assessLandings(network) {
     for (let q of c.posts) {
       const { p } = q
       if (
-        abs(x - p.x) < pad + 0.367 &&
+        abs(wrap(x - p.x)) < pad + 0.367 &&
         abs(z - p.z) < pad + 0.367 &&
         y > p.y - 0.15 &&
         y < p.y + q.height + 1.194
       ) {
         const radius = pad + (y < p.y + 2.193 ? 0.316 : 0.138)
-        if ((p.x - x) ** 2 + (p.z - z) ** 2 < radius * radius) return true
+        if (wrap(p.x - x) ** 2 + (p.z - z) ** 2 < radius * radius) return true
       }
     }
     return false
@@ -122,8 +122,10 @@ export function fitLandings(net, { frames, totals }) {
 export function paintLanding(net, p, vec) {
   if (p.y < 1008) {
     for (let c of net.interchanges) {
-      if (abs(p.z - c.z) > 617 || abs(p.x - c.x) > 617) continue
-      return vec.set(c.x, c.z, c.axis + 1, c.r)
+      if (abs(p.z - c.z) > 617) continue
+      const dx = wrap(p.x - c.x)
+      if (abs(dx) > 617) continue
+      return vec.set(p.x - dx, c.z, c.axis + 1, c.r)
     }
   }
   return vec.set(0, 0, 0, 0)
