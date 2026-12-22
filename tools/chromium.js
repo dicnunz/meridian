@@ -16,6 +16,6 @@ export function launchOptions(extra = []) {
           MESA_SHADER_CACHE_DIR: '/tmp/meridian-shaders',
         }
       : undefined,
-    args: ['--no-sandbox', '--disable-dev-shm-usage', ...backend, ...extra],
+    args: [...backend, ...extra],
   }
 }

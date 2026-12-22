@@ -4,7 +4,7 @@ import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
-export async function launch({root=process.env.MERIDIAN_BUILD || 'dist',query='still&look=court',width=1024,height=576,isMobile=false,hasTouch=false,extra=[],instrument=false}={}) {
+export async function launch({root=process.env.MERIDIAN_BUILD || 'dist',query='still&look=court',width=1024,height=576,isMobile=false,hasTouch=false,extra=[],instrument=false,before=null}={}) {
  process.env.MERIDIAN_MESA ??= '1'
  const flags=launchOptions(extra)
  flags.args=flags.args.filter(a=>!['--no-sandbox','--disable-dev-shm-usage'].includes(a))
@@ -13,6 +13,7 @@ export async function launch({root=process.env.MERIDIAN_BUILD || 'dist',query='s
  const browser=await chromium.launch(flags)
  const page=await browser.newPage({viewport:{width,height},isMobile,hasTouch})
  const errors=[],warnings=[],outside=[]
+ if(before)await page.addInitScript(before)
  if(instrument)await page.addInitScript(()=>{
    const start=performance.now()
    const log=window.__qaBoot={events:[],busy:[],graphics:[],memory:[]}

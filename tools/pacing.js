@@ -1,3 +1,4 @@
+import { matchingView } from '../lookouts/locations.js'
 import { sampler } from './perf/sampling.js'
 import { oneFile } from './isolated.js'
 // Reproducible JS workloads. Skip renderer submissions after starting the
@@ -34,7 +35,9 @@ try {
   const ephemeral = await oneFile(page, build + '/index.html')
   const sample = await sampler(page, build, out)
   await sample.start()
-  await page.goto(ephemeral.root + '?still&calc&site=' + (process.env.MERIDIAN_SITE || '0'), {
+  const site = process.env.MERIDIAN_SITE || '0'
+  const entry = site === 'intake' ? 'look=intake' : 'site=' + site
+  await page.goto(ephemeral.root + '?still&calc&' + entry, {
     waitUntil: 'commit',
   })
   await page.waitForFunction(() => window.ready)
@@ -50,9 +53,10 @@ try {
   for (const code of select.split(',')) {
     await sample.start()
     const res = await page.evaluate(
-      async ({ seconds, code, tier }) => {
+      async ({ seconds, code, tier, intake }) => {
         const { settings, places, visit, p, mode, frame, keys, scene } = check
         const [site, kind, sprint] = {
+          intake: [-1, 'walk'],
           walk: [0, 'walk', true],
           town: [1, 'walk', true],
           woods: [4, 'walk', true],
@@ -69,7 +73,8 @@ try {
         settings.scale = tier
         settings.weather = 0
         settings.hour = 16
-        visit(places[site])
+        if (site === -1) check.stand(intake)
+        else visit(places[site])
         if (p.mode !== kind) mode(kind)
         if (kind === 'fly') {
           p.pitch = 0.014
@@ -139,7 +144,7 @@ try {
           samples: samples.map((x) => +x.toFixed(2)),
         }
       },
-      { seconds: +seconds, code, tier },
+      { seconds: +seconds, code, tier, intake: matchingView(new URLSearchParams('look=intake')) },
     )
     await sample.save(code)
     const { outliers, samples, costs, ...summary } = res

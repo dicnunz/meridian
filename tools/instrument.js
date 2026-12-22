@@ -76,7 +76,7 @@ export function instrument() {
           const timeCall = (name) => "window.boot('" + name.split('(')[0] + "',()=>" + name + ')'
           src = src
             .replace(
-              /^( {2,4})(signs|terrain|outcrop|cascade|sky|seaWalls|input)\(\)$/gm,
+              /^( {2,4})(signs|terrain|outcrop|cascade|sky|seaWalls|input|preparePlaces)\(\)$/gm,
               (_, pad, name) => pad + timeCall(name + '()'),
             )
             .replace(/^( {2,4})(?:const )?\w+ = ([\w.]+\(.*?\)),?$/gm, (s, pad, call, index, full) =>
@@ -88,6 +88,8 @@ export function instrument() {
               'await placeCity(baseCity, showStage)',
               'await ' + timeCall('placeCity(baseCity, showStage)'),
             )
+            .replace('    service(streetPlan())', "    window.boot('junctions',()=>service(streetPlan()))")
+            .replace('  await openWorks()', "  await window.boot('openWorks',openWorks)")
             .replace('    construct(),', '    ' + timeCall('construct()') + ',')
             .replace('    fittingRoom(),', '    ' + timeCall('fittingRoom()') + ',')
             .replace(
