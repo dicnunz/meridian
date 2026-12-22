@@ -9,6 +9,7 @@ import { hScale, gScale, bScale } from './grade.js'
 const { round, floor, min, max, abs } = Math
 // Two one-byte approach records per reference. The remaining strip
 // fits both rural right-of-way and the clearance at the tightest merge.
+import { landscape } from '../lanes/cadastre.js'
 import { signStart, engrave } from '../ribbon/pages.js'
 import { expandAtlas, localStreets } from '../lanes/pages.js'
 import { survey } from '../ribbon/survey.js'
@@ -28,7 +29,7 @@ export function roadBook(net, towns = null) {
   const used = origin + 2 * net.values.length
   const plans = survey()?.net === net ? survey() : null
   const lanes = plans?.lanes
-  const book = expandAtlas(2048 * 2048, lanes)
+  const book = expandAtlas(2048 * 2048, lanes, plans)
   if (used > signStart || signStart * 4 + 2 * tiles.spans.length > 2048 * 2048 * 4)
     throw Error('Surface atlas overflow')
   if (towns)
@@ -94,5 +95,6 @@ export function roadBook(net, towns = null) {
     }
   }
   localStreets(book, lanes)
+  landscape(book, plans)
   return book
 }

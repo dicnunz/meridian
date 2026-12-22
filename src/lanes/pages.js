@@ -2,6 +2,7 @@
 // the station are untouched. Occupied tiles add a directory of 4x4
 // smaller rectangles. Each stores two short runs, so a fragment at a
 // crossing usually needs at most one run from each connecting street.
+import { areaIndex } from './cadastre.js'
 import { stepX, stepZ, wrapDelta } from '../roads/frame.js'
 import { scale, bendScale } from './axis.js'
 const { min, max, round, floor, abs, ceil } = Math
@@ -26,23 +27,27 @@ function emboss(a, k, q, x, z, e) {
     dz = round(z * scale)
   signed(a, k, dx)
   signed(a, k + 2, dz)
-  signed(a, k + 4, dx + q.dx * scale)
-  signed(a, k + 6, dz + q.dz * scale)
-  // Paint wraps at 256 metres, well outside a single chord. Keep
-  // chainage to 4mm and the tangent at each end to one part in 512.
+  // Store each chord as a delta under 32 metres. The spare two
+  // bits on each axis retain the turn on the inside of tight bends.
+  const xAxis = 8192 + round(q.dx * scale),
+    zAxis = 8192 + round(q.dz * scale)
+  if ((xAxis | zAxis) >>> 14) throw Error('Street vector overflow')
+  // The paint coordinates wrap every 256 metres.
   word(a, k + 8, round(q.at * paintStep))
   const u = round(q.a * bendScale),
     v = round(q.b * bendScale)
-  if (abs(u) > 127 || abs(v) > 127) throw Error('Street chart cusp')
-  a[k + 10] = 128 + u
-  a[k + 11] = 128 + v
+  if (abs(u) > 511 || abs(v) > 511) throw Error('Street chart cusp')
+  word(a, k + 4, xAxis | (((u + 512) >> 8) << 14))
+  word(a, k + 6, zAxis | (((v + 512) >> 8) << 14))
+  a[k + 10] = u
+  a[k + 11] = v
   const first = q.at + q.length * 0.5 < e.length * 0.5
   const end = first ? e.a : e.b
   word(a, k + 12, e.id + (first ? 0 : 16384) + (end.lane ? 32768 : 0))
   const from = first ? q.at : max(-110, q.at - e.length)
   signed(a, k + 14, round(nearScale * min(110, from)))
 }
-export function expandAtlas(size, lanes) {
+export function expandAtlas(size, lanes, plan) {
   if (!lanes) return new Uint8Array(size * 4)
   // Pre-count just the references whose enlarged bounds touch the
   // tile, and reserve one copy per tile (including through the seam).
@@ -60,7 +65,7 @@ export function expandAtlas(size, lanes) {
     for (const q of list) if (inside(q, wrapDelta(q.x - x), q.z - z, near(q))) count++
     if (count) used += 1 + columns + 4 * count
   }
-  const rows = ceil(used / 2048)
+  const rows = ceil(areaIndex(plan, used) / 2048)
   if (rows > 4096) throw Error('Street survey exceeds texture budget')
   const book = new Uint8Array(4 * rows * 2048)
   lanes.sheets = { first, used }

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { cutCell } from './lanes/clippings.js'
 import { camera, mesh, shader } from './render.js'
 import { ground } from './land.js'
 import { grassCell, meadowWidth as w } from './meadow.js'
@@ -65,7 +66,8 @@ function pastureMaterial() {
    vec2 delta=rooted.xz-eye.xz;
    delta.x-=C*round(delta.x/C);
    float d=sqrt(dot(delta,delta)+pow(abs(rooted.y-eye.y),2.));
-   float growth=1.-smoothstep(fast?17.23:31.83,fast?27.98:57.03,d);
+   bool trimmed=span.w>=8.;
+   float growth=trimmed?1.-smoothstep(6.8,12.6,d):1.-smoothstep(fast?17.23:31.83,fast?27.98:57.03,d);
    mat2 turn=mat2(span.x,span.y,-span.y,span.x);
    float near=1.-smoothstep(4.47,10.97,d);
    vec3 leaf=position+near*arc;
@@ -79,12 +81,12 @@ function pastureMaterial() {
    float wave=.068+.148*storm;
    p.xz+=spread+level*tip*(wave*(wind+vec2(1.,.19)));
    if(d<8.5)brushAside(p,.31);
-   float tile=span.w;
+   float tile=trimmed?span.w-8.:span.w;
    vec2 coord=mix(vec2(.005,.002),vec2(.995,.998),uv);
    vec2 layer=vec2(mod(tile,4.),floor(tile*.25));
    field=vec4((layer+coord)*vec2(.25,.5),d,uv.y);
    vec3 hue=mix(vec3(.913,1.04,.936),vec3(1.213,1.076,.837),bank.z);
-   hue=foliage(hue,p);
+   hue=trimmed?mix(hue,foliage(hue,p),.423):foliage(hue,p);
    vec3 view=bend(rooted);
    float scatter=max(0.,dot(view,sun)/max(.001,length(view)));
    tint=hue*(.974+.148*level)*bank.w*(1.+.212*scatter*scatter*level*day*(1.-storm));
@@ -162,6 +164,10 @@ export function sward() {
         if (dx * u + dz * v >= d * bound - 5.61) {
           if (plants === undefined) plants = grassCell(i, j)
           if (plants.length) visible.push({ plants, d })
+          if (d < 19.31) {
+            const tufts = plants.tufts ?? (plants.tufts = cutCell(i, j, w))
+            if (tufts.length) visible.push({ plants: tufts, d })
+          }
         }
         if (plants) next.set(id, plants)
       }
@@ -174,7 +180,9 @@ export function sward() {
           u = a[0] - p.x,
           v = a[2] - p.z
         if (u * u + v * v > limit * limit || dx * u + dz * v < Math.hypot(u, v) * bound - 3.65) continue
-        const part = layers[u * u + v * v < 14.36 ** 2 ? 0 : 1]
+        const garden = a[6] >= 8
+        if (garden && u * u + v * v > 14.75 ** 2) continue
+        const part = layers[u * u + v * v < (garden ? 4.13 : 14.36) ** 2 ? 0 : 1]
         const { rooted, span, bank, count } = part
         if (count >= rooted.count) break outer
         rooted.setXYZ(count, a[0], a[1], a[2])

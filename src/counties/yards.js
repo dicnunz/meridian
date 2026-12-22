@@ -1,3 +1,4 @@
+import { gardenCut } from '../lanes/forecourt.js'
 import { clippings, hedgeContour } from './clippings.js'
 import { border } from './borders.js'
 // Private thresholds fill the distance between the front steps and
@@ -133,10 +134,14 @@ export function gate(B, b, p, fine) {
   const stonework = r() < 0.364
   const side = entry < 0 ? 1 : -1
   const gap = 1.217
+  const cut = gardenCut(b)
   let made = false
   for (let s of turns) {
     const lo = entry + gap * s
-    const hi = (x - 0.343) * s
+    let hi = (x - 0.343) * s
+    if (cut && !cut.beside && cut.sign === s) {
+      hi = cut.u - s * (cut.half + 0.348)
+    }
     const w = (hi - lo) * s
     if (w < 0.924) continue
     let d = middle
@@ -162,7 +167,7 @@ export function gate(B, b, p, fine) {
     }
     made = true
   }
-  if (!made && b.kind === 'villa' && b.d > 9.5) {
+  if (!made && !cut && b.kind === 'villa' && b.d > 9.5) {
     // Small front lot. Keep the approach open and attach a low
     // herb bed to the sunny flank of the house instead.
     if (b.seed & 8) return

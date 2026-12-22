@@ -2,6 +2,8 @@
 // to a point on that road, then index it in both the terrain grid and
 // the settlement grid. Keep grade, roofing and tenant data out of the
 // packing loop. Only clients needing a building compute its survey.
+import { permits } from '../lanes/permits.js'
+import { stripAt } from '../lanes/forecourt.js'
 import { lanePacket } from '../lanes/table.js'
 import { readLanes } from '../lanes/plan.js'
 import { nearestLane } from '../lanes/near.js'
@@ -14,7 +16,7 @@ const { abs, min, max, round } = Math
 const size = 7,
   padding = 7.5
 let current, previous
-function unpack(net, packet, extra) {
+function unpack(net, packet, extra, license) {
   const raw = library(packet),
     count = raw.length / stride
   if (!Number.isInteger(count)) throw Error('Incomplete frontage survey')
@@ -27,6 +29,8 @@ function unpack(net, packet, extra) {
     lanes.data = null
   }
   for (let j = 0; j < stride; j++) for (let i = 0; i < count; i++) data[i * stride + j] = raw[j * count + i]
+  const drives = lanes && license ? library(license) : null
+  if (drives && drives.length !== total) throw Error('Property and driveway data differ')
   const map = new Map(),
     regions = [],
     cells = new Float32Array(total * size),
@@ -70,19 +74,41 @@ function unpack(net, packet, extra) {
       }
   }
   walk.finish()
-  return { walk, net, packet, data, cells, serials, count, total, lanes, extra, regions, map }
+  return {
+    walk,
+    net,
+    packet,
+    data,
+    cells,
+    serials,
+    count,
+    total,
+    lanes,
+    extra,
+    regions,
+    map,
+    drives,
+    license,
+  }
 }
-export function prepareRibbon(net, packet = ribbonPacket, extra = lanePacket) {
+export function prepareRibbon(net, packet = ribbonPacket, extra = lanePacket, license = permits) {
   if (!net || !packet) current = null
-  else if (previous?.net === net && previous.packet === packet && previous.extra === extra)
+  else if (
+    previous?.net === net &&
+    previous.packet === packet &&
+    previous.extra === extra &&
+    previous.license === license
+  )
     current = previous
-  else previous = current = unpack(net, packet, extra)
+  else previous = current = unpack(net, packet, extra, license)
   if (current) current.cache = new Map()
 }
 export const survey = () => current
 export const region = (i, j) => current?.regions[nodeKey(i, j)]
 export function parcelAt(d, id) {
-  return recover(id < d.count ? d.net : d.lanes, d.data, id * stride, id)
+  const p = recover(id < d.count ? d.net : d.lanes, d.data, id * stride, id)
+  p.drive = d.drives?.[id] || 0
+  return p
 }
 function hit(cells, list, x, z, pad, wall) {
   if (list)
@@ -114,7 +140,13 @@ export function parcelIndex(x, z, pad = 0, wall = false) {
     }
   return -1
 }
-export const ribbonClearance = (x, z, pad = 0) => parcelIndex(x, z, pad) >= 0
+export const ribbonClearance = (x, z, pad = 0) =>
+  parcelIndex(x, z, pad) >= 0 || stripAt(current, x, z, pad, true) >= 0
+export function driveMaterial(x, z) {
+  const id = stripAt(current, x, z)
+  if (id < 0) return null
+  return ['tile', 'road', 'tile', 'gravel'][(current.drives[id] >> 3) & 3]
+}
 export function ribbonPaving(x, z, pad = 0) {
   if (!current) return false
   if (walkway(current.walk, x, z, pad)) return true

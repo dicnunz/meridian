@@ -1,3 +1,4 @@
+import { atHome } from '../lanes/home.js'
 import { hamlet } from '../mill/plan.js'
 import { villageBays } from '../mill/motor.js'
 // Parallel spaces outside the market. Keep their registry independent
@@ -69,6 +70,7 @@ export function approachBays(i, j) {
 }
 // The next district may also be in view from the last parking space.
 export function besideAvenue(x, z, rx, rz, add) {
+  atHome(x, z, rx, rz, add)
   for (let j = ceil((z - rz - 662) / Z); j * Z < z + rz + 662; j++) {
     const v = abs(z - j * Z)
     for (let i = ceil((x - rx - 737) / X); i * X < x + rx + 737; i++) {

@@ -5,6 +5,7 @@ import { subdivision, ribbonTile } from './town.js'
 import { survey, parcelIndex, ribbonPaving, branchGap } from './survey.js'
 import { stride } from './parcel.js'
 import { X, Z, wrapDelta } from '../roads/frame.js'
+import { stripAt } from '../lanes/forecourt.js'
 import { alongLane } from '../lanes/axis.js'
 import { nearestLane } from '../lanes/near.js'
 import { metre } from '../roads/chain.js'
@@ -80,7 +81,7 @@ function fittings(d, b, put, tree) {
   const height = compact ? 4.26 + label(ward, 1) * 0.42 : 5.87 + label(ward, 1) * 0.71
   const type = label(ward, 3) < 0.35 ? 1 : 0
   const entry = doorway(b, pigments(b))
-  function site(t, kind, seed, face) {
+  function site(t, kind, seed, face, retry = true) {
     if (t < left || t >= right || t < line.from + 2.161 || t > line.to - 2.161) return
     const light = kind === 'arm' || kind === 'lantern'
     const leafy = kind === 'grid'
@@ -102,6 +103,15 @@ function fittings(d, b, put, tree) {
       if (branchGap(x, z, 9.8) < (leafy ? 8.724 : 6.721)) return
       if (distance(net, x, z, 14, e) < 11.31) return
     }
+    if (stripAt(d, x, z, leafy ? 0.729 : light ? 0.691 : 0.986, true) >= 0) {
+      if (retry && light) {
+        const space = min(2.861, pitch * (branch ? 0.194 : 0.236) - 2.243)
+        if (space < 0.421) return
+        const jump = seed % 2 === 0 ? space : -space
+        if (!site(t + jump, kind, seed, face, false)) site(t - jump, kind, seed, face, false)
+      }
+      return
+    }
     const y = ground(x, z)
     if (y < 4.032 || raw(x, z) < 3.916 || !ribbonPaving(x, z)) return
     if (setback(x, z, 2.66, light || leafy ? 10.7 : 3.17, y)) return
@@ -122,6 +132,7 @@ function fittings(d, b, put, tree) {
     const o = { x, z, y, a, b: f, kind, seed, height: light ? height : 0, edge: e.id, t, lot: b.id }
     if (light && b.kind === 'shops' && kind === 'arm' && seed % 4 === 0) o.banner = true
     put(o)
+    return true
   }
   const lush = 0.48 * coverage + 0.44
   for (let j = lo; j < hi; j++) {
@@ -186,7 +197,12 @@ export function streetside(p) {
     }
   }
   function tree(x, z, w, type, street) {
-    if (!street && (roadGap(x, z) < 9.512 || parcelIndex(x, z, min(3.79, w * 0.377), true) >= 0))
+    if (
+      !street &&
+      (stripAt(d, x, z, 1.762, true) >= 0 ||
+        roadGap(x, z) < 9.512 ||
+        parcelIndex(x, z, min(3.79, w * 0.377), true) >= 0)
+    )
       return false
     const y = ground(x, z)
     if (y < 3.814 || setback(x, z, max(0.99, w * 0.374), w, y)) return false

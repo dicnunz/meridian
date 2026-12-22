@@ -4,7 +4,7 @@
 import { wrapDelta } from '../roads/frame.js'
 const { max, min, sqrt, hypot, abs } = Math
 export const scale = 256,
-  bendScale = 512
+  bendScale = 3200
 export function alongArc(section, t = 1) {
   // Simpson integration. Sections shorten with the bending radius.
   const a = section.a,
@@ -180,11 +180,11 @@ export function snap(q, x, z, out) {
   let t = max(0, min(1, u))
   const a = q.a,
     d = a + q.b
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 5; i++) {
     const y = t * (t - 1) * (d * t - a)
     const r = d * t * (3 * t - 2) + a * (1 - 2 * t)
     const dd = d * (6 * t - 2) - 2 * a
-    const next = max(0, min(1, t + (u - t + (v - y) * r) / max(0.29, 1 + r * r + (y - v) * dd)))
+    const next = max(0, min(1, t + (u - t + (v - y) * r) / max(0.158, 1 + r * r + (y - v) * dd)))
     if (abs(next - t) < 1e-6) {
       t = next
       break

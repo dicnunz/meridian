@@ -27,7 +27,8 @@ void localSurvey(int page,vec2 cell,float east){
     int index=page+${1 + columns}+4*(i<span.g?span.r+i:span.b+i-span.g);
     ivec4 a=atlasEntry(index),b=atlasEntry(index+1);
     vec2 first=vec2(atlasWord(a.rg),atlasWord(a.ba));
-    vec2 axis=(vec2(atlasWord(b.rg),atlasWord(b.ba))-first)/${scale}.;
+    ivec2 dirCode=ivec2(atlasWord(b.rg),atlasWord(b.ba));
+    vec2 axis=(vec2(dirCode&ivec2(16383))-8192.)/${scale}.;
     vec2 query=cell-(first-32768.)/${scale}.;
     float h2=dot(axis,axis);
     vec2 uv=vec2(dot(query,axis),dot(query,vec2(-axis.y,axis.x)))/h2;
@@ -39,15 +40,15 @@ void localSurvey(int page,vec2 cell,float east){
     bool repeat=laneTag>=0&&((laneTag^tag)&16383)==0;
     if(repeat&&dot(off,off)*h2>laneHit.x+18.)continue;
     ivec4 c=atlasEntry(index+2);
-    vec2 slope=(vec2(c.ba)-128.)/${bendScale}.;
+    vec2 slope=(vec2(c.ba+((dirCode>>14)<<8))-512.)/${bendScale}.;
     float delta=slope.x+slope.y;
     // Orthogonal projection in chord space. Clamp to the actual
     // segment, with a rounded cap at both ends of the street.
-    for(int j=0;j<3;j++){
+    for(int j=0;j<4;j++){
        float y=t*(t-1.)*(delta*t-slope.x);
        float rate=delta*t*(3.*t-2.)+slope.x*(1.-2.*t);
        float dd=delta*(6.*t-2.)-2.*slope.x;
-       t=clamp(t+(uv.x-t+(uv.y-y)*rate)/max(.29,1.+rate*rate+(y-uv.y)*dd),0.,1.);
+       t=clamp(t+(uv.x-t+(uv.y-y)*rate)/max(.158,1.+rate*rate+(y-uv.y)*dd),0.,1.);
     }
     off=uv-vec2(t,t*(t-1.)*(delta*t-slope.x));
     float hit=dot(off,off)*h2;

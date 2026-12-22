@@ -124,10 +124,10 @@ export function elevation(x, z) {
 }
 import { carve, reserve, sculpted, shadeForest, protectedLand, falls } from './ravine.js'
 let pixels
-export function setHeightMap(p, {legacy=false,packet,ribbon,lanes}={}) {
+export function setHeightMap(p, {legacy=false,packet,ribbon,lanes,licenses}={}) {
   fillRidge(p)
   useAlignment(legacy,packet)
-  prepareRibbon(streets(),ribbon,lanes)
+  prepareRibbon(streets(),ribbon,lanes,licenses)
   pixels = p
   if(streets())buildGrade(streets(),raw)
   resetGlades()

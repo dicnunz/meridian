@@ -1,3 +1,4 @@
+import {privateSurface} from './lanes/gardens.js'
 import {streetFinish}from './lanes/paint.js'
 import { dishShade } from './dishShade.js'
 import { surfaceLighting } from './materialResponse.js'
@@ -30,6 +31,7 @@ ${roadSurfaces}
 ${shingle}
 ${paving}
 ${streetFinish}
+ ${privateSurface}
 uniform bool motionPaving;
 ${dishShade}
 void beach(inout vec3 c,vec2 p,float h,float d,vec3 normal){
@@ -300,6 +302,7 @@ void main(){
    if(h>1.&&cityFlag>.5)c=esplanade(c,cell,r,p,d,dist,grain,way,grass_ground);
    if(h>1.)c=serviceWalk(c,p,dist,d,aa,grain);
    if(h>1.&&laneTag>=0)c=branchStreet(c,vec3(tar),p,dist,d,grain,normal,ray);
+   if(h>1.&&privatePage!=0)c=privateGround(c,p,h,d,grain,vergeDist,normal,ray);
    MillWay village=millSurvey(cell,p,r);
    if(h>1.&&village.edge<46.){
        float nearby=dist;
@@ -308,7 +311,7 @@ void main(){
    }
    if(atFair(p))c=fairSurface(p,c,grain,d,grass_ground);
    c=bellMouth(c,vec3(tar)*(1.-.12*storm),p,r,d,aa,grain);
-   if((city>.0||vergeDist<9.3||way.w>0.||village.edge<9.)&&d<73.&&autoCount>0)c*=roadContact(vPos);
+   if((city>.0||privatePage!=0||vergeDist<9.3||way.w>0.||village.edge<9.)&&d<73.&&autoCount>0)c*=roadContact(vPos);
    c*=tractorAO(p)*wardContact(p);
    if(d<15.25&&shoeCount>0)c=pressSoles(c,uvw,d,grain);
    c*=clamp(.58+.72*dot(normal,sun),.56,1.12)*(.79+.25*noise(p*.00043));
@@ -317,7 +320,7 @@ void main(){
      extra+=frontYard(p,r,c,d);
      if(village.edge<26.&&h>1.)extra+=millGlow(village,d,grain);
      if(atFair(p))extra+=fairSpill(p,d,grain);
-     if(vergeDist<19.||way.w>0.||village.edge<17.)extra+=passingLights(vPos)*.77;
+     if(privatePage!=0||vergeDist<19.||way.w>0.||village.edge<17.)extra+=passingLights(vPos)*.77;
      if(abs(p.y)>49840.&&h>1.)extra+=kerbSpill(d,smoothstep(.55,.891,storm))*(.34+.765*c);
      if(way.w>0.&&h>1.)extra+=pavementSpill(way,p,d,grain,c);
      if(cityFlag>.5&&coord.x<444.&&coord.y<390.&&h>1.)extra+=downtownSpill(way,p,r,d,grain,c);
