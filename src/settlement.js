@@ -22,6 +22,7 @@ import { pumpHouse } from './pump.js'
 import { pavilion } from './pavilion.js'
 import { display } from './produce.js'
 import { avenue } from './avenue.js'
+import { redbricks } from './downtown/brick.js'
 import { commons, greens } from './commons.js'
 import { highrise } from './skyline.js'
 import { housePaint, additions } from './village.js'
@@ -406,6 +407,7 @@ export function settlement(i, j, level, layout = atlas) {
     }
   }
   if (urban(i, j)) {
+    redbricks(B, greens(i, j), level)
     if (level === 2) {
       const bar = new Batch(true)
       promenade(B, i, j, bar)
@@ -417,6 +419,7 @@ export function settlement(i, j, level, layout = atlas) {
       }
       const publicLots = new Map()
       for (const lot of greens(i, j)) {
+        if (lot.build) continue
         const tile = [Math.floor(lot.u / 3), Math.floor(lot.v / 3)].join()
         if (!publicLots.has(tile)) publicLots.set(tile, new Batch(level === 2))
         commons(publicLots.get(tile), lot)

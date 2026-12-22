@@ -1,3 +1,6 @@
+import { greens } from '../commons.js'
+import { terraced } from '../downtown/mews.js'
+import { occupy, stampHouses } from '../downtown/tenants.js'
 import { hamlet } from '../mill/plan.js'
 import { millPlots } from '../mill/plots.js'
 import { plantings } from '../mill/green.js'
@@ -49,6 +52,7 @@ export function dressTile(i, j, a, b, detail) {
   if (!p && !core) return []
   const datum = p || core
   const row = core ? plotsAt(core, tileWidth).get(a + 64 * b) : null
+  const streets = core ? terraced(greens(i, j), tileWidth, core).get(a + 64 * b) : null
   const backs = core ? loadingBays(core, tileWidth).get(a + 64 * b) : null
   const items = core ? streetStock(publicSquares(i, j), tileWidth).get(a + 64 * b) : null
   const B = new Batch(true),
@@ -66,14 +70,16 @@ export function dressTile(i, j, a, b, detail) {
           inTrade(B, site, p, site.kind === 'works' ? 'mill' : subject(pigments(site).stripe), detail)
       }
     }
+  if (streets) for (const site of streets) occupy(B, site, detail)
   if (backs) for (let shop of backs) receiving(B, shop, detail)
   if (row) for (let t of row) completeBlock(B, glass, t, detail)
   if (items) for (const o of items) streetItem(B, glass, o, detail)
   const g = B.build()
-  if ((plots || row || items) && !detail && g) {
+  if ((plots || row || items || streets) && !detail && g) {
     const map = footprint(datum.x + a * tileWidth, datum.z + b * tileWidth)
     for (let site of plots || []) if (site.sector != null) map.building(site)
     for (let tree of plots?.trees || []) map.tree(tree)
+    if (streets) for (const site of streets) stampHouses(map, site)
     map.bounds(B)
     map.publish(g)
   }

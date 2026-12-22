@@ -371,6 +371,14 @@ vec3 distantLand(vec2 p,vec2 relief,vec2 r,vec2 waypoint,vec3 base,vec3 clumps,v
      vec2 yard;
      vec3 tower=buildingAt(p,r,yard);
      vec2 footprint=.5*tower.xy;
+     if(tower.z>254.5){
+       float bank=round(tower.x*8.);
+       float level=2.+floor(tower.y*7./32.);
+       if(bank==3.)yard.y=abs(yard.y)-9.373;
+       else yard.y-=bank==1.?9.373:-9.373;
+       footprint=vec2(18.933,5.416);
+       tower.z=level*3.21+1.421;
+     }
      float built=step(1.,tower.z)*(1.-step(249.,tower.z));
      float zone=hash(floor((p-yard)/vec2(64.,56.)+.5));
      vec3 roof=mix(vec3(.663,.584,.531),vec3(.423,.497,.52),zone);

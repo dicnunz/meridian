@@ -84,6 +84,12 @@ const half = {
   stop: [0.177, 0.177],
   grid: [0.49, 0.49],
 }
+export function clearanceToItem(p, x, z) {
+  const [w, d] = half[p.kind]
+  const ax = abs(p.a * (x - p.x) - p.b * (z - p.z))
+  const az = abs(p.b * (x - p.x) + p.a * (z - p.z))
+  return hypot(max(0, ax - w), max(0, az - d))
+}
 function furnish(town, block) {
   const { i, j, u, v, id } = block
   const random = rng(102309 + id * 7)

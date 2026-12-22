@@ -38,8 +38,16 @@ export function surveyBlocks() {
         table[offset + 3] = homes[k + 3]
       }
       if (town && j > -32)
-        for (const { u, v, seed, kind } of greens(i, j)) {
+        for (const { u, v, seed, kind, build } of greens(i, j)) {
           const offset = store(64 + u + 6 + 13 * (v + 6))
+          if (build) {
+            // A three-value frontage code describes the two sides,
+            // leaving the private house plans off the district texture.
+            table[offset + 1] = build.count === 2 ? 3 : build.first === 1 ? 1 : 2
+            table[offset + 2] = (build.floors - 2) * 32 + build.style + 8 * Math.floor(seed * 4)
+            table[offset + 3] = 255
+            continue
+          }
           table[offset + 1] = Math.round(seed * 255)
           table[offset + 3] = 250 + kind
         }
@@ -117,6 +125,27 @@ float boxMargin(vec2 delta){return max(delta.x,delta.y);}
 vec3 parkGround(vec3 grass,vec3 lot,vec2 offset,float d,float grain,vec3 stone){
   vec2 q=abs(offset);
   float type=floor(lot.z+.5)-250.;
+  if(type>4.5){
+    float bank=round(lot.x*8.);
+    float seed=round(lot.y*7.);
+    float activeRow=float(bank==3.||(bank==1.&&offset.y>.0)||(bank==2.&&offset.y<.0));
+    float aa=clamp(d*.0013,.018,.423);
+    vec3 stonework=mix(vec3(.262,.239,.226),stone,.558+.178*sin(seed));
+    vec2 path=offset*.618;
+    path.x+=.5*mod(floor(path.y),2.);
+    vec2 seam=abs(fract(path)-.5);
+    float split=smoothstep(.465-aa,.49+aa,max(seam.x,seam.y));
+    stonework*=.898+.419*grain+.073*noise(offset*2.733)-.273*split;
+    float rear=1.-smoothstep(1.31-aa,1.51+aa,q.y);
+    float entry=activeRow*smoothstep(10.,13.044,q.y);
+    float walk=max(rear,entry);
+    float plot=1.-smoothstep(18.6,22.6,q.x);
+    float apron=plot*activeRow*smoothstep(1.,4.12,q.y)*(1.-smoothstep(14.,17.7,q.y));
+    float fade=1.-smoothstep(18.597,21.111,q.y);
+    vec3 lane=mix(grass,vec3(.154,.257,.083)*(.829+grain),.639*plot*fade);
+    vec3 deck=mix(lane,stonework,walk*plot*fade);
+    return deck*(1.-.442*apron);
+  }
   float noiseValue=noise(offset*1.76);
   float rim=1.-smoothstep(.0,.81,boxMargin(q-vec2(18.8,17.2)));
   vec3 trail=mix(stone,vec3(.592,.461,.318)+.151*grain,.62);

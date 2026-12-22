@@ -150,7 +150,8 @@ vec3 windowLight(vec2 uv,vec2 slope,vec2 floorId,vec2 landlord,float d,float fac
 
 vec3 curtainWall(vec2 q,vec3 n,vec3 side,vec3 up,float d,float sunlight){
    vec3 I=vPos/max(.001,d);
-   float m=wash.w>15.?3.:wash.w;
+   float frontDoor=wash.w>=32.?mod(wash.w,8.):-1.;
+   float m=wash.w>=32.?floor(wash.w/8.):wash.w>15.?3.:wash.w;
    vec2 scale=site.zw;
    vec2 cell=fract(q),p=(cell-.5)*scale;
    vec2 unit=floor(q);
@@ -174,7 +175,7 @@ vec3 curtainWall(vec2 q,vec3 n,vec3 side,vec3 up,float d,float sunlight){
               m==4.?vec2(.201,.202):m==5.?vec2(.116,.168):m==6.?vec2(.034,.071):
               m==7.?vec2(.099,.261):m==8.?vec2(.252,.189):vec2(.128,.141);
    vec2 e=scale*(.5-inset);
-   float door=float(wash.w>15.&&unit.x==wash.w-16.);
+   float door=float(wash.w>15.&&wash.w<32.&&unit.x==wash.w-16.);
    float adjustment=door*(inset.y*scale.y-.076)*.5;
    e.y+=adjustment;
    p.y+=adjustment;
@@ -207,6 +208,12 @@ vec3 curtainWall(vec2 q,vec3 n,vec3 side,vec3 up,float d,float sunlight){
    vec3 trim=mix(stone,vec3(.836,.795,.714)*warmth,.77*early+.14*(1.-seal));
    stone=mix(stone,trim,lintel);
    // Mortar reveals and water staining beneath the masonry band.
+   if(unit.y==.0&&unit.x==frontDoor){
+      float jamb=1.-smoothstep(.59-aa,.713+aa,abs(p.x));
+      float stepY=p.y+e.y+inset.y*scale.y;
+      float doorPanel=smoothstep(.0,.055+aa,stepY)*(1.-smoothstep(2.24-aa,2.37+aa,stepY));
+      return lit(mix(stone,vec3(.109,.118,.114),jamb*doorPanel))*sunlight;
+   }
    float flashing=joineryBand(edge+.181,.017,aa)*clear;
    float crown=max(.0,joineryBand(p.y-e.y-.123,.034,aa)-step(e.x+.276,abs(p.x)));
    stone*=1.+early*(crown*.41-.263*flashing-.107*exp(-abs(edge+.195)*17.))*clear;

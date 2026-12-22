@@ -19,7 +19,7 @@ const steps = 2.39996323
 
 // Alternate long arching leaves and upright stems. Keep the same roots
 // and changes of scale on the rail when adding the finer stems close up.
-function spray(B, x, y, z, size, k, fine, bloom, drape = 0) {
+export function spray(B, x, y, z, size, k, fine, bloom, drape = 0) {
   const r = rng(64907 + 653 * k + (fine ? 2227 : 0))
   const turn = r() * 6.28
   const n = 13

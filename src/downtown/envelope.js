@@ -64,15 +64,18 @@ class Curtain {
       a[1] >= panel.shop - 0.01 &&
       abs(b[2] - a[2]) < 0.1 &&
       m === 39
-    const type = gallery
-      ? 16 + balconyBay(panel.seed, x)
-      : m >= 390
-        ? 4 + (m - 390)
-        : m === 6
-          ? 1
-          : m === 17
-            ? 2
-            : 3
+    const type =
+      panel?.portico != null
+        ? 32 + (m - 390) * 8 + panel.portico
+        : gallery
+          ? 16 + balconyBay(panel.seed, x)
+          : m >= 390
+            ? 4 + (m - 390)
+            : m === 6
+              ? 1
+              : m === 17
+                ? 2
+                : 3
     const u = dim(width / x),
       v = dim(h / y)
     this.p.push(...left, ...right, ...world.point(...c), ...world.point(...d))

@@ -1,4 +1,5 @@
 import { X, Z, ground, hash, shift, townSeed, urban } from './land.js'
+import { allot, residentTrees } from './downtown/mews.js'
 const signs = [-1, 1]
 
 // Small cities use the outside blocks for public recreation. Keep the
@@ -26,7 +27,9 @@ export function greens(i, j) {
               flat = Math.max(flat, Math.abs(y - ground(x + side * 15, z + sign * 9)))
             }
         }
-        result.push({ x, z, y, u, v, kind: flat > 1.65 ? 1 : kind, seed })
+        const site = { x, z, y, u, v, kind: flat > 1.65 ? 1 : kind, seed }
+        site.build = allot(i, j, site)
+        result.push(site)
       }
   }
   plots.set(key, result)
@@ -39,6 +42,10 @@ export function parkTrees(i, j, a, b, width, add) {
   for (const lot of greens(i, j)) {
     const { x, z, kind, seed } = lot
     if (x < a - 27 || x > a + width + 27 || z < b - 24 || z > b + width + 24) continue
+    if (lot.build) {
+      residentTrees(lot, plant)
+      continue
+    }
     for (let side of signs)
       for (let end of signs) {
         const s = hash(end, side, seed * 451)
