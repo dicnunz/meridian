@@ -1,3 +1,4 @@
+import { orbit } from './valley/people/orbit.js'
 import { linings } from './valley/people/speech.js'
 import { eyewear, streetHat } from './millinery.js'
 import { meshBytes } from './archive.js'
@@ -182,7 +183,8 @@ export function portrait(B, id, skin, hair, hat, build, clearEyes = false, publi
   hair = blend(hair, 0xaaa69e, 0.53 * age)
   for (let s of [-1, 1]) {
     const x = s * 0.0315
-    B.ellipse(x, 0.1235, 0.07984, 0.0168, 0.0168, 0.0168, iris, 8, near ? 20 : 10, near ? 13 : 6)
+    if (B.detailedEyes) orbit(B, s, iris)
+    else B.ellipse(x, 0.1235, 0.07984, 0.0168, 0.0168, 0.0168, iris, 8, near ? 20 : 10, near ? 13 : 6)
     let previous = null
     const steps = near ? 12 : 4
     if (!near)

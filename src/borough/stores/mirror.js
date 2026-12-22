@@ -19,6 +19,7 @@ uniform mat4 joints[15],lampSpace;
 varying vec3 vPos;
 void main(){
   point=position;
+  if(tint.w>8.002&&tint.w<8.5)point.y+=.0035-(tint.w-8.)/64.;
   mark=tint;
   facetInfo=vec4(0.);
   st=uv;
@@ -110,7 +111,7 @@ void main(){
       base*=.329+lock.r*1.279;
       gloss=id==11.?.129:.051;
    }else if(id==8.){
-      base=irisColor(base,point,1.3);
+      base=irisColor(base,point,1.3,st);
       gloss=.165;
       ao=1.21;
    }else if(id==5.){

@@ -29,23 +29,35 @@ vec3 portraitBounce(vec3 col,vec3 n,vec3 cam,vec3 pt,float id,vec2 tex,vec4 iden
   vec3 key=normalize(vec3(-.41,.738,.16)+cam*.653+sun*.503);
   float sheen=max(.0,dot(n,normalize(key+cam)));
   if(id==8.){
-    // The iris sits under a transparent dome. The broad, cool window
-    // reflection and a pair of sharply focused catchlights move with
-    // the pupil. A warm line of reflected light reaches the lower lid.
+    // The clear film sees a wide, cool sky and the much sharper key.
+    // The small secondary patch tracks gaze in the local cornea. The
+    // primary reflection moves independently when the viewer turns.
     vec2 h=pt.xy-vec2(sign(pt.x)*.0315,.1235);
-    vec2 point=h-.0166*(fixation.xy-vec2(sign(pt.x)*.019*fixation.z,.0));
-    vec2 l=point+.004*fixation.xy;
-    float iris=1.-smoothstep(.0054,.0064+pixel,length(point));
-    float irisLight=portraitPatch(point,vec2(.0003,-.0024),vec2(.0052,.00351));
-    float lid=(1.-smoothstep(.0028,.006,h.y))*(1.-smoothstep(.31,.952,expression.x));
-    float radius=length(l-vec2(-.00188,.00143));
-    float sparkle=1.-smoothstep(.00017,.00066+pixel*.45,radius);
-    float water=portraitPatch(l,vec2(.00256,.00104),vec2(.00051,.00079));
-    float low=portraitPatch(h,vec2(.00025,-.00326),vec2(.006,.00035+pixel*.32));
-    vec3 reflection=vec3(.186,.253,.328)*portraitPatch(l,vec2(-.0009,.002),vec2(.0042,.0011));
-    reflection+=vec3(.88,.917,.934)*(sparkle+.594*water+.199*low);
-    vec3 wet=vec3(.082,.061,.041)*iris*irisLight+vec3(.047,.046,.043)*(1.-iris);
-    result+=(wet+.593*reflection)*lid*fill*(.39+.61*focus);
+    vec2 line=optical(h,tex);
+    vec2 axis=eyeAxis(sign(pt.x));
+    vec2 centre=h-.0147*axis;
+    float wetted=smoothstep(-.00031,.0012,min(line.x,line.y));
+    float iris=1.-smoothstep(.00543,.0061+pixel,length(centre));
+    vec3 reflected=reflect(-cam,n);
+    float roof=smoothstep(.031,.46,reflected.y);
+    float post=.621+.379*smoothstep(.026,.103,abs(fract(reflected.x*4.73)-.5));
+    float top=1.-smoothstep(.053,.168,abs(reflected.y-.292));
+    float glare=pow(max(.0,dot(reflected,sun)),138.)*day*(1.-.88*storm);
+    float keyPoint=pow(max(.0,dot(reflected,key)),227.);
+    float cap=1.-smoothstep(.413,.872,expression.x);
+    float irisLight=portraitPatch(centre,vec2(.00033,-.00283),vec2(.00361,.00231));
+    vec3 indirect=vec3(.086,.062,.027)*iris*irisLight;
+    vec2 focusSpot=h-.0051*axis;
+    float horizontal=portraitPatch(focusSpot,vec2(-.00194,.0017),vec2(.00245,.00097));
+    float spark=portraitPatch(focusSpot,vec2(-.00191,.00182),vec2(.00041+pixel*.37,.00048+pixel*.159));
+    float water=portraitPatch(focusSpot,vec2(.00239,.00105),vec2(.00029+pixel*.4,.00038+pixel*.21));
+    float crescent=(1.-smoothstep(.000065,.000327+.311*pixel,abs(line.x-.000078)))*smoothstep(.0008,.004,line.y);
+    float sideLight=smoothstep(.14,.62,reflected.x*.613+reflected.z*.316+.264);
+    vec3 film=vec3(.146,.206,.268)*(.723*horizontal+post*(roof*.361+top*.438));
+    film+=vec3(1.,.974,.898)*(.45*spark+.84*glare+.37*keyPoint+.265*water);
+    film+=vec3(.234,.263,.292)*(.22+sideLight)*crescent*(1.-smoothstep(.00015,.0014,pixel));
+    film*=.382+.618*wetted;
+    result+=(indirect+film)*cap*fill*(.317+.683*focus);
   }else if(id==9.&&tex.x>.0001){
     float room=smoothstep(.027,.074,pt.z);
     float head=smoothstep(.008,.051,pt.y);

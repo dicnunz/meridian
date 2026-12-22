@@ -1,6 +1,7 @@
 // Audit the placement of the dental arches during articulation. Scan
 // through front-facing samples in rest space at a tenth of a millimetre
 // on the eyes, teeth and nearby face. Compare the two depth fields.
+import { settle } from '../../../src/expression.js'
 import { archive, rawPacket } from '../../encode.js'
 globalThis.headData = archive('heads')
 headData.push(rawPacket('portraits.bin'))
@@ -21,13 +22,13 @@ export function localPose(g, blink, smile, open, brows) {
       v[a + 1] -= 0.00448 * open
       v[a + 2] -= 0.00085 * open
       if (code > 6.2) v[a + 1] += 0.00148 * Math.sin(smile * 3.147 + open * 6.384)
-    } else if (k === 8) v[a + 2] -= 0.00245 * blink
+    } else if (k === 8) v[a + 2] -= (code > 8.002 ? settle : 0.00245) * blink
   }
   return v
 }
 // Perspective-free geometry test. Rasterise outward-facing and
 // inward-facing triangles, as the live material is two sided.
-export function field(g, v, target, cx, cy, w, h, pitch) {
+export function field(g, v, target, cx, cy, w, h, pitch, omit) {
   const { tint, uv } = g.attributes
   const m = Math.round(w / pitch),
     n = Math.round(h / pitch)
@@ -37,6 +38,7 @@ export function field(g, v, target, cx, cy, w, h, pitch) {
   for (let i = g.userData.neck.indices; i < t.length; i += 3) {
     const kind = Math.round(tint.getW(t[i]))
     if (kind !== target && (kind !== 9 || uv.getX(t[i]) === 0)) continue
+    if (omit && (omit.has(t[i]) || omit.has(t[i + 1]) || omit.has(t[i + 2]))) continue
     const a = t[i] * 3,
       b = t[i + 1] * 3,
       c = t[i + 2] * 3

@@ -23,6 +23,7 @@ export function bindExpression(g, shape) {
     uv[o] = Math.round((coord[i] + x) / 4)
     uv[o + 1] = Math.round((coord[i + 1] + y) / 3)
   }
+  for (const layer of shape.orbits ?? []) uv.set(layer.uv, layer.begin * 2)
   for (const layer of shape.layers ?? []) uv.set(layer.uv, layer.begin * 2)
   g.setAttribute('uv', new T.Uint16BufferAttribute(uv, 2, true))
   if (!a) return
@@ -109,6 +110,8 @@ export function performanceAt(
   let y = mix(dy * 0.143, clamp(rise, -0.18, 0.18), attention)
   look.set(x, y, attention, hash(id, 182, 711))
 }
+// Small globe translation as the tarsal plate sweeps down.
+export const settle = 0.00135
 export const motionShader = `
 attribute vec3 lidDelta,smileDelta,partDelta,browDelta;
 uniform vec4 expression;
@@ -118,7 +121,7 @@ vec3 changeFace(vec3 p,float code){
     vec3 delta=lidDelta*expression.x+smileDelta*expression.y+
       partDelta*expression.z*1.58+browDelta*expression.w;
     p+=.0127*delta;
-  }else if(id==8.)p.z-=.00245*expression.x;
+  }else if(id==8.)p.z-=(code>8.002?${settle}:.00245)*expression.x;
   else if(id==10.||id==12.)p.y+=expression.w*.0037;
   else if(id==13.){
     float x=(abs(p.x)-.0315)*67.;
@@ -130,29 +133,4 @@ vec3 changeFace(vec3 p,float code){
   return p;
 }
 `
-export const cornea = `
-uniform vec4 expression,fixation;
-vec3 irisColor(vec3 iris,vec3 restPoint,float d){
-  float side=sign(restPoint.x);
-  vec2 q=restPoint.xy-vec2(side*.0315,.1235);
-  float upper=1.-smoothstep(.0001,.0054,q.y);
-  float red=smoothstep(.006,.015,abs(q.x));
-  float film=1.-smoothstep(.05,.915,expression.x);
-  vec2 axis=fixation.xy;
-  axis.x-=side*.019*fixation.z;
-  vec2 point=q-.0166*axis;
-  float r=length(point)/.0062;
-  float aa=clamp(fwidth(r)*.61,.027,.45);
-  float a=atan(point.y,point.x);
-  float grain=.5+.5*sin(a*27.+3.7*sin(a*19.)+r*2.41);
-  iris*=.793+grain*.263+.244*sin(r*3.);
-  iris*=1.-.536*smoothstep(.784,1.,r);
-  float pupil=.372+.145*(1.-day)+.064*fixation.w;
-  vec3 rgb=mix(vec3(.045,.033,.027),iris,smoothstep(pupil-aa,pupil+aa,r));
-  vec3 sclera=mix(vec3(.827,.798,.754),vec3(.779,.524,.489),red);
-  rgb=mix(rgb,sclera,smoothstep(1.-aa,1.+aa,r));
-  rgb*=.726+.311*upper;
-  float spark=length(q-vec2(-.00168,.00163)-.0078*axis);
-  rgb+=vec3(.91,.963,1.)*.778*exp(-1.55e6*spark*spark)*(1.-smoothstep(2.,6.,d));
-  return mix(vec3(.132,.062,.038),rgb,film);
-}`
+export { cornealLayer as cornea } from './valley/people/orbit.js'

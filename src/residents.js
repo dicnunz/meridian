@@ -156,6 +156,16 @@ export function articulated() {
         c+=vec3(.046,.012,.007)*(1.-directLight);
         directLight=.67*scattered+.33*directLight;
         gloss=.093+.192*nails;
+        if(id==9.&&materialTint.w<9.){
+          // The thin tear film follows a separate ring along the lid.
+          float line=clamp(9.-materialTint.w,.0,.441);
+          float tear=smoothstep(.053,.314,line);
+          float duct=smoothstep(.038,.091,restPoint.z)*(1.-smoothstep(.0171,.0232,abs(restPoint.x)));
+          float glaze=(.523+.44*max(.0,n.y))*tear;
+          c=mix(c,vec3(.594,.252,.218),(.179+.47*duct)*tear);
+          c+=vec3(.221,.232,.214)*glaze*glaze*fade;
+          gloss+=.231*tear;
+        }
         // Dark mucosa. The inner mouth has its own disconnected UV
         // island which never receives the cheek and forehead albedo.
         if(id==9.&&portraitUV.x<.0001&&portraitUV.y>.99){
@@ -168,7 +178,7 @@ export function articulated() {
         if(fade>.0)c+=fade*.037*noise(vec2(restPoint.x*690.+restPoint.z*216.,restPoint.y*120.));
         gloss=.083;
       }else if(id==8.){
-        c=irisColor(c,restPoint,d);
+        c=irisColor(c,restPoint,d,portraitUV);
         gloss=.043;
         directLight=directLight*.47+.187;
       }else if(id==5.){
@@ -420,6 +430,7 @@ export function articulated() {
       mat4 pose=modelMatrix*joints[int(joint+.01)];
       outward=mat3(pose)*normal;
       restPoint=position;
+      if(tint.w>8.002&&tint.w<8.5)restPoint.y+=.0035-(tint.w-8.)/64.;
       materialTint=tint;
       if(joint==2.&&tint.w>=8.&&tint.w<14.)materialTint.rgb*=keySide(mat3(pose),alternate);
       if(joint!=2.&&((tint.w>=1.&&tint.w<1.44)||tint.w==17.))materialTint.rgb*=skinMix;
