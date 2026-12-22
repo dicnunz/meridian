@@ -135,7 +135,10 @@ vec3 branchStreet(vec3 original,vec3 tar,vec2 p,float arterial,float d,float gra
   float close=1.-smoothstep(41.,152.,d);
   float fine=(1.-smoothstep(16.,53.,d))*(1.-smoothstep(.07,.193,width));
   float seed=hash(vec2(float(laneTag&16383),721.24));
-  float entering=cap<18.?smoothstep(.404,3.162,cap):1.;
+  // An arterial supplies its own roadbed. At a tee between two
+  // neighbourhood streets this function supplies BOTH surfaces.
+  // Never fade back to the field below when the nearer arm ends.
+  float entering=(laneTag&32768)==0?smoothstep(.404,3.162,cap):1.;
   float useLocal=smoothstep(3.146,4.096,arterial)*(1.-smoothstep(8.71,11.47,radius))*entering;
   float bend=1.-smoothstep(3.82,10.768,min(parent,local));
   float age=noise(p*.109);
@@ -153,7 +156,8 @@ vec3 branchStreet(vec3 original,vec3 tar,vec2 p,float arterial,float d,float gra
   vec2 q=vec2(along,nearKerb);
   vec3 slab=gutterWalk(q,p,d,fine,width,grain,seed);
   slab*=1.-.22*storm;
-  vec3 t=tar*(.899+.131*seed);
+  float handoff=smoothstep(0.,2.287,laneOther.x-radius);
+  vec3 t=tar*(.899+.131*mix(.52,seed,handoff));
   if(close>.0&&edge<.253){
     vec2 world=uvw+mod(eye.xz,64.);
     float grit=macadam(world,11.5);
@@ -161,7 +165,7 @@ vec3 branchStreet(vec3 original,vec3 tar,vec2 p,float arterial,float d,float gra
     float roll=(1.-smoothstep(.055,.397,ruts))*(1.-bend);
     float seal=enamel(abs(across+.213*(age-.45)),.019,width)*fade;
     float reflectivity=pow(1.-abs(clamp(dot(view,normal),-1.,1.)),5.7);
-    t*=1.-.179*seal-.092*roll*close+.11*(age-.5)*close+.14*(grit-.5)*fine;
+    t*=1.-.179*seal*handoff-.092*roll*close+.11*(age-.5)*close+.14*(grit-.5)*fine;
     t+=vec3(.822,.902,1.02)*reflectivity*(.11*storm+.054)*day*close*(.41+roll);
     #ifndef ECONOMY
     // Small patches against the kerb where driveways were re-laid.
