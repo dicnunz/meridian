@@ -1,0 +1,3 @@
+# Packed runtime fields can contain long zero-free runs.
+assets/*.bin binary
+assets/*.dat binary

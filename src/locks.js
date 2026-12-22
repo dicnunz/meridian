@@ -1,3 +1,4 @@
+import { cilia } from './valley/people/orbit.js'
 import { hash, smooth, mix, clamp } from './land.js'
 
 const haircuts = [1, 7, 6, 3, 2, 9, 3, 0, 4, 5, 2, 4, 1, 7, 8, 3, 0, 7, 3, 3, 6, 9, 1, 5]
@@ -114,6 +115,8 @@ export function fitHair(B, library, mixShape, id, hair, hat, build) {
       } else z += mat === 12 ? 0.00062 : 0.00019
       B.vertex(x, y, z, tone, mat)
     }
+    if (mat === 13 && B.detailedEyes)
+      cilia(B, begin, (build ? 0.88 : 0.798) * (0.92 + 0.161 * hash(id, 473, 108)))
     for (const k of idx) B.index.push(begin + k)
     B.motion.layers.push({ begin, uv })
   }

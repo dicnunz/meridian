@@ -1,3 +1,4 @@
+import { closeLids } from './valley/people/orbit.js'
 import * as T from 'three'
 import { enunciate } from './valley/people/speech.js'
 import { hash, clamp, smooth, mix, mod } from './land.js'
@@ -41,6 +42,7 @@ export function bindExpression(g, shape) {
     }
     g.setAttribute(channels[k], new T.Int8BufferAttribute(data, 3, true))
   }
+  if (shape.orbits) closeLids(g, shape)
 }
 
 // Blinks have a fast closure, a short hold, then a slower release.
@@ -117,18 +119,12 @@ attribute vec3 lidDelta,smileDelta,partDelta,browDelta;
 uniform vec4 expression;
 vec3 changeFace(vec3 p,float code){
   float id=floor(code+.5);
-  if(id==9.){
+  if(id==9.||id==13.){
     vec3 delta=lidDelta*expression.x+smileDelta*expression.y+
       partDelta*expression.z*1.58+browDelta*expression.w;
     p+=.0127*delta;
   }else if(id==8.)p.z-=(code>8.002?${settle}:.00245)*expression.x;
   else if(id==10.||id==12.)p.y+=expression.w*.0037;
-  else if(id==13.){
-    float x=(abs(p.x)-.0315)*67.;
-    float f=(1.-smoothstep(.472,1.19,abs(x)))*smoothstep(.1185,.124,p.y);
-    p.y-=expression.x*f*.0089;
-    p.z+=expression.x*f*.0012;
-  }
   ${enunciate}
   return p;
 }

@@ -79,7 +79,7 @@ export function orbit(B, side, iris) {
     }
   }
   B.motion.orbits ??= []
-  B.motion.orbits.push({ begin, uv })
+  B.motion.orbits.push({ begin, uv, sample })
   // Negative offsets within material 9 carry the meniscus. Keep the
   // positive range free for the joint blend at the base of the neck.
   for (let k = 0; k < ring.length; k++) {
@@ -97,7 +97,9 @@ vec2 optical(vec2 q,vec2 st){
   float h=1.-smoothstep(.002,.014,abs(q.x));
   vec2 ledge=(st.x+st.y>.1)?(st-.5)*.052:vec2(.00436*h+q.y,.00441*h-q.y);
   float span=clamp(ledge.y+ledge.x,.0,.011);
-  ledge.y-=min(.01088,span*1.16)*expression.x;
+  float middle=max(0.,1.-q.x*q.x*5740.);
+  ledge.x-=middle*(.0005*expression.x+.0007*expression.y);
+  ledge.y-=min(.01088,span+.00147-.00067*middle)*expression.x;
   return ledge;
 }
 vec2 eyeAxis(float side){
@@ -140,3 +142,114 @@ vec3 irisColor(vec3 iris,vec3 point,float d,vec2 st){
   rgb*=lid*recess;
   return mix(vec3(.133,.055,.039),rgb,1.-smoothstep(.428,.919,expression.x));
 }`
+
+// Strips in the two lash meshes follow the same order on both
+// sides. Keep their comb and curl, plant the roots in the tissue
+// between the meibomian glands and the outer edge of each lid.
+const strips = [
+  [
+    [21, 24, 20, 19, 18, 1, 0, 2, 3, 4, 5, 6, 7],
+    [30, 27, 31, 32, 33, 52, 53, 49, 48, 47, 46, 45, 44],
+    [8, 43, 29, 22, 54, 61, 62, 60, 59, 58, 57, 56, 55],
+    [111, 110, 100, 101, 112, 104, 106, 107, 102, 103, 108, 109, 105],
+    [63, 66, 65, 64, 67, 74, 75, 73, 72, 71, 70, 69, 68],
+  ],
+  [
+    [23, 17, 51, 16, 15, 14, 13, 12, 11, 10, 50, 9],
+    [28, 34, 25, 35, 36, 37, 38, 39, 40, 41, 26, 42],
+    [78, 79, 76, 80, 81, 82, 83, 84, 85, 86, 77, 87],
+    [119, 118, 113, 114, 116, 115, 117, 124, 123, 120, 121, 122],
+    [90, 91, 88, 92, 93, 94, 95, 96, 97, 98, 89, 99],
+  ],
+]
+const outside = [
+  [
+    66, 63, 102, 60, 57, 54, 1, 0, 6, 9, 12, 15, 18, 21, 24, 27, 1599, 30, 33, 36, 41, 44, 47, 50, 1601, 53,
+    72, 69,
+  ],
+  [
+    2396, 2393, 2432, 2390, 2387, 2384, 2331, 2330, 2336, 2339, 2342, 2345, 2348, 2351, 2354, 2357, 3801,
+    2360, 2363, 2366, 2371, 2374, 2377, 2380, 3803, 2383, 2402, 2399,
+  ],
+]
+const sockets = [
+  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
+  [27, 26, 25, 23, 22, 21, 20, 19, 18, 17, 16, 15],
+]
+export function cilia(B, start, scale) {
+  const map = (B.motion.lashes = [])
+  const p = B.pos
+  for (let side = 0; side < 2; side++)
+    for (let k = 0; k < 2; k++) {
+      const rows = strips[k]
+      for (let [column, t] of sockets[k].entries()) {
+        const a = B.motion.begin + margin[side][t],
+          b = B.motion.begin + outside[side][t]
+        const base = start + 125 * (1 - side)
+        const root = (base + rows[0][column]) * 3
+        const f = k ? 0.791 : 0.827
+        // Keep the bulbs just inside the surface as it deforms.
+        const entry = (l) => p[3 * a + l] * (1 - f) + p[3 * b + l] * f
+        const x = entry(0),
+          y = entry(1) + (k ? -0.00022 : 0.000136),
+          z = entry(2) - 0.000137
+        const length = k ? 0.728 : scale
+        for (let j = 4; j >= 0; j--) {
+          const n = base + rows[j][column]
+          const dx = (p[3 * n] - p[root]) * length
+          const dy = (p[3 * n + 1] - p[root + 1]) * length
+          const dz = (p[3 * n + 2] - p[root + 2]) * length
+          p[3 * n] = x + dx
+          p[3 * n + 1] = y + dy
+          p[3 * n + 2] = z + dz
+          map.push({ n, a, b, f, amount: k ? 0 : j / 4 })
+        }
+      }
+    }
+}
+// The authored blink closes a reference face. On a particular face
+// the upper tarsal edge should just meet the rising lower lid. An
+// extra millimetre provides an overlap when squinting.
+export function closeLids(g, shape) {
+  const {
+    position: p,
+    lidDelta: blink,
+    smileDelta: smile,
+    browDelta: brow,
+    partDelta: speech,
+  } = g.attributes
+  const lid = blink.array,
+    cheek = smile.array
+  for (let i = shape.begin; i < shape.begin + shape.coord.length / 2; i++) {
+    const x = Math.abs(p.getX(i)),
+      y = p.getY(i),
+      z = p.getZ(i)
+    if (x < 0.016 || x > 0.049 || y < 0.107 || y > 0.139 || z < 0.084) continue
+    const eye = shape.orbits[+(p.getX(i) > 0)]
+    const f = clamp(1 - ((x - 0.0315) / 0.0132) ** 2, 0, 1)
+    const bottom = eye.sample(x, false)[0]
+    const h = y - bottom
+    if (h < 0.00104 && h > -0.009 && lid[i * 3 + 1] >= -1) {
+      const influence = f * clamp(1 + Math.min(h, 0) / 0.009, 0, 1) * clamp((z - 0.086) * 118, 0, 1)
+      lid[i * 3 + 1] += Math.round(5 * influence)
+      cheek[i * 3 + 1] += Math.round(7 * influence)
+    } else if (lid[3 * i + 1] < -11) {
+      const at = eye.sample(Math.abs(p.getX(i) + 0.0001 * lid[3 * i]), false)[0]
+      const floor = at - 0.00171 + 0.00091 * f
+      const d = Math.min(-1, Math.floor(1e4 * (floor - y)))
+      lid[i * 3 + 1] = Math.max(lid[i * 3 + 1], d)
+    }
+  }
+  if (!shape.lashes) return
+  for (let { n, a, b, f, amount } of shape.lashes) {
+    for (let channel of [blink, smile, brow, speech]) {
+      const attr = channel.array
+      for (let i = 0; i < 3; ++i)
+        attr[3 * n + i] = Math.round(attr[3 * a + i] * (1 - f) + attr[3 * b + i] * f)
+    }
+    // Rotate the curl downwards along with the upper lid.
+    const m = amount * clamp(-lid[3 * n + 1] / 86, 0, 1)
+    lid[3 * n + 1] = Math.max(-127, lid[3 * n + 1] - Math.round(m * 23))
+    lid[3 * n + 2] += Math.round(m * 8)
+  }
+}
