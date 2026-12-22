@@ -14,6 +14,9 @@ import assert from 'node:assert/strict'
 const width=+(process.argv[2]||1120)
 const base=(process.argv[3]||'').split(',').filter(Boolean)
 const input=createInterface({input:process.stdin,terminal:false})
+// Attach before the first awaited build or browser startup so a queued
+// camera sweep cannot disappear into the readline event stream.
+const queued=input[Symbol.asyncIterator]()
 const safe=/^[A-Za-z0-9_.-]+$/
 const defaults={width,height:Math.round(width*9/16),query:'still&look='+(process.argv[4]||'court')}
 const targets=new Map()
@@ -55,7 +58,7 @@ try{
   }
  })
  console.log('Studio ready')
- for await(const str of input){
+ for await(const str of queued){
   try{
    if(!str.trim())continue
    if(str==='exit'||str==='quit')break

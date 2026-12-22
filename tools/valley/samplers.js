@@ -46,6 +46,7 @@ export async function audit(page) {
     limit,
     max: programs[0]?.total,
     facades: facades.map((p) => p.total),
+    rooms: programs.filter((p) => p.bindings.includes('flats')).map((p) => p.total),
   }
   assert(summary.max <= limit, 'driver sampler overflow')
   return { summary, programs }
