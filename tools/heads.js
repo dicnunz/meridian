@@ -106,7 +106,7 @@ for (const name of ['grass_ground', 'aerial_grass_rock', 'asphalt_02', 'grey_roo
   files[n] = 'data:image/jpeg;base64,' + base(n)
 }
 const heads = archive('heads')
-if (!process.env.FACE_FLAT) heads.push(rawPacket('portraits.bin'))
+if (!process.env.FACE_FLAT) heads.push(rawPacket('portraits.bin'), rawPacket('grooms.bin'))
 const init =
   'const headData=' +
   JSON.stringify(heads) +

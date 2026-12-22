@@ -1,3 +1,4 @@
+import { layHair } from './valley/people/groom.js'
 import { cilia } from './valley/people/orbit.js'
 import { hash, smooth, mix, clamp } from './land.js'
 
@@ -120,6 +121,7 @@ export function fitHair(B, library, mixShape, id, hair, hat, build) {
       cilia(B, begin, (build ? 0.88 : 0.798) * (0.92 + 0.161 * hash(id, 473, 108)))
     for (const k of idx) B.index.push(begin + k)
     B.motion.layers.push({ begin, uv })
+    if (B.detailedHead && mat !== 13) layHair(B, begin, style, size)
   }
   B.motion ??= { coord: [], tile: 0 }
   B.motion.layers = []

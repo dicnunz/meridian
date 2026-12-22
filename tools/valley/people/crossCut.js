@@ -4,7 +4,7 @@
 import { settle } from '../../../src/expression.js'
 import { archive, rawPacket } from '../../encode.js'
 globalThis.headData = archive('heads')
-headData.push(rawPacket('portraits.bin'))
+headData.push(rawPacket('portraits.bin'), rawPacket('grooms.bin'))
 globalThis.wardrobeData = archive('wardrobe')
 export function localPose(g, blink, smile, open, brows) {
   const { position: P, tint: T, lidDelta: L, smileDelta: S, partDelta: O, browDelta: B } = g.attributes

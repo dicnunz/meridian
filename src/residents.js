@@ -423,6 +423,8 @@ export function articulated() {
     attribute vec4 alternate;
     uniform mat4 joints[15];
     uniform float grasp,visor;
+    varying vec2 fibreAngles;
+    uniform vec3 reflectedOrigin;
     uniform vec3 skinMix;
     uniform vec4 variation;
     varying vec2 portraitUV;
@@ -434,6 +436,7 @@ export function articulated() {
       mat4 pose=modelMatrix*joints[int(joint+.01)];
       outward=mat3(pose)*normal;
       restPoint=position;
+      if(joint==2.&&tint.w>10.5&&tint.w<12.5)restPoint=smileDelta;
       if(tint.w>8.002&&tint.w<8.5)restPoint.y+=.0035-(tint.w-8.)/64.;
       materialTint=tint;
       if(joint==2.&&tint.w>=8.&&tint.w<14.)materialTint.rgb*=keySide(mat3(pose),alternate);
@@ -506,6 +509,19 @@ export function articulated() {
       float a=(modelMatrix[3].x-eye.x)/R;
       vec2 xy=mat2(cos(a),sin(a),-sin(a),cos(a))*delta.xy;
       vPos=bend(modelMatrix[3].xyz)+vec3(xy,delta.z);
+      // Scalar alignment survives interpolation even across a hair
+      // part where adjacent tangent vectors have opposite signs.
+      fibreAngles=vec2(1.);
+      if(joint==2.&&tint.w>10.5&&tint.w<11.5&&dot(partDelta,partDelta)>.01){
+        vec3 line=mat3(pose)*partDelta;
+        if(hanging(tint.w,local)){
+          line=mix(line,mat3(modelMatrix*joints[0])*partDelta,smoothstep(-.127,.188,-local.y));
+        }
+        vec3 cam=normalize(reflectedOrigin-vPos);
+        vec3 sky=normalize(vec3(-.41,.738,.16)+cam*.653+sun*.503);
+        vec3 cut=normalize(line);
+        fibreAngles=abs(vec2(dot(cut,normalize(cam+sun)),dot(cut,normalize(cam+sky))));
+      }
       gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.);
       if(casting){gl_Position=shadowClip(vPos);depth=1.;return;}
       depth=gl_Position.w+1.;

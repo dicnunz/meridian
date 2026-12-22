@@ -44,6 +44,12 @@ export function bindExpression(g, shape) {
   }
   for (let [i, d] of shape.relaxed ?? []) g.attributes.partDelta.array[i] -= d
   if (shape.orbits) closeLids(g, shape)
+  // Locks can reuse two expression channels for the cut-edge
+  // distance, UV orientation and smoothed three-dimensional tangent.
+  for (let { begin, grain, flow } of shape.fibres ?? []) {
+    g.attributes.smileDelta.array.set(flow, 3 * begin)
+    g.attributes.partDelta.array.set(grain, 3 * begin)
+  }
 }
 
 // Blinks have a fast closure, a short hold, then a slower release.

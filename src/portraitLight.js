@@ -1,3 +1,4 @@
+import { fibreShader } from './valley/people/fibre.js'
 import { neckLight } from './valley/people/throat.js'
 import { skinLight } from './valley/people/skin.js'
 // Work in the undeformed head's metre coordinates so details such as
@@ -5,6 +6,7 @@ import { skinLight } from './valley/people/skin.js'
 // Derivative fades retire detail before it moves by a pixel at a time.
 export const portraitLight = `
 #ifndef STREET_CAST
+${fibreShader}
 float portraitPatch(vec2 q,vec2 centre,vec2 scale){
   vec2 p=(q-centre)/scale;
   return exp(-dot(p,p));
@@ -62,23 +64,8 @@ vec3 portraitBounce(vec3 col,vec3 n,vec3 cam,vec3 pt,float id,vec2 tex,vec4 iden
     result+=(indirect+film)*cap*fill*(.317+.683*focus);
   }else if(id==9.&&tex.x>.0001){
     ${skinLight}
-  }else if(id==12.){
-    float angle=mix(.458,1.93,smoothstep(.017,.061,q.x));
-    float fibre=noise(vec2(q.x-pt.y*angle,pt.y*.27)*1340.+identity.x);
-    float tufts=.5+.5*sin(q.x*783.-pt.y*angle*59.);
-    result=mix(col,col*(1.084+.53*fibre+.227*tufts)+vec3(.049,.028,.023)*fill,.73*focus*(1.-.761*smoothstep(.153,.362,lum)));
-  }else if(id==11.){
-    // Broad anisotropic reflection on the combed locks.
-    float slope=dot(n,cam);
-    float glimmer=pow(max(.0,1.-abs(slope-.641)),5.);
-    float band=glimmer*max(.0,n.y+.231);
-    float filament=texture2D(locks,tex).r;
-    float curls=atan(pt.x,pt.z);
-    float grain=noise(vec2(172.*curls+pt.y*66.,pt.y*59.));
-    float body=noise(vec2(65.*curls,pt.y*91.));
-    result*=1.+.22*(.63*grain+.37*body-.5)*focus;
-    result+=fill*(.23+.864*filament+.341*grain)*vec3(.115,.091,.073)*band;
-    result+=vec3(.024,.026,.031)*fill*edge*edge;
+  }else if(id==11.||id==12.){
+    result=locksLight(col,pt,n,cam,tex,key,fill,id,dist,identity);
   }
   ${neckLight}
   return mix(col,result,near);

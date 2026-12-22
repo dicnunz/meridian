@@ -72,7 +72,7 @@ const trees = archive('trees')
 const market = archive('market')
 const clothes = archive('wardrobe')
 const head = archive('heads')
-head.push(rawPacket('portraits.bin'))
+head.push(rawPacket('portraits.bin'), rawPacket('grooms.bin'))
 const credits = ['CREDITS.md', 'THREE-LICENSE.txt', 'FFLATE-LICENSE.txt']
   .map((n) => fs.readFileSync(n, 'utf8'))
   .join('\n')
