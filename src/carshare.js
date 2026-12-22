@@ -1,9 +1,12 @@
-import { halfWidth, halfLength, axleStation, halfTrack } from './motors/platform.js'
+import { halfWidth, halfLength } from './motors/platform.js'
 import { shoreline } from './works/bounds.js'
 import { pumpReserve } from './works/yardstick.js'
 import { bySiding } from './works/approach.js'
 import { quayFleet, fullyDry } from './cays/lots.js'
-import { canalEdge } from './cays/book.js'
+import { stand, freeBay } from './motors/claims.js'
+import { still, findExit } from './motors/alight.js'
+import { nearestLane } from './roads/locator.js'
+import { streetEdge } from './counties/form.js'
 import { besideAvenue } from './counties/parking.js'
 import { inBorough } from './bell/survey.js'
 import { curbFleet } from './borough/parking.js'
@@ -36,8 +39,7 @@ function depot(x, z, rx, rz, add) {
     ]
   for (const d of vehicles) if (!relocated.has(d.id)) add(d)
 }
-export function registered(id, x, z, heading, colour) {
-  const y = wheelLevel(x, z)
+export function registered(id, x, z, heading, colour, y = wheelLevel(x, z)) {
   return { id, x, z, y, heading, colour, s: Math.sin(heading), c: Math.cos(heading) }
 }
 
@@ -129,6 +131,7 @@ export function closeCars(x, z, range = 7) {
 // physics pass updates this pose as the vehicle rolls to rest. A moved
 // city car shares the normal active-car path instead of its static stand.
 export function shiftParked(car) {
+  freeBay(car.id)
   const d = { ...car, city: false, moved: true, rolling: true }
   relocated.set(car.id, d)
   version++
@@ -173,8 +176,14 @@ export function byCar(p) {
       lat = dx * car.c + dz * car.s
     if (Math.abs(p.y - car.y - 1.76) > 0.751 || Math.abs(along) > 2.247 || Math.abs(lat) > 2.734) continue
     const dist = Math.hypot(along, lat)
-    if (dist < score) {
-      score = dist
+    // Between two rows of vehicles, turn to select the visible door.
+    // A closer handle behind the player must not take precedence.
+    const focus = Number.isFinite(p.yaw)
+      ? (dz * Math.cos(p.yaw) - dx * Math.sin(p.yaw)) / Math.max(0.01, dist)
+      : 0
+    const priority = dist - 0.921 * focus
+    if (priority < score) {
+      score = priority
       best = car
     }
   }
@@ -182,6 +191,7 @@ export function byCar(p) {
 }
 export function boardAuto(p, car, eye) {
   if (!car || p.mode !== 'walk') return false
+  freeBay(car.id)
   relocated.set(car.id, clear)
   version++
   Object.assign(p, {
@@ -224,88 +234,71 @@ export function returnToBay(p) {
   if (!p.borrow) return
   const d = p.borrow
   if (p.dents) d.dents = p.dents
-  if (d.moved) relocated.set(d.id, d)
-  else relocated.delete(d.id)
+  if (d.moved) {
+    relocated.set(d.id, d)
+    stand(d)
+  } else relocated.delete(d.id)
   version++
   p.borrow = null
 }
-export function unload(p, blocked) {
+export function unload(p, blocked, support = floor, feet = support, stream = null) {
   if (!p.borrow || p.mode !== 'drive') return
-  if (Math.hypot(p.v, p.dynamics?.lateral || 0, 1.6 * (p.dynamics?.yawRate || 0)) > 1.251 || p.cruise)
-    return 'Brake to park'
-  const x = p.x,
+  if (!still(p)) return 'Brake to park'
+  const exit = findExit(p, blocked, support, feet, stream)
+  if (!exit) return 'Leave room beside a door'
+  const { u, v, swing, center, across, along } = exit,
+    x = p.x,
     z = p.z,
-    y = wheelLevel(x, z)
-  const angle = p.heading,
-    s = Math.sin(angle),
-    c = Math.cos(angle)
-  if (Math.abs(lane(x, z)) < 7.81 || Math.abs(z - Z * Math.round(z / Z)) < 7.21)
-    return 'Pull clear of the main road'
-  if ((canalEdge(x, z) ?? 100) < 0.058) return 'Pull clear of the harbour road'
-  if (y < (onHardstanding(x, z) ? 1.86 : 4.55) || Math.abs(p.y - y - 1.53) > 0.715)
-    return 'Find a flat spot on dry land'
-  function spot(u, v) {
-    const a = wrap(x + u * c + v * s),
-      b = z + u * s - v * c
-    return [a, b, wheelLevel(a, b)]
-  }
-  // The car may already be resting against another bumper. When it
-  // has not moved since boarding, only the doorway needs fresh space.
-  const sameBay =
-    Math.hypot(wrap(x - p.borrow.x), z - p.borrow.z) < 0.027 && Math.abs(angle - p.borrow.heading) < 0.007
-  const side = halfTrack(p.model),
-    end = halfLength(p.model) - 0.147,
-    axle = axleStation(p.model)
-  if (!sameBay)
-    for (let u of [-side, 0, side])
-      for (let v of [-end, -axle, 0, axle, end]) {
-        const [a, b, h] = spot(u, v)
-        if (Math.abs(h - y) > 0.333 || blocked(a, h + 1.48, b, 0.239)) return 'Find a clear spot to park'
-      }
-  for (let u of [-1.94, 1.94, -1.583, 1.583, -2.32, 2.32])
-    for (let v of [0.32, -0.39]) {
-      const [a, b, h] = spot(u, v)
-      if (Math.abs(h - y) > 0.344 || blocked(a, h + 1.72, b, 0.351)) continue
-      const car = registered(p.borrow.id, x, z, angle, p.model * 16 + p.paint)
-      car.door = { u, v }
-      car.dents = p.dents
-      car.progress = p.wheelTravel || 0
-      car.moved =
-        !!p.dents ||
-        p.borrow.moved ||
-        Math.hypot(wrap(x - p.borrow.x), z - p.borrow.z) > 0.012 ||
-        Math.abs(angle - p.borrow.heading) > 0.01 ||
-        car.colour % 128 !== p.borrow.colour % 128
-      relocated.set(car.id, car)
-      version++
-      Object.assign(p, {
-        x: a,
-        z: b,
-        y: h + 1.72,
-        yaw: angle - Math.sign(u) * half,
-        pitch: -0.213,
-        mode: 'walk',
-        v: 0,
-        vx: 0,
-        vy: 0,
-        vz: 0,
-        roll: 0,
-        bob: 0,
-        rig: null,
-        zoom: 1,
-        landing: true,
-        dynamics: null,
-        borrow: null,
-      })
-      return 'Parked · X to get back in'
-    }
-  return 'Leave room beside a door'
+    angle = p.heading
+  const car = registered(p.borrow.id, x, z, angle, p.model * 16 + p.paint, center)
+  car.door = { u, v, swing }
+  car.dents = p.dents
+  car.progress = p.wheelTravel || 0
+  car.moved =
+    !!p.dents ||
+    p.borrow.moved ||
+    Math.hypot(wrap(x - p.borrow.x), z - p.borrow.z) > 0.012 ||
+    Math.abs(angle - p.borrow.heading) > 0.01 ||
+    car.colour % 128 !== p.borrow.colour % 128
+  if (Math.abs(center - floor(x, z)) > 0.048)
+    car.patch = { x: across * car.c + along * car.s, z: across * car.s - along * car.c }
+  relocated.set(car.id, car)
+  if (
+    car.moved &&
+    (car.dents ||
+      car.patch ||
+      streetEdge(x, z) < 0.31 ||
+      nearestLane(x, z, angle)?.distance < 1.74 ||
+      nearestLane(x, z, angle + Math.PI)?.distance < 1.74)
+  )
+    car.flash = p.now || 0
+  stand(car)
+  version++
+  Object.assign(p, {
+    x: exit.x,
+    z: exit.z,
+    y: exit.h + 1.72,
+    yaw: angle - Math.sign(u) * half,
+    pitch: -0.213,
+    mode: 'walk',
+    v: 0,
+    vx: 0,
+    vy: 0,
+    vz: 0,
+    roll: 0,
+    bob: 0,
+    rig: null,
+    zoom: 1,
+    landing: true,
+    dynamics: null,
+    borrow: null,
+  })
+  return 'Parked'
 }
 
 export function parkedCars(p, cars, fast, contact) {
   if (p.borrow && p.mode !== 'drive') returnToBay(p)
   const range = fast ? 64 : 118
-  if (Math.abs(p.y - ground(p.x, p.z)) > range + 27) return
   for (const car of closeCars(p.x, p.z, range)) {
     if (car.city) continue
     let dx = wrap(car.x - p.x),
@@ -324,7 +317,10 @@ export function parkedCars(p, cars, fast, contact) {
       0,
       0,
       true,
+      car.patch || null,
     )
+    if (car.flash != null || car.rolling)
+      body.userData.indicator = (p.now - (car.flash || 0)) % 0.743 < 0.358 ? 2 : 0
     body.userData.dents = car.dents
     if (dist < 57 && contact) contact(car, p.x + dx, body)
   }

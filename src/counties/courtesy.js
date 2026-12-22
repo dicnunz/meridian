@@ -3,7 +3,7 @@
 // A return to ordinary traffic is continuous in both speed and position.
 // Working in unrolled metres keeps the last car behind the first, even
 // if the player stands in the road long enough to stop an entire circuit.
-import { claimed, beltKey, incidents } from '../motors/claims.js'
+import { claimed, beltKey, roadBlocks, incidents } from '../motors/claims.js'
 import { X, Z, shift, mod, wrap } from '../land.js'
 import { suburbs, ringDistance, quarter } from './form.js'
 import { lanes, locate, nearest, position, stopLine } from './circulation.js'
@@ -91,10 +91,10 @@ export function opening(line, v, t) {
   return phase > 2.741 && phase < line.gate.space - 2.981
 }
 function incidentMarkers(board) {
-  if (!incidents.size) return null
+  if (!roadBlocks.size) return null
   const { lane } = board
   const obstacles = []
-  for (const e of incidents.values()) {
+  for (const e of roadBlocks.values()) {
     const b = e.body
     const q = nearest(lane, lane.plan.x + wrap(b.x - lane.plan.x), b.z)
     if (abs(q.y - e.y) > 3.5) continue

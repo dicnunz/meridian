@@ -1,7 +1,7 @@
 // Clockwise circulation through the harbour. Each car knows the one
 // ahead on its bank. Slowdowns transmit backward along the queue,
 // including over the seam of a circuit or through a narrow return.
-import { claimed, harbourKey, obstruction, incidents } from '../motors/claims.js'
+import { claimed, harbourKey, obstruction, roadBlocks } from '../motors/claims.js'
 import { local, toss, harbourFloor } from './book.js'
 import { routes, mileage, roadAt, align } from './tidalRoad.js'
 const { round, abs, ceil, floor, min, max, sin, cos, sqrt, atan2 } = Math
@@ -196,7 +196,7 @@ function forecast(c, p, dt) {
       speed = max(0, projected)
     }
   }
-  if (incidents.size) {
+  if (roadBlocks.size) {
     const d = obstruction(c.x, c.h ?? 3, c.z, c.fx, c.fz, 1.05, 39, harbourKey(c.id)) - 4.62
     if (d < space) {
       space = Math.max(0, d)

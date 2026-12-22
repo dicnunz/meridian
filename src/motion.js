@@ -12,7 +12,7 @@ import { bridgeHeight } from './downtown/link.js'
 import { frontWall } from './counties/lots.js'
 import { tickClock } from './parkway/club/timing.js'
 import { countyRoads } from './motors/district.js'
-import { roadStep, resetRoad } from './motors/physical.js'
+import { roadStep, resetRoad, passingBy } from './motors/physical.js'
 import { occupiesIncident, incidents } from './motors/claims.js'
 import { passage } from './motors/residue.js'
 import { throttle, advanceGround } from './motors/contact.js'
@@ -20,7 +20,7 @@ import { coachBoard, nextChange, leaveCoach, walkAisle } from './parkway/windowS
 import { engageHighway, highwayDrive, settleInto, placeCar } from './parkway/pilot.js'
 import { onLine } from './parkway/alignment.js'
 import { infrastructure } from './parkway/rightOfWay.js'
-import { tarLevel, rack, alight, findLane, roadGrade, motoring } from './parkway/surface.js'
+import { tarLevel, rack, alight, findLane, roadGrade } from './parkway/surface.js'
 import { avoidStock } from './borough/lakeside/conductor.js'
 import { stepAboard, syncRide, leaveCar } from './borough/lakeside/passage.js'
 import { suiteFloor, suiteCeiling } from './borough/suites/plan.js'
@@ -273,11 +273,10 @@ export function resurface() {
   p.splash = p.now
 }
 export function hire() {
-  if (p.borrow && motoring(p)) return 'Take an exit to park'
-  if (p.borrow) return unload(p, blocked)
+  if (p.borrow) return unload(p, blocked, tyreSurface, footing, passingBy(p))
   const car = byCar(p)
   if (car && boardAuto(p, car, 1.51 + chassis[(car.colour >> 4) & 7][5]))
-    return 'Shared car · X to park when stopped'
+    return 'Driving'
 }
 export function mode(name) {
   releaseView()

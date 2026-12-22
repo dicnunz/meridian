@@ -3,7 +3,7 @@ import { crossingReserved } from './semaphore.js'
 import { hash } from '../land.js'
 import { bell } from '../bell/survey.js'
 import { grade } from './grade.js'
-import { incidents, obstruction, claimed, capitalKey } from '../motors/claims.js'
+import { roadBlocks, incidents, obstruction, claimed, capitalKey } from '../motors/claims.js'
 import { clamp } from './axis.js'
 import { state, stopAtRail, gateClosed } from './timing.js'
 import { cityRoutes, overlap, cornerSpeed, pick, frameAt, wheelLine } from './routes.js'
@@ -151,12 +151,12 @@ function approach(d, viewer) {
 const sight = { p: [0, 0], v: [0, 0], s: 0 }
 function roadClear(d, viewer) {
   let space = approach(d, viewer)
-  if (!incidents.size) return space
+  if (!roadBlocks.size) return space
   const r = d.run
   const first = r.link.junction.p,
     last = r.link.partner.p
   // Intersections and bridges can cross without sharing a surface.
-  for (const e of incidents.values()) {
+  for (const e of roadBlocks.values()) {
     const x = e.body.x - bell.x,
       z = e.body.z - bell.z
     if (

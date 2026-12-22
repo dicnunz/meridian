@@ -7,7 +7,7 @@ import { closeCars, shiftParked } from '../carshare.js'
 import { localTraffic } from '../counties/flow.js'
 import { quayCars } from '../cays/avenues.js'
 import { infrastructure } from '../parkway/rightOfWay.js'
-import { tarLevel } from '../parkway/surface.js'
+import { tarLevel, contactPatch, motoring } from '../parkway/surface.js'
 import { lengths, widths } from '../parkway/roster.js'
 import { carDistrict, observe, inTraffic } from '../borough/driving.js'
 import { carProgress, pose } from '../borough/dispatch.js'
@@ -18,7 +18,7 @@ import { bell } from '../bell/survey.js'
 import { countyRoads } from './district.js'
 import { impact } from './contact.js'
 import { stamp } from './dent.js'
-import { incidents, claimed, harbourKey, capitalKey } from './claims.js'
+import { stand, incidents, claimed, harbourKey, capitalKey } from './claims.js'
 import { vehicle, place } from './impacts.js'
 import { sweep } from './walls.js'
 import { from, scheduled, exchange } from './encounter.js'
@@ -30,7 +30,11 @@ const roadStats = { shunts: 0, contacts: 0, severity: 0 }
 const level = (x, y, z) => tarLevel(wrap(x), z, y + 1.53) ?? floor(wrap(x), z)
 export const physicalTraffic = { incidents, bodies, roadStats, countyRoads }
 export function resetRoad() {
-  for (const e of incidents.values()) if (e.bay) e.bay.rolling = false
+  for (const e of incidents.values())
+    if (e.bay) {
+      e.bay.rolling = false
+      stand(e.bay)
+    }
   incidents.clear()
   bodies.length = 0
   countyRoads.clear()
@@ -53,6 +57,8 @@ function shifted(e) {
     d.heading = b.heading
     d.dents = e.dents
     d.progress = e.travel
+    const deck = motoring({ x: d.x, y: d.y + 1.53, z: d.z })
+    d.patch = deck ? contactPatch(deck) : null
   }
 }
 // Rubber has much less freedom to slide across its tread than to roll.
@@ -108,13 +114,14 @@ function detach(b, p) {
   roadStats.shunts++
   return e
 }
-function candidates(p, dt, radius) {
+function candidates(p, dt, radius, visit = null) {
   let count = 0
   const r2 = radius * radius
   const add = (uid, model, colour, x, y, z, h, speed, travel, steer = 0, bay = null) => {
     const dx = wrap(x - p.x),
       dz = z - p.z
     if (dx * dx + dz * dz > r2 || claimed(uid) || abs(y - p.y + 1.49) > 4.1 + 0.38 * radius) return
+    if (visit) return visit(uid, model, colour, x, y, z, h, speed, travel, steer, bay)
     const yaw = (speed * steer) / (model >= 8 ? 5.73 : 2.89)
     const b = vehicle(
       (pool[count] ??= {}),
@@ -235,7 +242,10 @@ export function roadStep(p, hero, dt, staticQuery) {
     const dist = hypot(b.x - p.x, b.z - p.z)
     if (dist > 321 || p.now < e.when - 0.001) {
       incidents.delete(uid)
-      if (e.bay) e.bay.rolling = false
+      if (e.bay) {
+        e.bay.rolling = false
+        stand(e.bay)
+      }
       continue
     }
     b.dynamic = true
@@ -272,7 +282,63 @@ export function roadStep(p, hero, dt, staticQuery) {
     e.steer *= exp(-dt * 2.23)
     if (e.bay && p.now - e.hit > 0.35 && e.v === 0 && e.body.omega === 0) {
       e.bay.rolling = false
+      stand(e.bay)
       incidents.delete(uid)
     }
+  }
+}
+
+// Freeze nearby trajectories at the moment the latch is tried. Project
+// each occupied rectangle through the time needed to leave the seat.
+// Only the first second and a half matters, even on an expressway.
+export function passingBy(p) {
+  const traffic = []
+  const add = (uid, model, colour, x, y, z, heading, speed, travel, steer, bay) => {
+    if (bay) return
+    const s = sin(heading),
+      c = cos(heading)
+    traffic.push({
+      x,
+      y,
+      z,
+      s,
+      c,
+      vx: s * speed,
+      vz: -c * speed,
+      width: widths[model] * 0.5,
+      half: lengths[model] * 0.5,
+    })
+  }
+  candidates(p, 0, 78, add)
+  for (const { body } of incidents.values()) traffic.push(body)
+  return (x, h, z, r) => {
+    for (const b of traffic) {
+      const dx = wrap(x - b.x),
+        dz = z - b.z
+      if (abs(h - b.y) > 2.18 + 0.087 * hypot(dx, dz)) continue
+      const reach = b.half + r + 0.38,
+        span = b.width + r + 0.32
+      const along = dx * b.s - dz * b.c,
+        lateral = dx * b.c + dz * b.s
+      const v = b.vx * b.s - b.vz * b.c,
+        drift = b.vx * b.c + b.vz * b.s
+      let start = 0,
+        end = 1.52
+      if (abs(v) < 0.001) {
+        if (abs(along) > reach) continue
+      } else {
+        start = max(start, along / v - reach / abs(v))
+        end = min(end, along / v + reach / abs(v))
+        if (start > end) continue
+      }
+      if (abs(drift) < 0.001) {
+        if (abs(lateral) > span) continue
+      } else {
+        start = max(start, lateral / drift - span / abs(drift))
+        end = min(end, lateral / drift + span / abs(drift))
+      }
+      if (start <= end) return true
+    }
+    return false
   }
 }

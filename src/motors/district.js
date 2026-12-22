@@ -2,6 +2,7 @@
 // accumulate delay, brake for a queue, and recover it in its own lane.
 // During the delay the actual pose, not the timetable, goes to the
 // renderer, tyres, mirrors, noise and collision solver.
+import { besideParked } from './kerb.js'
 import { traffic, passingRoom } from '../traffic.js'
 import { approach, moveAlong, trip, locate } from '../roads/readout.js'
 import { projectLane } from '../roads/projection.js'
@@ -79,7 +80,7 @@ function point(a, p) {
 // For a person already crossing, slow down in the lane instead.
 function room(a, p, cars, dt) {
   const { axis, dir } = a
-  let request = 0
+  let request = a.block ? a.slip : 0
   a.passing = false
   a.followRoom = 0
   const along = a.subject
@@ -101,6 +102,7 @@ function room(a, p, cars, dt) {
   const ahead = along ? along.fx * vx + along.fz * vz : axis ? dir * vz : dir * vx
   const clearance = p.mode === 'bike' ? 2.553 : 2.182
   if (
+    !a.block &&
     (p.mode === 'walk' || p.mode === 'bike') &&
     lag > -28 &&
     lag < 68 &&
@@ -243,11 +245,12 @@ function regulate(a, p, t, dt, leader) {
       a.gap = gap
     }
   }
-  if (a.hold < Infinity || a.lag > 0.126 || incidents.size) {
+  if (a.hold < Infinity || a.lag > 0.126 || incidents.size || a.block) {
     const clear = min(
       a.hold,
+      a.stop,
       a.route ? stoppingLine(a, t) : Infinity,
-      obstruction(a.x, a.y, a.z, a.fx, a.fz, a.width) - a.half - 2.023,
+      obstruction(a.x, a.y, a.z, a.fx, a.fz, a.width, 92, null, !a.route) - a.half - 2.023,
     )
     if (clear < a.gap) {
       a.gap = clear
@@ -273,6 +276,7 @@ function regulate(a, p, t, dt, leader) {
   const free = regain(a, a.wanted + (a.lag > 0.0001 ? min(0.075 + a.lag * 0.636, 3.52) : 0))
   const extra = max(0, a.gap - min(headway, a.follow * 0.86))
   const limit = min(
+    a.limit,
     max(0, a.follow + 0.756 * (a.gap - min(headway, a.follow * 0.76))),
     sqrt(a.follow * a.follow + 2 * 3.47 * extra),
   )
@@ -489,7 +493,8 @@ export function mainRoads(source) {
         const b = leaders.get(a.route.next.key)
         if (b && between(b, a) < 154) a.leader = b
       }
-      if (p.mode === 'walk' || p.mode === 'bike' || a.offset || a.swing) room(a, p, order, dt)
+      besideParked(a, p, order, dt === 0)
+      if (a.block || p.mode === 'walk' || p.mode === 'bike' || a.offset || a.swing) room(a, p, order, dt)
     }
     access(order, t, zones, p)
     function roll(a) {

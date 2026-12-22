@@ -1,3 +1,4 @@
+import { doors as frontSeams } from './openings.js'
 import {
   sin,
   cos,
@@ -206,12 +207,7 @@ function doors(d, s) {
     rear,
     base,
   } = d
-  const paired = !utility && !gt
-  const front = gt ? 0.668 : high ? 0.938 : 0.929
-  const back = utility ? -0.559 : gt ? -0.521 : -1.173
-  const post = sport ? -0.529 : -0.164
-  const frontSill = gt ? 0.663 : 0.879
-  const rearSill = paired ? -0.91 : utility ? -0.516 : -0.764
+  const { paired, front, back, post, frontSill, rearSill } = frontSeams[variant]
   for (const [topZ, foot, isBack] of [
     [front, frontSill, 0],
     [back, rearSill, 1],

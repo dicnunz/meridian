@@ -7,7 +7,7 @@ import { takeSeat, seating } from '../roastery.js'
 import { telescope, useScope } from '../scope.js'
 import { wrap, piers, jetty } from '../land.js'
 import { byCar } from '../carshare.js'
-import { motoring } from '../parkway/surface.js'
+import { still } from '../motors/alight.js'
 import { streetAction } from '../borough/cornershop.js'
 import { lineAction } from '../borough/lakeside/passage.js'
 import { suiteAction } from '../borough/suites/visit.js'
@@ -75,7 +75,7 @@ export function facing(settings) {
   if (p.dive) return task('Surface', resurface, true)
   if (p.pod) return task('Dock', () => visit(p.pod.home || places[10]), true)
   if (p.mode === 'drive') {
-    if (Math.abs(p.v) > 1.2 || p.cruise || motoring(p)) return null
+    if (!still(p)) return null
     return task('Get out', p.borrow ? carDoor : () => mode('walk'), true)
   }
   if (p.mode === 'tractor') return Math.abs(p.v) < 0.9 ? task('Get out', () => mode('walk'), true) : null

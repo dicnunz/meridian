@@ -1,4 +1,4 @@
-import { incidents, claimed, obstruction } from '../motors/claims.js'
+import { roadBlocks, claimed, obstruction } from '../motors/claims.js'
 import { halfLength, halfWidth } from '../motors/platform.js'
 import { chooseLane } from './passingLane.js'
 import { closedTo } from './club/timing.js'
@@ -158,7 +158,7 @@ function pull(net, a, t) {
 // to a curve. The same pair of coordinates may carry several roads.
 function catalogue(local) {
   local.obstacles.length = 0
-  for (const e of incidents.values()) {
+  for (const e of roadBlocks.values()) {
     const b = e.body
     const q = underTyre(b.x, b.z, e.y + 1.49, (e.deck ??= {}))
     if (!q?.r) continue
@@ -226,7 +226,7 @@ function giveWay(net, local, a, t, dt) {
     gap = d - local.half - u.length * 0.5 - 2.45
     follow = max(0, along)
   }
-  if (incidents.size) {
+  if (roadBlocks.size) {
     const stop = clearAhead(a, local)
     if (stop < gap) {
       gap = stop
@@ -454,7 +454,7 @@ export function roadUsers(net) {
       if (
         !dt &&
         a.spawn &&
-        incidents.size &&
+        roadBlocks.size &&
         clearAhead(a, local, true) < 4.5 + 0.518 * u.speed + (u.speed * u.speed) / 13.914
       )
         a.skip = true

@@ -83,7 +83,7 @@ export function access(cars, t, intersections, p) {
     const line = yieldLine(c)
     let zone = intersections.get(c.node)
     if (!zone) intersections.set(c.node, (zone = { all: [], late: false, first: null, eta: 1e8 }))
-    zone.late ||= a.lag > 0.159 || !!incidents.size
+    zone.late ||= a.lag > 0.159 || !!a.block || !!incidents.size
     const entered = d < line - (yielding ? 4.58 : 0.23)
     const ok = green(c, t, a.speed, d)
     if (a.order?.node !== c.node) a.order = null
