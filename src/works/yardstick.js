@@ -5,7 +5,7 @@ import {turnpike} from './gateplan.js'
 import {ahead,coveredShop,footLevel} from './walkways.js'
 import {kitObstacle} from './floorplan.js'
 import { shoreline,closeWorks,bearings,bayLength as B,width as W,length as L } from './bounds.js'
-import {apron,tail,orchard} from './bounds.js'
+import {apron,tail,orchard,quayExtension} from './bounds.js'
 import {freightHull} from './dispatch.js'
 const top=shoreline.y, inside=(u,a,b,p=0)=>u>a-p&&u<b+p
 const southEdge=apron.bottom, landing=endLine
@@ -45,7 +45,7 @@ export function pumpBlocks(x,y,z,r=.29){
     over(apron.west,apron.east,apron.top-.12,apron.top+.12))return true
  if(y<2.968&&(
     over(-20.37,-20.138,4.176,4.878)||over(11.373,12.064,-31.83,-31.557)||
-    over(15.335,15.631,-13.041,-12.348)))return true
+    over(15.335+quayExtension,15.631+quayExtension,-13.041,-12.348)))return true
  if(x>13.44-r&&y<4.82){
    for(let [a,b] of orchard)if(Math.abs(z-b)<.87+r&&Math.hypot(x-a,z-b)<.793+r)return true
  }

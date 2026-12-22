@@ -1,8 +1,9 @@
+import {quayExtension} from './bounds.js'
 // The bearing yard is open on three sides. Collision follows the
 // posts, pipe racks and stored goods independently of the canopy.
 export const receiving={x:-16.713,z:31.481,half:2.092,run:3.991}
 export const hoists=[-2.01,2.01].map(k=>[receiving.x+.41,3.421,receiving.z+k])
-export const stops=[[-2.167,26.782],[-9.541,26.782],[.343,26.478],[9.02,26.478],[13.849,29.822],[13.849,36.561]]
+export const stops=[[-2.167,26.782],[-9.541,26.782],[.343,26.478],[9.02,26.478],[13.849+quayExtension,29.822],[13.849+quayExtension,36.561]]
 export function yardHull(x,y,z,r){
  if(z<25.711-r||z>37.3+r||y>5.476)return false
  if(y<2.804){

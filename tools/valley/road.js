@@ -3,7 +3,9 @@
 // exposed descent from the farm, including the fence beyond the verge.
 import assert from 'node:assert/strict'
 import { surveyImage } from '../encode.js'
-import { setHeightMap, floor, shift, wrap } from '../../src/land.js'
+import { streets } from '../../src/roads/state.js'
+import { metre } from '../../src/roads/chain.js'
+import { setHeightMap, floor, wrap } from '../../src/land.js'
 import { shoreline as E } from '../../src/works/bounds.js'
 import { pumpBlocks } from '../../src/works/yardstick.js'
 import { roadsideBarrier } from '../../src/fences.js'
@@ -72,9 +74,11 @@ export function run(p, steps, hz = 60, block = blocked) {
 export const coupe = () => at(-3.859, 30.14, PI + 0.0225, 5)
 export const lorry = () => at(-9.811, 29.874, -0.0313, 1)
 export const hill = (model = 6) => {
-  const z = -25257.6123
-  const h = -atan((shift(z + 2) - shift(z - 2)) * 0.25)
-  return at(shift(z) + 2 - E.x, z - E.z, h, model)
+  // Set down on the steep, straight leg between the two bends. A
+  // no-steering braking test on the old bearing now leaves the road.
+  const e = streets().edges.find((e) => e.f.fine)
+  const q = metre(e, 1518, -2.09)
+  return at(q.x - E.x, q.z - E.z, Math.atan2(-q.dx, q.dz), model)
 }
 export const bay = [
   [42, 'wa'],
