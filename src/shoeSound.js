@@ -216,7 +216,7 @@ export function shoeSound(ctx, destination) {
   const cache = new Map()
   let serial = 0
   return (t, event, interior = false) => {
-    const material = event.groundType === 'road' && event.wet > 0.12 ? 'wet' : event.groundType
+    const material = (event.groundType === 'road' || event.groundType === 'tile') && event.wet > 0.12 ? 'wet' : event.groundType
     serial++
     const index = (serial * 3 + Math.floor(serial / 3) + Math.floor(serial / 9)) % 7
     const key = material + index

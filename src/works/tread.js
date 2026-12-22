@@ -20,3 +20,11 @@ export function worksSole(wx,wy,wz){
  return 'tile'
 }
 export const hallFlags=(x,y,z)=>Math.abs(z-O.z)<length&&Math.abs(x-O.x)<width&&Math.abs(y-O.y-1.72)<.411
+
+let water=null
+export function installWater(film,storm){
+ water=(x,z,angle,side,t,speed)=>film.sole(x-O.x,z-O.z,angle,side,t,speed,storm.value)
+}
+export function displaceWater(x,z,angle,side,t,speed){
+ return water?water(x,z,angle,side,t,speed):0
+}

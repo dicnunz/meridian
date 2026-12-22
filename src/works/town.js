@@ -5,6 +5,9 @@ import {stationShadow} from './sun.js'
 import {eyeBox,spaceForMotion,roomMirror} from './sight.js'
 import {chooseSet} from './locker.js'
 import {hedgeCaster,hedgeGeometry,detailLeaf} from './leaves.js'
+import {installWater} from './tread.js'
+import {wetStone} from './puddles.js'
+import {condensate,beadVertex,beadFragment} from './beads.js'
 import {steamGeometry,steamVertex,steamFragment} from './steam.js'
 import {dustGeometry,fleckVertex,fleckFragment} from './dust.js'
 import {serviceWay} from './road.js'
@@ -68,14 +71,15 @@ export function preparePlant(){
  const bank=workerSheets?build.then(result=>result.bank):Promise.resolve()
  const loaded=Promise.all([build,bank.then(b=>scanArray(url,plan.level,b)),plateImage(url,plan.level),
    bank.then(b=>apparatus(url,plan.level,b)),
-   plateImage(url,Math.min(1,plan.level),'folio',2048,bedHeight),decodeBanks(url,sheet,null,u)])
+   plateImage(url,Math.min(1,plan.level),'folio',2048,bedHeight),wetStone(url,plan.level),decodeBanks(url,sheet,null,u)])
  return async()=>{
-  const [result,scans,plates,tools,leaves]=await loaded
-  Object.assign(u,tools)
+  const [result,scans,plates,tools,leaves,water]=await loaded
+  Object.assign(u,tools,water.uniforms)
+  installWater(water.film,u.storm)
   u.foundryType.value=plates
   u.printedStock.value=leaves
   u.worksScan.value=scans
-  spawn(result.parts,u,plan)
+  spawn(result.parts,u,plan,water)
  }
 }
 function quayLanding(){
@@ -128,7 +132,7 @@ void main(){
  finish(atmos(base,vPos),1.);
 }
 `
-function spawn(parts,u,plan){
+function spawn(parts,u,plan,water){
  const origin=new T.Vector3(shoreline.x,shoreline.y,shoreline.z)
  const local=new T.Scene(),covered=[],all=[],paint=new Map(),reflectionMaterials=new Map()
  const shadow=orthographicSun([2816,2048,1280][plan.level])
@@ -168,6 +172,17 @@ function spawn(parts,u,plan){
    const dx=eye.x-shoreline.x,dy=eye.y-shoreline.y,dz=eye.z-shoreline.z
    vents.layers.mask=1
    vents.visible=!U.mirroring.value&&dx*dx+dy*dy+dz*dz<79*79
+ }
+ const beads=condensate(plan.level)
+ const beadMat=shader(beadVertex,beadFragment,{
+    side:T.FrontSide,depthWrite:false,transparent:true,forceSinglePass:true
+ })
+ beadMat.uniforms=beadMat.economy.uniforms=siteUniforms
+ const drops=mesh(beads.geometry,beadMat,1.978)
+ drops.name='Waterworks drops'
+ drops.userData.bays=eye=>{
+   drops.layers.mask=1
+   drops.visible=!U.mirroring.value&&Math.abs(eye.x-shoreline.x)<32&&Math.abs(eye.z-shoreline.z)<44&&eye.y<30
  }
  const shade=(key,opts)=>{
    if(paint.has(key))return paint.get(key)
@@ -273,6 +288,8 @@ function spawn(parts,u,plan){
   const distance=eye.length()
   if(distance>223)return
   const previous=renderer.getRenderTarget(),now=U.clock.value
+  water.update(eye,now,u.storm.value)
+  beads.update(eye,now,water.film)
   camera.updateMatrixWorld()
   u.motePlane.value.set(2./(Math.max(1,U.pixels.value.y)*camera.projectionMatrix.elements[5]),1.)
   closePose.copy(eye)

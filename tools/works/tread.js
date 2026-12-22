@@ -1,6 +1,9 @@
 // Contact material, water pickup and transfer have to agree with the
 // actual upper floor, slipway and five walkovers at different eye heights.
 import fs from 'node:fs'
+import {execFileSync} from 'node:child_process'
+import {installWater} from '../../src/works/tread.js'
+import {RippleField} from '../../src/works/filmFlow.js'
 import assert from 'node:assert/strict'
 import {Vector4} from 'three'
 import {setHeightMap} from '../../src/land.js'
@@ -59,6 +62,20 @@ p.now+=21
 step(4.8,24.54)
 assert.equal(p.contactStep.kind,0)
 assert.equal(shoeMarks(p,p.now,buffer,box),0)
+const sheet=execFileSync('ffmpeg',['-v','error','-threads','1','-i','assets/cistern.webp','-pix_fmt','rgba','-f','rawvideo','-'],{maxBuffer:1<<24})
+const film=new RippleField(sheet)
+installWater(film,{value:0})
+reset()
+assert.equal(step(3.43,18),'tile')
+assert.equal(p.contactStep.wet,1)
+assert.equal(p.contactStep.kind,7)
+assert.equal(film.queued.length,2)
+assert.equal(traceLength(),1)
+assert.equal(p.soleWet.length,0)
+assert.equal(step(4.19,18.45),'tile')
+assert.equal(p.contactStep.kind,7)
+assert.equal(traceLength(),2)
+assert.equal(shoeMarks(p,p.now,buffer,box),2)
 for(const material of materials)for(let j=0;j<7;j++){
  const data=soleSample(material,j)
  const max=data.reduce((s,v)=>Math.max(s,Math.abs(v)),0)

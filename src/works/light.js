@@ -239,6 +239,41 @@ void exposePlant(vec3 c,float alpha,vec3 eyeRay,float d){
 `
 const material=`
 #ifdef POLISHED
+uniform sampler2D millPond,displacementField;
+uniform vec4 waterWindow;
+uniform vec4 capillary[12],capillaryBox;
+uniform int capillaryCount;
+vec2 surfaceTension(vec2 xz,float aa){
+  // The shortest capillary ripples are finer than the 31 mm bed.
+  // Track their first crests analytically, above the slower solver.
+  if(aa>.043||capillaryCount==0||any(lessThan(xz,capillaryBox.xy))||any(greaterThan(xz,capillaryBox.zw)))return vec2(.0);
+  vec2 tilt=vec2(.0);
+  for(int j=0;j<12;j++){
+    if(j>=capillaryCount)break;
+    vec4 centre=capillary[j];
+    vec2 offset=xz-centre.xy;
+    float r=length(offset),age=centre.z;
+    float pulse=r-.018-.429*age;
+    if(pulse>.071||pulse<-.158)continue;
+    float sigma=pulse/(.017+.063*age);
+    float crest=cos(pulse*(186.+39.*pulse)-1.427-6.85*age);
+    float fall=exp(-sigma*sigma*.56-3.21*age);
+    float slope=.147*crest*fall*smoothstep(.0,.011,r)*centre.w;
+    tilt+=offset*(slope/max(.001,r));
+  }
+  return tilt*(1.-smoothstep(.012,.042,aa));
+}
+vec2 slopeOfFilm(vec2 xz,float wetness,float aa){
+  if(waterWindow.z<=.0||wetness<.01)return vec2(0.);
+  vec2 uv=(xz-waterWindow.xy)*waterWindow.z;
+  vec2 margin=min(uv,1.-uv);
+  float edge=smoothstep(.012,.143,min(margin.x,margin.y));
+  if(edge<.001)return vec2(.0);
+  vec4 field=textureLod(displacementField,uv,.0)*255.-128.;
+  // 31 codes per mm across two cells spaced 31.25 mm apart.
+  vec2 slopes=mix(field.ba,field.rg,waterWindow.w)*.000516129;
+  return (slopes+surfaceTension(xz,aa))*edge*wetness;
+}
 #define PUMP_TREAD 1
 ${treadShader.replaceAll("hash(","grit(").replaceAll("noise(","crease(")}
 #undef PUMP_TREAD
@@ -529,7 +564,17 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
     r+=shade*.087;
     inlay(at,micro.b,stain,tex.a,deviation,aa,base,surface,r,cavity);
   }
-  #endif
+  vec3 poolMap=texture(millPond,p.xz/vec2(22.,52.)+.5).rgb;
+  float depth=mix(poolMap.r,poolMap.b,storm);
+  // Shallow edges break around small protrusions in the actual stone.
+  // Keep the water level independent of the viewer's tile projection.
+  float column=depth+.172*(.592-micro.b)+.063*(stain-.487);
+  moisture=smoothstep(.428,.558,column);
+  float shore=1.-smoothstep(.007,.059,abs(column-.428));
+  float ring=poolMap.g*shore*(.347+.648*stain);
+  base=mix(base,vec3(.636,.537,.388),.434*ring);
+  base*=vec3(1.)-vec3(.093,.237,.293)*poolMap.g*poolMap.g;
+  #else
   float pool=texture(worksScan,vec3(p.xz*vec2(.094,.134)+vec2(.321,.546),9.)).r;
   float runoff=1.-smoothstep(1.1,4.314,abs(p.x-1.684));
   float cracks=crease(p.xz*2.576);
@@ -540,6 +585,7 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
   }
   mask+=.121*(cracks-.512);
   moisture=smoothstep(.242,.331,mask-.197*micro.b);
+  #endif
   float disturbed=.0;
   #ifdef POLISHED
   if(shoeCount>0&&distance<15.1){
@@ -555,6 +601,19 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
   base*=1.-.422*moisture;
   surface=normalize(mix(surface,normW,moisture*.941));
   r=mix(r,.088+.148*tex.a,moisture)+.18*disturbed;
+  #ifdef POLISHED
+  vec2 ripple=slopeOfFilm(p.xz,smoothstep(.21,.98,moisture),max(length(dx),length(dy))*2.);
+  // At a film edge water climbs the stone. Convert screen derivatives
+  // to a horizontal gradient, independent of tile orientation.
+  vec2 tx=dFdx(p.xz),ty=dFdy(p.xz);
+  float det=tx.x*ty.y-tx.y*ty.x;
+  vec2 edgeSlope=(dFdx(column)*vec2(ty.y,-ty.x)+dFdy(column)*vec2(-tx.y,tx.x))*sign(det)/max(.00000013,abs(det));
+  float bank=smoothstep(.414,.501,column)*(1.-smoothstep(.512,.587,column));
+  ripple+=edgeSlope*(.036*bank/max(2.41,length(edgeSlope)));
+  float level=smoothstep(.501,.847,column);
+  surface=normalize(mix(surface,normW,.819*level)+vec3(ripple.x,.0,ripple.y));
+  r=mix(r,.062+.093*tex.a,level*.81);
+  #endif
  }
  return Skin(max(vec3(.003),base*base),surface,r,metal,moisture,cavity);
  #endif
@@ -579,8 +638,13 @@ vec3 waterMirror(vec3 p,vec3 n,float rough,vec3 fallback){
  vec2 v=clip.xy/max(.013,clip.w)*.5+.5;
  vec2 edge=min(v,1.-v);
  float f=smoothstep(.0,.037,min(edge.x,edge.y));
+ // At a crest a single pixel may see across several reflected window
+ // panes. Widen the footprint just there to avoid sparkling on motion.
+ vec2 raySpread=vec2(length(dFdx(n)),length(dFdy(n)));
+ float aperture=dot(raySpread,raySpread);
  if(f<.001||worksMirror)return fallback;
- float lod=clamp(rough*10.13-1.419,.0,5.64);
+ float minification=.39*log2(1.+57861.*aperture);
+ float lod=clamp(max(rough*10.13-1.419,minification),.0,5.64);
  vec3 a=textureLod(basinImage,v,lod).rgb;
  return mix(fallback,a,f);
 }
@@ -697,6 +761,26 @@ void main(){
  vec3 reflected=incidentEnvironment(p,R,rough);
  #ifdef POLISHED
    if(!worksMirror)reflected=waterMirror(p,N,rough,reflected);
+ #endif
+ #ifdef POLISHED
+ // A trace of bearing oil on the wet side of the delivery pipes.
+ // Evaluate the path difference through a thin dielectric film.
+ if(skin.water>.013&&p.x<.582&&p.x> -3.874&&d<11.6){
+    vec2 joint=vec2(p.x+.907,mod(p.z+6.323,9.6)-4.8);
+    float orbit=length(joint*vec2(.718,1.37));
+    if(orbit<1.76){
+      float drift=crease(p.xz*1.916);
+      float streak=crease(p.xz*vec2(4.13,7.118)+drift*2.13);
+      float layer=(1.-smoothstep(.382,1.682,orbit+.677*(streak-.5)))*skin.water;
+      float eta=1.456;
+      float incidence=lim(dot(V,N));
+      float through=sqrt(eta*eta-1.+incidence*incidence);
+      float nm=171.+412.*drift+219.*streak+78.*crease(p.xz*13.2);
+      vec3 phase=4.*K_PI*through*nm/vec3(665.,546.,461.);
+      vec3 tint=1.071-.322*cos(phase);
+      reflected*=mix(vec3(1.),tint,.83*layer*(1.-smoothstep(6.1,11.6,d)));
+    }
+ }
  #endif
  vec3 skyLobe=reflected*fresnel*pow(1.-.83*rough,1.23)*skin.cavity;
  vec3 c=diffuse+coat+skyLobe;

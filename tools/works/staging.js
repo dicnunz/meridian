@@ -3,6 +3,8 @@ import * as T from 'three'
 import {stockRoom,chooseSet} from '../../src/works/locker.js'
 import {verdure} from '../../src/works/growth.js'
 import {hedgeCaster,hedgeGeometry,detailLeaf} from '../../src/works/leaves.js'
+import {wetStone} from '../../src/works/puddles.js'
+import {condensate,beadVertex,beadFragment} from '../../src/works/beads.js'
 import {steamGeometry,steamVertex,steamFragment} from '../../src/works/steam.js'
 import {dustGeometry,fleckVertex,fleckFragment} from '../../src/works/dust.js'
 import { construct } from '../../src/works/design.js'
@@ -39,6 +41,7 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
    noise.needsUpdate=true
    return noise
  }):null
+ const settling=wetStone(url,quality)
  const maps=scanArray(url,quality),plates=plateImage(url,quality)
  const tools=apparatus(url,quality),stockSheet=plateImage(url,Math.min(quality,1),'folio',2048,bedHeight)
  const stock=new Uint16Array(await (await fetch(url('rigging.dat'))).arrayBuffer())
@@ -92,7 +95,16 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
    stream.renderOrder=1.86
    env.add(stream);things.push(stream)
  }
- Object.assign(u,await tools)
+ const beads=condensate(quality)
+ const drops=new T.Mesh(beads.geometry,new T.ShaderMaterial({
+   side:T.FrontSide,depthWrite:false,transparent:true,forceSinglePass:true,
+   uniforms:u,defines:{TEST_PLANT:1},vertexShader:beadVertex,fragmentShader:beadFragment
+ }))
+ drops.renderOrder=1.87
+ drops.userData.options={transparent:true,liquid:true}
+ env.add(drops);things.push(drops)
+ const water=await settling
+ Object.assign(u,await tools,water.uniforms)
  u.worksScan.value=await maps
  u.foundryType.value=await plates
  u.printedStock.value=await stockSheet
@@ -116,7 +128,8 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
   const t=(hour-12.5)*Math.PI/12
   u.sun.value.set(Math.sin(t),Math.max(.14,Math.cos(t)*.76),-.48).normalize()
   u.clock.value=time
-  if(boots){
+  u.shoeCount.value=0
+  if(boots===1){
    u.shoeCount.value=9
    u.shoeBox.value.set(2.733-eye[0],-10.02-eye[2],8.73-eye[0],-9.18-eye[2])
    for(let j=0;j<9;j++){
@@ -179,6 +192,14 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
   }
   u.worksMirror.value=false
   u.worksEye.value.copy(cam.position)
+  if(boots===2&&time<5&&time>3.64){
+    if(!water.film.kicks.length)water.film.sole(3.43,18,-1,-1,3.995,3.5,weather)
+    u.shoeCount.value=1
+    u.shoeData.value[0].set(3.43-eye[0],18-eye[2],-1,-7.884)
+    u.shoeBox.value.set(3.16-eye[0],17.73-eye[2],3.69-eye[0],18.26-eye[2])
+  }
+  water.update(cam.position,time,weather,true)
+  beads.update(cam.position,time,water.film)
   renderer.setRenderTarget(null)
   u.basinImage.value=reflection.texture
   fog.update(renderer,cam)

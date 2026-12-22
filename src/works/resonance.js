@@ -72,6 +72,27 @@ export function jetSample(){
  return loop(x,3814)
 }
 
+// A short pressure transient, then a shrinking, upward-pitched air
+// bubble. Very small drops have almost no second resonance.
+export function fallSample(index){
+ const burst=stream(9217493+7301*index)
+ const clip=make(.183),voice=1365+334*index
+ band(clip,0,.057,burst,454,.86,1.633,.00541)
+ band(clip,0,.061,burst,3541,1.33,.915,.00472)
+ band(clip,.0004,.023,burst,6553,.67,.519,.00417)
+ mode(clip,.0013,voice,.00659+index*.00054,.48+.19*burst(),-.31)
+ mode(clip,.0017,voice*1.47,.00451,.141,-.16)
+ for(let j=0;j<11;j++){
+   const f=1.36+.61*burst()
+   const start=.03+.074*burst()**2
+   mode(clip,start,f*voice,.00232,.049+.04*burst(),-.137)
+   band(clip,start,.027,burst,3317+1491*burst(),.71,.097,.00193)
+ }
+ const attack=1/23
+ for(let i=0;i<23;i++)clip[i]*=attack*i
+ return level(clip,.0612)
+}
+export const fallCount=7
 export function ventSample(){
  const r=stream(791307)
  const x=make(6.375)
@@ -168,5 +189,5 @@ export function roomResponse(rate,channel){
 }
 
 export function snapshots(rate){
- return [jetSample(),bearingSample(),strokeSample(0),strokeSample(1),strokeSample(2),strokeSample(3),roomResponse(rate,0),roomResponse(rate,1),ventSample()]
+ return [jetSample(),bearingSample(),strokeSample(0),strokeSample(1),strokeSample(2),strokeSample(3),roomResponse(rate,0),roomResponse(rate,1),ventSample(),...Array.from({length:fallCount},(_,i)=>fallSample(i))]
 }

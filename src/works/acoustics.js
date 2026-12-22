@@ -1,4 +1,6 @@
-import {bearingSample,jetSample,ventSample,sampleRate,roomResponse,strokeSample} from './resonance.js'
+import {weeps} from './seepage.js'
+import {pulses} from './filmFlow.js'
+import {fallSample,fallCount,bearingSample,jetSample,ventSample,sampleRate,roomResponse,strokeSample} from './resonance.js'
 import {shoreline as O,bearings,width as W,length as L} from './bounds.js'
 import {delivery} from './delivery.js'
 import {rates,offset,shaftHeight,reliefAt,reliefPosition} from './crank.js'
@@ -102,14 +104,14 @@ function channel(ctx,master,room,buffer,speed,start,offset){
  return {aim,stop,air}
 }
 function buffers(ctx,waves){
- const data=[...waves.slice(0,6),waves[8]].map(s=>{
+ const data=[...waves.slice(0,6),...waves.slice(8)].map(s=>{
    const buf=ctx.createBuffer(1,s.length,sampleRate)
    buf.copyToChannel(s,0)
    return buf
  })
  const ir=ctx.createBuffer(2,waves[6].length,ctx.sampleRate)
  for(let ch=0;ch<2;ch++)ir.copyToChannel(waves[6+ch],ch)
- return {jet:data[0],wheel:data[1],taps:data.slice(2,6),vent:data[6],ir}
+ return {jet:data[0],wheel:data[1],taps:data.slice(2,6),vent:data[6],falls:data.slice(7),ir}
 }
 function init(ctx,master,feet,clips,start){
  const space=ctx.createConvolver()
@@ -129,9 +131,39 @@ function init(ctx,master,feet,clips,start){
    bearing:channel(ctx,master,room,clips.wheel,.76+.186*m.speed,start,1.17*(m.id+1))
  }))
  const count=[0,0,0,0]
+ const falling=ctx.createGain()
+ falling.connect(master);falling.connect(room)
+ let lastDrop=null
+ function valves(frame,vehicle,t,time){
+   const since=lastDrop
+   lastDrop=time
+   if(since==null||time<=since||time-since>.173||frame.hall<.052)return
+   // Suppress a backlog after seeking, leaving the district or warping
+   // the clock. A nearby landing reaches the ear before its room tail.
+   for(const d of weeps){
+     const dx=d.x-frame.x,dz=d.z-frame.z
+     if(dx*dx+dz*dz>52)continue
+     pulses(d,since,time,(_,at,index)=>{
+       const path=earPath(frame,{x:d.x,y:.008,z:d.z},true,vehicle)
+       if(path.distance>=7.21||path.gain<.012)return
+       const source=ctx.createBufferSource(),volume=ctx.createGain(),pan=ctx.createStereoPanner()
+       source.buffer=clips.falls[abs(3*d.id+index)%fallCount]
+       const speed=.878+.053*d.id+.069*sin(33.274*index+d.id)
+       source.playbackRate.value=speed
+       const impact=min(1,.43+.31*d.fall)*(.813+.187*cos(19.83*index-d.id))
+       volume.gain.value=.441*impact*path.gain*(1-smooth(1.024,7.17,path.distance))*frame.hall
+       pan.pan.value=path.pan
+       volume.connect(pan).connect(falling)
+       source.connect(volume)
+       source.start(t+path.distance/343)
+       source.onended=()=>{source.disconnect();volume.disconnect();pan.disconnect()}
+     })
+   }
+ }
  function update(t,time,ear,yaw,vehicle=false){
    const listenerField=fieldAt(ear,yaw,vehicle)
    const {hall,wing,openness,level,sources}=listenerField
+   valves(listenerField,vehicle,t,time)
    room.gain.setTargetAtTime(level*(.343+.66*hall+.29*wing),t,.127)
    shoe.gain.setTargetAtTime(vehicle?0:level*(.612*hall+.188*wing+.089*openness),t,.09)
    for(let j=0;j<lines.length;j++){
@@ -169,6 +201,7 @@ function init(ctx,master,feet,clips,start){
    }
    // At the outer radius all gains are already zero. The listener can
    // be kilometres away later so release the convolution and shoe send.
+   falling.disconnect()
    feet.disconnect(shoe)
    room.disconnect();shoe.disconnect();coupling.disconnect();space.disconnect()
  }
@@ -191,7 +224,7 @@ function preload(rate){
      release()
      const next=typeof requestIdleCallback==='function'?f=>requestIdleCallback(f,{timeout:900}):f=>setTimeout(f,0)
      const parts=[jetSample,bearingSample,...[0,1,2,3].map(i=>()=>strokeSample(i)),
-       ()=>roomResponse(rate,0),()=>roomResponse(rate,1),ventSample]
+       ()=>roomResponse(rate,0),()=>roomResponse(rate,1),ventSample,...Array.from({length:fallCount},(_,i)=>()=>fallSample(i))]
      const out=[]
      const step=()=>{out.push(parts.shift()());if(parts.length)next(step);else resolve(out)}
      next(step)

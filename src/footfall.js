@@ -1,4 +1,4 @@
-import {worksSole,hallFlags} from './works/tread.js'
+import {worksSole,hallFlags,displaceWater} from './works/tread.js'
 import { driveMaterial, ribbonPaving } from './ribbon/survey.js'
 import { civicTread } from './downtown/promenade.js'
 import { canalEdge } from './cays/book.js'
@@ -96,7 +96,8 @@ export function tread(p, side, back, across, speed) {
   const groundType = treadAt(p, x, z)
   const polished = hallFlags(x, p.y, z)
   const grate = polished && groundType === 'steel'
-  const wet = grate ? 0.64 : p.sheltered ? 0 : clamp(p.rainLevel || 0)
+  const puddle = polished && groundType === 'tile' ? displaceWater(x, z, a, side, p.now, speed) : 0
+  const wet = grate ? 0.64 : puddle || (p.sheltered ? 0 : clamp(p.rainLevel || 0))
   const storm = wet > 0.12
   const hard = groundType === 'tile' || groundType === 'road'
   const shore = groundType === 'shore'
@@ -113,7 +114,11 @@ export function tread(p, side, back, across, speed) {
               ? 5
               : 0
   const track = p.soleWet
-  if (grate || shore || (!p.sheltered && storm && groundType !== 'snow')) {
+  if (puddle > .147) {
+    kind = 7
+    p.soleWet = { x, z, time: p.now, length: 0 }
+  }
+  else if (grate || shore || (!p.sheltered && storm && groundType !== 'snow')) {
     p.soleWet = { x, z, time: p.now, length: 0 }
   }
   else if (
@@ -139,7 +144,7 @@ export function tread(p, side, back, across, speed) {
     wet,
     impulse: clamp(0.42 + speed / 11, 0.39, 1),
     serial: p.impact,
-    deposit: kind === 7 ? Math.exp(-track.length * 0.206) : 1,
+    deposit: kind === 7 ? Math.exp(-p.soleWet.length * 0.206) : 1,
   }
   p.contactStep = impact
   // Elevated interior floors use the appropriate sound only. Do not
