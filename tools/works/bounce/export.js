@@ -37,7 +37,9 @@ for(const g of parts){
    }
    const shine=code===M.chart.id?.306:code===M.faience.id?.354:code===M.letterpress.id?.504:1-info.metal*.714
    const emit=code===M.globe.id||code===M.lamp.id?1:0
-   put(x,y,w,h,r,a[q+8]**2*shine,a[q+9]**2*shine,a[q+10]**2*shine,emit,code,0,0)
+   const grid=(code===M.canvas.id||code===M.drill.id)&&g.options.net
+   const flexible=grid&&i>=grid.at&&i<grid.at+grid.nx*grid.ny
+   put(x,y,w,h,r,a[q+8]**2*shine,a[q+9]**2*shine,a[q+10]**2*shine,emit,code,flexible?grid.nx:0,0)
  }
 }
 for(const g of parts){

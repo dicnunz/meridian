@@ -61,6 +61,8 @@ export const M = {
  spray: finish(9,0xdbdedb,.412,.132,0,.002),
  faience: finish(-1,0xddd9d0,.1825,.224,0,.0),
  letterpress: finish(-1,0xb2a67b,.556,.71,0,.0),
+ canvas: finish(6,0xafa386,.317,.768,.0,.00217),
+ drill: finish(6,0x486375,.317,.693,.0,.0016),
 }
 export const surfaces=samples
 export function colour(mat, pigment) {

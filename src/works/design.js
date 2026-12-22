@@ -1,3 +1,4 @@
+import {freight} from './freight.js'
 import {publicArt} from './artwork.js'
 import {electrics} from './electrics.js'
 import {archiveRoom} from './records.js'
@@ -33,6 +34,7 @@ export function construct(){
  gantry(g)
  benches(g)
  publicArt(g)
+ freight(g)
  growth(g)
  const parts=g.finish()
  // The glazing has no lightmap. Preserve its corner coordinates so

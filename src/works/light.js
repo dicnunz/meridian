@@ -236,6 +236,46 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
  vec2 uv=wTex.xy;
  vec2 dx=dFdx(uv),dy=dFdy(uv);
  mat3 frame=plantFrame(normW,dFdx(p),dFdy(p),dx,dy);
+ if(code==${M.canvas.id}||code==${M.drill.id}){
+   bool heavy=code==${M.canvas.id};
+   vec2 dims=heavy?vec2(2.39,1.91):vec2(.626,.361);
+   vec2 s=uv*dims;
+   vec2 rim=min(uv,1.-uv)*dims;
+   float edge=min(rim.x,rim.y);
+   float aa=max(.00019,.38*(length(dx*dims)+length(dy*dims)));
+   float hem=heavy?.038:.017;
+   float selvedge=1.-smoothstep(hem-aa,hem+aa,edge);
+   float welt=1.-smoothstep(.0012,.0041+aa,abs(edge-hem));
+   float along=(rim.x<rim.y?s.y:s.x);
+   float line=1.-smoothstep(.00051,.00127+aa,abs(edge-.74*hem));
+   float stitches=smoothstep(-.21,.112,sin(along*676.))*line*(1.-smoothstep(.0016,.0058,aa));
+   float water=crease(s*vec2(2.83,2.372)+.314*crease(s*11.1));
+   float stain=smoothstep(.541,.856,water+.12*crease(s*27.81));
+   float salt=crease(s*63.3);
+   vec2 weave=s*(heavy?vec2(448.,511.):vec2(693.,711.));
+   vec2 threads=sin(weave*6.2831853);
+   vec2 footprint=fwidth(weave);
+   float fine=1.-smoothstep(.183,.486,max(footprint.x,footprint.y));
+   float nap=dot(threads,vec2(.093,.131))*fine;
+   vec3 canvas=textureGrad(worksScan,vec3(s*1.326,6.),dx*dims*1.326,dy*dims*1.326).rgb;
+   vec2 twist=textureGrad(worksScan,vec3(s*1.326,18.),dx*dims*1.326,dy*dims*1.326).rg-.5;
+   float stripe=(1.-smoothstep(.013-aa,.017+aa,abs(rim.y-.141)))+
+      (1.-smoothstep(.0026,.0048+aa,abs(rim.y-.173)));
+   float band=1.-smoothstep(.004-aa,.0063+aa,abs(rim.x-.064));
+   vec3 marking=heavy?vec3(.096,.196,.208):vec3(.81,.721,.569);
+   float uniformity=.762+.214*salt-.52*stain;
+   vec3 cloth=mix(wPaint.rgb,marking,uniformity*lim(heavy?stripe:band+.491*stripe));
+   float bleach=.044+.086*(1.-smoothstep(.06,.33,edge));
+   cloth=mix(cloth,vec3(.856,.76,.601),bleach);
+   cloth*=clamp(.672+.624*luminaire(canvas)+.091*salt+nap*.77,.672,1.22);
+   cloth*=1.-.374*stain-.134*selvedge-.093*welt;
+   cloth+=.154*stitches;
+   float fuzz=pow5w(1.-lim(dot(normW,V)));
+   cloth+=vec3(.089,.086,.078)*fuzz;
+   vec2 push=twist*.321+threads*.124*fine;
+   vec3 shadeN=normalize(frame*vec3(push,1.));
+   return Skin(cloth*cloth,shadeN,.814-.189*stain,.004,.0,.916+.073*salt);
+ }
  if(code==${M.faience.id}||code==${M.letterpress.id}){
    vec3 pigment=textureGrad(printedStock,uv,dx,dy).rgb*wPaint.rgb;
    vec2 local=vec2(p.x+p.z*.511,p.y+p.x*.177);

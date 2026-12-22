@@ -11,7 +11,8 @@ const densityByRun={
 }
 export function parcelLight(parts,size=atlasSize,density=defaultDensity,strict=true){
  const bins=Array.from({length:size+1},()=>[])
- const units=[]
+ const units=[],bolts=[]
+ let drapery=0
  let area=0,peak=0
  for(const part of parts){
   if(part.options.custody||part.options.noBake||part.options.glass||part.options.liquid||part.options.animated)continue
@@ -19,8 +20,10 @@ export function parcelLight(parts,size=atlasSize,density=defaultDensity,strict=t
   const square=densityByRun[part.name]||part.options.sampling||1
   const entries=new Uint16Array(part.count*5)
   part.regions=entries
-  const base=units.length
+  const cloth=part.options.net
+  if(cloth)bolts.push([part,cloth])
   for(let i=0;i<part.count;i++){
+   if(cloth&&i>=cloth.at&&i<cloth.at+cloth.nx*cloth.ny)continue
    const k=i*stride*4
    const x=(data[k]+data[k+2*stride])*.5
    const y=(data[k+1]+data[k+2*stride+1])*.5
@@ -43,7 +46,7 @@ export function parcelLight(parts,size=atlasSize,density=defaultDensity,strict=t
    const tall=w<h
    const row=tall?w:h
    peak=Math.max(peak,row)
-   bins[row].push(base+i)
+   bins[row].push(units.length)
    units.push({part,i,w,h})
   }
  }
@@ -89,6 +92,26 @@ export function parcelLight(parts,size=atlasSize,density=defaultDensity,strict=t
     shelf.x+=width
    }
  }
+ // Keep each flexible sheet in a single continuous UV chart. Each
+ // quad supplies a centre sample, shared bilinearly across its edges.
+ let roll=0,extra=0
+ for(let [part,{at,nx,ny}] of bolts){
+   if(roll+nx>size){roll=0;y+=extra;extra=0}
+   extra=Math.max(extra,ny)
+   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+     const f=at+i+j*nx
+     part.regions.set([roll+i,y+j,1,1,0],f*5)
+     for(let k=0;k<4;k++){
+       const u=(4*f+k)*stride+12
+       part.data[u]=(roll+Math.max(.5,Math.min(nx-.5,i+(k>=2?1:0))))/size
+       part.data[u+1]=(y+Math.max(.5,Math.min(ny-.5,j+(k===1||k===2?1:0))))/size
+     }
+   }
+   area+=nx*ny
+   drapery+=nx*ny
+   roll+=nx
+ }
+ y+=extra
  const start=y
  // The indexed tools reuse the same vertices at every detail level.
  // Allocate each vertex one texel, sampled before interpolation.
@@ -108,5 +131,5 @@ export function parcelLight(parts,size=atlasSize,density=defaultDensity,strict=t
  area+=vertices
  overflow=overflow||y>size
  if(overflow&&strict) throw Error('Light sheet '+size+' needs '+y+' rows at '+density+' /m')
- return {faces:units.length,vertices,facets,area,rows:y,empty:y*size-area,overflow,size,density}
+ return {faces:units.length+drapery,vertices,facets,area,rows:y,empty:y*size-area,overflow,size,density}
 }

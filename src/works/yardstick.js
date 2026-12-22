@@ -2,6 +2,7 @@ import {ahead,coveredShop,footLevel} from './walkways.js'
 import {kitObstacle} from './floorplan.js'
 import { shoreline,closeWorks,bearings,bayLength as B,width as W,length as L } from './bounds.js'
 import {apron,tail} from './bounds.js'
+import {freightHull} from './dispatch.js'
 const top=shoreline.y, inside=(u,a,b,p=0)=>u>a-p&&u<b+p
 const southEdge=apron.bottom, landing=50.43
 export function pumpFoot(x,z,level,ground){
@@ -47,7 +48,7 @@ export function pumpBlocks(x,y,z,r=.29){
    const j=Math.round(z/B+3.5)
    if(j>0&&j<7&&Math.hypot(x-12.091,z-(j-3.5)*B)<.302+r)return true
  }
- if(ahead(x,y,z,r)||kitObstacle(x,y,z,r))return true
+ if(ahead(x,y,z,r)||freightHull(x,y,z,r)||kitObstacle(x,y,z,r))return true
  if(over(-18.409,-17.772,7.054,7.344)&&y<5.931)return true
  if(Math.abs(x)>W+2+r||Math.abs(z)>L+2+r)return false
  if(Math.abs(Math.abs(z)-L)<.683+r&&Math.abs(x)<W+.37+r){

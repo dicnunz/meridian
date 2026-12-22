@@ -46,7 +46,7 @@ float rnd(unsigned x){return (scramble(x)>>8)*5.960464477539063e-8f;}
 float frac(float x){return x-floorf(x);}
 struct Material {
  V albedo;
- int x,y,w,h,turn;
+ int x,y,w,h,turn,grid;
  float emission;
 };
 struct Vertex { V p,n; };
@@ -127,7 +127,7 @@ void readSource(const string& base){
    indices[2*k]={a,a+1,a+2};indices[2*k+1]={a,a+2,a+3};
    auto& m=f.m;
    m.x=readFloat(in);m.y=readFloat(in);m.w=readFloat(in);m.h=readFloat(in);m.turn=readFloat(in);
-   m.albedo=readV(in);m.emission=readFloat(in);readFloat(in);readFloat(in);readFloat(in);
+   m.albedo=readV(in);m.emission=readFloat(in);readFloat(in);m.grid=readFloat(in);readFloat(in);
  }
  for(auto& e:light){
   e.p=readV(in);e.radius=readFloat(in);e.power=readFloat(in);e.directivity=readFloat(in);
@@ -172,6 +172,13 @@ void receivers(){
      const float u=areaUV(i,m.w),v=areaUV(j,m.h);
      V p=mix(mix(f.q[0].p,f.q[1].p,u),mix(f.q[3].p,f.q[2].p,u),v);
      V n=unit(mix(mix(f.q[0].n,f.q[1].n,u),mix(f.q[3].n,f.q[2].n,u),v));
+     // A saddle-shaped patch can have its bilinear centre several
+     // millimetres below the tessellated face. Deposit the sample on
+     // the same diagonal the GPU renders.
+     if(m.grid){
+        p=mix(f.q[0].p,f.q[2].p,.5f);
+        n=unit(f.q[0].n+f.q[2].n);
+     }
      unsigned id=indexOf(m,i,j);
      if(id>=indexMap.size()||indexMap[id]!=none)throw runtime_error("repeat light receiver");
      indexMap[id]=surface.size();
@@ -340,6 +347,35 @@ void soften(vector<Transfer>& dst,vector<Transfer>& temp,int steps,float bias){
   dst.swap(temp);
  }
 }
+// Bilateral filter in cloth coordinates before compression. Keep
+// opposing normals separate even in the depths of a tight fold.
+void netLight(vector<Transfer>& tmp){
+ for(int fi=0;fi<count;fi++){
+   const auto& m=form[fi].m;
+   if(!m.grid)continue;
+   unsigned key=indexMap[indexOf(m,0,0)];
+   auto n=surface[key].n;
+   Transfer total{};
+   float mass=0;
+   for(int y=max(0,m.y-2);y<=min(height-1,m.y+2);y++){
+     for(int x=max(0,m.x-2);x<=min(width-1,m.x+2);x++){
+       unsigned at=indexMap[y*width+x];
+       if(at==none||form[surface[at].index].m.grid!=m.grid)continue;
+       float a=clamp01((dot(n,surface[at].n)-.22f)*1.282051f);
+       float weight=a*expf(-.327f*((x-m.x)*(x-m.x)+(y-m.y)*(y-m.y)));
+       mass+=weight;
+       total+=direct[at]*weight;
+     }
+   }
+   tmp[key]=mass>0.f?total*(1.f/mass):direct[key];
+ }
+ for(int fi=0;fi<count;fi++){
+   const auto& m=form[fi].m;
+   if(!m.grid)continue;
+   unsigned key=indexMap[indexOf(m,0,0)];
+   direct[key]=tmp[key];
+ }
+}
 void radiosity(){
  vector<Transfer> smooth(samples);
  // Keep the initial sharp sun visibility in the outgoing term. All
@@ -367,6 +403,7 @@ void radiosity(){
  // solar energy bases and artificial light in their own compressed maps.
  soften(direct,smooth,4,.737f);
  for(int i=0;i<samples;i++)direct[i]=direct[i]*(.66f+.34f*localAO[i]);
+ netLight(smooth);
 }
 unsigned char compress(float x){
  x=max(0.f,x);
