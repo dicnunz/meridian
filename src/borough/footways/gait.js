@@ -136,7 +136,7 @@ export function stride(
   if (root) {
     // Keep one monotonically counted half-stride for the heel foley.
     // Reset on teleport. Never emit hits during stopped or repeated frames.
-    if (root.dt !== 0) root.strike = root.dt > 0 && root.phase >= 0.5 !== phase >= 0.5
+    if (root.dt !== 0) root.strike = root.dt > 0 && Math.floor(root.phase * 2) !== Math.floor(phase * 2)
     if (root.dt < 0) root.beat = Math.floor(phase * 2)
     else if (root.dt && root.strike) ++root.beat
     root.cadence = cadence
@@ -179,8 +179,8 @@ export function stride(
     point.x,
     point.y,
     point.z,
-    0.025 + 0.017 * breath + 0.022 * turn + 0.028 * idle * bias,
-    0.061 * Math.sin(seconds * 0.724 + id) + glance + 0.059 * off,
+    0.025 + 0.017 * breath + 0.022 * turn + 0.028 * idle * bias + (root?.tilt || 0),
+    0.061 * Math.sin(seconds * (0.605 + trait * 0.231) + actor) + glance + 0.059 * off,
     0.018 * shift - 0.036 * off,
   )
   for (let k = 0; k < 2; k++) {

@@ -1,3 +1,4 @@
+import { passingLook } from './valley/people/notice.js'
 import { form } from './valley/people/proportions.js'
 import { sleeveChart, armLight } from './valley/people/forearm.js'
 import { lap, seatedFold } from './valley/people/lap.js'
@@ -942,6 +943,7 @@ export function residents(forms = new Map()) {
     const weight = size * (0.885 + 0.226 * base)
     obj.scale.set(weight, size, weight)
     const glance = (1 - smooth(1.4, 4.09, dist)) * smooth(-1, 0.47, -forward) * clamp(-side, -0.48, 0.48)
+    let awareness = 1
     obj.userData.inConversation = !!focus
     if (pose?.act) pose.act(obj, pose.subject, seconds)
     else if (pose && !pose.walk)
@@ -957,12 +959,24 @@ export function residents(forms = new Map()) {
       )
     else {
       const travel = legs.at(identity, U.clock.value, x, z, obj.rotation.y, weight)
+      if (dist < 13 || travel.fix !== undefined) {
+        passingLook(
+          travel,
+          identity,
+          distance,
+          side,
+          forward,
+          vertical - 1.551 * size,
+          p.mode === 'drive' ? smooth(1.22, 10, Math.abs(p.v || 0)) : 0,
+        )
+        awareness = travel.fix
+      } else awareness = 0
       stride(
         obj.userData.joints,
         id,
         seconds,
         speed / size,
-        glance + (pose?.look || 0),
+        clamp((travel.yaw || 0) + (1 - 0.561 * awareness) * (pose?.look || 0), -1.041, 1.041),
         pose?.grade,
         weight / size,
         identity,
@@ -974,18 +988,19 @@ export function residents(forms = new Map()) {
     if (pose?.encore) pose.encore(obj, pose)
     if (lod === 2) {
       const joints = obj.userData.joints[2].elements
-      const towards = Math.atan2(-side, -forward) - Math.atan2(joints[8], joints[10])
+      const towards = Math.atan2(-side, -forward) - (focus?.body || 0) - Math.atan2(joints[8], joints[10])
       const up =
         Math.atan2(vertical - size * (joints[13] + 0.124), Math.max(0.42, distance)) -
         Math.asin(clamp(joints[9], -1, 1))
       const near =
-        (1 - smooth(1.61, 5.26, dist)) *
+        awareness *
+        (1 - smooth(2.817, 5.68, dist)) *
         smooth(0.067, 0.86, -forward) *
         smooth(0.124, 0.93, Math.cos(towards))
       performanceAt(
         obj.userData.face,
         obj.userData.look,
-        id,
+        Math.abs(identity % 96563),
         seconds,
         near,
         Math.sin(towards),
