@@ -3,9 +3,9 @@
 // legacy road has been replaced by a fillet, an oblique or a spur.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { X, Z, shift, nodeKey } from '../../../src/roads/frame.js'
-import { readNetwork } from '../../../src/roads/chain.js'
-import { buildTiles, distance } from '../../../src/roads/tiles.js'
+import { C, X, Z, shift, nodeKey } from '../../../src/roads/frame.js'
+import { readNetwork, station, angular, atStation } from '../../../src/roads/chain.js'
+import { buildTiles, distance, projection, foot as nearestU, residual } from '../../../src/roads/tiles.js'
 import { links, harbour } from '../../../src/cays/book.js'
 import { terraces } from '../../../src/viaduct.js'
 import { calls } from '../../../src/parkway/plans.js'
@@ -73,3 +73,34 @@ assert.equal(cities, 368)
 assert.equal(villages, 602)
 assert.equal(Object.keys(records).length, 6)
 assert.deepEqual(failures, [])
+// The grade-separated outside of the two reversing turns often
+// spans several knots in a single lane width. Probe both directions
+// along and across the road, on every copy of the cylinder.
+const climb = net.edges.filter((e) => e.f.fine)
+assert.equal(climb.length, 1)
+let passes = 0,
+  lateral = 0,
+  bound = 0,
+  err = 0,
+  curvature = 0
+for (let e of climb) {
+  for (let j = 0; j < e.length / 0.38; j++) {
+    const u = station(e, j * 0.38)
+    curvature = Math.max(curvature, Math.abs(angular(e, u)))
+    for (let d of [-36, -31, -24, -17, -9, -5.7, -2, -0.3, 0, 0.3, 2, 5.7, 9, 17, 24, 31, 36]) {
+      const p = atStation(e, u, d)
+      const x = p.x + C * ((j % 3) - 1)
+      const foot = projection(e, x, p.z)
+      err = Math.max(err, Math.abs(foot.u - u))
+      // Where arms meet, a crossing street can be still closer.
+      // Check the true nearest contact on this link as well.
+      const projected = Math.sqrt(residual(e, x, p.z, nearestU(e, x, p.z)))
+      const diff = Math.max(Math.abs(projected - Math.abs(d)), distance(net, x, p.z, 37) - Math.abs(d))
+      bound = Math.max(bound, diff)
+      if (Math.abs(d) < 10) lateral = Math.max(lateral, diff)
+      passes++
+    }
+  }
+}
+console.log({ passes, curvature, bound, lateral, err })
+assert(curvature < 0.028 && lateral < 0.0001 && bound < 0.0005 && err < 0.001)

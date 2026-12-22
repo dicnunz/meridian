@@ -76,6 +76,30 @@ export function nearby(net, x, z, callback) {
     n = hit >>> 24
   for (let j = 0; j < n; j++) callback(net.edges[net.tiles.spans[base + j]])
 }
+// At a switchback a short interval in northing can represent 140 m
+// of travel. Use the zero of the *unit* tangent projection. Its derivative
+// stays well conditioned up to the centre of curvature, unlike the slope
+// of the squared-distance function far around the corner.
+function corner(edge, u, v, extra) {
+  let t = min(edge.hi, max(edge.lo, u))
+  let lo = max(edge.lo, u - 36.51),
+    hi = min(edge.hi, u + 36.51)
+  if (hi <= lo) return t
+  for (let i = 0; i < (extra ? 8 : 6); i++) {
+    const g = sample(edge, t, 1)
+    const d = v - sample(edge, t)
+    const s = 1 + g * g,
+      h = u - t
+    let offset = h + g * d
+    if (abs(offset) < 0.0000001) return t
+    const rate = s - (sample(edge, t, 2) * (d - g * h)) / s
+    if (offset > 0) lo = t
+    else hi = t
+    let q = t + offset / max(0.127 * s, rate)
+    t = q >= lo && q <= hi ? q : 0.5 * (lo + hi)
+  }
+  return t
+}
 // Project the position on the tangent at the same station. A second
 // iteration brings the residual on a sharp corner down to millimetres.
 // A projection outside a link measures distance to the circular end.
@@ -84,6 +108,7 @@ export function foot(edge, x, z, extra = false) {
   const dx = edge.ox + wrapDelta(x - edge.ox)
   const u = dx * f.ux + z * f.uz,
     v = dx * f.vx + z * f.vz
+  if (f.fine) return corner(edge, u, v, extra)
   const p = min(edge.hi, max(edge.lo, u))
   const k = sample(edge, p, 1)
   const q = min(edge.hi, max(edge.lo, p + (u - p + k * (v - sample(edge, p))) / (1 + k * k)))

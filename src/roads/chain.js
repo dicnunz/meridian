@@ -16,7 +16,10 @@ export function linkKey(key, type) {
   return type === 0 ? next : type === 1 ? key + 64 : type === 2 ? next + 64 : next - 64
 }
 export function makeSpan(a, b, basis, id) {
-  const f = frames[basis],
+  // The two sweeping corners above Haven Pier need more stations
+  // over their short northing than a regular through road.
+  const steep = basis === 1 && a.i === 0 && a.j === -17
+  const f = steep ? { ...frames[basis], h: frames[basis].h * 0.25, fine: true } : frames[basis],
     x = a.x + wrapDelta(b.x - a.x)
   const lo = uAt(f, a.x, a.z),
     hi = uAt(f, x, b.z)

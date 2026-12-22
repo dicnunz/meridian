@@ -5,6 +5,7 @@ import { C, L, X, Z, frames, wrapDelta, shift, uAt, vAt, hermite } from '../../.
 import { hash, raw, woods, rng, clamp } from '../../../src/land.js'
 import { size } from './junctions.js'
 import assert from 'node:assert/strict'
+import { descent } from './switch.js'
 const { abs, min, max, sin, tan, atan, PI, floor, hypot } = Math
 const signAt = (e, n) => (e.a === n ? 1 : -1)
 const normal = (x, z) => {
@@ -75,10 +76,12 @@ function cardinal(g, e) {
   const axis = e.axis,
     h = (axis ? L : C) / size
   const lane = axis ? e.a.i : e.a.j
+  const valley = axis && e.a.i === 0 && e.a.j === -17 ? descent() : null
   const row = (axis * 64 + lane + 32) * size
   const data = g.samples
   const at = (k) => data[row + (k & (size - 1))]
   function centre(s) {
+    if (valley && s < -25220 && s > -25736) return valley(s)
     const k0 = s / h + size * 0.5
     const k = floor(k0),
       p = at(k),
