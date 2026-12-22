@@ -106,6 +106,12 @@ function run(g,a,b){
 // Two fully folded sections. Transverse stiffener and drop pin face
 // into the yard so the hinge clears the gate pier as it rotates.
 function wing(g,{x,z,span:w,angle,side}){
+ if(side<0)for(let i of [.514,1.773]){
+    const u=roadPiers[0]+.286,v=gateZ-.462
+    g.box(u,i,v,.233,.274,.063,M.iron)
+    g.girder([u,i,v],[x,i,z],.112,.153,black,Y)
+    for(const s of both)nut(g,[u+s*.077,i-s*.081,v-.043],[0,0,-1],.027,black)
+ }
  g.yaw([x,0,z],angle,()=>{
    const lip=u=>2.096+.132*(.5+.5*Math.cos(u*TAU/w))
    for(let u of [0,w]){
@@ -135,8 +141,10 @@ function wing(g,{x,z,span:w,angle,side}){
    for(let i of [.514,1.773]){
      g.rod([0,i-.13,0],[0,i+.139,0],.099,M.bronze,10,true)
      g.rod([0,i-.023,0],[0,i+.032,0],.116,black,12)
-     g.girder([0,i,0],[-.303,i,side*.289],.112,.153,black,Y)
-     g.box(-.32,i,side*.26,.052,.269,.304,M.iron)
+     if(side>0){
+       g.girder([0,i,0],[-.303,i,side*.289],.112,.153,black,Y)
+       g.box(-.32,i,side*.26,.052,.269,.304,M.iron)
+     }
      g.box(.289,i,side*.064,.684,.068,.043,M.bronze)
      for(let a of [.087,.273,.511])nut(g,[a,i,side*.08],[0,0,side],.019,black)
    }
