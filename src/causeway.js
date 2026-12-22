@@ -40,6 +40,20 @@ void bridgeFinish(inout vec3 paint, vec2 st,float m){
    paint=mix(paint,zinc*(.95+.296*flakes),f);
  }
 }
+// Beads return a strong narrow beam when the driver and the source
+// are close. Only signs in the car's actual light fan respond.
+vec3 retroreflector(vec3 pigment,float m){
+ float d=length(vPos);
+ vec3 normal=normalize(cross(dFdx(vPos),dFdy(vPos)));
+ float oblique=abs(dot(normal,vPos/max(d,.01)));
+ float visible=smoothstep(.16,.61,oblique);
+ float returnLight=0.;
+ if(day<.88&&d<82.){
+   vec3 light=passingLights(vPos-vec3(0.,m==903.?.545:.34,0.));
+   returnLight=(m==903.?29.2:65.)*light.g;
+ }
+ return pigment*visible*((.039-.031*day)+min(2.12,returnLight));
+}
 void deckSurface(inout vec3 paint,inout vec3 emission,float along){
   float d=length(vPos);
   vec2 p=vec2(eye.x+R*atan(vPos.x,R-eye.y-vPos.y),eye.z+vPos.z);

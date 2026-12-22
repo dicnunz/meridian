@@ -6,7 +6,6 @@ import { footlights } from './downtown/paving.js'
 import { dial } from './downtown/clocks.js'
 import { hedgeFinish } from './counties/yards.js'
 import { streetKey, streetDetail } from './counties/stream.js'
-import { setback } from './parkway/rightOfWay.js'
 import { marketCover } from './borough/gardens/umbrellas.js'
 import { roofOfCar } from './borough/lakeside/passage.js'
 import { shelterRoof } from './borough/lakeside/platform.js'
@@ -29,11 +28,11 @@ import { porchLamps } from './doorplate.js'
 import { doorSlide, indoorLight } from './sittingRoom.js'
 import { carriageLamp } from './post.js'
 import { lamp } from './snowfield.js'
-import { Batch, contact } from './batch.js'
+import { contact } from './batch.js'
 import { trainFinish } from './express.js'
 import { vegetableSurface } from './potager.js'
 import { pumpSurface } from './pump.js'
-import { openInterval, stretch } from './fences.js'
+import { roadside } from './roads/furniture.js'
 import { marketLamps } from './market.js'
 import { stairGlass } from './stairwell.js'
 import { office } from './office.js'
@@ -43,7 +42,7 @@ import { clearCoat } from './chrome.js'
 import { lantern } from './traffic.js'
 import { finishes } from './finishes.js'
 import { homeLight } from './farm.js'
-import { urban, X, Z, ground, shift, hash, mod, floor, clamp } from './land.js'
+import { urban, X, Z, ground, mod } from './land.js'
 import { mesh, shader, scene, trimBatch } from './render.js'
 import { stream } from './nature.js'
 import { quickSolid } from './economy.js'
@@ -224,6 +223,7 @@ export function solid() {
  if(m>=100.&&m<154.)emission=signalLight(m,st,c);
  if(m==208.)deckSurface(c,emission,st.x);
  if(m==901.||m==902.)bridgeFinish(c,st,m);
+ if(m==903.||m==904.)emission+=retroreflector(c,m);
  if(m==8.){
  c*=texture2D(asphalt_02,st).r*2.28;
  if(day<.9)emission+=passingLights(vPos)*.77;
@@ -434,65 +434,6 @@ export function solid() {
   )
 }
 export { urban }
-const roof = 0x4a5155,
-  wood = 0x938775
-function roadside(x, z, s, rnd) {
-  let B = new Batch()
-  B.origin(0, 0, 0)
-  const lastPost = {}
-  for (let j = Math.floor(z / 4) * 4; j < z + s; j += 4) {
-    let i = Math.round((x + s / 2 - shift(j)) / X)
-    for (let k of [-1, 1]) {
-      const at = (b, h) => {
-        let a = i * X + shift(b) + k * 9.6
-        return [a, ground(a, b) + h, b]
-      }
-      let [a, h, b] = at(j, 0)
-      if (a < x || a >= x + s || h <= 3 || Math.abs(j - Z * Math.round(j / Z)) < 11) continue
-      if (Math.abs(j - Z * Math.round(j / Z)) < 380 && urban(i, Math.round(j / Z))) {
-        if (j % 32 === 0) {
-          B.tube(a, h, b, 0.12, 6.5, roof, 0, 8, 0.083)
-          B.beam([a, h + 6.5, b], [a - k * 2.3, h + 6.5, b], 0.14, roof)
-          B.box(a - k * 2.32, h + 6.43, b, 0.89, 0.13, 0.58, 0xffde9e, 7)
-        }
-        continue
-      }
-      if (openInterval(a, b, k)) continue
-      if (stretch(i, a, j, k)) {
-        if (lastPost[k] !== j) B.box(a, h + 0.58, b, 0.16, 1.53, 0.17, wood, 1)
-        B.box(...at(j + 4, 0.58), 0.16, 1.53, 0.17, wood, 1)
-        lastPost[k] = j + 4
-        for (let y of [0.48, 1.02]) B.beam(at(j, y), at(j + 4, y), 0.124, wood, 1)
-      }
-      if (k === -1 && j % 48 === 0) {
-        B.tube(a, h - 0.6, b, 0.19, 10.1, 0x67533d, 3, 8, 0.12)
-        B.box(a, h + 8.6, b, 3.31, 0.15, 0.19, wood)
-        for (let u of [-1.36, 0, 1.36]) {
-          B.box(a + u, h + 8.82, b, 0.13, 0.33, 0.13, 0x465459)
-          let prev = [a + u, h + 8.98, b],
-            end = at(j + 48, 8.98)
-          if (
-            end[1] < 12 ||
-            openInterval(end[0], j + 48, k) ||
-            setback((a + end[0]) * 0.5, j + 24, 2.4, 11.08)
-          )
-            continue
-          for (let l = 1; l <= 8; l++) {
-            let f = l / 8,
-              next = [
-                a + u + (end[0] - a) * f,
-                h + 8.98 + (end[1] - h - 8.98) * f - 4.7 * f * (1 - f),
-                b + 48 * f,
-              ]
-            B.beam(prev, next, 0.03, 0x272f32)
-            prev = next
-          }
-        }
-      }
-    }
-  }
-  return B.build()
-}
 export const bounds = []
 export const buildingShapes = nearbyBounds(bounds)
 const roofs = []

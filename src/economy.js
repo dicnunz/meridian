@@ -377,6 +377,7 @@ ${carriageLamp}
  else if(m>=100.&&m<154.)glow=signalLight(m,st,c);
  else if(m==208.)deckSurface(c,glow,st.x);
  else if(m==901.||m==902.)bridgeFinish(c,st,m);
+ else if(m==903.||m==904.)glow+=retroreflector(c,m);
  else if(m==8.){
    if(d<150.)c*=texture2D(asphalt_02,st).r*2.21;
    if(day<.9)glow+=passingLights(vPos)*.77;
