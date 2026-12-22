@@ -14,6 +14,7 @@ export const moving = `
     #else
       uniform vec3 drive;
       uniform float steering;
+      uniform vec4 enamel;
       uniform vec3 motorCentre;
     #endif
     varying vec4 vc;
@@ -29,13 +30,14 @@ export const moving = `
       vc=tint;st=uv;
       vec3 q=position;
       vec3 n=normal;
-      bool alloy=tint.w>=110.&&tint.w<120.;
+      bool alloy=tint.w>=109.5&&tint.w<119.5;
+      float castingId=floor(tint.w+.5);
       if(tint.w==55.||tint.w==61.||alloy){
         bool truck=tint.w==61.;
-        vec2 axle=truck?uv:vec2(.37,sign(position.z)*1.44);
+        vec2 axle=truck?uv:vec2(.37,sign(position.z)*(1.44+(alloy?tint.w-castingId:0.)));
         if(!alloy)vc.a=55.;
         mat2 spin=mat2(drive.x,drive.y,-drive.y,drive.x);
-        if(tint.w!=114.&&tint.w!=119.){
+        if(castingId!=114.&&castingId!=119.){
           q.yz=axle+spin*(position.yz-axle);
           n.yz=spin*n.yz;
         }
@@ -50,6 +52,29 @@ export const moving = `
           q.xz=hub+turn*(q.xz-hub);
           n.xz=turn*n.xz;
         }
+      }
+      if(tint.w>=149.5&&tint.w<=156.){
+        float phase=.731*enamel.w+.048*clock;
+        float beat=mod(clock+.647*enamel.w,4.617);
+        float blink=smoothstep(.047,.123,beat)*(1.-smoothstep(.154,.297,beat));
+        if(tint.w<150.5)q.y+=.03167*(tint.w-150.)*blink;
+        else if(tint.w==151.)q.z-=.00309*blink;
+        float k=steering*.533+.031*sin(phase+clock*.631)+.014*sin(.813*phase-clock*1.28);
+        mat2 turn=mat2(cos(k),sin(k),-sin(k),cos(k));
+        vec2 axis=vec2(.392,-.039);
+        q.xz=turn*(q.xz-axis)+axis;
+        n.xz=turn*n.xz;
+      }
+      if(tint.w==146.||tint.w==147.||tint.w==148.){
+        vec3 centre=vec3(.392,st);
+        const mat3 frame=mat3(1.,0.,0.,0.,.904,.428,0.,-.428,.904);
+        vec3 arm=(q-centre)*frame;
+        float weight=tint.w==148.?smoothstep(-.217,-.041,arm.z):1.;
+        float k=clamp(steering*1.431,-.661,.661)*weight;
+        mat2 turn=mat2(cos(k),sin(k),-sin(k),cos(k));
+        q=centre+frame*vec3(turn*arm.xy,arm.z);
+        vec3 a=n*frame;
+        n=frame*vec3(turn*a.xy,a.z);
       }
       #ifndef PLATOON
       if(tint.w==79.){
@@ -97,6 +122,9 @@ export const coating =
       uniform float inCoach;
     #endif
     uniform sampler2D transfers;
+    #ifndef PLATOON
+    uniform sampler2D complexion,locks;
+    #endif
     uniform highp samplerCube streetCube;
     uniform vec4 around;
 
@@ -110,6 +138,12 @@ export const coating =
          #endif
       }
       vec3 c=vc.rgb;
+      if(id>=136.&&id<144.){
+        vec2 uv=vec2((st.x+(id-136.))*.125,(256.+80.*st.y)/1024.);
+        float mask=texture2D(registry,uv).r;
+        if(mask<.425)discard;
+        id=53.;
+      }
       float d=length(vPos);
       vec3 dir=normalize(vPos);
       vec3 n=normalize(worldN);
@@ -118,16 +152,42 @@ export const coating =
       float grazing=1.-clamp(-dot(dir,n),.0,1.);
       float angle=grazing*grazing*grazing*grazing;
       vec3 world=vPos+eye;
-      float illumination=.711+.213*n.y+.352*max(-.32,dot(n,sun));
+      // Sky, ground bounce and sun have different visibility. Bias the
+      // contact lookup slightly out of the clear coat. At grazing incidence
+      // the panel is lit almost entirely by the sky and never exhibits the
+      // repeated stripes of the directional shadow map.
+      float incident=max(.0,dot(n,sun));
+      float solarWeight=(1.-.814*storm)*day;
+      float exposure=direct(vPos+n*.009);
+      float shade=mix(1.,exposure,.061+.939*smoothstep(.041,.447,incident));
+      float illumination=mix(.702+.216*n.y,.426+.194*n.y+.697*incident,solarWeight);
+      float solarVisibility=smoothstep(.535,.916,exposure);
       vec3 emission=vec3(0.);
       float alpha=1.;
-      bool coated=id==59.||id==60.;
-      bool chrome=id==53.||(id==55.&&c.r>.33);
+      bool coated=id==59.||id==60.||id==120.||id==121.||id==124.||id==127.||id==129.||id==130.;
+      if(id==120.){
+        vec2 weave=vec2(local.x+1.31*local.y,local.z+.837*local.y)*378.;
+        float fade=1.-smoothstep(.4,1.1,length(fwidth(weave)));
+        c*=1.+fade*.251*sin(weave.x-weave.y)*cos(weave.x+weave.y);
+      }
+      if(id==125.||id==131.){
+        vec2 p=vec2((id==125.?local.x:local.z)-local.y*.012,local.y)*(id==125.?62.:108.);
+        vec2 cell=vec2(1.,1.73205);
+        vec2 a=mod(p,cell)-.5*cell,b=mod(p-.5*cell,cell)-.5*cell;
+        vec2 v=dot(a,a)<dot(b,b)?a:b;
+        float hex=max(abs(v.x),dot(abs(v),vec2(.5,.866025)));
+        float w=length(fwidth(p));
+        float slit=smoothstep(.357-.42*w,.397+.42*w,hex);
+        float cap=smoothstep(.067,.38,v.y);
+        float rib=mix(.108,1.22+cap*.49,slit);
+        c*=mix(rib,.467,smoothstep(.224,.596,w));
+      }
+      bool chrome=id==53.||id==132.||(id==55.&&c.r>.33);
       if(id==50.||id==49.)c*=enamel.rgb;
       if(id==50.||id==51.||chrome||coated){
-        bool glass=id==51.;
+        bool glass=id==51.||id==124.||id==127.;
         float wet=storm>.71?1.:.0;
-        float rough=glass?.73:chrome?2.17:2.56;
+        float rough=id==132.?.16:glass?.73:chrome?2.17:2.56;
         rough+=.67*smoothstep(12.,102.,d)-.44*wet;
         vec3 probe=reflection;
         // Close reflected trees cross the curvature of moving bodywork.
@@ -150,20 +210,43 @@ export const coating =
           }
         }
         #endif
-        float glint=pow(max(.0,dot(reflection,sun)),glass?467.:chrome?91.:184.);
+        float heat=max(.0,dot(reflection,sun));
+        float glint=solarVisibility*pow(heat,glass?467.:chrome?91.:184.);
         float sheen=glass?.398+.497*angle:chrome?.572+.32*angle:id==59.?.274+.45*angle:.105+.52*angle;
         if(!glass&&!chrome){
           float coat=smoothstep(.045,.87,grazing);
           sheen+=.086*coat+.069*wet;
           c*=.937+.095*coat;
         }
+        if(id==132.)sheen=.941;
+        if(id==121.)sheen=.296+.37*angle;
+        if(id==120.)sheen=.061+.22*angle;
+        if(id==129.||id==130.)sheen=.521+.278*angle;
+        if(id==50.){
+           // Mica only resolves in the direct specular lobe. Suppress
+           // sub-pixel sparkle as the paint moves away from the lens.
+           vec2 metalUV=vec2(local.x+.894*local.y,local.z+.216*local.y);
+           float polish=mix(.012,.0,smoothstep(2.,8.,d));
+           float grain=(noise(411.*metalUV)-.5)*polish;
+           float flake=grain*(.714+6.*pow(heat,26.)*solarVisibility);
+           float roadFilm=(1.-smoothstep(.162,.58,local.y))*(.061+.077*noise(metalUV*32.));
+           sheen=clamp(sheen-.019+.046*angle+grain-roadFilm*.137,.028,.881);
+           c=c*(.916+.09*incident)+vec3(.87,.814,.749)*roadFilm*.361;
+           c+=max(.0,flake);
+           glint+=.136*solarVisibility*pow(heat,26.);
+        }
         c*=1.-sheen;
         emission=paint*sheen+glint*day*(1.-storm)*vec3(1.18,1.063,.856);
         if(glass){
           c*=vec3(.31,.41,.49);
           #ifdef WINDSCREEN
-          alpha=aboard?.084+.284*angle:.599+.358*angle;
+          alpha=aboard?.084+.284*angle:.422+.512*angle;
           emission*=aboard?.661:1.19;
+          if(id==124.||id==127.){
+             alpha=(id==124.?.194:.34)+.451*angle;
+             emission*=id==124.?1.106:.813;
+             if(id==127.)c=vec3(.183,.013,.003);
+          }
           #endif
         }
         if(wet>.0&&d<9.5){
@@ -221,6 +304,42 @@ export const coating =
          }
       }
       #endif
+      #ifndef PLATOON
+      if(id>=150.&&id<=156.){
+        if(id==150.&&st.x>.0001){
+           vec3 complexionMap=texture2D(complexion,st).rgb*(255./141.);
+           float value=dot(complexionMap,vec3(.282,.59,.128));
+           vec3 stain=mix(vec3(value),complexionMap,.784);
+           c*=mix(vec3(1.),clamp(stain,.118,1.72),.923);
+        }
+        if(id==151.){
+           float r=length(st);
+           vec3 iris=mix(vec3(.037,.022,.023),c,smoothstep(.128,.191,r));
+           c=mix(iris,vec3(.714,.674,.615),smoothstep(.315,.391,r));
+           c*=.817-.264*st.y;
+           emission+=vec3(.59)*day*(1.-smoothstep(.044,.104,length(st-vec2(.092,.134))));
+        }
+        if(id>=152.&&id<=154.){
+           vec4 fibre=texture2D(locks,st);
+           if(fibre.a<(id==154.?.411:.306))discard;
+           c*=.315+1.212*fibre.r;
+        }
+        illumination=.484+.125*n.y+.213*max(.0,dot(n,sun));
+        shade=.769+.214*exposure;
+        if(id==156.)emission+=.126*air(reflection);
+        c*=vec3(1.089,.908,.877);
+      }
+      #endif
+      if(id==144.||id==148.){
+         float weave=noise(vec2(local.x+.34*local.z,local.y+local.z)*266.);
+         c*=.967+.146*(weave-.5);
+         c+=vec3(.093,.072,.05)*grazing*grazing;
+      }
+      if(id>=144.&&id<=148.){
+         shade=max(.816,shade);
+         illumination+=.092+.057*max(0.,n.y);
+         if(id==147.)illumination*=.74;
+      }
       if(id==62.)emission=c*(.17+.957*(1.-day));
       if(id==63.)emission=c*(.081+.49*(1.-day));
       if(id==52.){
@@ -234,12 +353,20 @@ export const coating =
         c*=.24;
         emission=vec3(2.7,1.138,.047);
       }
+      if(id==126.||id==129.||id==128.||id==130.){
+         bool aft=id==128.||id==130.;
+         float line=id==126.||id==128.?1.:0.;
+         float litUp=drive.z<-.5?0.:.136+.23*line+(.814-.24*line)*(1.-day);
+         if(aft)litUp=.623*litUp+max(.0,drive.z);
+         vec3 diode=aft?vec3(1.87,.031,.008):vec3(1.306,1.521,1.75);
+         emission+=diode*litUp;
+         if(local.x*indicator<-.551)emission=vec3(2.06,.773,.053);
+      }
       if(id==56.){
         vec2 uv=(vec2(mod(enamel.w,8.),15.-floor(enamel.w*.125))+.008+.984*st)*vec2(.125,.0625);
         c=texture2D(registry,uv).rgb;
         emission=c*.17*(1.-day);
       }
-      float shade=direct(vPos);
       float under=.582+.418*smoothstep(.004,.489,local.y);
       if(id==58.)shade=.766+.234*shade;
       vec3 colour=lit(c)*illumination*under*shade+emission;

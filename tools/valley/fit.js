@@ -105,7 +105,7 @@ export async function audit(page, o) {
           {
             at,
             level,
-            parked,
+            parked: o.stationary ?? parked,
             body: shape(body),
             windows: shape(windows),
             tyre: model.tyre,

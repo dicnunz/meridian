@@ -1,0 +1,25 @@
+import { stretch } from './platform.js'
+import { outline } from './horizon.js'
+import { stamp, shell } from './press.js'
+import { rearPanel } from './stern.js'
+import { nosePanel } from './nose.js'
+import { trimCabin } from './trim.js'
+import { fittings } from './fittings.js'
+import { surround } from './glazing.js'
+export function coach(B, G, variant, tier, parked) {
+  const d = stamp(B, G, variant, tier, parked)
+  if (!tier) outline(d)
+  else {
+    shell(d)
+    surround(d)
+    nosePanel(d)
+    rearPanel(d)
+    fittings(d)
+    trimCabin(d)
+  }
+  const body = B.build(),
+    windows = G.build()
+  stretch(body, variant)
+  stretch(windows, variant)
+  return { body, windows }
+}

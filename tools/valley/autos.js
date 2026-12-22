@@ -1,6 +1,7 @@
 // Validate every car body, including idle kerbside versions. In particular
 // catch accidental sheets spanning the wheel wells or touching the tyres.
 import assert from 'node:assert/strict'
+import { axleStation } from '../../src/motors/platform.js'
 import { makeAuto } from '../../src/vehicles.js'
 import { archive } from '../encode.js'
 import { Vector3 } from 'three'
@@ -46,7 +47,7 @@ function test(g, i, level, parked, window) {
       groups[id] = (groups[id] || 0) + 1
     }
     if (!Number.isFinite(area)) throw Error('invalid triangle at ' + j)
-    if (!level || window || (id >= 110 && id < 120)) continue
+    if (!level || window || (id >= 109.5 && id < 119.5)) continue
     b.fromBufferAttribute(p, idx[j + 1])
     c.fromBufferAttribute(p, idx[j + 2])
     if (Math.min(a.y, b.y, c.y) > 0.748) continue
@@ -58,7 +59,7 @@ function test(g, i, level, parked, window) {
         const y = u * a.y + v * b.y + w * c.y
         const x = Math.abs(u * a.x + v * b.x + w * c.x)
         const z = Math.abs(u * a.z + v * b.z + w * c.z)
-        if (x > 0.718 && x < 0.932 && Math.hypot(y - 0.37, z - 1.44) < 0.357) {
+        if (x > 0.718 && x < 0.932 && Math.hypot(y - 0.37, z - axleStation(i)) < 0.357) {
           if (grade && suspicious === 0) console.warn('contact', i, level, j, id, x, y, z)
           suspicious++
         }
