@@ -484,8 +484,10 @@ async function init() {
     U.skiff.value.set(0, 0, 0, p.mode === 'boat' ? 1 : 0)
     U.boat.value.set(Math.sin(p.heading), -Math.cos(p.heading), p.mode === 'boat' ? p.v : 0)
     const slope = p.mode === 'tractor' ? tractor.slope : p.mode === 'drive' ? groundPitch() : 0
+    const load = p.mode === 'drive' ? p.dynamics : null
+    const suspension = load?.bodyPitch || 0
     if (p.mode === 'drive' || p.mode === 'tractor') {
-      camera.rotation.set(slope, -p.heading, p.roll * 0.81, 'YXZ')
+      camera.rotation.set(slope + suspension * 0.731, -p.heading, p.roll * 0.81, 'YXZ')
       camera.quaternion.multiply(
         head.setFromEuler(localRotation.set(p.pitch, p.heading - p.yaw, p.roll * 0.19, 'YXZ')),
       )
@@ -503,7 +505,7 @@ async function init() {
       if (aim) aim()
       underwater(p, clock, fast, renderScale < 0.9)
     } else {
-      car(p, settings.hour, clock, slope, settings.weather)
+      car(p, settings.hour, clock, slope + suspension, settings.weather)
       U.fast.value = fast
       town(p)
       cabin(p)

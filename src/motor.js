@@ -30,6 +30,7 @@ export function trafficSkin() {
 export function coachwork() {
   uni('drive', new T.Vector3(1, 0, 0))
   uni('steering', 0)
+  uni('chassisLoad', new T.Vector4(0, 0, 0, 0))
   uni('inCoach', 0)
   uni('motorCentre', new T.Vector3())
   uni('indicator', 0)
@@ -61,6 +62,8 @@ export function motion(ob, body) {
     U.motorCentre.value.copy(ob.position).sub(U.eye.value)
     U.drive.value = state.wheels
     U.steering.value = state.steering || 0
+    const load = state.load
+    U.chassisLoad.value.set(load?.bodyPitch || 0, load?.bodyLean || 0, load?.heaveLoad || 0, state.warp || 0)
     U.indicator.value = state.indicator || 0
     U.enamel.value = state.enamel
     m.uniformsNeedUpdate = true

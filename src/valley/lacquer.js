@@ -16,6 +16,7 @@ export const moving = `
       uniform float steering;
       uniform vec4 enamel;
       uniform vec3 motorCentre;
+      uniform vec4 chassisLoad;
     #endif
     varying vec4 vc;
     varying vec2 st;
@@ -65,7 +66,14 @@ export const moving = `
           q.x+=load*sign(q.x)*smoothstep(.877,.94,abs(q.x))*.005;
         }
         if(rest.z>0.&&abs(steering)>.001){
-          mat2 turn=mat2(cos(steering),sin(steering),-sin(steering),cos(steering));
+          // The inner knuckle turns farther. Positive shaft angle turns
+          // the nose toward negative local X, the driver's right.
+          float rack=steering;
+          if(alloy){
+            float tangent=tan(steering);
+            rack=atan(tangent/(1.+sign(rest.x)*contact*tangent/(2.*axle.y)));
+          }
+          mat2 turn=mat2(cos(rack),sin(rack),-sin(rack),cos(rack));
           vec2 hub=vec2(sign(rest.x)*(truck?axle.x*2.1:contact),axle.y);
           q.xz=hub+turn*(q.xz-hub);
           n.xz=turn*n.xz;
@@ -108,6 +116,21 @@ export const moving = `
       #endif
       vc.a=floor(vc.a+.5)+.31*occluded;
       local=q;
+      #ifndef PLATOON
+        if(alloy || vc.a==55.){
+          q.y+=sign(rest.x*rest.z)*chassisLoad.w;
+        }else{
+          // Rotate the suspended parts around the roll centre. Keep
+          // the wheel contacts and the shaft at the pavement height.
+          vec2 lift=vec2(-chassisLoad.y,chassisLoad.x);
+          float rise=dot(lift,q.xz);
+          q.xz-=lift*(q.y-.443+.5*rise);
+          q.y+=rise+chassisLoad.z-.5*dot(lift,lift)*(q.y-.443);
+          float t=dot(lift,n.xz);
+          n.xz-=lift*(n.y+.5*t);
+          n.y+=t-.5*dot(lift,lift)*n.y;
+        }
+      #endif
       #ifdef PLATOON
         worldN=swivel(n);
         vec3 rel=positioning.xyz-eye+swivel(q);

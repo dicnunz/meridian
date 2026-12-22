@@ -11,12 +11,12 @@ import { localTraffic } from './counties/flow.js'
 import { bridgeHeight } from './downtown/link.js'
 import { frontWall } from './counties/lots.js'
 import { tickClock } from './parkway/club/timing.js'
-import { wheelAssist } from './parkway/steering.js'
+import { throttle, advanceGround } from './motors/contact.js'
 import { coachBoard, nextChange, leaveCoach, walkAisle } from './parkway/windowSeat.js'
 import { engageHighway, highwayDrive, settleInto, placeCar } from './parkway/pilot.js'
 import { onLine } from './parkway/alignment.js'
 import { infrastructure } from './parkway/rightOfWay.js'
-import { tarLevel, rack, alight, findLane, roadGrade, driveDeck, motoring } from './parkway/surface.js'
+import { tarLevel, rack, alight, findLane, roadGrade, motoring } from './parkway/surface.js'
 import { avoidStock } from './borough/lakeside/conductor.js'
 import { stepAboard, syncRide, leaveCar } from './borough/lakeside/passage.js'
 import { suiteFloor, suiteCeiling } from './borough/suites/plan.js'
@@ -47,7 +47,7 @@ import { assist } from './shoulder.js'
 import { animateFeet } from './pedals.js'
 import { pedal, leaveCycle } from './cycle.js'
 import { advanceHiker, canHike } from './hiking.js'
-import { chassis, accelerate } from './powertrain.js'
+import { chassis } from './powertrain.js'
 import { recenter } from './follow.js'
 import { steerExplorer, changePath } from './orbit.js'
 import { bridgeLevel, poolLevel, escarpment, followCurrent } from './ravine.js'
@@ -214,7 +214,7 @@ export function landAt(x, z, ang = 0, pitch = 0.04, alt = 0) {
   leaveCoach(p)
   trading()?.shut()
   p.shopUntil = 0
-  p.turnQueue = p.assist = p.highwayGoal = p.rub = null
+  p.dynamics = p.turnQueue = p.assist = p.highwayGoal = p.rub = null
   p.warnUntil = 0
   infrastructure()?.traffic?.reset()
   localTraffic.reset()
@@ -363,7 +363,7 @@ export function mode(name) {
     p.landing = true
   }
   p.mode = name
-  p.turnQueue = p.assist = null
+  p.dynamics = p.turnQueue = p.assist = null
   p.v = p.vx = p.vz = p.vy = p.roll = p.bob = p.stepOffset = p.stepSpeed = 0
   if (name === 'drive') {
     p.x = wrap(p.x)
@@ -472,6 +472,9 @@ export function look(dx, dy) {
     else p.yaw = clamp(p.yaw, p.heading - 3.14, p.heading + 3.14)
   }
 }
+function driveBlock(x, y, z, r) {
+  return blocked(wrap(x), y, z, r)
+}
 export function move(dt) {
   p.now += dt
   localTraffic.observe(p)
@@ -535,7 +538,12 @@ export function move(dt) {
   if (!p.cruise?.passenger && (s || f || rise || brake)) p.cruise = null
   let vx = 0,
     vz = 0
-  if (drive) {
+  if (drive && !p.cruise) {
+    throttle(p, dt, f, s, brake, boost)
+    animateFeet(p, f, dt)
+    recenter(p, dt)
+  } else if (drive) {
+    p.dynamics = null
     const before = p.heading,
       speed = p.v
     const profile = chassis[p.model]
@@ -559,17 +567,7 @@ export function move(dt) {
       vx = wrap(next.x - p.x) / dt
       vz = (next.z - p.z) / dt
     } else {
-      if (p.cruise) followRoad(p, boost, dt)
-      else p.v = accelerate(p, f, boost, brake, Math.sin(groundPitch()), dt)
-      const rack = profile[2] * clamp(p.v / 6, -1, 1) * clamp(25 / (Math.abs(p.v) + 4), 0.46, 1.4)
-      steer = wheelAssist(p, s, dt, rack, speed) ?? s * rack
-      p.heading += dt * steer
-      p.yaw += dt * steer
-      if (!p.cruise) {
-        infrastructure()?.traffic?.safeguard(p, dt, speed)
-        localTraffic.limit(p, dt)
-        quayCars.guard(p, dt)
-      }
+      followRoad(p, boost, dt)
       vx = Math.sin(p.heading) * p.v
       vz = -Math.cos(p.heading) * p.v
     }
@@ -589,10 +587,10 @@ export function move(dt) {
         }
       }
     }
-    if (p.cruise) steer = clamp((p.heading - before) / dt, -0.84, 0.84)
+    steer = clamp((p.heading - before) / dt, -0.84, 0.84)
     p.steer = mix(
       p.steer,
-      clamp(p.cruise ? steer * 1.31 : p.assist ? steer * 1.82 : s, -1, 1),
+      clamp(steer * 1.31, -1, 1),
       1 - Math.exp(-dt * 8.6),
     )
     p.trip += Math.abs(p.v) * dt
@@ -663,7 +661,8 @@ export function move(dt) {
     }
   }
   let r = drive ? 1 : 0.28
-  if (!(drive && !p.cruise && driveDeck(p, x, z, dt))) {
+  if (drive && !p.cruise && p.dynamics) advanceGround(p, dt, driveBlock)
+  else {
     if (p.deck ? onDeck(p.deck, x, p.z, p.y) : fly || p.cruise || !blocked(x, p.y, p.z, r)) p.x = x
     else if (drive) p.v *= 0.1
     if (p.deck ? onDeck(p.deck, p.x, z, p.y) : fly || p.cruise || !blocked(p.x, p.y, z, r)) p.z = z

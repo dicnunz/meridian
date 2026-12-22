@@ -39,14 +39,14 @@ let streetTread
 export function installTread(fn) {
   streetTread = fn
 }
-export function treadAt(p, x, z) {
+export function treadAt(p, x, z, tyre = false) {
   const plate = worksSole(x, p.y, z)
   if (plate) return plate
   if (inGarden(x, z, 14)) {
     if (p.y > bell.top + 7.659 && x - bell.x > 10.017 && Math.abs(z - bell.z) < 42) return 'wood'
     return 'tile'
   }
-  const mapped = !p.sheltered && streetTread?.(x, z, p.y)
+  const mapped = (tyre || !p.sheltered) && streetTread?.(x, z, p.y)
   if (mapped) return mapped
   let wharf = canalEdge(x, z)
   if (wharf != null) return wharf > 0 ? 'tile' : 'road'
@@ -57,7 +57,9 @@ export function treadAt(p, x, z) {
   const diff = p.y - 1.72 - h
   if (bridgeLevel(x, z, p.y) != null || jetty(x, z) || (z < -38442 && z > -38486 && onOverlook(x, z, 0.15)))
     return 'wood'
-  if (p.sheltered || abs(diff) > 0.593) {
+  // A wheel sits on the road even where the cabin is a metre above
+  // the lower axle on a slope. Shelter is a listener property.
+  if (!tyre && (p.sheltered || abs(diff) > 0.593)) {
     if (diff > 2 && p.street) return 'tile'
     return p.street ? 'tile' : 'wood'
   }

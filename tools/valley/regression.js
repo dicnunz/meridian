@@ -28,9 +28,27 @@ export async function audit(page) {
     step('stop at wall', 160, 'KeyW')
     landAt(40, -25236)
     step('barn', 380, 'KeyW')
+    // On the descent toward the works the grade exceeds 28 percent.
+    // Verify the original control sequence on that hill, and require
+    // a complete stop within two seconds from 44 km/h on the descent.
+    p.model = 6
     mode('drive')
+    const hill = { x: p.x, z: p.z, angle: p.heading }
     step('drive', 180, 'KeyW')
+    step('hill brake', 120, 'Space')
+    step('hill halt', 270, 'Space')
+    landAt(hill.x, hill.z, hill.angle)
+    mode('drive')
+    step('hill approach', 74, 'KeyW')
     step('brake', 120, 'Space')
+    // On level tarmac perform the three-second pull and two-second
+    // emergency stop with a front-driven road car.
+    landAt(7000, -4687.5, Math.PI / 2)
+    p.model = 0
+    mode('drive')
+    step('level pull', 180, 'KeyW')
+    step('level stop', 120, 'Space')
+    p.model = 6
     mode('fly')
     step('fly', 60, 'KeyE')
     step('fast', 60, 'KeyW ShiftLeft')
@@ -67,8 +85,10 @@ export async function audit(page) {
     result['enter house'].z < -25213,
     result['stop at wall'].z > -25222,
     result.barn.z < -25250,
-    result.brake.v < 0.1,
-    result.drive.v > 10,
+    Math.abs(result.brake.v) < 0.1 && result['hill approach'].v > 10,
+    result.drive.v > 19 && Math.abs(result['hill brake'].v) < result.drive.v * 0.64 &&
+      Math.abs(result['hill halt'].v) < 0.1,
+    result['level pull'].v > 15 && Math.abs(result['level stop'].v) < 0.1,
     result.fly.y > 200,
     result.fast.v > 700,
     result.land.mode === 'walk',
@@ -79,6 +99,7 @@ export async function audit(page) {
     result.seam.x < 0,
   ]
   console.log('Motion checks', checks)
+  console.log('Braking runs (m/s)', ['drive', 'hill brake', 'hill halt', 'hill approach', 'brake', 'level pull', 'level stop'].map(k=>result[k].v.toFixed(2)))
   const contacts = await doors(page)
   console.log('Parking, nearby actions and direct links', contacts.summary)
   await page.evaluate(() => {

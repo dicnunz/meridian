@@ -13,12 +13,14 @@ export const chassis = [
 const ratios = [0.201, 0.112, 0.074, 0.054, 0.042, 0.034]
 const shifts = [10.9, 19.6, 29.8, 40.9, 52.8, Infinity]
 export function gearbox(p) {
+  if (p.dynamics && !p.cruise) return p.dynamics.gear
   const speed = (Math.abs(p.v) * 58) / chassis[p.model][0]
   let index = 0
   while (index < 5 && speed >= shifts[index]) index++
   return index
 }
 export function revs(p) {
+  if (p.dynamics && !p.cruise) return p.dynamics.rpm
   const speed = (Math.abs(p.v) * 58) / chassis[p.model][0]
   const index = gearbox(p)
   const shaft = speed * ratios[index]

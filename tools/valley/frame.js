@@ -5,7 +5,7 @@ export function expose(page,v,scale,passes){
    stand(v)
    if (v.cab||v.chase) {
     mode('drive')
-    p.driveCam=v.chase?1:0
+    p.driveCam=v.chase?3:0
    }
    Object.assign(s,{scale,cycle:0,fov:v.fov||60,lamp:false})
    if(v.pose)Object.assign(p,v.pose)

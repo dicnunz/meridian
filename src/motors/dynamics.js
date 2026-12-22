@@ -76,8 +76,9 @@ export function velocity(p, w = p.dynamics) {
   const s = sin(p.heading),
     c = cos(p.heading)
   const across = w.lateral - w.yawRate * fleet[p.model].offset
-  p.vx = p.v * s + across * c
-  p.vz = -p.v * c + across * s
+  const planar = p.v * (w.run ?? 1)
+  p.vx = planar * s + across * c
+  p.vz = -planar * c + across * s
 }
 // Applied by the contact solver in world coordinates. Moment about the
 // mass centre, positive for a clockwise turn seen from above the road.
@@ -91,11 +92,14 @@ export function impulse(p, x, z, angular) {
   p.v += dv
   w.lateral += dl
   w.yawRate = clamp(w.yawRate + angular / (a.inertia * a.mass), -4.68, 4.68)
+  rockBody(w, dv, dl, p.now)
+  velocity(p, w)
+}
+export function rockBody(w, dv, dl, now) {
   w.pitchRate += clamp(dv * 0.047, -0.59, 0.59)
   w.leanRate += clamp(dl * 0.067, -0.86, 0.86)
   w.impact = max(w.impact, min(1, (dv * dv + dl * dl) * 0.019))
-  w.collisionAt = p.now
-  velocity(p, w)
+  w.collisionAt = now
 }
 function lateral(slip, peak, stiffness) {
   // A progressive shoulder and a shallow decline past peak grip.
@@ -230,8 +234,10 @@ function roll(h, a, w, ctrl, speed, pedal, brake, sport, dt, friction, grade, ro
     c0 = cos(h),
     s1 = sin(h + change),
     c1 = cos(h + change)
-  w.dx += 0.5 * dt * (speed * s0 + oldSide * c0 + along * s1 + newSide * c1)
-  w.dz += 0.5 * dt * (-speed * c0 + oldSide * s0 - along * c1 + newSide * s1)
+  // Speed and the odometer follow the inclined roadway. Project only
+  // the forward component onto the survey when updating the map.
+  w.dx += 0.5 * dt * (w.run * (speed * s0 + along * s1) + oldSide * c0 + newSide * c1)
+  w.dz += 0.5 * dt * (-w.run * (speed * c0 + along * c1) + oldSide * s0 + newSide * s1)
   w.yawRate = angular
   w.lateral = side
   w.ax = approach(w.ax, clamp(ax, -17, 13), 12.7, dt)
@@ -266,7 +272,10 @@ export function dynamics(p, dt, throttle, right, brake, quick, grade = 0, roughn
   w.rough = approach(w.rough, roughness, 13.2, dt)
   const rain = clamp(p.rainLevel || 0)
   const wetGrip = p.snow ? 0.53 : 0.19
-  const friction = a.grip * (1 - wetGrip * rain) * (1 - (0.285 + 0.188 * rain) * w.rough)
+  // The component of weight normal to the contact patch falls on
+  // grades. Also handle a step in the survey without a zero divisor.
+  w.run = sqrt(max(0.074, 1 - grade * grade))
+  const friction = w.run * a.grip * (1 - wetGrip * rain) * (1 - (0.285 + 0.188 * rain) * w.rough)
   w.traction = friction
   const steps = ceil(dt * 240 - 1e-9)
   const h = dt / max(1, steps)

@@ -76,6 +76,8 @@ function motorPool(mat) {
     obj.userData.rigidRadius = shape.radius || 3.3
     obj.userData.wheels.set(Math.cos(spin), Math.sin(spin), parked ? -1 : brake ? 1 : 0)
     obj.userData.colour(id)
+    obj.userData.load = null
+    obj.userData.warp = 0
     obj.userData.steering = steering
     obj.userData.inCoach = false
     obj.userData.indicator = 0
@@ -91,10 +93,14 @@ function motorPool(mat) {
       const track = build?.width ? build.width * 0.39 : halfTrack(type)
       const u = (dz * track) / station,
         v = (-dx * track) / station
-      let high = floor(x + dx + u, z + dz + v) + floor(x - dx + u, z - dz + v)
-      let low = floor(x + dx - u, z + dz - v) + floor(x - dx - u, z - dz - v)
-      roll = Math.atan((high - low) / (4 * track))
-      y = (high + low) * 0.25
+      const fl = floor(x + dx + u, z + dz + v)
+      const rl = floor(x - dx + u, z - dz + v)
+      const fr = floor(x + dx - u, z + dz - v)
+      const rr = floor(x - dx - u, z - dz - v)
+      slope = (fl + fr - rl - rr) / (4 * station)
+      roll = Math.atan((fl + rl - fr - rr) / (4 * track))
+      y = (fl + rl + fr + rr) * 0.25
+      obj.userData.warp = Math.min(0.071, Math.max(-0.071, (fl + rr - fr - rl) * 0.25))
     }
     obj.position.set(x, y, z)
     obj.rotation.set(-Math.atan(slope), angle, roll + lean, 'YXZ')
@@ -218,20 +224,21 @@ export function life(cast) {
         0,
         p.wheelTravel || 0,
         p.braking,
-        p.steer * 0.376,
-        rider ? coachLean(p) : -p.roll * 0.64,
+        p.dynamics?.steering ?? p.steer * 0.376,
+        rider ? coachLean(p) : p.dynamics ? 0 : -p.roll * 0.81,
         false,
         motorway ? contactPatch(motorway) : null,
         rider ? roadModel(8, 2, false, true) : null,
       )
       if (rider) coach = body
+      else body.userData.load = p.dynamics
       body.userData.inCoach = rider && p.driveCam === 2
       body.userData.indicator =
         p.cruise?.urban || p.cruise?.motorway || p.cruise?.canal
           ? p.cruise.direction
           : (p.assist?.direction ?? blink(p.cruise?.guide, t))
       lights.vehicle(focus, body, angle, rider ? 8 : p.model, d, p.braking)
-      const paved = motorway || inTraffic(p) || streetEdge(p.x, p.z) < 3.113
+      const paved = motorway || p.dynamics?.rough < 0.35 || inTraffic(p) || streetEdge(p.x, p.z) < 3.113
       spray.vehicle(p.x, surface, p.z, angle, p.v, d, paved ? -body.rotation.x : null)
     }
     sideStreets(p, t)

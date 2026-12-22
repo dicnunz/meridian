@@ -175,6 +175,7 @@ export function boardAuto(p, car, eye) {
   relocated.set(car.id, clear)
   version++
   Object.assign(p, {
+    dynamics: null,
     borrow: car,
     mode: 'drive',
     x: wrap(car.x),
@@ -272,6 +273,7 @@ export function unload(p, blocked) {
         rig: null,
         zoom: 1,
         landing: true,
+        dynamics: null,
         borrow: null,
       })
       return 'Parked · X to get back in'
