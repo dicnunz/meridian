@@ -335,7 +335,7 @@ export const quickSolid = `
  uniform bool motionFinish;
  ${roofingMaterial}
 ${carriageLamp}
- uniform sampler2D oak_wood_planks,grey_roof_01,asphalt_02,boards,statusBoard,gallery,directory;
+ uniform sampler2D oak_wood_planks,asphalt_02,boards,statusBoard,gallery,directory;
  ${causeway}
  ${dial}
  ${footlights}
@@ -411,7 +411,7 @@ ${carriageLamp}
    glow=ink*(m==47.?.88:.32);
  }else if(d<130.){
    if(m==1.||m==37.)c*=texture2D(oak_wood_planks,st/2.).rgb*vec3(1.43,1.99,3.);
-   if(m==2.)c*=texture2D(grey_roof_01,st/3.).r*2.25;
+   if(m==2.)c*=texture2D(asphalt_02,st/3.).a*2.25;
    if(m==9.){
      float phase=st.x*24.;
      float weight=1.-smoothstep(1.3,3.67,fwidth(phase));

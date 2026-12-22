@@ -51,7 +51,7 @@ export const elevationSurface =
   lux +
   cityGlass +
   `
-uniform sampler2D mouldings,grey_roof_01,asphalt_02;
+uniform sampler2D mouldings,asphalt_02;
 vec2 orderUV(vec2 at,vec2 base){
    return base+vec2(.03125,.03125)*vec2(.125,.166666667)+fract(at)*vec2(.1171875,.15625);
 }
@@ -105,7 +105,7 @@ vec3 courses(float m,vec2 at,float range,vec3 albedo,inout float spec){
       albedo+=.096*seam;
       spec=m==55.?.023:.302;
    }else if(m==51.){
-      albedo*=texture2D(grey_roof_01,at*.278).r*2.454;
+      albedo*=texture2D(asphalt_02,at*.278).a*2.454;
       spec=.134;
    }else if(m==52.||m==57.){
       vec2 e=.5-abs(fract(at*.227)-.5);

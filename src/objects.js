@@ -106,7 +106,7 @@ export function solid() {
  ${homeLight}
  ${indoorLight}
  ${porchLamps}
- uniform sampler2D oak_wood_planks,grey_roof_01,bark_brown_02,asphalt_02,boards,statusBoard,gallery,directory;
+ uniform sampler2D oak_wood_planks,bark_brown_02,asphalt_02,boards,statusBoard,gallery,directory;
  ${causeway}
  ${dial}
  ${footlights}
@@ -134,7 +134,7 @@ export function solid() {
  if(m==66.)emission=hearth(st);
  if(m==68.)emission=vec3(1.,.747,.391)*(.49+.79*(1.-day));
  if(m==1.)c*=texture2D(oak_wood_planks,st/2.).rgb*vec3(1.43,1.99,3.);
- if(m==2.)c*=texture2D(grey_roof_01,st/3.).r*2.25;
+ if(m==2.)c*=texture2D(asphalt_02,st/3.).a*2.25;
  if(m==3.)c*=texture2D(bark_brown_02,st/1.3).rgb*vec3(2.4,2.8,3.5);
  if(m==4.){
  vec2 board=vec2(st.x,st.y*5.);

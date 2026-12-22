@@ -278,13 +278,17 @@ async function loadTexture([n, url]) {
 }
 export async function textures() {
   await decodeMaps(files, materials, loadTexture)
-  // The field ripple needs one channel. Preserve its full resolution
-  // in the unused grass alpha to keep terrain below sixteen fragment
-  // textures with all three shadow ranges enabled.
-  const pasture = U.grass_ground.value
-  const ripple = U.aerial_grass_rock.value
+  // Both pairs have matching dimensions through every quality tier.
+  // Reuse the alpha of the opaque RGB map so solid walls and terrain
+  // both fit the WebGL2 minimum of sixteen fragment samplers.
+  packChannel('grass_ground', 'aerial_grass_rock')
+  packChannel('asphalt_02', 'grey_roof_01')
+}
+function packChannel(base, channel) {
+  const image = U[base].value
+  const detail = U[channel].value
   const canvas = document.createElement('canvas')
-  const { width, height } = pasture.image
+  const { width, height } = image.image
   canvas.width = width
   canvas.height = height
   const surface = canvas.getContext('2d', { willReadFrequently: true })
@@ -292,19 +296,19 @@ export async function textures() {
     surface.drawImage(texture.image, 0, 0, width, height)
     return surface.getImageData(0, 0, width, height).data
   }
-  const grass = read(pasture),
-    wave = read(ripple)
-  for (let i = 0; i < grass.length; i += 4) grass[i + 3] = wave[i]
-  const packed = new T.DataTexture(new Uint8Array(grass.buffer), width, height)
+  const rgba = read(image),
+    red = read(detail)
+  for (let i = 0; i < rgba.length; i += 4) rgba[i + 3] = red[i]
+  const packed = new T.DataTexture(new Uint8Array(rgba.buffer), width, height)
   packed.generateMipmaps = true
-  packed.minFilter = pasture.minFilter
-  packed.magFilter = pasture.magFilter
+  packed.minFilter = image.minFilter
+  packed.magFilter = image.magFilter
   packed.wrapT = packed.wrapS = T.RepeatWrapping
   packed.flipY = true
-  packed.anisotropy = pasture.anisotropy
+  packed.anisotropy = image.anisotropy
   packed.needsUpdate = true
-  U.grass_ground.value = packed
-  delete U.aerial_grass_rock
+  U[base].value = packed
+  delete U[channel]
 }
 export const base = `
 uniform vec3 eye,sun,boat;
