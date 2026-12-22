@@ -5,6 +5,7 @@ import { surveyImage } from '../../encode.js'
 import { setHeightMap, floor, roadGap, wrap } from '../../../src/land.js'
 import { streets } from '../../../src/roads/state.js'
 import { movements, atLane, beside } from '../../../src/roads/movements.js'
+import { projectLane } from '../../../src/roads/projection.js'
 import { roadRail } from '../../../src/roads/trestle.js'
 import { roadsideBarrier } from '../../../src/fences.js'
 const { min, max, abs, ceil, hypot } = Math
@@ -13,9 +14,10 @@ setHeightMap(surveyImage().rgba)
 const net = streets()
 const start = performance.now(),
   { lanes } = movements(net)
-const measure = { route: 0, turns: 0, bends: 0, pins: 0, samples: 0, trials: 0 }
+const measure = { route: 0, turns: 0, bends: 0, pins: 0, samples: 0, trials: 0, positions: 0 }
 const worst = {
   join: 0,
+  projection: 0,
   heading: 0,
   across: 0,
   bumper: 0,
@@ -68,6 +70,30 @@ for (let l of lanes) {
   assert.equal(l.next.prev, l)
   assert.equal(l.prev.next, l)
   measure.route += l.length
+  // Project positions in the centre of each lane and on either
+  // side of the road, including at the midpoint of every junction.
+  for (let side of [-1.52, 0, 1.52]) {
+    for (let s of [
+      0,
+      1,
+      l.start + 1,
+      31.6,
+      l.length * 0.74,
+      l.length - 105,
+      l.length - l.to.mid,
+      l.length - 0.06,
+      l.length,
+    ]) {
+      const a = atLane(l, s, p)
+      const d = projectLane(l, a.x - a.fz * side, a.z + a.fx * side, q)
+      measure.positions++
+      if (!l.to.dead && !l.from.dead) {
+        const err = max(abs(s - d.at), abs(side - d.right))
+        worst.projection = max(err, worst.projection)
+        if (err > 0.013) fault('projection', l, err)
+      }
+    }
+  }
   const c = l.to
   const a = atLane(l, l.length, p),
     b = atLane(l.next, 0, q)

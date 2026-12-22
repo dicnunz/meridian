@@ -81,6 +81,7 @@ function motorPool(mat) {
     obj.userData.wheels.set(Math.cos(spin), Math.sin(spin), parked ? -1 : brake ? 1 : 0)
     obj.userData.colour(id)
     obj.userData.load = null
+    obj.userData.passingLoad = null
     obj.userData.dents = null
     obj.userData.warp = 0
     obj.userData.steering = steering
@@ -263,7 +264,7 @@ export function life(cast) {
         (p.mode === 'drive' && !p.cruise) || p.mode === 'tractor' || incidents.size ||
         ((p.mode === 'walk' || p.mode === 'bike') && !p.deck && !p.lift && !p.wet)
       const pass = activeRoad ? countyRoads.draw : traffic
-      pass(p, t, ({ x, z, angle, brake, seed, d: travel, speed, steer }, axis, dir, i, j, d) => {
+      pass(p, t, ({ x, z, angle, brake, seed, d: travel, speed, steer, intent, load, swing }, axis, dir, i, j, d) => {
         if (claimed(districtKey(seed))) return
         if (motorway) d = Math.hypot(d, p.y - floor(x, z))
         if (!activeRoad && d < 1.48) return
@@ -272,6 +273,10 @@ export function life(cast) {
         const h = floor(x, z) + 0.024
         if (d < 141) nearbyEngine(p, districtKey(seed), x, h, z, angle, speed, (id >> 4) & 7)
         const chassis = cars.place(x, z, angle, h, id, Math.hypot(d, p.y - h), travel, brake, steer || 0)
+        chassis.userData.passingLoad = load
+        const direction = intent || (Math.abs(swing || 0) > 0.183 ? Math.sign(swing) : 0)
+        if (direction && (t + seed * 0.021) % (0.704 + (seed % 7) * 0.016) < 0.364)
+          chassis.userData.indicator = direction
         const eye = U.eye.value
         const dist = chase || p.mode === 'bike' || p.footView ? Math.hypot(x - eye.x, z - eye.z) : d
         lights.vehicle(eye, chassis, angle, (id >> 4) & 7, dist, brake)

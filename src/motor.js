@@ -74,7 +74,7 @@ export function motion(ob, body) {
     U.motorCentre.value.copy(ob.position).sub(U.eye.value)
     U.drive.value = state.wheels
     U.steering.value = state.steering || 0
-    const load = state.load
+    const load = state.load || state.passingLoad
     U.chassisLoad.value.set(
       load?.bodyPitch || 0,
       load?.bodyLean || 0,

@@ -5,9 +5,13 @@
 import assert from 'node:assert/strict'
 import { setup } from './road.js'
 import { C, floor, wrap } from '../../src/land.js'
+import { atLane } from '../../src/roads/movements.js'
+import { service } from '../../src/roads/pulse.js'
+import { streets } from '../../src/roads/state.js'
 import { pumpBlocks } from '../../src/works/yardstick.js'
 import { shoreline as E } from '../../src/works/bounds.js'
 import { roadsideBarrier } from '../../src/fences.js'
+import { movementInput } from '../../src/movementInput.js'
 import { throttle, advanceGround } from '../../src/motors/contact.js'
 import { roadStep, physicalTraffic, resetRoad } from '../../src/motors/physical.js'
 import { incidents, occupiesIncident, obstruction } from '../../src/motors/claims.js'
@@ -46,16 +50,31 @@ function tick(p, dt, brake) {
   advanceGround(p, dt, block, roadStep)
   assert(Number.isFinite(p.x + p.z + p.v + p.heading + p.dynamics.yawRate))
 }
-let earliest = 1e4,
-  latest = 0,
-  slow = 1e4,
+const { lanes } = service(streets())
+// Advance 43 m up the opposing side of an eastbound car, leaving
+// one headlight exposed to produce both yaw and panel damage.
+const trunk = lanes[428]
+const contactStation = 968.59 + 43.15,
+  registration = 11527
+const approach = atLane(trunk, contactStation)
+const east = Math.atan2(approach.fx, -approach.fz)
+let earliest = Infinity,
+  latest = -Infinity,
+  slow = Infinity,
   fast = 0
 for (const hz of [24, 30, 48, 60, 90, 100, 120, 144, 240]) {
-  const p = driver(7000, -4687.5 + 2.74, -PI / 2, 18, 0, 15)
-  for (let i = 0; i < hz * 5; i++) tick(p, 1 / hz, i > 2.63 * hz)
-  const e = incidents.get(p.rub?.other)
+  const p = driver(approach.x - 0.7 * approach.fz, approach.z + 0.7 * approach.fx, east - PI, 18, 0, 15)
+  const input = movementInput(new Set(), { x: 0, y: 0 })
+  let hit
+  for (let i = 0; i < hz * 5; i++) {
+    input.advance(((i + 1) * 1000) / hz, 1 / hz, (dt) => tick(p, dt, i > 2.63 * hz))
+    if (p.rub && (!hit || hit.force < p.rub.force)) hit = p.rub
+  }
+  assert.equal(hit.other, p.rub.other)
+  assert(hit.force > 18)
+  const e = incidents.get(hit.other)
   assert.equal(incidents.size, 1)
-  assert.equal(e.uid, 1000024404)
+  assert.equal(e.uid, 1000000000 + registration)
   assert.equal(e.v, 0)
   assert.equal(p.v, 0)
   assert.equal(p.dents.length, 1)
@@ -64,23 +83,37 @@ for (const hz of [24, 30, 48, 60, 90, 100, 120, 144, 240]) {
   assert(p.dents[0].depth > 0.204 && p.dents[0].depth < 0.281)
   assert(e.dents[0].nz < -0.99 && p.dents[0].nz < -0.99)
   assert(powered(p.dents, 0.73, 2.282) && !powered(p.dents, -0.73, 2.282))
-  assert(abs(e.body.heading - PI / 2) > 0.047)
+  assert(abs(e.body.heading - east) > 0.047)
   assert(!overlap(p.dynamics.hull, e.body, {}))
   assert(occupiesIncident(e.body.x, e.y + 1.721, e.body.z, 0.261))
   assert(!occupiesIncident(e.body.x, e.y + 5.774, e.body.z, 0.261))
   assert(obstruction(e.body.x - 14, e.y, e.body.z, 1, 0, 1) < 12)
-  assert(!county.cars.has(24404))
+  assert(!county.cars.has(registration))
   earliest = min(earliest, p.x)
   latest = max(latest, p.x)
-  slow = min(slow, p.rub.force)
-  fast = max(fast, p.rub.force)
+  slow = min(slow, hit.force)
+  fast = max(fast, hit.force)
 }
 assert(latest - earliest < 0.13 && fast - slow < 0.336)
 console.log('Offset head-on across 9 input rates', [earliest, latest, slow, fast].map(round))
 const stopped = roadStats.shunts
 const totals = []
-for (const x of [7000, C / 2 - 2.12, -C / 2 + 0.04]) {
-  const p = driver(x, -4687.5 + 2.04)
+function seam(x) {
+  const lane = lanes[6688]
+  let a = 0,
+    b = lane.length
+  for (let k = 0; k < 46; k++) {
+    const s = 0.5 * (a + b)
+    if (wrap(atLane(lane, s).x - x) > 0) b = s
+    else a = s
+  }
+  assert(abs(wrap(atLane(lane, b).x - x)) < 1e-6)
+  return [lane, b]
+}
+for (const [lane, station] of [[trunk, contactStation], seam(C / 2 - 2.12), seam(-C / 2 + 0.04)]) {
+  const q = atLane(lane, station),
+    x = wrap(q.x)
+  const p = driver(x, q.z, Math.atan2(q.fx, -q.fz))
   const hz = 48
   let last = new Map(),
     high = 0,
@@ -89,11 +122,14 @@ for (const x of [7000, C / 2 - 2.12, -C / 2 + 0.04]) {
     passed = false,
     waited = 0
   for (let i = 0; i < hz * 164; i++) {
-    if (i === hz * 120) p.z += 12
+    if (i === hz * 120) {
+      p.x = wrap(p.x - 12 * q.fz)
+      p.z += 12 * q.fx
+    }
     tick(p, 1 / hz, true)
     // Rendering can round down the sum of several physics time slices.
     county.sample(p, p.now - 1e-10)
-    const cars = [...county.cars.values()].filter((a) => a.dir === 1 && !a.axis)
+    const cars = [...county.cars.values()].filter((a) => a.lane === lane.key)
     const queue = cars.filter((a) => a.speed < 0.412)
     held = max(held, queue.length)
     for (const a of cars) {
@@ -101,7 +137,7 @@ for (const x of [7000, C / 2 - 2.12, -C / 2 + 0.04]) {
         const [px, pz] = last.get(a.uid)
         high = max(high, hypot(wrap(px - a.x), pz - a.z) * hz)
       }
-      const gap = wrap(p.x - a.x)
+      const gap = station - a.at
       if (i > hz * 120 && a.uid === first && gap < 0) passed = true
       if (i < hz * 120 && gap > 0 && gap < 8 && a.speed < 0.41) {
         first ??= a.uid

@@ -1,3 +1,5 @@
+import { service } from './roads/pulse.js'
+import { streets as streetPlan } from './roads/state.js'
 import { physicalTraffic } from './motors/physical.js'
 import { preparePlant } from './works/town.js'
 import { pumpInterior } from './works/yardstick.js'
@@ -133,6 +135,9 @@ async function init() {
     await height
     await showStage('Building the landscape')
     terrain()
+    await showStage()
+    // Assemble the junction clocks before the first moving frame.
+    service(streetPlan())
     await showStage()
     outcrop()
     cascade()
@@ -556,7 +561,7 @@ async function init() {
         )
         U.torchRay.value.set(Math.cos(pitch) * sin, Math.sin(pitch), -Math.cos(pitch) * cos)
       }
-      projectLights(U,p,slope)
+      projectLights(U, p, slope)
       p.sheltered = pumpInterior(p) || insideLaunch(p) || inArcade(p) || dryBoat(p) || sheltered(p)
       fieldwork(p, clock, fast)
       mill(p, clock, fast, settings.weather)
