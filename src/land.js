@@ -1,5 +1,6 @@
 import { widening } from './roads/headland.js'
 import { distance as streetGap } from './roads/tiles.js'
+import { skyline } from './downtown/zoning.js'
 import { buildGrade, roadHeight } from './roads/grade.js'
 import { useAlignment, streets, builtUp } from './roads/state.js'
 import {bySiding,sidingLift} from './works/approach.js'
@@ -256,6 +257,12 @@ export function townSeed(i, j) {
   return rng((hash(mod(i, 64), j, 151) * 1e9) | 0)
 }
 export function blocksOf(i, j, r = townSeed(i, j)) {
+  const blocks = foundations(i, j, r)
+  const network = streets()
+  if (network && blocks.length) skyline(network, i, j, blocks)
+  return blocks
+}
+export function foundations(i, j, r = townSeed(i, j)) {
   const blocks = []
   if (!urban(i, j)) return blocks
   let tiers = 3 + Math.floor(4 * r())

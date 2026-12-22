@@ -89,14 +89,17 @@ function measure(lot, i, j) {
 export function concourses(i, j) {
   const id = i + j * 128
   if (rows.has(id)) return rows.get(id)
-  const cells = new Map()
-  if (urban(i, j))
-    for (const lot of blocksOf(i, j)) {
-      const d = measure(lot, i, j)
-      if (d) cells.set(lot.u * 16 + lot.v, d)
-    }
-  connect(cells)
+  const cells = blocksToRooms(i, j, urban(i, j) ? blocksOf(i, j) : [])
   rows.set(id, cells)
+  return cells
+}
+export function blocksToRooms(i, j, lots) {
+  const cells = new Map()
+  for (const lot of lots) {
+    const d = measure(lot, i, j)
+    if (d) cells.set(lot.u * 16 + lot.v, d)
+  }
+  connect(cells)
   return cells
 }
 export function premise(i, j, u, v) {

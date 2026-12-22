@@ -1,6 +1,8 @@
-// Civic landmarks sit on a few existing towers in each town. Never
+// Civic landmarks sit on the most prominent commercial roofs. Never
 // take away a planted roof, a lobby or a lift, or change the commercial
 // block plan between the close, medium and long views.
+import { streets } from '../roads/state.js'
+import { districtOf } from '../roads/growth.js'
 import { ground, hash } from '../land.js'
 import { towerStyle, premise } from '../cityPlans.js'
 const { abs, sin, cos, min, max, round, floor, sign, PI, pow } = Math
@@ -20,8 +22,12 @@ export function crests(blocks, i, j) {
   const seed = hash(i & 63, j, 6715)
   const style = floor(hash(i & 63, j, 7231) * 8)
   const ordered = []
-  // Thin roofline districts still get one landmark, the busiest a
-  // secondary pair with related materials and very different proportions.
+  // A quiet market town or an outlying residential street may not
+  // have a skyline at all. Keep the metropolitan skyline legible at
+  // a distance instead of putting a spire every few hundred metres.
+  const ward = districtOf(streets(), i, j)
+  const scale = ward?.density ?? 1
+  if (ward && scale < 0.196 + 0.243 * seed) return new Map()
   for (let t of blocks) {
     if (t.h < 24.875) continue
     const { key, type } = towerStyle(t, i, j)
@@ -31,7 +37,8 @@ export function crests(blocks, i, j) {
   }
   ordered.sort((a, b) => b.rank - a.rank)
   const result = new Map()
-  let maxCount = seed < 0.25 || blocks.length < 34 ? 1 : seed < 0.73 || blocks.length < 66 ? 2 : 3
+  const maxCount =
+    scale < 0.462 || seed < 0.25 || blocks.length < 34 ? 1 : seed < 0.73 || blocks.length < 66 ? 2 : 3
   for (let { t, key, type, n } of ordered) {
     const r = result.size
     if (r >= maxCount) break
@@ -49,7 +56,8 @@ export function crests(blocks, i, j) {
     const family = r === 0 ? style : (style + 3 + r + (key % 2)) % 8
     const body = Math.sqrt(w * d)
     const aim = r === 0 ? min(118, 40 + body * 1.49 + 44 * n) : min(61, 12 + body * 0.877 + 19 * n)
-    const height = 3.55 * max(5, round(min(aim, max(27, body * 10.9 - t.h)) / 3.55))
+    const extent = min(aim * (ward ? 0.109 + 0.951 * scale : 1), max(27, body * 10.9 - t.h), 265 - t.h)
+    const height = 3.55 * max(5, round(extent / 3.55))
     const gain = t.h + height
     if (y + height + 20 > 991) continue
     const col = palette[(key + style) & 7]

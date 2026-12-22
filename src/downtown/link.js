@@ -8,7 +8,7 @@ export const halfDeck = 2.031
 export const walkWidth = 1.529
 export function connect(cells) {
   for (const left of cells.values()) {
-    if (!left.lift || left.side !== -1) continue
+    if (!left.lift || left.side !== -1 || left.walkway === false) continue
     const to = left.u === -1 ? 1 : left.u + 1
     const right = cells.get(to * 16 + left.v)
     if (!right?.lift || right.side !== 1) continue
