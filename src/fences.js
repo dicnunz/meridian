@@ -1,7 +1,7 @@
 // Build physical and visible roadside furniture from the same records.
 // A drawing patch owns a feature by its first post. Collision streams
 // independently, even when the car has moved beyond the last rendered tile.
-import { ribbonClearance, ribbonPaving } from './ribbon/survey.js'
+import { ribbonClearance, ribbonPaving,branchGap } from './ribbon/survey.js'
 import { bySiding } from './works/approach.js'
 import { setback, infrastructure } from './parkway/rightOfWay.js'
 import { inBorough } from './bell/survey.js'
@@ -45,6 +45,7 @@ export const barrier = 1,
 const services = new Map()
 let current, survey
 function reserved(x, z, pad = 1.32, sign=false) {
+  if(branchGap(x,z,20)<(sign?6.46:6.784)+pad)return true
   if (!sign && (ribbonClearance(x, z, pad) || ribbonPaving(x, z, pad))) return true
   if (bySiding(x, z, pad + 1.23) || inBorough(x, z, pad + 17) || jetty(x, z, pad + 1)) return true
   if (z > 49830 && southApron(x, z, pad + 0.1)) return true

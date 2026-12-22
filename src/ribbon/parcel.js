@@ -3,6 +3,7 @@
 // Twelve bytes describe the plan and the resulting street elevation.
 // Neighbouring streets on the far side of the join are in the same
 // local frame. Evaluate heights only for a parcel in sight of a person.
+import { alongLane } from '../lanes/axis.js'
 import { metre } from '../roads/chain.js'
 import { wrapDelta } from '../roads/frame.js'
 const { abs, max, min, hypot, imul, round } = Math
@@ -56,13 +57,14 @@ export function recover(net, data, k, id, p = {}) {
           : kind === 'villa'
             ? 1 + (seed & 1)
             : seed % 3
-  const lot = metre(net.edges[edge], t, (yard + d * 0.5) * side, p)
+  const locate = net.lane ? alongLane : metre
+  const lot = locate(net.edges[edge], t, (yard + d * 0.5) * side, p)
   lot.x = wrapDelta(lot.x)
   lot.a = -side * lot.dx
   lot.b = side * lot.dz
   lot.edge = edge
   lot.id = id
-  lot.source = 'artery'
+  lot.source = net.lane ? 'lane' : 'artery'
   lot.t = t
   lot.side = side
   lot.sector = sector

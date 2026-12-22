@@ -1,3 +1,4 @@
+import {lanePacket} from './lanes/table.js'
 import { ribbonPacket } from './ribbon/table.js'
 import { roadPacket } from './roads/table.js'
 import { receive } from './preparation.js'
@@ -92,6 +93,7 @@ export function districtQueue(pixels, refresh) {
         field: pixels,
         roads: roadPacket,
         ribbon: ribbonPacket,
+        lanes:lanePacket,
         supplies: (navigator.deviceMemory || 8) > 2 ? furnitureData : null,
       })
     } catch (error) {

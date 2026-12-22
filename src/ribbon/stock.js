@@ -2,9 +2,11 @@
 // setbacks of the private lots. The same station range owns a fixture
 // in the lamp, pedestrian, planting and close-geometry passes.
 import { subdivision, ribbonTile } from './town.js'
-import { survey, parcelIndex, ribbonPaving } from './survey.js'
+import { survey, parcelIndex, ribbonPaving, branchGap } from './survey.js'
 import { stride } from './parcel.js'
 import { X, Z, wrapDelta } from '../roads/frame.js'
+import { alongLane } from '../lanes/axis.js'
+import { nearestLane } from '../lanes/near.js'
 import { metre } from '../roads/chain.js'
 import { distance } from '../roads/tiles.js'
 import { rule } from '../roads/priority.js'
@@ -12,7 +14,7 @@ import { ground, hash, raw, roadGap, developed } from '../land.js'
 import { frontAt, point } from '../counties/lots.js'
 import { doorway, pigments } from '../counties/shell.js'
 import { setback } from '../parkway/rightOfWay.js'
-const { ceil, abs, min, max, round, floor, sin, cos, hypot } = Math
+const { ceil, abs, min, max, round, floor } = Math
 const kinds = ['trough', 'bin', 'hydrant', 'rack', 'post', 'trough', 'bin', 'bill']
 const plant = new WeakMap()
 function seedOf(id, k) {
@@ -36,17 +38,38 @@ function midpoint(d, j, b) {
 }
 // A plot emits the furniture nearest its door. Keep the rank of a
 // lamp independent from the number of doors on the opposite bank.
+function frontage(d, j, b, step) {
+  const limit = b.w * 0.5 + 12.378
+  const s = b.t + step * limit
+  if (j < d.count || j >= d.total) return s
+  const k = stride * j
+  const side = d.data[k + 7] & 128 ? 1 : -1
+  if (b.edge !== d.data[k] + ((d.data[k + 1] & 31) << 8) || b.side !== side) return s
+  const cut = midpoint(d, j, b)
+  return step > 0 ? min(cut, s) : max(cut, s)
+}
 function fittings(d, b, put, tree) {
+  const branch = b.source === 'lane'
   const net = d.net,
-    e = net.edges[b.edge]
+    e = (branch ? d.lanes : net).edges[b.edge]
   const side = b.side
-  const line = d.walk.lines[b.edge].routes[side > 0 ? 1 : 0].find((r) => b.id <= r.last)
-  const left = b.id === line.first ? line.from : midpoint(d, b.id - 1, b)
-  const right = b.id === line.last ? line.to : midpoint(d, b.id + 1, b)
+  const line = branch
+    ? { from: 0, to: e.length, id: 50000 + e.id * 2 + (side > 0 ? 1 : 0) }
+    : d.walk.lines[b.edge].routes[side > 0 ? 1 : 0].find((r) => b.id <= r.last)
+  const left = branch
+    ? frontage(d, b.id - 1, b, -1)
+    : b.id === line.first
+      ? line.from
+      : midpoint(d, b.id - 1, b)
+  const right = branch
+    ? frontage(d, b.id + 1, b, 1)
+    : b.id === line.last
+      ? line.to
+      : midpoint(d, b.id + 1, b)
   const size = line.to - line.from
-  const ward = seedOf(e.id, 303)
-  const compact = label(ward, 0) < 0.31
-  const space = compact ? 28.04 : 32.65
+  const ward = seedOf(e.id, branch ? 599 : 303)
+  const compact = label(ward, 0) < (branch ? 0.718 : 0.31)
+  const space = branch ? 27.618 + 12.6 * label(ward, 12) : compact ? 28.04 : 32.65
   const n = max(1, round(size / space))
   const pitch = size / n
   const shift = side * min(pitch * 0.156, 4.46)
@@ -63,12 +86,22 @@ function fittings(d, b, put, tree) {
     const leafy = kind === 'grid'
     if (!light && b.kind === 'works' && abs(t - b.t) < b.w * 0.296) return
     if (!light && !leafy && abs(t - b.t + side * entry) < 1.473) return
-    if (nextToSign(e, t, side, leafy ? 5.814 : 2.17)) return
-    const offset = leafy ? 5.431 : light ? 5.197 : 5.446
-    const q = metre(e, t, offset * side)
+    if (!branch && nextToSign(e, t, side, leafy ? 5.814 : 2.17)) return
+    const offset = (leafy ? 5.431 : light ? 5.197 : 5.446) - (branch ? 1.375 : 0)
+    const q = (branch ? alongLane : metre)(e, t, offset * side)
     const x = b.x + wrapDelta(q.x - b.x),
       z = q.z
-    if (distance(net, x, z, 14, e) < 11.31) return
+    if (branch) {
+      if (min(t, e.length - t) < 14.316 || abs(q.curve) > 0.031462) return
+      if (
+        distance(net, x, z, 16) < 12.803 ||
+        nearestLane(d.lanes.grid, x, z, 13, e.id) < (leafy ? 9.57 : 8.73)
+      )
+        return
+    } else {
+      if (branchGap(x, z, 9.8) < (leafy ? 8.724 : 6.721)) return
+      if (distance(net, x, z, 14, e) < 11.31) return
+    }
     const y = ground(x, z)
     if (y < 4.032 || raw(x, z) < 3.916 || !ribbonPaving(x, z)) return
     if (setback(x, z, 2.66, light || leafy ? 10.7 : 3.17, y)) return
@@ -94,10 +127,13 @@ function fittings(d, b, put, tree) {
   for (let j = lo; j < hi; j++) {
     const seed = seedOf(line.id, 93 + j)
     const at = line.from + pitch * (j + 0.5) + shift
-    if (size >= 23 || b.kind === 'shops' || label(seed, 11) < 0.355) site(at, pole, seed, 1)
+    const lamp = branch
+      ? label(seed, 11) < (b.kind === 'shops' ? 0.925 : 0.727)
+      : size >= 23 || b.kind === 'shops' || label(seed, 11) < 0.355
+    if (lamp) site(at, pole, seed, 1)
     const flanking = (j + side) % 2 === 0
     const treeAt = at + pitch * (flanking ? -0.322 : 0.321)
-    const binAt = at + pitch * (flanking ? 0.247 : -0.236)
+    const binAt = at + pitch * (flanking ? (branch ? 0.209 : 0.247) : branch ? -0.194 : -0.236)
     const industry = b.kind === 'works'
     if (label(seed, 1) < (industry ? 0.151 : lush)) site(treeAt, 'grid', seedOf(seed, 2), 1)
     if (label(seed, 3) < (b.kind === 'shops' ? 0.711 : industry ? 0.234 : 0.386)) {

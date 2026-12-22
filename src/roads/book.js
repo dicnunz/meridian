@@ -10,6 +10,7 @@ const { round, floor, min, max, abs } = Math
 // Two one-byte approach records per reference. The remaining strip
 // fits both rural right-of-way and the clearance at the tightest merge.
 import { signStart, engrave } from '../ribbon/pages.js'
+import { expandAtlas, localStreets } from '../lanes/pages.js'
 import { survey } from '../ribbon/survey.js'
 export { signStart }
 export const refStart = 2048 * 1024,
@@ -25,15 +26,17 @@ export function roadBook(net, towns = null) {
   const { tiles, edges } = net
   const origin = refStart + 3 * tiles.spans.length
   const used = origin + 2 * net.values.length
-  const book = new Uint8Array(2048 * 2048 * 4)
-  if (used > signStart || signStart * 4 + 2 * tiles.spans.length > book.length)
+  const plans = survey()?.net === net ? survey() : null
+  const lanes = plans?.lanes
+  const book = expandAtlas(2048 * 2048, lanes)
+  if (used > signStart || signStart * 4 + 2 * tiles.spans.length > 2048 * 2048 * 4)
     throw Error('Surface atlas overflow')
   if (towns)
     for (let row = 0; row < 1024; row++) {
       const base = row * 4096
       book.set(towns.subarray(base, base + 4096), base * 2)
     }
-  const walk = survey()?.net === net ? survey().walk : null
+  const walk = plans?.walk
   if (walk) walk.layout = engrave(book, origin, walk, used)
   const cursor = (at, ptr, flags) => {
     book[at] = ptr
@@ -90,5 +93,6 @@ export function roadBook(net, towns = null) {
       pair(at + 4, h, round(g[i] * gScale) + 128 + 256 * (round(b[i] * bScale) + 128))
     }
   }
+  localStreets(book, lanes)
   return book
 }

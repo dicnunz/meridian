@@ -2,7 +2,7 @@ import { widening } from './roads/headland.js'
 import { distance as streetGap } from './roads/tiles.js'
 import { skyline } from './downtown/zoning.js'
 import { buildGrade, roadHeight } from './roads/grade.js'
-import { prepareRibbon, ribbonClearance, ribbonPaving } from './ribbon/survey.js'
+import { prepareRibbon, ribbonClearance, ribbonPaving, branchGap } from './ribbon/survey.js'
 import { useAlignment, streets, builtUp } from './roads/state.js'
 import {bySiding,sidingLift} from './works/approach.js'
 import {pumpFoot,pumpReserve} from './works/yardstick.js'
@@ -95,7 +95,7 @@ export const lane = (x, z) => x - shift(z) - X * Math.round((x - shift(z)) / X)
 export function roadGap(x,z) {
   const net=streets()
   if(net){
-    const s=streetGap(net,x,z,36)
+    const s=Math.min(streetGap(net,x,z,36),branchGap(x,z)+1.375)
     if(Math.abs(z)>49943&&s<35.99)return Math.max(0,s-widening(50000-Math.abs(z)))
     return s
   }
@@ -124,10 +124,10 @@ export function elevation(x, z) {
 }
 import { carve, reserve, sculpted, shadeForest, protectedLand, falls } from './ravine.js'
 let pixels
-export function setHeightMap(p, {legacy=false,packet,ribbon}={}) {
+export function setHeightMap(p, {legacy=false,packet,ribbon,lanes}={}) {
   fillRidge(p)
   useAlignment(legacy,packet)
-  prepareRibbon(streets(),ribbon)
+  prepareRibbon(streets(),ribbon,lanes)
   pixels = p
   if(streets())buildGrade(streets(),raw)
   resetGlades()

@@ -1,3 +1,4 @@
+import {streetFinish}from './lanes/paint.js'
 import { dishShade } from './dishShade.js'
 import { surfaceLighting } from './materialResponse.js'
 import { footlights } from './downtown/paving.js'
@@ -28,6 +29,7 @@ ${soilSampler}
 ${roadSurfaces}
 ${shingle}
 ${paving}
+${streetFinish}
 uniform bool motionPaving;
 ${dishShade}
 void beach(inout vec3 c,vec2 p,float h,float d,vec3 normal){
@@ -81,6 +83,7 @@ void main(){
  vec3 ray=vPos/max(.001,d);
  vec2 r=roads(p),waypoint=pavement(p);
  float dist=min(abs(waypoint.x),abs(waypoint.y));
+ float vergeDist=min(dist,laneHit.x+1.375);
  float aa=clamp(fwidth(dist),.031,20.);
  vec3 c;
  vec3 extra=vec3(0.);
@@ -124,7 +127,7 @@ void main(){
      extra=vec3(.483,.354,.212)*(1.-day)*city*block*(1.-smoothstep(410.,1990.,d));
      if(flag>.5)c=boulevardFar(c,boulevards(floor((p-r)/vec2(X,Z)+.5),r,d),p,r,d,extra);
    }
-   float road=1.-smoothstep(2.4,9.2,dist);
+   float road=1.-smoothstep(2.4,9.2,vergeDist);
    c=mix(c,vec3(.357,.36,.348),.77*road);
    finish(atmos(min(min(receiverShadow(vPos),civilShade(p,h,d)),min(townShade(p,r,d),linenShade(vPos)))*lit(c)+extra+nightRoutes(p,r,waypoint,h,d),vPos),1.);
    return;
@@ -218,7 +221,7 @@ void main(){
    c=landCrop(k);
    c=mix(c,vec3(.178,.26,.119),smoothstep(.525,.635,terr.y));
    c=mix(c,aerial(p),smoothstep(55.,366.,d)*.955);
-   c=cultivation(c,p,q,k,h,terr.y,dist,d,vec3(.39));
+   c=cultivation(c,p,q,k,h,terr.y,vergeDist,d,vec3(.39));
    if(abs(p.x-14655.)<340.&&abs(p.y+28125.)<340.&&abs(r.x)>13.&&abs(r.y)>14.)c=vec3(.79,.68,.35);
    c=mix(c,c*vec3(1.28,.85,.67)+vec3(.049,.025,.0),autumn(p));
    c=mix(c,vec3(.42,.42,.42),smoothstep(225.,510.,h));
@@ -230,7 +233,7 @@ void main(){
    vec4 way=cityFlag>.5?boulevards(cell,r,d):vec4(500.,500.,0.,-1.);
    float city=(1.-smoothstep(7.23,8.44,max(coord.x-352.,coord.y-308.)))*cityFlag;
    float tar=.32;
-   if(d<160.&&dist<11.)tar=groundTex(asphalt_02,p,6.).r*.81+.064;
+   if(d<160.&&vergeDist<11.)tar=groundTex(asphalt_02,p,6.).r*.81+.064;
    c=mix(c,vec3(.43,.47,.175)*(1.+grain),1.-smoothstep(8.,15.,dist));
    c=mix(c,vec3(.47,.435,.399)*(1.+grain),1.-smoothstep(5.,6.5,dist));
    if(motionPaving&&h>390.){
@@ -243,8 +246,8 @@ void main(){
    }
    c=grazingLand(p,c,grain,d,frost(h));
    if(motionWater&&h<4.4&&d<145.&&dist>4.62)beach(c,p,h,d,normal);
-   else compactSoil(c,p,normal,h,terr.y,dist,k,d);
-   groundVariety(c,p,q,k,dist,terr.y,h,d,normal,grass_ground);
+   else compactSoil(c,p,normal,h,terr.y,vergeDist,k,d);
+   groundVariety(c,p,q,k,vergeDist,terr.y,h,d,normal,grass_ground);
    if(h>510.)c=snowTracks(c,p,grain,d);
    reserveGround(p,h,c,grain,normal);
    c=yardGround(p,c,grain,d);
@@ -296,6 +299,7 @@ void main(){
    }
    if(h>1.&&cityFlag>.5)c=esplanade(c,cell,r,p,d,dist,grain,way,grass_ground);
    if(h>1.)c=serviceWalk(c,p,dist,d,aa,grain);
+   if(h>1.&&laneTag>=0)c=branchStreet(c,vec3(tar),p,dist,d,grain,normal,ray);
    MillWay village=millSurvey(cell,p,r);
    if(h>1.&&village.edge<46.){
        float nearby=dist;
@@ -304,7 +308,7 @@ void main(){
    }
    if(atFair(p))c=fairSurface(p,c,grain,d,grass_ground);
    c=bellMouth(c,vec3(tar)*(1.-.12*storm),p,r,d,aa,grain);
-   if((city>.0||dist<9.3||way.w>0.||village.edge<9.)&&d<73.&&autoCount>0)c*=roadContact(vPos);
+   if((city>.0||vergeDist<9.3||way.w>0.||village.edge<9.)&&d<73.&&autoCount>0)c*=roadContact(vPos);
    c*=tractorAO(p)*wardContact(p);
    if(d<15.25&&shoeCount>0)c=pressSoles(c,uvw,d,grain);
    c*=clamp(.58+.72*dot(normal,sun),.56,1.12)*(.79+.25*noise(p*.00043));
@@ -313,7 +317,7 @@ void main(){
      extra+=frontYard(p,r,c,d);
      if(village.edge<26.&&h>1.)extra+=millGlow(village,d,grain);
      if(atFair(p))extra+=fairSpill(p,d,grain);
-     if(dist<19.||way.w>0.||village.edge<17.)extra+=passingLights(vPos)*.77;
+     if(vergeDist<19.||way.w>0.||village.edge<17.)extra+=passingLights(vPos)*.77;
      if(abs(p.y)>49840.&&h>1.)extra+=kerbSpill(d,smoothstep(.55,.891,storm))*(.34+.765*c);
      if(way.w>0.&&h>1.)extra+=pavementSpill(way,p,d,grain,c);
      if(cityFlag>.5&&coord.x<444.&&coord.y<390.&&h>1.)extra+=downtownSpill(way,p,r,d,grain,c);

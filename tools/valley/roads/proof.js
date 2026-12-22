@@ -1,8 +1,7 @@
 // First verify the actual WebGL program at survey points, independent
 // of the terrain LOD rings. Keep the network and all pixels local.
-import { chromium } from 'playwright'
-import { launchOptions } from '../../chromium.js'
-import { crossings } from '../../../src/roads/tarmac.js'
+import { interrogate } from './interrogate.js'
+import { walkway } from '../../../src/ribbon/curb.js'
 import { roadBook, locScale } from '../../../src/roads/book.js'
 import { C, L, stepX, stepZ, uAt, vAt, wrapDelta } from '../../../src/roads/frame.js'
 import { distance } from '../../../src/roads/tiles.js'
@@ -80,8 +79,9 @@ if (process.argv.includes('--walk')) {
         probe(p.x + ((used % 3) - 1) * C, p.z)
         const j = (used - 1) * 4
         input[j + 3] = -1
-        const track = ribbonPaving(input[j], input[j + 1])
-        landings.set(used - 1, { track, edge: e.id, s, w, u })
+        const track = walkway(walk, input[j], input[j + 1])
+        const paving = ribbonPaving(input[j], input[j + 1])
+        landings.set(used - 1, { track, paving, edge: e.id, s, w, u })
       }
     }
   }
@@ -142,145 +142,49 @@ for (let i = used; i < size * size; i++) {
   const p = atStation(e, station(e, s), offset)
   probe(p.x + ((i % 3) - 1) * C, p.z)
 }
-process.env.MERIDIAN_MESA ??= '1'
-const flags = launchOptions()
-flags.args = flags.args.filter((a) => !['--no-sandbox', '--disable-dev-shm-usage'].includes(a))
-if (flags.env) flags.env.MESA_SHADER_CACHE_MAX_SIZE = '120M'
-const browser = await chromium.launch(flags)
-try {
-  const page = await browser.newPage()
-  let received
-  await page.route('**/*', (route) => {
-    const path = new URL(route.request().url()).pathname
-    if (path === '/')
-      return route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Meridian</title>' })
-    if (path === '/record') {
-      received = route.request().postDataBuffer()
-      return route.fulfill({ body: 'ok' })
-    }
-    if (path === '/atlas' || path === '/input')
-      return route.fulfill({
-        contentType: 'application/octet-stream',
-        body: Buffer.from((path === '/atlas' ? atlas : input).buffer),
-      })
-    return route.abort()
-  })
-  await page.goto('http://127.0.0.1:41414/')
-  const results = await page.evaluate(
-    async ({ crossings, size }) => {
-      const gl = document.createElement('canvas').getContext('webgl2')
-      if (!gl || !gl.getExtension('EXT_color_buffer_float'))
-        throw Error('WebGL2 floating point surface unavailable')
-      const program = gl.createProgram()
-      function compile(kind, text) {
-        const object = gl.createShader(kind)
-        gl.shaderSource(object, text)
-        gl.compileShader(object)
-        if (!gl.getShaderParameter(object, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(object))
-        gl.attachShader(program, object)
-      }
-      compile(
-        gl.VERTEX_SHADER,
-        '#version 300 es\nvoid main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);}',
-      )
-      compile(
-        gl.FRAGMENT_SHADER,
-        '#version 300 es\nprecision highp float;precision highp int;\n' +
-          crossings +
-          '\nuniform highp sampler2D testPoints;out vec4 answer;void main(){vec4 p=texelFetch(testPoints,ivec2(gl_FragCoord.xy),0);vec2 g=pavement(p.xy);answer=p.w>0.?giveWay:vec4(g,embankment(p.xy,p.z),p.w<0.?walkStation.y:1.);}',
-      )
-      gl.linkProgram(program)
-      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
-      gl.useProgram(program)
-      function texture(side, data, at, uniform = '') {
-        gl.activeTexture(gl.TEXTURE0 + at)
-        const tex = gl.createTexture(),
-          target = gl.TEXTURE_2D
-        gl.bindTexture(target, tex)
-        gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
-        gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
-        const floating = at > 0
-        gl.texImage2D(
-          target,
-          0,
-          floating ? gl.RGBA32F : gl.RGBA8,
-          side,
-          side,
-          0,
-          gl.RGBA,
-          floating ? gl.FLOAT : gl.UNSIGNED_BYTE,
-          data,
-        )
-        if (uniform) gl.uniform1i(gl.getUniformLocation(program, uniform), at)
-        return tex
-      }
-      const [ar, p] = await Promise.all(
-        ['/atlas', '/input'].map((path) => fetch(path).then((v) => v.arrayBuffer())),
-      )
-      texture(2048, new Uint8Array(ar), 0, 'towns')
-      texture(size, new Float32Array(p), 1, 'testPoints')
-      const fbo = gl.createFramebuffer()
-      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo)
-      gl.framebufferTexture2D(
-        gl.FRAMEBUFFER,
-        gl.COLOR_ATTACHMENT0,
-        gl.TEXTURE_2D,
-        texture(size, null, 2),
-        0,
-      )
-      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw Error('target')
-      gl.viewport(0, 0, size, size)
-      const a = performance.now()
-      gl.drawArrays(gl.TRIANGLES, 0, 3)
-      const out = new Float32Array(size * size * 4)
-      gl.readPixels(0, 0, size, size, gl.RGBA, gl.FLOAT, out)
-      const time = performance.now() - a
-      const error = gl.getError()
-      if (error) throw Error('GL ' + error)
-      await fetch('/record', { method: 'POST', body: out })
-      return { time }
-    },
-    { crossings, size },
-  )
-  const heights = [],
-    offsets = [],
-    errs = []
-  const gpu = new Float32Array(received.buffer, received.byteOffset, input.length)
-  const misprint = []
-  for (let i = 0; i < markings.length; i++) {
-    const j = 4 * i
-    const [edge, side, ds, direction] = markings[i]
-    const dx = abs(gpu[j] - side),
-      dz = abs(gpu[j + 1] - ds)
-    if (!(dx < 0.038 && dz < 0.194 && direction === gpu[j + 3] && gpu[j + 2] >= 0))
-      errs.push([i, edge, side, ds, direction, ...gpu.slice(j, j + 4)])
-    misprint.push(dz)
-  }
-  for (let i = markings.length; i < used; i++) {
-    const j = 4 * i,
-      dx = abs(gpu[j]),
-      dz = abs(gpu[j + 1])
-    const dy = abs(gpu[j + 2] - truth[i * 2 + 1])
-    const d = abs(min(dx, dz) - truth[i * 2])
-    const lane = landings.get(i)
-    if (lane) {
-      if (lane.track !== gpu[j + 3] >= 0)
-        errs.push([i, lane.edge, lane.s, lane.w, lane.u, gpu[j + 3], +lane.track, dx, dz])
-    } else assert(gpu[j + 3] === 1)
-    assert(Number.isFinite(d + dy))
-    heights.push(dy)
-    offsets.push(d)
-    if (d > 0.043 || dy > 0.027) errs.push([i, input[j], input[j + 1], truth[i * 2], min(dx, dz), d, dy])
-  }
-  const pct = (arr) => {
-    arr.sort((a, b) => a - b)
-    return [0.5, 0.95, 0.99, 0.999, 1].map((p) => +arr[Math.floor((arr.length - 1) * p)].toFixed(6))
-  }
-  if (misprint.length) console.log({ marks: markings.length, error: pct(misprint) })
-  console.log({ used, results, heights: pct(heights), offsets: pct(offsets), failures: errs.length })
-  console.log(errs.slice(0, 6).map((q) => q.map((v) => +v.toFixed(4))))
-  writeFileSync('qa/lab/gpu-road.json', JSON.stringify(errs))
-  if (process.argv.includes('--strict')) assert.equal(errs.length, 0)
-} finally {
-  await browser.close()
+const { gpu, results } = await interrogate(
+  size,
+  atlas,
+  input,
+  'answer=p.w>0.?giveWay:vec4(g,embankment(p.xy,p.z),p.w<0.?walkStation.y+(laneHit.x>3.255&&laneHit.x<6.356?4.:0.):1.);',
+)
+const heights = [],
+  offsets = [],
+  errs = []
+const misprint = []
+for (let i = 0; i < markings.length; i++) {
+  const j = 4 * i
+  const [edge, side, ds, direction] = markings[i]
+  const dx = abs(gpu[j] - side),
+    dz = abs(gpu[j + 1] - ds)
+  if (!(dx < 0.038 && dz < 0.194 && direction === gpu[j + 3] && gpu[j + 2] >= 0))
+    errs.push([i, edge, side, ds, direction, ...gpu.slice(j, j + 4)])
+  misprint.push(dz)
 }
+for (let i = markings.length; i < used; i++) {
+  const j = 4 * i,
+    dx = abs(gpu[j]),
+    dz = abs(gpu[j + 1])
+  const dy = abs(gpu[j + 2] - truth[i * 2 + 1])
+  const d = abs(min(dx, dz) - truth[i * 2])
+  const lane = landings.get(i)
+  if (lane) {
+    const secondary = gpu[j + 3] > 2
+    const path = gpu[j + 3] - (secondary ? 4 : 0) >= 0
+    if (lane.track !== path || lane.paving !== (path || secondary))
+      errs.push([i, lane.edge, lane.s, lane.w, lane.u, gpu[j + 3], +lane.track, dx, dz])
+  } else assert(gpu[j + 3] === 1)
+  assert(Number.isFinite(d + dy))
+  heights.push(dy)
+  offsets.push(d)
+  if (d > 0.043 || dy > 0.027) errs.push([i, input[j], input[j + 1], truth[i * 2], min(dx, dz), d, dy])
+}
+const pct = (arr) => {
+  arr.sort((a, b) => a - b)
+  return [0.5, 0.95, 0.99, 0.999, 1].map((p) => +arr[Math.floor((arr.length - 1) * p)].toFixed(6))
+}
+if (misprint.length) console.log({ marks: markings.length, error: pct(misprint) })
+console.log({ used, results, heights: pct(heights), offsets: pct(offsets), failures: errs.length })
+console.log(errs.slice(0, 6).map((q) => q.map((v) => +v.toFixed(4))))
+writeFileSync('qa/lab/gpu-road.json', JSON.stringify(errs))
+if (process.argv.includes('--strict')) assert.equal(errs.length, 0)

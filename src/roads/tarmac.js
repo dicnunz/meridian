@@ -2,6 +2,7 @@
 // filtering. All arithmetic after cell selection is local. The end caps
 // are important: otherwise a stub would have an infinite strip of paint
 // across the street it feeds. The same chart evaluates the vertex bed.
+import { sideSurvey } from '../lanes/shader.js'
 import { walkMask } from '../ribbon/shader.js'
 import { spread } from './headland.js'
 import { stepX, stepZ, frames } from './frame.js'
@@ -12,21 +13,36 @@ export const crossings = `
 #define MERIDIAN_STREETS
 uniform highp sampler2D towns;
 vec4 siteAt(vec2 v){
-   return textureLod(towns,vec2(fract(v.x),clamp(v.y,.00005,.99995))*.5,0.);
+   ivec2 p=ivec2(vec2(fract(v.x),clamp(v.y,.00005,.99995))*1024.);
+   return texelFetch(towns,p,0);
 }
 ivec4 atlasEntry(int i){
   return ivec4(texelFetch(towns,ivec2(i & 2047,i >> 11),0)*255.+.5);
 }
 int atlasIndex(ivec4 v){ return v.r+(v.g<<8)+(v.b<<16); }
 int atlasWord(ivec2 v){ return v.x+(v.y<<8); }
-ivec2 roadCell(vec2 p,out vec2 local){
+ivec2 streetCell(vec2 p,out vec2 local,out int page){
   const vec2 cellSize=vec2(${stepX},${stepZ});
   ivec2 tile=ivec2(floor(p/cellSize));
   tile.y=clamp(tile.y,-512,511);
-  local=p-(vec2(tile)+.5)*cellSize;
+  // The whole and fractional metres of a column multiply separately.
+  // Across the hoop seam, the whole part remains exactly representable.
+  vec2 idx=vec2(tile)+.5;
+  local=p-idx*vec2(${Math.floor(stepX)}.,${stepZ});
+  local.x-=idx.x*${stepX - Math.floor(stepX)};
   ivec2 id=ivec2(((tile.x+512)&1023)+1024,tile.y+512);
   ivec4 entry=ivec4(texelFetch(towns,id,0)*255.+.5);
+  page=0;
+  if(entry.a>=128){
+    page=atlasIndex(entry);
+    if(entry.a==128)return ivec2(0);
+    entry=atlasEntry(page);
+  }
   return ivec2(atlasIndex(entry),entry.a);
+}
+ivec2 roadCell(vec2 p,out vec2 local){
+  int page;
+  return streetCell(p,local,page);
 }
 struct Road {
   vec2 pos;
@@ -179,12 +195,15 @@ void taper(inout vec3 paint,float path,float pixel,float grain){
 }
 vec4 giveWay = vec4(0.);
 ${walkMask}
+${sideSurvey}
 vec2 pavement(vec2 p){
   giveWay=vec4(0.);
   turnout=vec4(0.);
   walkStation=vec2(0.,-1.);
   vec2 local;
-  ivec2 head=roadCell(p,local);
+  int page;
+  ivec2 head=streetCell(p,local,page);
+  localSurvey(page,local,p.x);
   if(head.y==0)return vec2(36.);
   float best=36.*36.,other=best,side=36.,junction=36.,end1=36.,end2=36.;
   bool alongZ=false;

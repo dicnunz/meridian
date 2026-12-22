@@ -1,21 +1,23 @@
 import assert from 'node:assert/strict'
 import { surveyImage } from '../../encode.js'
-import { setHeightMap, ground, crop, developed, roadGap } from '../../../src/land.js'
-import { X, Z, C, cell, cellX, cellZ, wrapDelta } from '../../../src/roads/frame.js'
+import { setHeightMap, ground, crop, developed } from '../../../src/land.js'
+import { X, Z, C, wrapDelta } from '../../../src/roads/frame.js'
+import { alongLane } from '../../../src/lanes/axis.js'
 import { metre } from '../../../src/roads/chain.js'
 import { subdivision, ribbonWall, ribbonTile } from '../../../src/ribbon/town.js'
 import { survey, parcelAt, ribbonClearance, parcelIndex } from '../../../src/ribbon/survey.js'
 import { search, streetKey } from '../../../src/counties/scan.js'
 import { point } from '../../../src/counties/lots.js'
 import { property } from '../../../src/ribbon/parcel.js'
-const { min, max, hypot, abs, round, floor } = Math
+const { min, max, abs, round, floor } = Math
 const t = performance.now()
 setHeightMap(surveyImage().rgba)
 const d = survey(),
   seen = new Set()
 assert(d.count >= 36000)
 const stats = {
-  n: d.count,
+  n: d.total,
+  primary: d.count,
   cells: d.map.size,
   regions: d.regions.filter(Boolean).length,
   largest: 0,
@@ -76,7 +78,7 @@ for (let i = -32; i < 32; i++)
     for (const [idx, b] of group.plots.entries()) {
       assert(!seen.has(b.id))
       seen.add(b.id)
-      roads.add(b.edge)
+      roads.add(b.source === 'lane' ? -b.edge - 1 : b.edge)
       stats.signatures[b.kind] = (stats.signatures[b.kind] ?? 0) + 1
       const copy = other.plots[idx]
       stats.maxGradeDelta = max(
@@ -118,13 +120,18 @@ for (let i = -32; i < 32; i++)
       assert.equal(parcelIndex(foot.x, foot.z), b.id)
       assert(!ribbonWall(foot.x, ground(foot.x, foot.z) + 1.6, foot.z, 0.36))
       stats.foot++
-      const e = d.net.edges[b.edge]
+      const lane = b.source === 'lane',
+        surveyEdge = lane ? alongLane : metre
+      const e = (lane ? d.lanes : d.net).edges[b.edge]
       for (const k of [-1, 0, 1]) {
-        const p = metre(e, b.t + b.w * 0.48 * k, b.side * 4.895)
+        const p = surveyEdge(e, b.t + b.w * 0.48 * k, b.side * (lane ? 3.52 : 4.895))
         if (ribbonWall(p.x, b.y, p.z, 1.7)) stats.clips++
-        const q = metre(e, b.t + b.w * 0.48 * k, b.side * 7.3)
+        const q = surveyEdge(e, b.t + b.w * 0.48 * k, b.side * (lane ? 6.14 : 7.3))
         stats.lowest = min(stats.lowest, ground(q.x, q.z))
-        stats.worstPitch = max(stats.worstPitch, abs(ground(q.x, q.z) - b.y) / (b.yard - 7.3))
+        stats.worstPitch = max(
+          stats.worstPitch,
+          abs(ground(q.x, q.z) - b.y) / (b.yard - (lane ? 6.14 : 7.3)),
+        )
         stats.keys++
       }
       const otherWard = round(foot.x / X) !== i || round(foot.z / Z) !== j
@@ -138,6 +145,6 @@ for (let i = -32; i < 32; i++)
   }
 stats.roads = roads.size
 console.log(stats, { time: Math.round(performance.now() - t) })
-assert(short || seen.size === d.count)
+assert(short || seen.size === d.total)
 assert(stats.queries && stats.clips === 0)
 assert(stats.maxGradeDelta <= 0.0001)

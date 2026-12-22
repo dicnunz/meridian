@@ -1,3 +1,4 @@
+import {branchGap}from '../ribbon/survey.js'
 import { canalEdge } from '../cays/book.js'
 import { villageOf, byway, millEdge } from '../mill/plan.js'
 // Four quarters meet on the countryside arterials. The bends need not
@@ -87,6 +88,8 @@ export function roadEdges(plan, u, v) {
 // The same distance tells a bicycle, a shoe and a trailing wheel what
 // material is underneath, without loading a render tile.
 export function streetEdge(x, z) {
+  const localStreet=branchGap(x,z,15)
+  if(localStreet<15)return localStreet-3.175
   const port = canalEdge(x, z)
   if (port != null) return port
   const village = villageOf(x, z)

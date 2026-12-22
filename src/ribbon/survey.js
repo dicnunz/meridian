@@ -2,33 +2,42 @@
 // to a point on that road, then index it in both the terrain grid and
 // the settlement grid. Keep grade, roofing and tenant data out of the
 // packing loop. Only clients needing a building compute its survey.
+import { lanePacket } from '../lanes/table.js'
+import { readLanes } from '../lanes/plan.js'
+import { nearestLane } from '../lanes/near.js'
 import { walkPlan, walkway } from './curb.js'
 import { library } from '../archive.js'
 import { ribbonPacket } from './table.js'
 import { stride, recover } from './parcel.js'
 import { nodeKey, X, Z, cell, cellX, cellZ, wrapDelta } from '../roads/frame.js'
-const { abs, min, max, round, floor } = Math
+const { abs, min, max, round } = Math
 const size = 7,
   padding = 7.5
 let current, previous
-function unpack(net, packet) {
+function unpack(net, packet, extra) {
   const raw = library(packet),
     count = raw.length / stride
   if (!Number.isInteger(count)) throw Error('Incomplete frontage survey')
   // Transposition keeps adjacent lots on the same road together.
-  const data = new Uint8Array(raw.length)
+  const lanes = readLanes(extra),
+    total = count + (lanes?.count || 0)
+  const data = new Uint8Array(total * stride)
+  if (lanes) {
+    data.set(lanes.data, raw.length)
+    lanes.data = null
+  }
   for (let j = 0; j < stride; j++) for (let i = 0; i < count; i++) data[i * stride + j] = raw[j * count + i]
   const map = new Map(),
     regions = [],
-    cells = new Float32Array(count * size),
-    serials = new Uint16Array(count)
+    cells = new Float32Array(total * size),
+    serials = new Uint16Array(total)
   let commercial = 0,
     works = 0
   const b = {}
   const walk = walkPlan(net)
-  for (let i = 0, k = 0; i < count; i++, k += size) {
-    recover(net, data, stride * i, i, b)
-    walk.submit(b)
+  for (let i = 0, k = 0; i < total; i++, k += size) {
+    recover(i < count ? net : lanes, data, stride * i, i, b)
+    if (i < count) walk.submit(b)
     if (b.kind === 'shops') serials[i] = commercial++
     else if (b.kind === 'works') serials[i] = works++
     const { x, z, a, b: q, w, d, yard } = b
@@ -61,18 +70,19 @@ function unpack(net, packet) {
       }
   }
   walk.finish()
-  return { walk, net, packet, data, cells, serials, count, regions, map }
+  return { walk, net, packet, data, cells, serials, count, total, lanes, extra, regions, map }
 }
-export function prepareRibbon(net, packet = ribbonPacket) {
+export function prepareRibbon(net, packet = ribbonPacket, extra = lanePacket) {
   if (!net || !packet) current = null
-  else if (previous?.net === net && previous.packet === packet) current = previous
-  else previous = current = unpack(net, packet)
+  else if (previous?.net === net && previous.packet === packet && previous.extra === extra)
+    current = previous
+  else previous = current = unpack(net, packet, extra)
   if (current) current.cache = new Map()
 }
 export const survey = () => current
 export const region = (i, j) => current?.regions[nodeKey(i, j)]
 export function parcelAt(d, id) {
-  return recover(d.net, d.data, id * stride, id)
+  return recover(id < d.count ? d.net : d.lanes, d.data, id * stride, id)
 }
 function hit(cells, list, x, z, pad, wall) {
   if (list)
@@ -106,5 +116,17 @@ export function parcelIndex(x, z, pad = 0, wall = false) {
 }
 export const ribbonClearance = (x, z, pad = 0) => parcelIndex(x, z, pad) >= 0
 export function ribbonPaving(x, z, pad = 0) {
-  return current && walkway(current.walk, x, z, pad)
+  if (!current) return false
+  if (walkway(current.walk, x, z, pad)) return true
+  const edge = 6.356 + pad
+  if (!current.lanes) return false
+  const d = nearestLane(current.lanes.grid, x, z, edge)
+  return d < edge && d > 3.255 - pad
+}
+
+// Distance from the narrower local street centreline. Report a
+// common verge datum to callers measuring pasture, grip or planting.
+export function branchGap(x, z, limit = 36) {
+  const grid = current?.lanes?.grid
+  return grid ? nearestLane(grid, x, z, limit) : limit
 }

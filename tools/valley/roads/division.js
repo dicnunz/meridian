@@ -2,18 +2,15 @@ import { surveyImage } from '../../encode.js'
 import { angular, metre } from '../../../src/roads/chain.js'
 import { section } from '../../../src/roads/grade.js'
 import { distance } from '../../../src/roads/tiles.js'
-import { nodeKey, wrapDelta, cell, cellX, cellZ } from '../../../src/roads/frame.js'
-import { settlementPlan } from '../../../src/roads/growth.js'
+import { wrapDelta, cell, cellX, cellZ } from '../../../src/roads/frame.js'
 import { addressRecord, recover, pitchGround, stride, property } from '../../../src/ribbon/parcel.js'
 import {
   shift,
-  C,
   ground,
   raw,
   X,
   Z,
   floor as level,
-  hash,
   setHeightMap,
   roadGap,
   developed,
@@ -22,19 +19,19 @@ import {
   homeZ,
   jetty,
 } from '../../../src/land.js'
-import { atAccess, pillar } from '../../../src/viaduct.js'
 import { pasture } from '../../../src/range.js'
 import { suburbs } from '../../../src/counties/form.js'
-import { apart, point, frontAt } from '../../../src/counties/lots.js'
-import { harbour, canalEdge } from '../../../src/cays/book.js'
+import { apart, point } from '../../../src/counties/lots.js'
+import { harbour } from '../../../src/cays/book.js'
 import { streets } from '../../../src/roads/state.js'
 import { traceMotorways } from '../../../src/parkway/corridors.js'
 import { motorSurvey } from '../../../src/parkway/foundations.js'
 import { rightOfWay, setback } from '../../../src/parkway/rightOfWay.js'
 import { swaths } from '../../../src/parkway/swath.js'
 import { sitPiers } from '../../../src/parkway/piers.js'
+import { easements } from './easements.js'
 import { subdivide } from './pressure.js'
-const { min, max, abs, hypot, floor, ceil, round, cos, sin, atan2 } = Math
+const { min, max, abs, floor, ceil, round } = Math
 export function reset() {
   rightOfWay(null)
   setHeightMap(surveyImage().rgba, { ribbon: null })
@@ -46,7 +43,7 @@ export function reset() {
   return net
 }
 
-function protectedArea(x, z, w = 0) {
+export function protectedArea(x, z, w = 0) {
   if (abs(z) > 49008 - w) return true
   if (abs(x) < 962 + w && abs(z - homeZ) < 1706 + w) return true
   if (abs(x + 4287) < 367 + w && abs(z + 19242) < 286 + w) return true
@@ -145,9 +142,10 @@ export function getParcels(net) {
     count('accepted')
     count(kind)
     count('class' + rule.group)
-    parcels.push({ b, site, record: packet.slice(), demand, kind, rule })
+    parcels.push({ b, site, record: packet.slice(), demand, kind, rule, weight })
   }
   subdivide(net, submit)
+  stats.easements = easements(net, parcels, keys, compatible)
   for (let i = 0; i < parcels.length; i++) {
     const { b, record } = parcels[i]
     if (linkRoad(net, b, parcels[i + 1]?.b, stats)) {

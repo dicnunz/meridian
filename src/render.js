@@ -42,6 +42,7 @@ import { roadBook } from './roads/book.js'
 import { streets } from './roads/state.js'
 import { gardenSurvey } from './parcels.js'
 import { falls, ravineTile, shapeTile } from './ravine.js'
+import {streetFinish} from './lanes/paint.js'
 import { surfaces } from './surfaces.js'
 import { park, trenchDepth } from './ballpark.js'
 import { astronomy } from './astronomy.js'
@@ -1068,7 +1069,8 @@ export function trimBatch(ob, span = 14, padding = 1.96, deck = null) {
   return ob
 }
 export function terrain() {
-  let t = new T.DataTexture(roadBook(streets(), surveyBlocks()), 2048, 2048, T.RGBAFormat)
+  const maps=roadBook(streets(),surveyBlocks())
+  let t = new T.DataTexture(maps,2048,maps.length/(2048*4),T.RGBAFormat)
   t.wrapS = T.RepeatWrapping
   t.needsUpdate = true
   uni('towns', t)
@@ -1198,6 +1200,7 @@ function makeGrid(n, min, levels, compact = false) {
  uniform vec2 pixels;
  uniform sampler2D grass_ground,aerial_rocks_01,asphalt_02;
  ${paving}
+ ${streetFinish}
  ${reflections}
  ${dishShade}
  void main(){
@@ -1218,6 +1221,7 @@ function makeGrid(n, min, levels, compact = false) {
  float indirect=townShade(p,r,d);
  if(d>1840.){finish(atmos(min(civilShade(p,detail.x,d),min(indirect,linenShade(vPos)))*distantLand(p,detail,r,waypoint,survey,clumps,normal,ray,d)+nightRoutes(p,r,waypoint,detail.x,d),vPos),1.);return;}
  float dist=min(abs(waypoint.x),abs(waypoint.y));
+ float vergeDist=min(dist,laneHit.x+1.375);
  float haze=noise(p*.00043+clock*.001);
  float n=noise(p*.012);
  float n2=noise(p*.002);
@@ -1234,11 +1238,11 @@ function makeGrid(n, min, levels, compact = false) {
 
  c=mix(c,vec3(.17,.26,.13)*(.63+.59*n+.27*n2),forest);
  c=mix(c,survey*(.92+.16*n),smoothstep(55.,366.,d)*.955);
- c=cultivation(c,p,q,k,h,terr.y,dist,d,clumps);
+ c=cultivation(c,p,q,k,h,terr.y,vergeDist,d,clumps);
  float season=autumn(p);
  if(abs(p.x-14655.)<340.&&abs(p.y+28125.)<340.&&abs(waypoint.x)>13.&&abs(waypoint.y)>14.)c=vec3(.79,.68,.35)*(.89+.22*n+.12*n2);
  c=mix(c,c*vec3(1.28,.85,.67)+vec3(.049,.025,.0),season);
- c=wooded(c,p,detail,n,clumps,dist,d);
+ c=wooded(c,p,detail,n,clumps,vergeDist,d);
  float rock=smoothstep(225.,510.,h);
  c=mix(c,groundTex(aerial_rocks_01,p,44.).rgb*vec3(.85,.94,1.),rock);
  c=mix(c,vec3(.63,.57,.4),1.-smoothstep(.5,4.,h));
@@ -1256,8 +1260,8 @@ function makeGrid(n, min, levels, compact = false) {
    c=ballpark(p,c,grain,groundTex(grass_ground,p,3.16).rgb,d);
  c=grazingLand(p,c,grain,d,snow);
  reserveGround(p,h,c,grain,normal);
- dressGround(c,tar,p,d,h,forest,season,snow,dist,normal,k);
- groundVariety(c,p,q,k,dist,terr.y,h,d,normal,grass_ground);
+ dressGround(c,tar,p,d,h,forest,season,snow,vergeDist,normal,k);
+ groundVariety(c,p,q,k,vergeDist,terr.y,h,d,normal,grass_ground);
  c=yardGround(p,c,grain,d);
  c=driveway(p,c,grain,d);
  c=alderWay(c,p,h,d,grain);
@@ -1366,7 +1370,7 @@ function makeGrid(n, min, levels, compact = false) {
  vec4 way=districtFlag>.5?boulevards(district,r,d):vec4(500.,500.,0.,-1.);
  float nearCity=(1.-smoothstep(7.23,8.44,max(city.x-352.,city.y-308.)))*districtFlag;
  vec2 blocks=abs(mod(r+vec2(64.,56.),vec2(64.,56.))-vec2(32.,28.));
- float nearestStreet=min(dist,mix(88.,min(blocks.x,blocks.y),smoothstep(.04,.94,nearCity)));
+ float nearestStreet=min(vergeDist,mix(88.,min(blocks.x,blocks.y),smoothstep(.04,.94,nearCity)));
  if(h>1.&&dist>5.){
  float sideStreet=min(blocks.x,blocks.y);
  float pavement=1.-smoothstep(8.,8.3,sideStreet);
@@ -1400,6 +1404,7 @@ function makeGrid(n, min, levels, compact = false) {
     c=streetwear(c,r,p,d,dist,nearCity*joinPath,grain);
  }
  if(h>1.)c=serviceWalk(c,p,dist,d,aa,grain);
+ if(h>1.&&laneTag>=0)c=branchStreet(c,junctionTar,p,dist,d,grain,normal,ray);
  MillWay village=millSurvey(district,p,r);
  if(h>1.&&village.edge<46.)c=millPaving(c,village,p,d,length(fwidth(uvw)),grain,junctionTar,nearestStreet,grass_ground);
  if(atFair(p))c=fairSurface(p,c,grain,d,grass_ground);
@@ -1422,14 +1427,14 @@ function makeGrid(n, min, levels, compact = false) {
  float wet=smoothstep(.25,.69,noise(p*.41)+grain*.63);
  c=mix(c,c*.53+vec3(.27,.35,.41)*pow(1.-abs(ray.y),6.),wet*.82);
  }
- if((nearCity>.0||dist<9.3||way.w>0.||village.edge<9.)&&d<73.&&autoCount>0)c*=roadContact(vPos);
+ if((nearCity>.0||vergeDist<9.3||way.w>0.||village.edge<9.)&&d<73.&&autoCount>0)c*=roadContact(vPos);
  c*=tractorAO(p);
  if(d<15.25&&shoeCount>0)c=pressSoles(c,uvw,d,grain);
  vec3 unlit=c;
  float bridgeShade=civilShade(p,mix(h,detail.x,smoothstep(775.,1840.,d)),d);
  c=lit(c)*min(min(receiverShadow(vPos),bridgeShade),min(direct(vPos),linenShade(vPos)));
  if(h>1.&&day<.812)c+=frontYard(p,r,unlit,d);
- if(h>1.&&(dist<19.||way.w>0.||village.edge<17.)&&day<.9)c+=passingLights(vPos)*(.56+.53*unlit.r);
+ if(h>1.&&(vergeDist<19.||way.w>0.||village.edge<17.)&&day<.9)c+=passingLights(vPos)*(.56+.53*unlit.r);
  if(day<.9&&abs(p.y-home+33.)<52.&&abs(p.x-23.)<43.){
    vec2 gate1=p-vec2(laneShift(home-4.)+9.6,home-4.);
    vec2 gate2=p-vec2(laneShift(home-12.)+9.6,home-12.);
