@@ -19,9 +19,9 @@ float yieldMark(vec4 q,float width,float d){
   float cut=max(tooth,abs(x)-1.804);
   float rim=max(3.59-y,abs(x)*2.45+y-6.22);
   float symbol=max(rim,-.236-rim);
-  float a=min(.491,max(.019,width*min(6.,1.+d*.076)));
+  float a=clamp(max(.694*width,.751*fwidth(q.y)),.017,.566);
   float stripe=1.-smoothstep(-a*.41,a*.61,min(cut,symbol));
-  return stripe*(1.-smoothstep(.079,.487,a))*(1.-.206*(1.-smoothstep(.0,.32,abs(abs(x)-.838))));
+  return stripe*(1.-smoothstep(.232,.556,a))*(1.-.206*(1.-smoothstep(.0,.32,abs(abs(x)-.838))));
 }
 // Shared surface treatment for the two terrain renderers. Chainage is
 // measured along a road, traffic wear across it. All of the break-up is
@@ -80,7 +80,9 @@ float pave(inout vec3 t,inout vec3 bank,vec2 p,vec2 road,float across,float widt
     float crush=nearField*(.26*(bigger-.5)+.064*grain+.121*(age-.5));
     cut+=crush;
     float rut=abs(abs(across-2.036)-.836+.123*(age-.5));
-    float tread=(1.-smoothstep(.065,.44,rut))*(.495+age*.59);
+    float approach=fork?smoothstep(-8.,1.56,giveWay.y):1.;
+    float tread=(1.-smoothstep(.065,.44,rut))*(.495+age*.59)*(.216+.784*approach);
+    seam*=approach;
     // Polishing in the wheel tracks picks up the low sky at glancing
     // angles. The dry return is small. Rain fills the same depressions.
     float grazing=1.-clamp(abs(dot(viewRay,n)),.0,1.);
