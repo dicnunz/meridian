@@ -2,6 +2,7 @@
 // A car climbing off a cloverleaf keeps its pitch and pan as the order
 // of the other cars changes. The listener can turn inside the cabin.
 import { wrap, hash, clamp, smooth } from '../land.js'
+import { axleStation } from '../motors/platform.js'
 import { motoring } from './surface.js'
 const { max, min, abs, cos, sin, hypot, floor } = Math
 export function movingSound(ctx, destination, noise, oscillator, onEvent) {
@@ -105,7 +106,8 @@ export function movingSound(ctx, destination, noise, oscillator, onEvent) {
     gain(rolling, q && moving ? 0.059 * clamp(abs(speed) / 27) * (0.533 + rain) : 0, 0.19)
     const dir = p.cruise?.motorway ? p.cruise.direction : p.assist?.direction || 0
     if (q && moving) {
-      const run = floor((q.s + 1.44) / 48)
+      const axle = p.mode === 'drive' ? (p.cruise?.passenger ? 3.1515 : axleStation(p.model)) : 1.44
+      const run = floor((q.s + axle) / 48)
       if (
         run !== known &&
         lastRoad === q.r.id &&
@@ -115,8 +117,7 @@ export function movingSound(ctx, destination, noise, oscillator, onEvent) {
       ) {
         const impact = (inside ? 0.096 : 0.113) * clamp(abs(speed) / 29.3)
         tap(t, impact, 296, 0.124, 'seam')
-        if (p.mode === 'drive')
-          tap(t + (p.cruise?.passenger ? 6.303 : 2.88) / abs(speed), impact * 0.831, 249, 0.14, 'axle')
+        if (p.mode === 'drive') tap(t + (axle * 2) / abs(speed), impact * 0.831, 249, 0.14, 'axle')
       }
       known = run
       if (dir && indicator !== dir && p.mode === 'drive') {

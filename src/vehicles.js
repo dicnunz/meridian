@@ -11,7 +11,8 @@ const mix = (a, b, t) => a + (b - a) * t
 const steps = (n, a = 0, b = 1) => Array.from({ length: n + 1 }, (_, i) => mix(a, b, i / n))
 const sides = [-1, 1],
   white = 0xffffff
-export const lampHeight = (id) => [0.684, 0.874, 0.738, 0.696, 0.837, 0.622, 0.741, 0.683][id] ?? 0.72
+export const lampHeight = (id) => [0.705, 0.862, 0.758, 0.702, 0.821, 0.636, 0.742, 0.667][id] ?? 0.72
+export const tailHeight = (id) => [0.819, 0.977, 0.862, 0.817, 0.893, 0.842, 0.855, 0.85][id] ?? 0.798
 export const autoColours = [
   0x8b2016, 0xded8c5, 0x707e86, 0x2d546f, 0x27332e, 0xbdb9ab, 0xbd8140, 0x26364d, 0x34353b, 0x86857e,
   0x234441, 0x232124, 0xbfc3c7, 0x64212d, 0x9a6951, 0xdedcda,

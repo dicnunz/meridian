@@ -1,3 +1,4 @@
+import { halfWidth, halfLength, axleStation, halfTrack } from './motors/platform.js'
 import { shoreline } from './works/bounds.js'
 import { pumpReserve } from './works/yardstick.js'
 import { bySiding } from './works/approach.js'
@@ -132,7 +133,10 @@ export function carBlocks(x, y, z, r) {
     const dx = wrap(x - d.x)
     const span = dx * d.c + dz * d.s
     const length = dx * d.s - dz * d.c
-    if (Math.abs(span) < 1.001 + r && Math.abs(length) < 2.287 + r) return true
+    const type = (d.colour >> 4) & 7
+    const u = Math.max(0, Math.abs(span) - halfWidth(type) + 0.268)
+    const v = Math.max(0, Math.abs(length) - halfLength(type) + 0.268)
+    if (u * u + v * v < (0.268 + r) ** 2) return true
   }
   return false
 }
@@ -231,8 +235,11 @@ export function unload(p, blocked) {
       b = z + u * s - v * c
     return [a, b, wheelLevel(a, b)]
   }
-  for (let u of [-0.848, 0, 0.848])
-    for (let v of [-2.12, -1.144, 0, 1.144, 2.12]) {
+  const side = halfTrack(p.model),
+    end = halfLength(p.model) - 0.147,
+    axle = axleStation(p.model)
+  for (let u of [-side, 0, side])
+    for (let v of [-end, -axle, 0, axle, end]) {
       const [a, b, h] = spot(u, v)
       if (Math.abs(h - y) > 0.333 || blocked(a, h + 1.48, b, 0.239)) return 'Find a clear spot to park'
     }
@@ -282,8 +289,20 @@ export function parkedCars(p, cars, fast, contact) {
       dz = car.z - p.z
     const dist = Math.hypot(dx, dz, car.y - p.y)
     if (dist > range || dist < 0.41) continue
-    if (dist < 57 && contact) contact(car, p.x + dx)
-    cars.place(p.x + dx, car.z, Math.PI - car.heading, car.y, car.colour, dist, 0, false, 0, 0, true)
+    const body = cars.place(
+      p.x + dx,
+      car.z,
+      Math.PI - car.heading,
+      car.y,
+      car.colour,
+      dist,
+      0,
+      false,
+      0,
+      0,
+      true,
+    )
+    if (dist < 57 && contact) contact(car, p.x + dx, body)
   }
 }
 

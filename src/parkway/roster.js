@@ -2,14 +2,16 @@
 // the cliffs, a free camera or the next train across the valley. No
 // hidden integration of the entire station between two film frames.
 import { X, Z, mod, wrap, mix, rng } from '../land.js'
+import { halfLength, halfWidth, roofHeight } from '../motors/platform.js'
 import { pose } from './tape.js'
 import { acrossTown } from './headways.js'
 import { diagram } from './lines.js'
 import { onLine, curve } from './alignment.js'
 const { floor, ceil, abs, sin, cos, sqrt, PI } = Math
-export const lengths = [4.54, 4.54, 4.54, 4.54, 4.54, 4.54, 4.54, 4.54, 11.96, 8.64, 9.21, 7.1]
-export const widths = [1.929, 2.01, 1.95, 1.924, 2.012, 1.916, 1.967, 1.982, 2.47, 2.46, 2.446, 2.226]
-export const roofs = [1.573, 1.776, 1.703, 1.496, 1.798, 1.412, 1.641, 1.478, 3.51, 3.864, 3.421, 2.935]
+const passengerCars = Array.from({ length: 8 }, (_, i) => i)
+export const lengths = [...passengerCars.map((i) => 2 * halfLength(i)), 11.96, 8.64, 9.21, 7.1]
+export const widths = [...passengerCars.map((i) => 2 * halfWidth(i)), 2.47, 2.46, 2.446, 2.226]
+export const roofs = [...passengerCars.map(roofHeight), 3.51, 3.864, 3.421, 2.935]
 
 function timetable(line, base) {
   const n = line.count

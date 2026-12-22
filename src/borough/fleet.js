@@ -1,3 +1,4 @@
+import { axleStation, halfTrack, contactScale } from '../motors/platform.js'
 import { train } from '../platoon.js'
 import { vehiclesAbove } from '../parkway/procession.js'
 import * as T from 'three'
@@ -104,8 +105,10 @@ export function boulevard(cars, lights, spray) {
           if (!p.pass || p.pass.d > d) p.pass = { d, x: x - p.x, z: z - p.z, angle: ang }
           if (speed > 1.4) spray.vehicle(x, y, z, ang, speed, d, 0)
         }
-        if (where && d < 52 && U.autoCount.value < 12)
+        if (where && d < 52 && U.autoCount.value < 12) {
+          contactScale(U.roadScale.value[U.autoCount.value], variant, y - eye.y)
           U.autoPose.value[U.autoCount.value++].set(x - eye.x, z - eye.z, where.s, -where.c)
+        }
         if (rank < (quick ? (car ? 12 : 6) : car ? 35 : 14)) {
           const body = cars.place(x, z, ang, y, style, d, travel, stop, -steer, steer * 0.086, !!where)
           body.userData.indicator = signal
@@ -116,8 +119,10 @@ export function boulevard(cars, lights, spray) {
         const dx = sin(ang),
           dz = cos(ang)
         const at = (h, j) => grade(x - bell.x + dx * h + dz * j, z - bell.z + dz * h - dx * j)
-        let pitch = (at(-1.44, 0) - at(1.44, 0)) / 2.88
-        let lean = (at(0, 0.88) - at(0, -0.88)) / 1.76
+        const axle = axleStation(variant),
+          track = halfTrack(variant)
+        let pitch = (at(-axle, 0) - at(axle, 0)) / (2 * axle)
+        let lean = (at(0, track) - at(0, -track)) / (2 * track)
         shell.position.set(x, y, z)
         shell.rotation.set(pitch, ang, lean + steer * 0.088, 'YXZ')
         if (car && d < 187) lights.vehicle(eye, shell, ang, variant, d, stop)

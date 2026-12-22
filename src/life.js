@@ -1,3 +1,4 @@
+import { axleStation, halfTrack, contactScale } from './motors/platform.js'
 import { convoy } from './cays/convoy.js'
 import { portCompany } from './cays/voices.js'
 import { fairCompany } from './peach/ridership.js'
@@ -101,18 +102,20 @@ function motorPool(mat) {
     obj.userData.inCoach = false
     obj.userData.indicator = 0
     obj.visible = true
-    const dx = Math.sin(angle) * 1.44,
-      dz = Math.cos(angle) * 1.44
+    const station = build ? 1.44 : axleStation(type)
+    const dx = Math.sin(angle) * station,
+      dz = Math.cos(angle) * station
     let slope = onRoad
-      ? (onRoad.x * dx + onRoad.z * dz) / 1.44
-      : (floor(x + dx, z + dz) - floor(x - dx, z - dz)) / 2.88
-    let roll = onRoad ? Math.atan((onRoad.x * dz - onRoad.z * dx) / 1.44) : 0
+      ? (onRoad.x * dx + onRoad.z * dz) / station
+      : (floor(x + dx, z + dz) - floor(x - dx, z - dz)) / (2 * station)
+    let roll = onRoad ? Math.atan((onRoad.x * dz - onRoad.z * dx) / station) : 0
     if (!onRoad && range < 68) {
-      const u = dz * 0.603,
-        v = -dx * 0.603
+      const track = build?.width ? build.width * 0.39 : halfTrack(type)
+      const u = (dz * track) / station,
+        v = (-dx * track) / station
       let high = floor(x + dx + u, z + dz + v) + floor(x - dx + u, z - dz + v)
       let low = floor(x + dx - u, z + dz - v) + floor(x - dx - u, z - dz - v)
-      roll = Math.atan((high - low) / (4 * 1.44 * 0.603))
+      roll = Math.atan((high - low) / (4 * track))
       y = (high + low) * 0.25
     }
     obj.position.set(x, y, z)
@@ -326,8 +329,14 @@ export function life(cast) {
     )
     lights.end(p, a, b)
     spray.end()
-    parkedCars(p, cars, U.fast.value, (d, x) => {
+    parkedCars(p, cars, U.fast.value, (d, x, car) => {
       if (U.autoCount.value < 12) {
+        contactScale(
+          U.roadScale.value[U.autoCount.value],
+          (d.colour >> 4) & 7,
+          car.position.y - U.eye.value.y,
+          -car.rotation.x,
+        )
         U.autoPose.value[U.autoCount.value++].set(x - U.eye.value.x, d.z - U.eye.value.z, d.s, -d.c)
       }
     })

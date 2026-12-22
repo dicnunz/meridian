@@ -1,3 +1,4 @@
+import { axleStation } from '../motors/platform.js'
 import { localTraffic } from '../counties/flow.js'
 import * as T from 'three'
 import { wrap } from '../land.js'
@@ -81,7 +82,7 @@ export function vehiclesAbove(cars, lamps, spray, mat, batches) {
       if (large) stats.bulk++
       if (v === 8) stats.coach++
       const angle = atan2(u.fx, u.fz)
-      const turn = atan((large ? 5.7 : 2.88) * u.curve)
+      const turn = atan((large ? 5.7 : 2 * axleStation(v)) * u.curve)
       const lean = -turn * 0.129
       const signal = floor((t + 0.07 * (u.uid & 15)) * 2.762) % 2 === 0 ? u.signal : 0
       const x = eye.x + wrap(u.x - eye.x),

@@ -1,6 +1,7 @@
 import { dip } from './dipped.js'
 import { streetSources } from './counties/light.js'
-import { lampHeight } from './vehicles.js'
+import { contactScale, halfLength } from './motors/platform.js'
+import { lampHeight, tailHeight } from './vehicles.js'
 import { park, nearPark } from './ballpark.js'
 import { towers } from './stadium.js'
 import { signal, junction } from './traffic.js'
@@ -81,10 +82,12 @@ export function cityLights() {
     let dx = Math.sin(angle),
       dz = Math.cos(angle)
     const level = chassis.position.y - p.y
-    const run = size ? size.length * 0.5 : 2.27
+    const run = size ? size.length * 0.5 : variant < 8 ? halfLength(variant) : 2.27
     const slope = size?.pitch ?? -chassis.rotation.x
     if (d < 67 && U.autoCount.value < 9) {
-      U.roadScale.value[U.autoCount.value].set(size ? size.width * 0.512 : 1, run / 2.27, level, slope)
+      const scale = U.roadScale.value[U.autoCount.value]
+      if (variant < 8) contactScale(scale, variant, level, slope)
+      else scale.set(size ? size.width * 0.512 : 1, run / 2.27, level, slope)
       U.autoPose.value[U.autoCount.value++].set(x - p.x, z - p.z, dx, dz)
     }
     if (U.day.value > 0.89) return
@@ -95,19 +98,23 @@ export function cityLights() {
     let toward = (p.x - x) * dx + (p.z - z) * dz
     const head = smooth(0.15, 0.89, toward / Math.max(0.01, d))
     const tail = smooth(0.15, 0.82, -toward / Math.max(0.01, d))
-    const spacing = variant < 8 ? 0.615 : (size?.width || 2.25) * 0.392
-    const h = variant < 8 ? lampHeight(variant) + 0.016 : variant === 11 ? 0.779 : 0.832
+    const spacing = variant < 8 ? 0.733 : (size?.width || 2.25) * 0.392
+    const h = variant < 8 ? lampHeight(variant) : variant === 11 ? 0.779 : 0.832
     for (let side of [-spacing, spacing]) {
       if (head > 0.02) {
         lamp
-          .set(side, h, run + 0.006)
+          .set(side, h, variant < 8 ? run - (variant === 1 || variant === 4 ? 0.061 : 0.142) : run + 0.006)
           .applyQuaternion(chassis.quaternion)
           .add(chassis.position)
         put(lamp.x, lamp.y, lamp.z, head, head * 0.97, head * 0.81, 1.1)
       }
       if (tail > 0.02) {
         lamp
-          .set(side, h + 0.005, -run - 0.006)
+          .set(
+            side,
+            variant < 8 ? tailHeight(variant) : h + 0.005,
+            variant < 8 ? -run + 0.146 : -run - 0.006,
+          )
           .applyQuaternion(chassis.quaternion)
           .add(chassis.position)
         put(
