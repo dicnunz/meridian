@@ -12,7 +12,7 @@ vec4 flowSite(vec3 p,float t){
  return vec4(p.xz-origin,theta,w);
 }
 float agitation(vec4 site,float t){
- float radius=length(site.xy*vec2(1.,.95));
+ float radius=length(site.xy*vec2(1.,.842));
  float amplitude=step(.001,site.w)*(.847+.153*sin(4.*site.z));
  return amplitude*exp(-radius*1.824);
 }
@@ -22,7 +22,7 @@ float surfaceLift(vec3 p,float t){
  float a=sin(2.38*p.z+2.18*t+.63*p.x);
  float b=sin(4.63*p.x-5.732*p.z-3.027*t);
  float c=sin(10.37*p.z+4.17*t+1.81*a);
- float ring=sin(26.6*length(source.xy)-13.9*t+source.z+.26*b);
+ float ring=sin(26.6*length(source.xy)-13.9*t+source.z+.758*b+.345*c);
  return (.0051*a+.0039*b+.0028*c)+spray*(.043*ring+.046*(a+b)*spray+.031);
 }
 `
@@ -50,20 +50,20 @@ void flume(inout vec3 p,inout vec3 n,vec2 st,vec4 tint,float time){
  }else{
    vec3 s=tint.rgb;
    p.xy-=st*.01;
-   float flight=.176+.216*s.r;
+   float flight=.198+.257*s.r;
    float freq=1./flight;
    float tick=time*freq+s.g*10.;
    float age=fract(tick)*flight;
    float theta=40.13*s.b+1.721*floor(tick);
-   float reach=.46+1.401*s.g;
+   float reach=.34+1.31*s.g;
    vec2 travel=vec2(cos(theta),sin(theta))*reach;
    p.xz+=travel*(.059+age);
-   p.y+=4.905*age*(flight-age)+.013;
-   float size=(.00177+.0042*s.b*s.b)*(.819+.261*sin(3.141593*fract(tick)));
+   p.y+=4.905*age*(flight-age)+.032;
+   float size=(.00221+.00438*s.b*s.b)*(.819+.261*sin(3.141593*fract(tick)));
    vec3 d=mat3(viewMatrix)*vec3(travel.x,4.905*(flight-2.*age),travel.y);
    vec2 axis=normalize(d.xy+vec2(.0,1.e-4));
    vec2 twin=vec2(axis.y,-axis.x);
-   p+=transpose(mat3(viewMatrix))*vec3((axis*st.y*(1.43+.53*reach)+twin*st.x)*size,0.);
+   p+=transpose(mat3(viewMatrix))*vec3((axis*st.y*(1.39+.47*reach)+twin*st.x)*size,0.);
  }
 }
 `
@@ -95,6 +95,96 @@ vec3 reflectedChannel(vec3 p,vec3 R,vec3 N,float lod){
  vec3 refl=textureLod(basinImage,uv,lod).rgb;
  return mix(outColor,max(vec3(.0),refl),w);
 }
+// The stream sees sky through the long bank of east windows, masonry,
+// copper pipe and the water beneath it. In particular the backlit
+// surface must not turn to flat blue when the sun is behind the spout.
+vec3 spoutTrace(vec3 p,vec3 ray,float lod){
+ float u=abs(ray.x)<.0001?.0001:ray.x;
+ float wall=max(.0,((ray.x<.0?lipLeft:lipRight)-p.x)/u);
+ float y=p.y+wall*ray.y;
+ if(y<.006&&wall<5.){
+    float down=(basinY-p.y)/min(-.0001,ray.y);
+    vec3 hit=p+ray*min(down,wall);
+    vec3 rock=textureLod(worksScan,vec3(hit.zy*.534,2.),lod+1.38).rgb;
+    float flare=smoothstep(.37,.871,crease(hit.zy*vec2(5.44,47.8)));
+    vec3 caustic=vec3(.011,.039,.037)*(.468+flare*1.59);
+    float pipe=1.-smoothstep(.042,.081,abs(hit.y+.321));
+    vec3 copper=mix(vec3(.074,.027,.012),vec3(.431,.182,.109),smoothstep(.277,.381,-hit.y));
+    vec3 body=mix(rock*rock*vec3(.364,.329,.284),copper,pipe);
+    return mix(body,caustic,smoothstep(-.023,.043,wall-down))*(.073+.927*day);
+ }
+ if(ray.y<-.009)return vec3(.034,.086,.087)*(.16+.84*day);
+ vec3 sampled=reflectedChannel(p,ray,ray,lod);
+ float reach=max(.01,((ray.x>.0?10.72:-10.72)-p.x)/u);
+ vec3 hit=p+ray*reach;
+ float edge=abs(mod(hit.z+3.6,7.2)-3.6);
+ float open=smoothstep(1.984,2.478,hit.y)*(1.-smoothstep(9.37,10.29,hit.y));
+ open*=1.-smoothstep(2.187,2.644,edge);
+ open*=1.-smoothstep(23.7,26.7,abs(hit.z));
+ open*=mix(.34,1.,step(.0,ray.x));
+ // Narrow specular lines from the bridge rails, roof lights and window heads.
+ float rim=exp(-abs(y-.916)*23.)+exp(-abs(y-.51)*46.);
+ float bright=smoothstep(.627,.917,ray.y);
+ vec3 pane=min(vec3(3.66),skyWorks(ray))*(open*2.61+bright*.232+.021);
+ return sampled*.503+pane+vec3(.096,.063,.025)*rim*(.211+.789*day);
+}
+// Bubbles are born at the lip of the splash hollow. Cells are drawn
+// in a coordinate system carried downstream and curled around the jet.
+// Limit the near-field foam to its actual footprint in the channel.
+vec2 flumeCells(vec2 q,vec2 skew,float px){
+ vec2 id=floor(q),uv=fract(q)-.5;
+ float f=4.,rim=.0;
+ for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+   vec2 d=vec2(float(i),float(j)),v=id+d;
+   float r=grit(v);
+   vec2 offset=vec2(r,grit(v+vec2(71.251,15.817)))-.5;
+   vec2 c=(uv-d-offset*.798)*skew;
+   float dist=dot(c,c);
+   if(dist<f){f=dist;rim=r;}
+ }
+ float radius=.071+.308*rim*rim;
+ float edge=sqrt(f)-radius;
+ float air=1.-smoothstep(-.018-px,.032+px,edge);
+ float white=1.-smoothstep(.014,.057+px,abs(edge));
+ return vec2(air,white);
+}
+float turbulentWake(vec2 q,vec4 src,float roar,float r,float ring,vec2 slope,vec2 tex,float pix){
+ vec2 downstream=q+vec2(.0,.269*clock);
+ vec2 offset=.18*vec2(crease(.314*clock+q*5.43),crease(downstream*6.131))-.09;
+ vec2 eddy=offset+.043*(tex-.5)+.019*slope;
+ float hard=1.-smoothstep(.086,.352,r);
+ float drift=clock*.64;
+ vec2 carry=downstream+eddy*.52;
+ float fine=.62*crease(carry*18.3)+.38*crease(carry*47.61);
+ float turbulence=roar*(.56+.238*ring+.818*fine);
+ float wake=smoothstep(.02,.89,-src.y);
+ float spill=exp(-abs(src.x+.164*ring+eddy.x)*3.71)*wake*(1.-smoothstep(.13,2.624,-src.y))*step(.01,src.w);
+ float aeration=lim(turbulence+.482*spill+.147*fine);
+ float froth=crease(carry*64.18);
+ float film=mix(smoothstep(.22,.817,froth),.484,smoothstep(.006,.028,pix));
+ float body=smoothstep(.379,.85,aeration+.286*film-.139);
+ float breaks=smoothstep(.32,.78,fine)*smoothstep(.064,.362,roar+spill*.93);
+ float cover=body*(.28+.4*fine+.22*film)+breaks*.091;
+ #ifndef ECONOMY
+ if(roar+spill>.042&&pix<.026){
+   float radius=max(.036,r);
+   vec2 curl=src.xy*(.091*sin(22.*radius-5.76*clock)/radius);
+   vec2 flow=carry+curl*.24*roar;
+   // Overlapping droplets and a finer wake. Filter out the silhouettes
+   // at grazing angles before they can become subpixel flicker.
+   float scale=37.91;
+   vec2 cells=flumeCells(flow*scale,vec2(1.,.91),min(.34,scale*.37*pix));
+   float cut=1.-smoothstep(.002,.019,pix);
+   float large=cells.y*.388+cells.x*.29;
+   cover=cover*(1.-.236*cells.x*cut)+cut*large*(1.17*body+.481*breaks);
+   float pearls=smoothstep(.638,.889,crease(flow*109.56+drift));
+   cover+=pearls*breaks*.58*(1.-smoothstep(.0014,.009,pix));
+ }
+ #endif
+ float crown=hard*step(.02,src.w)*(.28+.419*film+.337*fine);
+ float rim=smoothstep(.073,.136,r)*(1.-smoothstep(.136,.24,r));
+ return lim(max(cover,crown)+rim*.17*roar);
+}
 vec3 channelLight(vec3 p,vec3 V,vec3 N,float d,float roar,float cap){
  vec3 R=reflect(-V,N),T=refract(-V,N,.75019);
  float ndv=lim(dot(N,V));
@@ -102,25 +192,32 @@ vec3 channelLight(vec3 p,vec3 V,vec3 N,float d,float roar,float cap){
  float shine=directPlant(p,vec3(.0,1.,.0),sun.y);
  float light=shine*day*(1.-.88*storm);
  float fade=smoothstep(15.,43.,d);
- float lod=.224+.086*min(d,20.)+1.14*roar;
+ float rough=smoothstep(.017,.23,max(length(dFdx(N)),length(dFdy(N))));
+ float lod=.373+.081*min(d,20.)+.836*roar+rough*1.657;
  vec3 reflection=reflectedChannel(p,R,N,lod);
  float k=lim(dot(R,sun));
- reflection+=tintedSun()*(exp((k-1.)*1284.)*18.+pow(k,34.)*.43)*light;
+ float gleam=mix(1284.,286.,rough);
+ reflection+=tintedSun()*(exp((k-1.)*gleam)*(.014*gleam)+pow(k,34.)*.43)*light;
  float wall=(T.x<.0?lipLeft-p.x:lipRight-p.x)/(abs(T.x)<.00001?.00001:T.x);
  float bottom=(-1.72-p.y)/min(T.y,-.001);
  float run=clamp(min(wall,bottom),.0,2.1);
  vec3 spot=p+T*run;
  vec2 floorCell=(bottom<wall?spot.xz:spot.yz)*vec2(.338,.432);
  vec3 sediment=textureLod(worksScan,vec3(floorCell,3.),1.446+fade*2.).rgb;
- vec3 attenuation=exp(-run*vec3(2.641,1.321,1.156));
- float caustic=pow(lim(.174+.213*sin(15.8*spot.x+clock)+3.53*dot(N.xz,vec2(1.,-.63))),3.);
- vec3 floor=sediment*sediment*(.166+light*(.48+.871*caustic))*vec3(.599,.823,.752);
- vec3 scatter=vec3(.013,.048,.051)*(.628+light*.805)+vec3(.013,.008,.003);
+ vec3 attenuation=exp(-run*vec3(2.147,.994,.857));
+ vec2 cell=spot.xz*vec2(2.23,2.47)+spot.y*vec2(.75,2.1);
+ vec2 warp=vec2(crease(cell+vec2(.0,clock*.184)),crease(cell*1.79-vec2(.119,.11)*clock));
+ float thin=abs(.478-crease(cell*1.811+warp*.98+clock*.163));
+ float web=abs(.552-crease(cell.yx*2.618-warp*1.317-.192*clock));
+ float caustic=(1.-smoothstep(.0,.092,min(thin,web)))*(.59+warp.y*warp.y);
+ caustic+=pow(lim(.096+.241*sin(15.8*spot.x+clock)+3.83*dot(N.xz,vec2(1.,-.63))),3.);
+ vec3 floor=sediment*sediment*(.166+light*(.48+.871*caustic))*vec3(.598,.96,.772);
+ vec3 scatter=vec3(.011,.056,.059)*(.568+light*.971)+vec3(.004,.003,.002);
  vec3 body=mix(scatter,floor,attenuation)*(.161+.839*day);
- float fresnel=.073+.916*pow5w(1.-ndv);
+ float fresnel=.055+.936*pow5w(1.-ndv);
  vec3 c=mix(body,reflection,fresnel);
  c+=vec3(.009,.005,.003)*(1.-day);
- vec3 foam=vec3(.77,.851,.799)*(.047+.083*day)+tintedSun()*(.74*light);
+ vec3 foam=vec3(.734,.86,.875)*(.028+.254*day)*(.714+.46*nl+.393*cap)+tintedSun()*(.889*light);
  return mix(c,foam,cap);
 }
 void main(){
@@ -139,41 +236,62 @@ void main(){
    if(rad>.905)discard;
    float light=directPlant(p,vec3(.0,1.,.0),sun.y)*day;
    float height=wTex.y*.5+.5;
-   float glint=smoothstep(.661,.96,height+.47*wPaint.g);
-   vec3 c=vec3(.047,.151,.133)*(.071+.847*day)+tintedSun()*light*(.064+.286*rad+glint*1.066);
+   float glint=smoothstep(.512,.918,height+.18*wPaint.g);
+   vec3 c=vec3(.081,.107,.115)*(.063+.812*day);
+   c+=vec3(.923,1.,1.071)*(.138*rad+.511*glint*glint)*(.043+.837*day);
+   c+=tintedSun()*light*(.124+.476*rad+glint*1.236);
    c*=.613+.69*wPaint.g;
    exposePlant(c,1.,-V,d);return;
  }
  vec2 advect=p.xz+vec2(.0,clock*.278);
- vec3 a=texture(worksScan,vec3(advect*vec2(.638,.33),15.)).rgb;
- vec3 b=texture(worksScan,vec3((p.zx+vec2(clock*.172,.029*clock))*1.372,16.)).rgb;
+ vec3 a=texture(worksScan,vec3(advect*vec2(.244,.134),15.)).rgb;
+ vec3 b=texture(worksScan,vec3((p.zx+vec2(clock*.172,.029*clock))*.465,16.)).rgb;
  float cap=.0;
  vec3 N;
  if(id==${M.jet.id}){
-   float r=p.y*8.61+clock*15.75;
    float descent=max(.0,outY-p.y);
    float v=1.656+.231*sin(4.*source.z)+.107*cos(2.*source.z);
    float age=(sqrt(v*v+19.62*descent)-v)/9.81;
-   float axis=dot(p.xz,vec2(11.74,19.83));
-   vec2 w=vec2(axis*2.12,39.*(clock-age)+wNormal.z*.457);
-   vec2 h=vec2(crease(w),crease(w+7.7))-.5;
-   vec2 facet=vec2(crease(w*vec2(3.679,1.07)+4.69),crease(w*2.779+11.7))-.5;
+   float phase=clock-age;
    float free=smoothstep(.0,.908,descent);
-   N=normalize(wNormal+vec3(.78*h.x,.683*h.y,.173*sin(r))*(.643+free)+
-     vec3(facet.x,facet.y,-.413*facet.x)*(.37+1.11*free));
-   N=dot(N,V)<.0?-N:N;
-   float shine=directPlant(p,N,sun.y)*day;
+   vec2 radial=source.xy/max(.002,length(source.xy));
+   vec2 edge=vec2(-radial.y,radial.x);
+   // Axial striations travel at the local flow speed. Use overlapping
+   // projections instead of an angle seam on the back of the stream.
+   vec2 u=vec2(radial.x*4.214+.39*sin(26.*phase),phase*21.18+radial.y*1.78);
+   vec2 z=vec2(radial.y*3.916-.43*sin(17.*phase),phase*27.73-radial.x*1.367);
+   vec2 h=vec2(crease(u),crease(z+4.72))-.5;
+   vec2 fibre=vec2(crease(u*vec2(3.47,2.17)+h.x),crease(z*vec2(4.93,1.67)+h.y))-.5;
+   vec2 mist=vec2(crease(u*vec2(5.13,6.71)+h.y),crease(z*vec2(5.375,7.22)+h.x))-.5;
+   vec2 bend=(.491+free*.81)*(h*1.18+fibre*.733+mist*.378);
+   vec2 normal=radial+.273*wNormal.xz+edge*(bend.x+sin(phase*41.3)*.091);
+   float slope=-.087+bend.y+free*(.371*h.x+.29*mist.x+.211*sin(phase*51.7+radial.x*4.1));
+   N=normalize(vec3(normal.x,slope,normal.y));
+   if(dot(V,N)<.0)N=-N;
    vec3 R=reflect(-V,N);
-   vec3 reflection=reflectedChannel(p,R,N,.383+free);
-   vec3 e=skyWorks(R);
-   float glint=lim(pow(max(.0,dot(R,sun)),15.)+smoothstep(.31,.93,R.y)*.334);
-   float clear=smoothstep(.039,.183,N.y)+.137;
-   vec3 c=mix(vec3(.013,.021,.022),vec3(.086,.126,.127),clear)*(.216+.784*day);
-   c=mix(c,reflection,.279+.694*pow5w(1.-lim(dot(N,V))));
-   c+=min(e,vec3(1.))*(.016+.495*glint)*(.11+.89*shine);
-   float soft=lim(-.184+free+.474*h.y+.23*facet.x);
-   c+=vec3(.074,.096,.094)*(.12+.88*day)*soft;
-   c+=tintedSun()*shine*(.026+.103*soft*h.x+.146*max(.0,N.y)+pow(lim(dot(R,sun)),53.)*3.4);
+   float shine=directPlant(p,N,sun.y)*day*(1.-.87*storm);
+   float lod=.6+free+.13*min(9.,d);
+   vec3 reflection=spoutTrace(p,R,lod);
+   // Trace a second refraction through the far side of the falling
+   // cylinder. Grazing rays can internally reflect off a corrugation.
+   vec3 inside=refract(-V,N,.75019);
+   float run=clamp(-2.*dot(source.xy,inside.xz)/max(.001,dot(inside.xz,inside.xz)),.0,.486);
+   vec3 farPoint=p+inside*run;
+   vec2 tangent=source.xy+inside.xz*run;
+   vec3 farN=normalize(vec3(tangent.x,-.008+.018*(fibre.x-bend.y),tangent.y));
+   vec3 T=refract(inside,-farN,1.333);
+   float transmitted=step(.1,dot(T,T));
+   T=mix(reflect(inside,farN),T,transmitted);
+   vec3 through=spoutTrace(farPoint,T,lod+.418);
+   float foam=lim(.047+.098*h.x+.179*fibre.y+.128*mist.x+free*(.421+.546*fibre.y+.134*h.y+.273*mist.y));
+   float fresnel=.049+.928*pow5w(1.-lim(dot(V,N)));
+   vec3 attenuation=exp(-run*vec3(2.631,1.534,.986));
+   vec3 scattering=vec3(.009,.017,.016)*(.17+.83*day);
+   vec3 c=mix(through*attenuation+scattering,reflection,fresnel);
+   c=mix(c,vec3(.183,.21,.222)*(.092+.908*day)+tintedSun()*(.316*shine),foam*.831);
+   c+=.077*reflection;
+   float glint=lim(dot(R,sun));
+   c+=tintedSun()*shine*(.023+.122*lim(N.y)+pow(glint,89.)*6.74);
    exposePlant(c,1.,-V,d);return;
  }
  vec2 stretch=vec2(.012,.0);
@@ -181,20 +299,16 @@ void main(){
  float tangentX=surfaceLift(p+vec3(stretch.x,.0,.0),clock)-h;
  float tangentZ=surfaceLift(p+vec3(.0,.0,stretch.x),clock)-h;
  vec2 q=vec2(-tangentX,-tangentZ)/stretch.x;
- vec2 jiggle=(a.xy+b.xy-1.004)*(.136+.224*roar);
+ vec2 chop=vec2(crease(advect*13.47)+crease(p.xz*37.134-clock*.61),
+    crease(advect*17.11+5.4)+crease(p.xz*29.146+clock*.44))-1.;
+ vec2 jiggle=(a.xy+b.xy-1.004)*(.071+.098*roar)+chop*(.061+.133*roar);
  float r=length(source.xy*vec2(1.,.811));
- float ring=sin(33.93*r-15.09*clock+2.69*b.b);
+ float ring=sin(33.93*r-15.09*clock+1.19*b.b+.587*chop.x);
  q+=jiggle;
  q+=roar*.16*ring*source.xy/(.041+r);
  N=normalize(vec3(q.x,1.,q.y));
- float fine=crease(advect*16.146)*.57+crease(advect*43.316)*.43;
- float foamBody=roar*(.53+fine+.214*ring)+.21*fine;
- float wake=smoothstep(.197,1.,lim(-source.y*1.636));
- float bubble=exp(-abs(source.x+.101*ring)*3.4)*wake*(1.-smoothstep(.17,2.328,-source.y))*step(.01,source.w);
- float froth=crease(advect*66.026+.117*b.xy);
  float pix=max(length(dFdx(advect)),length(dFdy(advect)));
- float fray=mix(smoothstep(.21,.818,froth),.475,smoothstep(.007,.036,pix))*.267;
- cap=smoothstep(.518,.779,foamBody+.486*bubble+fray-.122)*(.414+.586*fine);
+ cap=turbulentWake(p.xz,source,roar,r,ring,q,b.xy,pix);
  vec3 c=channelLight(p,V,N,d,roar,cap);
  exposePlant(c,1.,-V,d);
 }
