@@ -1,3 +1,4 @@
+import { skinLight } from './valley/people/skin.js'
 // Work in the undeformed head's metre coordinates so details such as
 // freckles, the lip furrows and the hair grain follow facial animation.
 // Derivative fades retire detail before it moves by a pixel at a time.
@@ -59,51 +60,7 @@ vec3 portraitBounce(vec3 col,vec3 n,vec3 cam,vec3 pt,float id,vec2 tex,vec4 iden
     film*=.382+.618*wetted;
     result+=(indirect+film)*cap*fill*(.317+.683*focus);
   }else if(id==9.&&tex.x>.0001){
-    float room=smoothstep(.027,.074,pt.z);
-    float head=smoothstep(.008,.051,pt.y);
-    float nose=portraitPatch(q,vec2(.001,.086),vec2(.012,.016));
-    float cheeks=portraitPatch(q,vec2(.042,.093),vec2(.021,.018));
-    float chin=portraitPatch(q,vec2(.0,.032),vec2(.02,.012));
-    float brow=portraitPatch(q,vec2(.031,.145),vec2(.025,.011));
-    float orbit=portraitPatch(q,vec2(.031,.122),vec2(.023,.012));
-    float lips=portraitPatch(q,vec2(.0,.056),vec2(.023,.0067));
-    float blood=room*(.46*nose+.52*cheeks+.37*chin+.26*orbit+.15*brow);
-    float seed=identity.x+identity.z*14.;
-    float freckles=.0, grain=.0, soft=.0, whiskers=.0, beard=.0;
-    #ifndef ECONOMY
-    if(focus>.018){
-      float cloud=noise(plane*136.+seed)-.5;
-      grain=noise(plane*1160.+seed)-.5;
-      float freckleArea=room*(cheeks+.57*nose+.313*chin);
-      freckles=freckleArea*fleck(plane*236.,seed,pixel*159.)*(.154+.218*(.5+.5*identity.x));
-      float flute=sin(q.x*2618.+q.y*347.+7.3*noise(plane*513.)+2.2*sin(q.y*316.));
-      soft=focus*(.068*grain+.054*cloud+.032*lips*flute);
-      // Shape variants occupy one column each. Follow the jaw, break
-      // the line around the mouth and keep the five-o'clock tint local.
-      if(tex.x<.5){
-        float collar=(1.-smoothstep(.048,.082,q.y))*(1.-smoothstep(.057,.079,q.x));
-        float jaw=(.076-.42*q.x+.093*abs(q.x-.023))+.011*(cloud-.081);
-        float border=1.-smoothstep(jaw-.014,jaw+.006,q.y);
-        float reach=smoothstep(.006,.033,q.y)*(1.-smoothstep(.051,.078,q.y));
-        float density=smoothstep(-.547,.819,identity.y+.074*identity.z);
-        beard=room*density*max(collar*border,.493*reach)*(1.-smoothstep(.076,.66,lips));
-        whiskers=beard*(.196*fleck(plane*461.,seed,pixel*315.)+.107*noise(vec2(plane.x*1394.,plane.y*794.)));
-      }
-    }
-    #endif
-    // Shallow pink scattering on the cheekbones. Retain the original
-    // complexion, creases and shadows in both the sun and shop light.
-    result*=1.+head*(soft+vec3(.061,-.049,-.047)*blood-.874*focus*freckles*vec3(.71,1.,1.17));
-    result*=1.-focus*(vec3(.13,.09,.056)*beard+whiskers);
-    result+=head*room*vec3(.021,.017,.022)*orbit*fill;
-    float shine=pow(sheen,23.)*(.021+.036*nose+.032*cheeks+.054*lips);
-    float glint=pow(sheen,61.)*(.031+.026*nose+.018*cheeks);
-    float scatter=edge*edge*(.58+.42*max(.0,dot(n,key)));
-    float bounce=head*fill*(.865+.54*soft)*(1.-.71*orbit);
-    result+=bounce*((shine+glint)*vec3(1.,.937,.862)+scatter*vec3(.092,.061,.043));
-    result+=bounce*room*vec3(.035,.032,.034)*cheeks*max(.0,n.y);
-    result+=lips*room*fill*vec3(.029,.013,.017);
-    result+=head*vec3(.114,.03,.019)*smoothstep(.063,.078,q.x)*max(.0,dot(-n,sun))*day;
+    ${skinLight}
   }else if(id==12.){
     float angle=mix(.458,1.93,smoothstep(.017,.061,q.x));
     float fibre=noise(vec2(q.x-pt.y*angle,pt.y*.27)*1340.+identity.x);
