@@ -1,6 +1,7 @@
 // The old tower shell remains visible overhead and behind the new
 // shopfront. Keep the face, sill, pane and shop fittings at separate
 // depths so the mullions stand out from either end of the pavement.
+import { joinery, underOpening } from './joinery.js'
 import { counterPlan } from './display/plan.js'
 import { enamelBoard, signSpan } from './composing.js'
 import { panel } from '../counties/doors.js'
@@ -132,8 +133,9 @@ export function masonry(B, t, wall, p, c, detail) {
   }
   if (!detail) {
     const bulk = p.w - 0.013
-    course(
+    underOpening(
       B,
+      c,
       0,
       (plinth + base) * 0.5,
       lip + 0.069,
@@ -143,19 +145,20 @@ export function masonry(B, t, wall, p, c, detail) {
       p.style === 2 ? 0x745342 : 0x858178,
       61,
     )
-    course(B, 0, plinth, lip + 0.151, w + 0.013, 0.148, 0.292, c.chalk, 61)
+    underOpening(B, c, 0, plinth, lip + 0.151, w + 0.013, 0.148, 0.292, c.chalk, 61)
     const w0 = w - jamb * 1.871
+    const bottom = c.gate ? c.gate.sill + 0.003 : plinth
     // Leave the bay of glass unobstructed. A parallax interior
     // recedes behind the actual shelf, even at the broad detail level.
     B.quad(
-      [-w0 * 0.5, plinth, back],
-      [w0 * 0.5, plinth, back],
+      [-w0 * 0.5, bottom, back],
+      [w0 * 0.5, bottom, back],
       [w0 * 0.5, line, back],
       [-w0 * 0.5, line, back],
       counterPlan(c.tenant),
-      925,
+      c.gate ? 926 : 925,
       w0,
-      line - plinth,
+      line - bottom,
       1,
     )
     course(B, 0, (line + top) * 0.5, lip + 0.012, bulk, top - line, lip + 0.081, c.wall, c.casing)
@@ -226,7 +229,7 @@ export function masonry(B, t, wall, p, c, detail) {
       )
     }
   } else {
-    course(B, 0, plinth + 0.083, lip + 0.12, w - 0.027, 0.046, 0.17, c.trim, 14)
+    underOpening(B, c, 0, plinth + 0.083, lip + 0.12, w - 0.027, 0.046, 0.17, c.trim, 14)
     course(B, 0, h - 0.183, lip + 0.185, w + 0.01, 0.048, 0.388, c.trim, 14)
     course(B, 0, h - 0.232, lip + 0.102, w - 0.112, 0.041, 0.211, black, 14)
     if (top - h > 0.56) {
@@ -276,6 +279,10 @@ export function masonry(B, t, wall, p, c, detail) {
   for (let k = 0; k < c.count; k++) {
     const x = (k + 0.5 - 0.5 * c.count) * step
     if (c.arch) head(B, x, p, c, detail)
+    if (c.gate?.i === k) {
+      joinery(B, p, c, detail)
+      continue
+    }
     if (!detail) {
       const bar = c.arch ? line - min(0.57, interval * 0.263) : line - 0.521
       course(B, x, bar, glass + 0.048, interval + 0.035, 0.084, 0.132, c.mullion, 14)

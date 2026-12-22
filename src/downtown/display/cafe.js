@@ -166,9 +166,9 @@ function board(S, x, y, w, style) {
   for (let j = 0; j < list.length; j++) {
     const a = y + 0.129 - 0.111 * j
     const name = list[j]
-    S.text(x - w * 0.112, a, -0.049, w * 0.539, 0.047, name, ink, 916, 2)
+    S.text(x - w * 0.147, a, -0.049, w * 0.493, 0.047, name, ink, 916, 2)
     S.text(
-      x + w * 0.262,
+      x + w * 0.293,
       a,
       -0.047,
       w * 0.201,

@@ -191,6 +191,9 @@ if(m>=914.&&m<919.){
   if(m>914.){
     float ink=texture2D(plateType,uv).r;
     float foot=texture2D(plateType,uv+vec2(-.000689,-.000742)).r;
+    // Only the actual impression stands proud of the enamel. The
+    // rest of the sort must not stamp a rectangular lip into SSAO.
+    if(max(ink,.71*foot)<.071)discard;
     vec3 paint=m==918.?vec3(.104,.165,.177):m==917.?vec3(1.,.884,.721):m==916.?vec3(.976,.962,.884):vec3(.934,.741,.414);
     float fade=1.-smoothstep(38.,89.,length(vPos));
     float ridge=clamp(abs(ink-foot)*1.277,.0,1.)*fade;

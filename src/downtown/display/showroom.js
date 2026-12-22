@@ -130,7 +130,7 @@ float counterTop(vec3 origin,vec3 ray,vec3 centre,vec3 size,float end,inout vec3
   }
   return t;
 }
-vec3 behindCounter(vec2 uv,vec2 extent,vec3 ticket,float dist){
+vec3 behindCounter(vec2 uv,vec2 extent,vec3 ticket,float dist,float base){
   vec3 stamp=floor(ticket*255.+.5);
   float family=floor(stamp.x/8.);
   float key=hash(stamp.xy+stamp.z*vec2(.173,.536));
@@ -153,13 +153,13 @@ vec3 behindCounter(vec2 uv,vec2 extent,vec3 ticket,float dist){
   if(dot(dir,norm)>.0)norm=-norm;
   vec3 ray=vec3(dot(dir,vec3(norm.z,.0,-norm.x)),dir.y,max(.021,-dot(norm,dir)));
   ray.xy=(2.*step(0.,ray.xy)-1.)*max(abs(ray.xy),vec2(.0001));
-  float width=extent.x+.266,high=extent.y+.953;
+  float width=extent.x+.266,high=extent.y+.45+base;
   float depth=3.314+seed*3.112+min(1.31,width*.126);
   #ifdef ECONOMY
   if(dist>46.)return far;
   #endif
   float aa=clamp(.000773*(dist+depth),.004,.267);
-  vec3 eye=vec3(uv.x-extent.x*.5,uv.y+.503,0.);
+  vec3 eye=vec3(uv.x-extent.x*.5,uv.y+base,0.);
   vec3 wall=(vec3(sign(ray.x)*width*.5,step(0.,ray.y)*high,depth)-eye)/ray;
   float end=min(wall.x,min(wall.y,wall.z));
   vec3 contact=eye+end*ray;

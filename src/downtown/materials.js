@@ -1,5 +1,6 @@
 // The old tower arcades have fixed tenants. Carry their colour around
 // the corner while letting the neighbourhood choose the masonry and trim.
+import { entrance } from './doorPlan.js'
 import { departments } from './licenses.js'
 import { enamel } from '../podium.js'
 const stone = [0xb8aa90, 0xcdc4ae, 0x989b96, 0xabc3c2, 0xddd0b3, 0xceccc5, 0xd0baa1, 0x8d9d9d]
@@ -44,7 +45,7 @@ export function choices(t, p) {
   const arcade = awning && p.depth > 2.571 && arch && p.w > 6.1
   const weather = p.seed & 2 ? 0x5d6460 : charcoal
   const edge = arch ? plaster : colour
-  return {
+  const c = {
     colour,
     tenant: p.tenant,
     trim,
@@ -68,6 +69,8 @@ export function choices(t, p) {
     edge,
     weather,
   }
+  c.gate = entrance(t, p, c)
+  return c
 }
 export function set(B, p) {
   B.x = p.x

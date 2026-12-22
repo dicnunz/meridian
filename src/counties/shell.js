@@ -73,7 +73,7 @@ function band(B, b, y0, y1, wall, m, n = 1, stonework = false, shop = false) {
       c = [x, y0, z - 0.715],
       d = [x, y1, z - 0.715],
       e = [-x, y1, z - 0.715]
-    if (b.tenant && B.profiles) B.quad(a, c, d, e, counterPlan(b.tenant), 925, b.w, y1 - y0)
+    if (b.tenant && B.profiles) B.quad(a, c, d, e, counterPlan(b.tenant), 926, b.w, y1 - y0)
     else B.quad(a, c, d, e, wall, 392, round(b.w / 2.123), h, 0.918, 2)
     B.quad(lo, ro, c, a, wall, 51, b.w, 0.715, 0.75, 2)
     B.quad(lt, e, d, rt, wall, 14, 0.715, b.w, 0.57, 2)

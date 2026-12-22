@@ -179,7 +179,12 @@ function boxwood(B, t, wall, p, c, fine) {
   if (c.arcade || p.compact || p.w < 5.5 || p.seed % 5 === 2) return
   const s = p.seed % 2 ? 1 : -1
   const wide = min(3.115, p.w * 0.32)
-  const x = (p.w * 0.5 - wide * 0.5 - 0.49) * s
+  let x = (p.w * 0.5 - wide * 0.5 - 0.49) * s
+  if (c.gate) {
+    const keep = (c.gate.span + wide) * 0.5 + 0.417
+    if (abs(x - c.gate.x) < keep) x = -x
+    if (abs(x - c.gate.x) < keep) return
+  }
   const v = p.lip + 0.931
   if (v + 0.746 > p.depth) return
   const y = slope(p, x, v)

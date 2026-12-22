@@ -13,6 +13,11 @@ export function displays(B, G, p, c) {
   set(G, p)
   for (let i = 0; i < count; i++) {
     const x = (i + 0.5 - 0.5 * count) * step
+    if (c.gate?.i === i) {
+      const y = c.gate.sill
+      panel(G, x, (line + y) * 0.5, glass - 0.094, interval + 0.021, line - y + 0.007, 0xb2c7be)
+      continue
+    }
     const span = interval - 0.118
     const hang = p.seed * 7 + 19 * i
     panel(G, x, (plinth + line) * 0.5, glass, interval + 0.022, line - plinth + 0.018, 0xc6dcd8)

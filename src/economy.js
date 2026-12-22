@@ -432,8 +432,8 @@ ${carriageLamp}
  ${hedgeFinish}
  if(m==565.)longHand(st,c,glow);
  if(m>=920.&&m<=922.)polish(m,st,c,glow);
- if(m==925.){
-    vec3 floorLight=behindCounter(st,profileData.xy,c,length(vPos));
+ if(m==925.||m==926.){
+    vec3 floorLight=behindCounter(st,profileData.xy,c,length(vPos),m==926.?.063:.503);
     c=floorLight*.17;
     glow+=floorLight*.921;
  }

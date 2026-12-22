@@ -225,8 +225,8 @@ export function solid() {
  ${hedgeFinish}
  if(m==565.)longHand(st,c,emission);
  if(m>=920.&&m<=922.)polish(m,st,c,emission);
- if(m==925.){
-    vec3 floorLight=behindCounter(st,profileData.xy,c,length(vPos));
+ if(m==925.||m==926.){
+    vec3 floorLight=behindCounter(st,profileData.xy,c,length(vPos),m==926.?.063:.503);
     c=floorLight*.17;
     emission+=floorLight*.921;
  }
@@ -441,7 +441,7 @@ export function solid() {
         radiosity: [0, 0],
         roundNormal: [0, 0, 0],
       },
-      mask: 'varying vec4 vc;void main(){if(vc.w==69.)discard;gl_FragColor=vec4(1.);}',
+      mask: 'varying vec4 vc;void main(){if(vc.w==69.||(vc.w>914.5&&vc.w<918.5))discard;gl_FragColor=vec4(1.);}',
     },
   )
 }
