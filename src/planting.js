@@ -129,7 +129,7 @@ export function frontBeds(lot, put) {
 export function houseGardens(p, fast, records, list) {
   const d = p.x - shift(p.z),
     i = Math.round(d / X)
-  if (Math.abs(d - i * X) > 126) return
+  if (Math.abs(d - i * X) > 438) return
   const j = Math.round(p.z / Z),
     row = Math.round((p.z - j * Z) / 44)
   const limit = fast ? 26 : 55

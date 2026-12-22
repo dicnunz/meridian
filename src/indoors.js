@@ -22,7 +22,7 @@ export function interiors(mat) {
     const cy = Math.round(p.z / Z)
     indoorShapes.reset()
     furnishingBounds.length = 0
-    if (Math.abs(p.x - shift(p.z) - cx * X) < 132 && p.y - ground(p.x, p.z) < 47) {
+    if (Math.abs(p.x - shift(p.z) - cx * X) < 426 && p.y - ground(p.x, p.z) < 47) {
       const row = Math.round((p.z - cy * Z) / 44)
       for (let i = row - 2; i <= row + 2; i++)
         for (let t of [-1, 1]) {

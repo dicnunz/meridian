@@ -16,6 +16,8 @@ export function useAlignment(legacy = false, packet = roadPacket) {
   if (!packet) throw Error('Missing road survey')
   if (packet !== source) {
     const net = buildTiles(readNetwork(packet))
+    net.spines = []
+    for (const e of net.edges) if (e.basis === 1) net.spines[e.a.key] = e
     net.plans = []
     for (const [id, q] of JSON.parse(new TextDecoder().decode(library(packet[3])))) net.plans[id] = q
     prepared = net

@@ -354,7 +354,7 @@ export function developed(x, z, pad = 0, roads = true) {
   if (Math.abs(dx) < 385 && Math.abs(dz) < 392 && urban(i, j)) return true
   if (roads && farmland(x, z, pad)) return true
   if (roads && (nurseryClearance(i, j, dx, dz, pad) || frontAt(x, z, pad + 0.93))) return true
-  return Math.abs(dx) < 65 + pad && garden(x, z, pad)
+  return Math.abs(dx) < 392 + pad && garden(x, z, pad)
 }
 export function crop(x, z) {
   if (grounds(x, z, 3.1) || farmland(x, z, 2.764)) return false

@@ -1075,7 +1075,7 @@ function makeGrid(n, min, levels, compact = false) {
    terr.x=mix(winchGrade,terr.x,smoothstep(8.,24.,length(pad)));
  }
  if(s<=8.&&terr.x>1.){
-   vec3 plot=plotAt(uvw,roads(uvw));
+   vec4 plot=plotAt(uvw,roads(uvw));
    if(plot.z>.0){
      vec2 edge=max(vec2(0.),abs(plot.xy)-vec2(8.88,6.18));
      float wt=1.-smoothstep(.18,6.16,length(edge));
@@ -1211,7 +1211,7 @@ function makeGrid(n, min, levels, compact = false) {
  c=alderWay(c,p,h,d,grain);
  if(p.y< -38299.&&p.y> -39094.)erodedVerge(c,p,d,h,normal);
  if(h>510.)c=snowTracks(c,p,grain,d);
- if(abs(r.x)<70.&&h>2.1)c=villageGround(p,r,c,grain,d);
+ if(abs(r.x)<392.&&h>2.1)c=villageGround(p,r,c,grain,d);
  vec3 junctionTar=tar;
  tar*=.92+.14*smoothstep(.38,.77,abs(abs(dist-2.)-1.));
  float edgeAlpha=pave(tar,c,p,waypoint,dist,aa,d,normal,ray);

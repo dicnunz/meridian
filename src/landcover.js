@@ -111,10 +111,10 @@ float porchRails(vec2 q,vec3 lamp){
   return 1.-.617*shadow*smoothstep(6.45,6.63,q.y);
 }
 vec3 frontYard(vec2 p,vec2 r,vec3 c,float d){
-  if(d>888.||day>.812||abs(r.x)>70.)return vec3(0.);
-  vec3 lot=plotAt(p,r);
+  if(d>888.||day>.812||abs(r.x)>392.)return vec3(0.);
+  vec4 lot=plotAt(p,r);
   if(lot.z<.5)return vec3(0.);
-  vec2 q=lot.yx*vec2(1.,-1.)*sign(r.x);
+  vec2 q=lot.yx*vec2(1.,-1.)*sign(lot.w);
   if(abs(q.x)>9.45||abs(q.y)>24.6)return vec3(0.);
   // The open front steps interrupt the shadow of the balustrade.
   float near=1.-smoothstep(70.,347.,d);
@@ -136,9 +136,9 @@ vec3 frontYard(vec2 p,vec2 r,vec3 c,float d){
   return amber*shine*(c+.116)*(1.-smoothstep(.021,.812,day))*(1.-smoothstep(444.,888.,d));
 }
 vec3 villageGround(vec2 p,vec2 r,vec3 c,float grain,float d){
-   vec3 site=plotAt(p,r);
+   vec4 site=plotAt(p,r);
    if(site.z<=.0)return c;
-   float side=sign(r.x),front=-side*site.x;
+   float side=sign(site.w),front=-side*site.x;
    float u=abs(site.y),v=abs(site.x);
    if(front< -14.6||u>16.)return c;
    float age=fract(site.z*.7173);
@@ -153,11 +153,11 @@ vec3 villageGround(vec2 p,vec2 r,vec3 c,float grain,float d){
    float track=abs(site.y-fork);
    float edge=mix(footpath,min(footpath,track*.91),garage);
    edge+=.287*grain+.18*(s-.5)+.126*(n-.5);
-   float band=smoothstep(4.4,5.3,abs(r.x));
+   float band=smoothstep(4.4,5.3,abs(site.w));
    float lane=(1.-smoothstep(1.34,2.239,edge))*smoothstep(3.,5.,front)*band;
    float plotEdge=max(u-12.76,-front-11.41);
    float border=1.-smoothstep(.0,2.1,plotEdge+(n-.5)*1.86);
-   float lawn=border*smoothstep(8.,11.,abs(r.x));
+   float lawn=border*smoothstep(8.,11.,abs(site.w));
    float clipper=sin((mod(site.z,2.)<.5?front:site.y)*2.47);
    float mowing=.982+.111*(s-.5)+.023*clipper*fine+.062*(n-.5);
    vec3 grass=mix(vec3(.303,.381,.161),vec3(.456,.529,.219),age);
@@ -355,13 +355,13 @@ vec3 distantLand(vec2 p,vec2 relief,vec2 r,vec2 waypoint,vec3 base,vec3 clumps,v
    float spots=hash(floor(p/20.));
    // Rural roofs and tree lines fall on the staggered lots beside the
    // north-south roads. Finer buildings are streamed on approach.
-   vec3 plot=plotAt(p,r);
+   vec4 plot=plotAt(p,r);
    float suburb=.0;
    if(plot.z>.0){
       vec2 wall=abs(plot.xy)-vec2(4.71,5.716);
       float width=clamp(.000621*d,.97,11.);
       suburb=1.-smoothstep(-width,width,max(wall.x,wall.y));
-      float path=(1.-smoothstep(1.26,3.65,abs(plot.y)))*step(sign(r.x)*plot.x,1.);
+      float path=(1.-smoothstep(1.26,3.65,abs(plot.y)))*step(sign(plot.w)*plot.x,1.);
       c=mix(c,vec3(.449,.410,.343),path*.419);
       c*=1.-.24*suburb;
    }

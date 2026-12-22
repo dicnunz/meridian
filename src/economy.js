@@ -249,7 +249,7 @@ void main(){
    c=driveway(p,c,grain,d);
    c=alderWay(c,p,h,d,grain);
    if(motionPaving&&p.y< -38299.&&p.y> -39094.)erodedVerge(c,p,d,h,normal);
-   if(abs(r.x)<70.&&h>2.1)c=villageGround(p,r,c,grain,d);
+   if(abs(r.x)<392.&&h>2.1)c=villageGround(p,r,c,grain,d);
    if(city>0.&&dist>4.55){
       vec2 blocks=abs(mod(r+vec2(64.,56.),vec2(64.,56.))-vec2(32.,28.));
       float s=min(blocks.x,blocks.y);

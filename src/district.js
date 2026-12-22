@@ -4,10 +4,10 @@ import { crests, shadowHeight } from './downtown/capitals.js'
 import { suburbs, filePlan } from './counties/form.js'
 import { greens } from './commons.js'
 import { blocksOf, urban } from './land.js'
-import { parcels } from './parcels.js'
+import { parcels, streetByte } from './parcels.js'
 
 // One sampler covers both housing and central districts. Use the red
-// channel for the urban mask throughout a whole tile. The first 64 sites
+// channel at the tile centre for the urban mask. The first 64 sites
 // are homes. The remaining cells correspond to a 13 by 13 city grid.
 export function surveyBlocks() {
   const homes = parcels()
@@ -30,8 +30,9 @@ export function surveyBlocks() {
       }
       for (let slot = 0; slot < 64; slot++) {
         const k = 4 * (house + (slot & 7) + (slot >> 3) * 512)
-        if (!homes[k + 3]) continue
         const offset = store(slot)
+        table[offset] = streetByte(k >> 2, slot)
+        if (!homes[k + 3]) continue
         table[offset + 1] = homes[k + 1]
         table[offset + 2] = homes[k + 2]
         table[offset + 3] = homes[k + 3]

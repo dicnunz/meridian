@@ -3,7 +3,7 @@
 // has to move its collision volumes, seats and stairs along with the art.
 import { X, Z, shift, wrap, ground, clamp, hash, mix, smooth } from './land.js'
 import { housePaint } from './village.js'
-import { address } from './parcels.js'
+import { address, plotSide } from './parcels.js'
 
 export const lanes = [
   'Sycamore',
@@ -65,10 +65,11 @@ export function position(home, x, z) {
 export function houseAt(x, z, margin = 0) {
   const u = x - shift(z),
     i = Math.round(u / X),
-    d = u - i * X
-  if (Math.abs(d) > 58 + margin || Math.abs(d) < 13 - margin) return null
-  const j = Math.round(z / Z),
+    j = Math.round(z / Z),
     row = Math.round((z - j * Z) / 44)
+  if (Math.abs(u - i * X) > 392 + margin) return null
+  const d = plotSide(x, z, i, j, row)
+  if (Math.abs(d) > 58 + margin || Math.abs(d) < 13 - margin) return null
   const plot = address(i, j, row, d > 0 ? 1 : -1)
   if (!plot || Math.abs(z - plot.z) > 5.56 + margin || Math.abs(x - plot.x) > 4.51 + margin) return null
   return residence(plot)
