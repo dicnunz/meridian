@@ -43,7 +43,7 @@ function triangle(v, i, j, k) {
     uz: Math.max(a.z, b.z, c.z),
   }
 }
-export function contacts(g, v, pick, first = 0) {
+export function contacts(g, v, pick, first = 0, self = false) {
   const t = g.index.array,
     p = [],
     q = []
@@ -54,11 +54,32 @@ export function contacts(g, v, pick, first = 0) {
     const s = pick(i, j, k)
     if (s) (s > 0 ? p : q).push(triangle(v, i, j, k))
   }
+  if (self)
+    for (let i = 0; i < p.length; i++) {
+      p[i].index = i
+      q.push(p[i])
+    }
   if (!p.length || !q.length) throw Error('missing collision pair')
   let pairs = 0,
     collisions = 0,
     example
   function check(a, b) {
+    // A single skin can fold onto itself. Count each pair once,
+    // and skip neighbours that necessarily meet along the seam.
+    if (
+      self &&
+      (a.index >= b.index ||
+        a.i === b.i ||
+        a.i === b.j ||
+        a.i === b.k ||
+        a.j === b.i ||
+        a.j === b.j ||
+        a.j === b.k ||
+        a.k === b.i ||
+        a.k === b.j ||
+        a.k === b.k)
+    )
+      return
     if (b.lx > a.ux || a.lx > b.ux || a.ly > b.uy || a.uy < b.ly || a.lz > b.uz || a.uz < b.lz) return
     ++pairs
     if (!overlap(a, b)) return

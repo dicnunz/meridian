@@ -1,7 +1,9 @@
+import { roan } from '../valley/fauna/roan.js'
 import { bones } from './points.js'
 // Glints, eyelids, nose leather and the direction of the undercoat
 // follow the same deformed rest pose. Keep the fur field in metres.
 export const vertex = `
+attribute float undercoat;varying float dimCoat;
 attribute vec4 tint;
 attribute float joint;
 attribute vec4 secondary;
@@ -10,6 +12,7 @@ uniform vec4 variation;
 varying vec3 surface,local;
 varying vec4 enamel;
 void main(){
+      dimCoat=undercoat;
     int key=int(joint+.01);
     mat4 rig=joints[key];
     float other=secondary.y/255.;
@@ -23,8 +26,16 @@ void main(){
     if(tint.w>=5.&&tint.w<8.5){
        float bell=cos(1.916*clock+71.*variation.x);
        float blink=max(variation.w,smoothstep(.977,.9998,bell));
-       q.y=mix(q.y,.708,.942*blink);
+       float cy=enamel.g*.047-.0235;
+       float cx=(enamel.r-.5)*.061;
+       float lower=.076*cx*sign(position.x)-.001416*(1.-min(1.,43.61*abs(cx)));
+       float travel=blink*enamel.b;
+       q.y+=(lower-cy)*travel;
+       q.xz+=vec2(sign(position.x)*.548,.84)*travel*max(.0,.00287-.00179*abs(cx)*57.);
+       // Keep the pigment attached to each lid as it travels across
+       // the eye. Only the iris silhouette closes to the seam.
     }
+    if(tint.w==12.)q.x*=1.+.0167*sin(clock*5.95+variation.x*32.);
     vec3 axis=normal;
     if(key==5){
        // The strip starts flat. Only the part past the lower lip
@@ -56,16 +67,19 @@ void main(){
     placeDepth();
 }`
 export const fragment = `
+varying float dimCoat;
 uniform vec4 variation;
 varying vec4 enamel;
 varying vec3 surface,local;
+${roan}
+
 float markAt(vec3 v){
    return 1.-smoothstep(.49,1.,dot(v,v));
 }
 vec3 vest(float k){
-    if(k<.34)return vec3(.691,.162,.079);
-    if(k<.7)return vec3(.054,.378,.402);
-    return vec3(.111,.253,.518);
+    if(k<.34)return vec3(.428,.126,.087);
+    if(k<.7)return vec3(.142,.227,.194);
+    return vec3(.117,.181,.266);
 }
 vec3 canis(float part,vec3 p,float tone,float wisp){
    vec3 milk=vec3(.948,.898,.79),ink=vec3(.124,.116,.116);
@@ -84,7 +98,7 @@ vec3 canis(float part,vec3 p,float tone,float wisp){
    vec3 c;
    if(variation.y<.5){
       // Rich copper, dark liver and pale cream retrievers.
-      vec3 flame=vec3(.794,.465,.206),base=vec3(.568,.322,.186);
+      vec3 flame=vec3(.727,.492,.294),base=vec3(.568,.322,.186);
       if(young<.36) {flame=vec3(.384,.244,.165);base=vec3(.221,.14,.117);}
       if(young>.707){flame=vec3(.871,.693,.473);base=vec3(.726,.536,.328);}
       float depth=clamp(.142+.872*tone+.279*max(.0,1.-y)-.73*snout,.047,.981);
@@ -112,9 +126,9 @@ vec3 canis(float part,vec3 p,float tone,float wisp){
       if(young>.771)dark=mix(dark,vec3(.47,.513,.521),smoothstep(.367,.621,tone+.173*hair));
       c=mix(dark,milk,white);
       if(young>.45&&young<.777){
-         float spot=markAt(vec3((x-.047)*62.,(y-.726)*88.,(z-.458)*46.));
+         float spot=1.-smoothstep(.06,1.39,length(vec3((x-.046)*53.,(y-.727+.262*(x-.047)+hair*.022)*77.,(z-.458)*41.)));
          float hocks=(1.-smoothstep(.19,.254,seam))*(1.-foot);
-         c=mix(c,vec3(.856,.459,.219),max(spot*.91,hocks*.76));
+         c=mix(c,vec3(.745,.419,.221),max(spot*(.557+hair*.571),hocks*.69));
       }
    }else{
       // A dark upper mantle or a grey olivine saddle, pale cheek and chest.
@@ -125,8 +139,11 @@ vec3 canis(float part,vec3 p,float tone,float wisp){
       float muzzle=smoothstep(.474,.53,z+.069*hair);
       float moon=markAt(vec3((x-.059)*29.,(y-.678)*18.,(z-.451)*17.21));
       float stripeNose=1.-smoothstep(.014,.053,x+.009*hair);
-      float star=markAt(vec3((x-.05)*61.,(y-.728)*91.,(z-.457)*32.));
+      float star=markAt(vec3((x-.05)*52.,(y-.728+.043*hair)*89.,(z-.457)*31.));
+      float hood=smoothstep(.536,.771,y)*smoothstep(.297,.386,z)*(1.-smoothstep(.461,.554,z))*(1.-smoothstep(.674,.765,y)*.15);
+      float mask=markAt(vec3((x-.043)*23.,(y-.703+.016*hair-.196*(x-.047))*29.,(z-.448)*28.));
       float coat=max(mane*back,face*stripeNose*.678);
+      coat=max(coat,max(.952*mask,hood*(.755+.537*hair)));
       if(part==2.)coat=.621+.379*smoothstep(.716,.859,y);
       if(part==3.)coat=.423+.481*smoothstep(.287,.417,seam);
       vec3 orange=frost?milk:vec3(.742,.473,.242);
@@ -134,19 +151,19 @@ vec3 canis(float part,vec3 p,float tone,float wisp){
       c=mix(orange,dark,max(coat,frost?0.:muzzle));
       float paleMask=max(1.-smoothstep(.291,.442,seam),moon);
       c=mix(c,frost?milk:pale,.51*paleMask*(1.-muzzle));
-      c=mix(c,frost?milk:orange,.916*star);
+      c=mix(c,frost?milk:orange,.651*star);
       if(frost)c=mix(c,milk,max(muzzle,moon));
    }
    // Lids are inset under the brow. The bridge and eyes face forwards.
-   float socket=(y-.708+.019*hair);
+   float socket=(y-.708+.016*hair);
    float orbit=markAt(vec3((x-.046)*37.,socket*54.,(p.z-.469)*39.));
    float arch=markAt(vec3((x-.047)*38.,(socket-.017+.18*(x-.047))*85.,(p.z-.461)*44.));
    float cheekbone=markAt(vec3((x-.056)*33.,(socket+.018-.31*(x-.062))*67.,(p.z-.462)*35.));
-   c=mix(c,pale,(.304*arch+.132*cheekbone)*(variation.y<.5?.89:variation.y<1.5?.194:.641));
+   c=mix(c,pale,(.179*arch+.132*cheekbone)*(variation.y<.5?.89:variation.y<1.5?.194:.641));
    float beak=markAt(vec3(x*23.,(y-.674)*26.,(z-.581)*30.));
    float seamMouth=markAt(vec3(0.,(y-.63-.046*(z-.54))*82.,(z-.535)*14.));
-   c=mix(c,vec3(.117,.096,.078),max(orbit*.43,max(.451*seamMouth,.74*beak)));
-   return c*(.889+.183*tone+.385*wisp);
+   c=mix(c,vec3(.117,.096,.078),max(orbit*.527,max(.451*seamMouth,.74*beak)));
+   return c*(.872+.211*tone+.342*wisp);
 }
 void main(){
    vec3 p=local;
@@ -166,8 +183,8 @@ void main(){
    if(part<4.5||part==18.||part==21.){
       float side=abs(p.x);
       vec2 uv=vec2(.653*p.x+p.z,.61*p.x+p.y);
-      float clump=noise(uv*19.+seed*27.);
-      float tone=.618*noise(uv*4.57+seed*2.)+.382*clump;
+      float clump=roan(p*24.+seed*21.);
+      float tone=.548*patches(p*4.84+seed*2.)+.452*clump;
       float hair=0.;
       float detail=1.-smoothstep(1.94,9.2,d);
       if(detail>.001){
@@ -178,7 +195,7 @@ void main(){
          if(part==2.)where=.09;
          vec2 a=uv*vec2(83.,519.)+vec2(31.,183.)*(p.z*.1+curl);
          vec2 b=down*vec2(81.,563.)+vec2(93.,7.)*curl;
-         float crown=smoothstep(.583,.682,p.y)*smoothstep(.335,.455,p.z);
+         float crown=smoothstep(.583,.682,p.y)*smoothstep(.319,.431,p.z);
          vec2 comb=a;
          float thick=mix(noise(b),noise(a),where);
          // Hair grows back from the bridge, fans around the eyes and
@@ -189,9 +206,10 @@ void main(){
             comb=vec2(p.y-.78*p.z,side+(p.y-.698)*sweep-.371*p.z);
             comb.y+=.008*clump+.0017*sin(p.x*211.+23.*p.z);
             comb*=vec2(138.,683.);
-            thick=mix(thick,noise(comb),crown*.839);
+            thick=mix(thick,noise(comb),crown*.71);
          }
-         hair=detail*(thick-.5)*.577;
+         float fine=roan(p*vec3(649.,719.,179.)+clump*.491);
+         hair=detail*((thick-.5)*.497+(fine-.5)*.612);
          #ifndef ECONOMY
          if(d<3.288){
             vec2 hairs=mix(down,across,where)*vec2(83.,966.)+.073*clump;
@@ -216,7 +234,7 @@ void main(){
         float inside=smoothstep(rim-.003,rim+.001,p.y+hair*.002);
         c=mix(c,vec3(.137,.091,.084)*(.81+.22*tone+.29*hair),inside);
       }
-      if(strand)c*=.84+.17*enamel.r+.212*enamel.g;
+      if(strand)c*=.912+.126*enamel.r+.119*enamel.g;
       // Darken the throat, armpits and insides of the legs.
       float inner=1.-smoothstep(.044,.083,side);
       float leg=1.-smoothstep(.314,.413,p.y);
@@ -228,24 +246,39 @@ void main(){
    }else if(part==22.){
       c*=.72+.24*noise(p.zy*264.);
       shine=.129;hard=66.;gloss=.012;
-   }else if(part==5.||part==19.||part==20.){
+   }else if(part==19.||part==20.){
       c*=.781+.25*noise(p.xz*131.);
-   }else if(part==6.||part==7.||part==8.){
+   }else if(part==5.||part==6.||part==7.){
+      float side=sign(local.x);
+      vec2 st=(enamel.xy-.5)*vec2(.061,.047);
       if(part==6.){
-         vec2 uv=vec2(abs(p.x)-.042,p.y-.707);
-         vec2 ring=normalize(uv+vec2(.00001))*.013;
-         float spokes=noise(ring*637. + uv*216.);
-         c*=vec3(1.047,.994,.883)*(.853+.48*spokes);
-         c*=1.-.274*smoothstep(.707,.714,p.y);
-      }
-      // A shallow arc of sky stays visible across the wet cornea.
-      vec3 ray=reflect(-view,n);
-      float glint=smoothstep(-.041,.248,ray.y)*(1.-smoothstep(.433,.931,ray.y));
-      glow+=vec3(.047,.056,.073)*glint;
-      shine=.874;hard=263.;gloss=.116;
-      if(part==8.)glow+=vec3(.631,.783,.794);
+        vec2 look=st+vec2(side*.00126-.00068*sin(2.886*clock+seed*57.),.00041*sin(3.86*clock));
+        float r=length(look);
+        float size=.00561+.00074*(1.-day);
+        float angle=atan(look.y,look.x+.000001);
+        float ray=sin(angle*52.76+.326*sin(angle*73.)+r*328.);
+        vec3 iris=vec3(.361,.199,.088)*(.873+.266*ray+.229*roan(vec3(look*1055.,seed)));
+        if(variation.y>1.5&&seed>.743)iris=vec3(.368,.511,.539)*(.816+.361*ray);
+        c=mix(vec3(.017,.014,.013),iris,smoothstep(size-.00043,size+.00031,r));
+        c=mix(c,vec3(.043,.026,.023),smoothstep(.00821,.01037,r));
+        c=mix(c,vec3(.153,.098,.062),smoothstep(.011,.016,r));
+        c*=.763-.352*smoothstep(.0006,.0069,look.y);
+        vec3 rayEye=reflect(-view,n);
+        float glint=smoothstep(-.041,.248,rayEye.y)*(1.-smoothstep(.433,.93,rayEye.y));
+        glow+=air(rayEye)*(.087+.153*glint);
+        glow+=vec3(.367,.384,.41)*pow(max(.0,dot(rayEye,normalize(vec3(.63,.88,.66)))),82.);
+        shine=.673;hard=241.;
+      }else if(part==5.){
+        float fleck=roan(p*vec3(594.,918.,681.))-.5;
+        float r=length(st*vec2(1.,1.528))+.00124*fleck;
+        vec3 base=canis(1.,p,roan(p*19.+seed),fleck);
+        c=mix(vec3(.109,.069,.057),base,smoothstep(.0125,.0187,r));
+        c*=.934+.291*fleck;
+        gloss=.021;
+      }else c=vec3(.119,.074,.066);
    }else if(part==9.||part==13.){
-      shine=.623;hard=72.;gloss=.254;
+      c*=vec3(.676,.729,.804);
+      shine=.378;hard=82.;gloss=.083;
    }else if(part==10.){
       float blush=noise(vec2(p.x*163.,p.y*51.));
       float edgeFur=noise(vec2(p.y*104.,p.x*523.));
@@ -254,13 +287,14 @@ void main(){
    }else if(part==11.){
       c=vest(fract(seed+.18));
       float cord=abs(fract((p.x+.657*p.z+.311*p.y)*121.)-.5);
-      c*=.729+.539*cord;
+      c*=.694+.359*cord+.236*roan(p*596.);
    }else if(part==12.){
-      vec2 pores=vec2(p.x,p.y-p.z*.788);
-      float skin=noise(pores*598.);
-      float ridge=1.-smoothstep(.0003,.00093,abs(p.x));
-      c*=(.672+.387*skin+.193*noise(pores*199.))*(1.-.38*ridge);
-      shine=.114+.286*skin;hard=76.;gloss=.084+.021*skin;
+      float skin=roan(p*811.);
+      float ridge=1.-smoothstep(.00029,.00136,abs(p.x));
+      float hole=1.-smoothstep(.378,.613,enamel.r);
+      c=vec3(.145,.117,.113)*(.781+.291*skin+.217*roan(p*199.))*(1.-.49*ridge);
+      c=mix(c,vec3(.028,.019,.019),hole);
+      shine=(.118+.264*skin)*(1.-hole);hard=92.;gloss=(.086+.016*skin)*(1.-hole);
    }else if(part==15.){
       float groove=1.-smoothstep(.0004,.0032,abs(p.x+.00041*sin(p.z*167.)));
       float fine=noise(p.xz*617.);
@@ -276,6 +310,10 @@ void main(){
    vec3 lamp=vec3(1.,.91,.79)*spec*shine;
    vec3 shade=mix(vec3(.473,.488,.512),vec3(.796,.808,.814),.5+.5*n.y);
    vec3 body=c*shade*ambient*occ+c*key*vec3(.618,.561,.49)+lamp+(.054+.113*key)*edge;
+   float seamSoft=(part==21.||part==1.)?smoothstep(.428,.47,p.z)*smoothstep(.636,.645,p.y)*(1.-smoothstep(.657,.68,p.y))*smoothstep(.016,.038,abs(p.x)):0.;
+   float cover=sqrt(dimCoat);
+   if(strand)cover=max(.663,cover);
+   body*=mix(vec3(.417,.384,.361),vec3(1.019),max(.951*seamSoft,cover));
    vec3 colour=lit(body)*shadow+glow*(.39+.61*day);
    if(day<.83)colour+=(.116+.771*c)*passingLights(vPos);
    finish(atmos(colour,vPos),1.);

@@ -47,7 +47,13 @@ function fitLeg(m, k) {
   const reach = a + b + c,
     slack = max(0, reach - d)
   const ratio = max(1, d / reach)
-  const lower = max(abs(c - b) + 0.005, (b + c) * ratio - share * slack)
+  const angle = atan2(F.z - A.z, A.y - F.y) * (front ? -1 : 1)
+  // Limit upper arm and thigh rotation so the fold comes
+  // through the wrist or hock before it reaches the torso.
+  const limit = (front ? 0.527 : 0.65) - angle
+  const swing = Math.max(0.0, Math.min(1.58, limit))
+  const upper = max(0.0, d * d + a * a * ratio * ratio - 2 * d * a * ratio * cos(swing))
+  const lower = max(abs(c - b) + 0.005, Math.min(sqrt(upper), (b + c) * ratio - share * slack))
   hinge(E, A, F, a * ratio, lower, front ? -1 : 1)
   hinge(K, E, F, b * ratio, c * ratio, front ? 1 : -1)
   segment(m[id], hip, elbow, A, E)
@@ -70,7 +76,7 @@ export function footing(k, speed, phase) {
     bound = smooth(2.87, 5.48, speed)
   const offset = mix(mix(walk[k], trot[k], pace), gallop[k], bound)
   const u = mod(phase + offset, 1),
-    stance = 0.643 - 0.265 * pace - 0.178 * bound
+    stance = 0.643 - 0.279 * pace - 0.196 * bound
   return { u, stance }
 }
 
@@ -94,7 +100,7 @@ export function poseDeer(m, a, t) {
   const slope = atan((front - rear) / 0.821)
   const bank = atan((land(0.213, 0) - land(-0.213, 0)) / 0.426)
   const roll = 0.586 * bank + pace * (0.034 - 0.029 * run) * cos(angle)
-  const pitch = -0.913 * slope + 0.018 * pace * sin(2 * angle) + 0.133 * bound * cos(cycle - 0.745)
+  const pitch = -0.913 * slope + 0.018 * pace * sin(2 * angle) + 0.112 * bound * cos(cycle - 0.745)
   const bounce = -(0.008 + 0.019 * run) * cos(cycle * 2) * pace + 0.026 * bound * sin(angle + 0.11)
   const h =
     (front + rear) * 0.5 - 0.014 * pace - 0.033 * run + 0.0045 * sin(2.371 * time) + bounce + 0.032 * bound
@@ -105,15 +111,19 @@ export function poseDeer(m, a, t) {
   const bite = 0.019 * cos(time * 11.33)
   const chew = (1 - run) * (0.46 + 0.54 * (1 - listen))
   let crane = mix(
-    0.062 - 0.309 * listen + 0.085 * sin(time * 0.781) + 0.088 * run * sin(cycle) + run * 0.842,
+    0.062 - 0.309 * listen + 0.085 * sin(time * 0.781) + 0.088 * run * sin(cycle) + run * 0.761,
     1.9 + 0.048 * sin(1.93 * time),
     graze,
   )
   const nod = mix(0.043 - 0.042 * cos(1.53 * time) - 0.563 * run + 0.041 * listen, -1.58 + bite, graze)
-  const twist = turn * (1 - graze) + (0.21 - 0.113 * pace) * sin(0.829 * time) + 0.096 * sin(0.264 * time)
-  const tilt = 0.054 * sin(0.701 * time) + 0.088 * turn
+  const twist =
+    turn * (1 - graze) * (1 - 0.583 * run) +
+    (0.21 - 0.113 * pace) * sin(0.829 * time) +
+    0.096 * sin(0.264 * time)
+  const tilt = 0.054 * sin(0.701 * time) + 0.088 * turn * (1 - 0.511 * run)
   function adjust() {
     pivot(m[1], cervix, crane, twist * 0.551, 0.38 * tilt)
+    m[1].elements[14] += (0.177 + 0.063 * smooth(0.201, 0.369, -slope)) * graze
     m[1].premultiply(m[0])
     pivot(m[2], poll, nod, twist * 0.487, tilt)
     m[2].premultiply(m[1])
@@ -161,20 +171,41 @@ export function poseDeer(m, a, t) {
     const { u, stance } = footing(k, local, phase)
     const swing = clamp((u - stance) / (1 - stance)),
       arch = sin(PI * swing) ** 2 * pace
-    let dz = stride * (stance * 0.5 - u + smooth(0, 1, swing)) * pace
+    // Match the speed of the ground at either end of the swing,
+    // then spread the recovery over the whole stride. This keeps
+    // the knee clear of the chest when reaching on a steep slope.
+    const t = Math.min(swing, 1 - swing),
+      ramp = 0.303 - 0.129 * run
+    const eased = (t < ramp ? (0.5 * t * t) / ramp : t - 0.5 * ramp) / (1 - ramp)
+    const arc = swing < 0.5 ? eased : 1 - eased
+    let dz = stride * (stance * 0.5 - u + mix(smooth(0, 1, swing), arc, 0.504 + 0.425 * run)) * pace
     if (front) dz += graze * (k === 0 ? 0.089 : -0.094)
-    const sx = ankle[0] + (k % 2 ? 0.014 : -0.014) * arch
+    const sx =
+      ankle[0] +
+      (k % 2 ? 1 : -1) *
+        (front
+          ? -0.008 * arch + 0.026 * arch * smooth(0.079, 0.331, -dz)
+          : 0.027 * arch + 0.069 * smooth(0.126, 0.354, dz))
     const sz = ankle[2] + dz
     const sy = land(sx, sz)
-    const lift = (0.117 + 0.107 * run + 0.077 * bound) * arch
+    const lift = (0.087 + 0.029 * run + 0.005 * bound) * arch
     A.fromArray(hip).applyMatrix4(m[0])
-    A.z += dz * (front ? 0.255 : 0.109)
-    F.set(sx, sy + ankle[1] + lift, sz)
+    A.z += dz * (front ? 0.156 - 0.04 * smooth(0.108, 0.316, -dz) * arch : 0.136)
+    F.set(sx, sy + ankle[1] + lift * (front ? 1 - 0.36 * smooth(0.12, 0.31, -dz) : 1), sz)
     fitLeg(m, k)
     const inclination = -atan((land(sx, sz + 0.082) - sy) / 0.082)
     const flex = arch * ((front ? 1.36 : 0.87) - 1.31 * swing + 0.282 * run)
     const hoof = m[10 + k * 4]
-    pivot(hoof, ankle, inclination + flex, 0, bank)
+    // Keep the moving hoof inside its anatomical flexion arc.
+    // As pressure comes back onto the sole the ground takes over.
+    const shank = m[9 + k * 4].elements
+    const axis = atan2(shank[6], shank[5])
+    const tilt = mix(
+      inclination + flex,
+      clamp(inclination + flex, axis - 0.396, axis + 0.486),
+      smooth(0.0, 0.207, arch),
+    )
+    pivot(hoof, ankle, tilt, 0, bank)
     hoof.elements[12] += F.x - ankle[0]
     hoof.elements[13] += F.y - ankle[1]
     hoof.elements[14] += F.z - ankle[2]

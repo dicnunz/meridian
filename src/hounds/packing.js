@@ -1,3 +1,4 @@
+import { shelter } from '../valley/fauna/shelter.js'
 import { BufferAttribute } from 'three'
 import { houndModel } from './coat.js'
 const { min, max, round } = Math
@@ -45,9 +46,10 @@ export function wardrobe() {
 }
 export function model(shape, level) {
   const key = canineKey(shape, level)
-  if (!coats.has(key)) coats.set(key, packed(shape, level))
+  if (!coats.has(key)) coats.set(key, shelter(packed(shape, level), 4 + shape, level))
   return coats.get(key)
 }
 export function receiveHounds(rows) {
-  for (let [g, , key] of rows) if (!coats.has(key)) coats.set(key, g)
+  for (let [g, , key] of rows)
+    if (!coats.has(key)) coats.set(key, shelter(g, 4 + Number(key[3]), Number(key[4])))
 }

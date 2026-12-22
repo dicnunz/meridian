@@ -1,10 +1,11 @@
+import { surveyImage } from './encode.js'
 import * as T from 'three'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import { ground, homeZ, setHeightMap } from '../src/land.js'
 import { limbs, range, sampleGrazer, grazers } from '../src/range.js'
 import { poseBovine } from '../src/gait.js'
-setHeightMap(fs.readFileSync(process.argv[2] || '/tmp/heights'))
+setHeightMap(process.argv[2] ? fs.readFileSync(process.argv[2]) : surveyImage().rgba)
 let n = 0,
   min = 5,
   high = -1,
@@ -13,7 +14,7 @@ let n = 0,
   flex = 0,
   slip = 0,
   delta = 0
-const m = Array.from({ length: 15 }, () => new T.Matrix4())
+const m = Array.from({ length: 19 }, () => new T.Matrix4())
 const p = { x: 2.13, z: homeZ - 1, y: ground(2.13, homeZ - 1) + 1.72 }
 const v = new T.Vector3()
 for (let i = -32; i < 32; i++)

@@ -52,10 +52,15 @@ function solve(m, k, sit, kick) {
     len = a + b + c
   const slack = max(0, len - d)
   const pull = max(1, d / len)
-  const fold = front ? ratio + 0.621 * kick : mix(ratio, 0.417, sit)
+  const fold = front ? ratio + 0.083 * kick : mix(ratio, 0.417, sit)
   const lo = max(abs(b - c) + 0.0003, abs(a - d) + 0.0001)
   const hi = min((b + c) * pull, a + d)
-  const lower = clamp((b + c) * pull - slack * fold, lo, hi)
+  const drift = Math.atan2(F.z - A.z, A.y - F.y) * (front ? -1 : 1)
+  const opening = clamp((front ? 0.797 : 0.863) - drift + sit * 1.05, 0, 1.66)
+  const span = Math.sqrt(
+    Math.max(0.00001, d * d + a * a * pull * pull - 2 * d * a * pull * Math.cos(opening)),
+  )
+  const lower = clamp(min(span, (b + c) * pull - slack * fold), lo, hi)
   hinge(E, A, F, a * pull, lower, front ? -1 : 1)
   hinge(K, E, F, b * pull, c * pull, front ? 1 : -1)
   if (!front && sit > 0.05) {
@@ -72,8 +77,8 @@ function solve(m, k, sit, kick) {
 export function strideLength(speed) {
   return (
     0.406 +
-    0.392 * smooth(0.16, 1.31, speed) +
-    0.436 * smooth(0.99, 2.94, speed) +
+    0.306 * smooth(0.16, 1.31, speed) +
+    0.322 * smooth(0.99, 2.94, speed) +
     1.117 * smooth(2.83, 5.991, speed) +
     max(0, speed - 5.988) * 0.261
   )
@@ -144,7 +149,7 @@ export function pose(m, d, time, terrain = ground) {
     0.492 * bow +
     0.018 * walk * sin(bound * 2) +
     0.145 * gallop * cos(bound - 0.41)
-  const roll = 0.84 * bank + sway - bodyTilt * 0.19 + 0.029 * paw
+  const roll = 0.37 * bank + sway - bodyTilt * 0.19 + 0.029 * paw
   const height =
     mix(back, front, 0.802) +
     bounce +
@@ -174,7 +179,7 @@ export function pose(m, d, time, terrain = ground) {
   const twist = clamp(look, -1.134, 1.134)
   const sniff = clamp(lower) * (1 - rest)
   const idle = (1 - intent) * (0.143 * sin(0.913 * t) + 0.109 * sin(0.462 * t + 2.61)) * (1 - 0.79 * run)
-  const aim = twist + idle
+  const aim = (twist + idle) * (1 - 0.346 * sniff)
   const cant = 0.058 * sin(0.91 * t) + 0.054 * twist + 0.047 * intent * sin(2.731 * t)
   const nod = 0.047 * sin(t * 2.563) + 0.054 * walk * cos(bound) + 0.053 * intent * sin(1.237 * t)
   let head = incline + 0.004 - 0.87 * neck - 0.801 * pitch + nod - 0.116 * intent - 0.092 * bark
@@ -182,6 +187,9 @@ export function pose(m, d, time, terrain = ground) {
   neck = mix(neck, 1.836, sniff)
   function turn() {
     attach(m, 2, 0, scruff, neck, 0.53 * aim, 0.294 * cant)
+    // The shoulder blades slide forward when reaching under a
+    // hedge. Let the throat clear the chest as the nose drops.
+    m[2].elements[14] += 0.137 * smooth(0.0, 0.92, sniff)
     attach(m, 3, 2, skull, head, 0.471 * aim, cant + 0.103 * intent * sin(0.943 * t))
   }
   turn()
@@ -190,11 +198,26 @@ export function pose(m, d, time, terrain = ground) {
       const nose = temp.fromArray(muzzle).applyMatrix4(m[3])
       const dy = nose.y - land(nose.x, nose.z) - 0.044 - 0.009 * cos(11.21 * t)
       const span = nose.z - A.fromArray(scruff).applyMatrix4(m[0]).z
-      neck += smooth(0.59, 0.97, sniff) * clamp(dy / max(0.244, span), -0.191, 0.191)
+      neck = min(
+        1.957,
+        neck + smooth(0.59, 0.97, sniff) * clamp(dy / max(0.211, span - 0.137 * sniff), -0.191, 0.191),
+      )
       turn()
     }
   }
-  const gape = d.gape ?? clamp(0.296 + 0.539 * mood + 0.236 * run - 0.468 * sniff + 0.139 * sin(11.597 * t))
+  // A quiet walk alternates between a resting jaw and short pants.
+  const breathCycle = smooth(-0.416, 0.462, sin(0.776 * t) + 0.294 * cos(1.063 * t))
+  const gape =
+    d.gape ??
+    clamp(
+      0.053 +
+        0.141 * mood +
+        0.126 * walk +
+        (1 - 0.611 * run) * breathCycle * (0.261 + 0.211 * mood) +
+        0.293 * run -
+        0.469 * sniff +
+        (0.026 + 0.079 * breathCycle + 0.066 * run) * sin(11.597 * t),
+    )
   const pant = mix(-0.058 + 0.329 * gape + 0.116 * bark, 0.404, hold)
   attach(m, 4, 3, mandible, pant, 0, 0)
   // Keep the root between the teeth. Shortening the tongue from the
@@ -267,7 +290,8 @@ export function pose(m, d, time, terrain = ground) {
       pad[0] +
       s *
         ((fore ? 0 : 0.066 * gallop) +
-          0.014 * arch +
+          0.016 * arch +
+          (fore ? 0.023 * smooth(0.044, 0.167, -move) : 0.029 * smooth(2.29, 3.73, gait)) +
           (fore ? 0.014 : 0.049) * rest +
           0.016 * bow +
           0.027 * extra)
@@ -275,18 +299,31 @@ export function pose(m, d, time, terrain = ground) {
     const height = land(a, b)
     const high = fore ? step.swing : 1 - step.swing
     const rise =
-      arch * (0.062 + 0.022 * run + 0.021 * gallop + 0.029 * gallop * smooth(0.5, 0.81, high)) +
+      arch * (0.039 + 0.012 * run + 0.013 * gallop + 0.029 * gallop * smooth(0.5, 0.81, high)) +
       extra * 0.281
     A.fromArray(base).applyMatrix4(m[fore ? 0 : 1])
-    A.z += move * (fore ? 0.287 : 0.144)
-    A.z += fore ? 0.053 * gallop * arch : 0
+    A.z += move * (fore ? 0.101 : 0.112)
+    A.z += fore ? 0.022 * arch + 0.02 * gallop * arch : 0
+    // Abduct the shoulder above a planted paw on the uphill side.
+    if (fore) A.x += s * (0.021 * smooth(0.031, 0.133, -move) + 0.019 * smooth(0.082, 0.297, s * bank))
     if (!fore) A.x += 0.026 * s * rest + 0.041 * s * gallop
     F.set(a, height + pad[1] + rise, b)
     solve(m, i, rest, arch)
     const bend = arch * ((fore ? 0.794 : 0.573) - 0.883 * step.swing + 0.277 * run)
     const groundPitch = -atan((land(a, b + 0.046) - land(a, b - 0.03)) / 0.076)
     const sole = m[legs + i * 4 + 3]
-    pivot(sole, pad, groundPitch + bend + 0.683 * extra, 0, bank)
+    // The heel follows the shank through the swing and settles
+    // flat again as soon as the pad takes weight.
+    const metacarpal = m[legs + i * 4 + 2].elements
+    const heel = Math.atan2(metacarpal[6], metacarpal[5])
+    const request = groundPitch + bend + 0.683 * extra
+    pivot(
+      sole,
+      pad,
+      mix(request, clamp(request, heel - 0.488, heel + 0.488), smooth(0.0, 0.16, arch)),
+      0,
+      bank,
+    )
     sole.elements[12] += a - pad[0]
     sole.elements[13] += F.y - pad[1]
     sole.elements[14] += b - pad[2]

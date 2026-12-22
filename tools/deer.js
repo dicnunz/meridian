@@ -1,3 +1,4 @@
+import { archive, rawPacket, surveyImage } from './encode.js'
 import * as T from 'three'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
@@ -7,8 +8,8 @@ import { woodlot } from '../src/wild.js'
 import { deerModel } from '../src/doe.js'
 import { articular, legJoints, muzzle } from '../src/deerBones.js'
 import { poseDeer, footing } from '../src/deerGait.js'
-globalThis.hideData = fs.readFileSync('assets/deer.dat').toString('base64')
-setHeightMap(fs.readFileSync(process.argv[2] || '/tmp/heights'))
+globalThis.hideData = [...archive('deer'), rawPacket('fallow.bin')]
+setHeightMap(process.argv[2] ? fs.readFileSync(process.argv[2]) : surveyImage().rgba)
 const { min, max, sin, cos, abs, PI } = Math
 const glades = meadows.slice()
 for (let i = 0; i < 192; i++)
@@ -49,7 +50,7 @@ let normal = 0,
   legDiff = 0,
   flex = 0
 for (const q of glades) {
-  for (let i = 0; i < 41; i++) {
+  for (let i = 0; i < 56; i++) {
     const yaw = hash(i, q.i, 3667) * 2 * PI,
       c = cos(yaw),
       s = sin(yaw),

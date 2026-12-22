@@ -52,11 +52,11 @@ export function segment(m, a, b, from, to) {
   offset.fromArray(a).applyMatrix4(m).multiplyScalar(-1).add(from)
   m.setPosition(offset)
 }
-export function poseBovine(m, p, a, seconds) {
+export function poseBovine(m, p, a, seconds, surface = ground) {
   const { x, z, y, size, yaw, seed, speed, phase } = a
   const s = Math.sin(yaw),
     c = Math.cos(yaw)
-  const sample = (u, v) => (ground(x + size * (c * u + s * v), z + size * (c * v - s * u)) - y) / size
+  const sample = (u, v) => (surface(x + size * (c * u + s * v), z + size * (c * v - s * u)) - y) / size
   const t = seconds + 31.7 * seed
   const sway = Math.sin((phase * tau) / 1.27)
   const walk = smooth(0.024, 0.349, speed)
@@ -90,7 +90,10 @@ export function poseBovine(m, p, a, seconds) {
   )
   let nod = mix(0.087 + 0.046 * Math.sin(t * 1.921), -0.845 + chewing, grazing)
   let tilt = 0.058 * Math.sin(0.76 * t)
+  // As the poll comes down, the neck reaches forward. This extra
+  // reach keeps the chin clear of the brisket over sloping ground.
   pivot(m[1], withers, angle, turn * 0.668, tilt * 0.55)
+  m[1].elements[14] += 0.194 * grazing
   m[1].premultiply(m[0])
   pivot(m[2], atlas, nod, turn * 0.422, tilt)
   m[2].premultiply(m[1])
@@ -104,6 +107,7 @@ export function poseBovine(m, p, a, seconds) {
       let diff = clamp((nose.y - target) / Math.max(0.461, lever), -0.19, 0.19)
       angle += diff * smooth(0.51, 0.978, grazing)
       pivot(m[1], withers, angle, turn * 0.668, tilt * 0.55)
+      m[1].elements[14] += 0.194 * grazing
       m[1].premultiply(m[0])
       pivot(m[2], atlas, nod, turn * 0.422, tilt)
       m[2].premultiply(m[1])
@@ -140,6 +144,26 @@ export function poseBovine(m, p, a, seconds) {
     let step = hoof[2] + toe
     let base = sample(hoof[0], step)
     let target = targets[k].set(hoof[0], base + hoof[1] + 0.133 * lift, step)
+    // The two claws land as one hard unit. The ground can bank in
+    // either direction. Sample across the actual pad, then rock
+    // forward through the pastern as the animal breaks contact.
+    if (m.length >= 19) {
+      const pad = m[k + 15],
+        x0 = hoof[0]
+      const long = (sample(x0, step + 0.116) - sample(x0, step - 0.054)) / 0.17
+      const lat = (sample(x0 + 0.061, step) - sample(x0 - 0.061, step)) / 0.122
+      pad.makeRotationFromEuler(
+        euler.set(
+          -Math.atan(long) + lift * (0.394 - 0.518 * arch),
+          0,
+          Math.atan(lat / Math.sqrt(1 + long * long)),
+          'YXZ',
+        ),
+      )
+      offset.set(x0, 0, hoof[2]).applyMatrix4(pad)
+      pad.setPosition(x0 - offset.x, base + 0.133 * lift - offset.y, step - offset.z)
+      target.fromArray(hoof).applyMatrix4(pad)
+    }
     const head = a0.fromArray(hip).applyMatrix4(m[0])
     const fraction = (knee[1] - hoof[1]) / (hip[1] - hoof[1])
     let pz = mix(step, head.z, fraction) + knee[2] - mix(hoof[2], hip[2], fraction)

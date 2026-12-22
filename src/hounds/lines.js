@@ -118,6 +118,7 @@ export function leads() {
   uni('leadPalm', new T.Vector4())
   const mat = shader(line, flax, { mask: 'void main(){gl_FragColor=vec4(1.);}' })
   const pool = [],
+    clip = new T.Vector3(),
     p = new T.Vector3()
   function make() {
     const obj = mesh(g, mat, 1)
@@ -139,7 +140,11 @@ export function leads() {
     obj.visible = true
     const s = Math.sin(body.rotation.y),
       c = Math.cos(body.rotation.y)
-    p.set(0, 0.607, 0.152).applyMatrix4(body.userData.joints[2])
+    // Match the ring's central eye and the shoulder blend of
+    // the webbing even when the dog is tracking a scent.
+    const m = body.userData.joints
+    clip.set(0, 0.61654, 0.167)
+    p.copy(clip).applyMatrix4(m[2]).lerp(clip.applyMatrix4(m[0]), 0.2722)
     p.multiplyScalar(d.size).applyQuaternion(body.quaternion).add(body.position)
     obj.position.copy(p)
     const w = Math.sin(t * 4.53 + d.actor)

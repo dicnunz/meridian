@@ -107,13 +107,19 @@ struct Character {
   }
   // Distance-weighted local visibility. Garment layers are opaque
   // and the active portion of the cut is always first in the buffer.
-  void fabric(FILE *out,unsigned n,const vector<V>&rays) const {
+  void fabric(FILE *out,unsigned n,const vector<V>&rays,bool hide=false) const {
     assert(n>0&&n<=points.size());
     vector<unsigned char> result(n);
     double sum=0;
     #pragma omp parallel for schedule(dynamic,128) reduction(+:sum)
     for (unsigned i=0;i<n;++i){
-       auto a=moments(i,rays,1,kind[i]==16?.069f:.118f);
+       float extent=hide?(kind[i]==20?.327f:.192f):(kind[i]==16?.069f:.118f);
+       auto a=moments(i,rays,1,extent);
+       if(hide&&(kind[i]==22||kind[i]==23)){
+         // The flat fibres receive light from either side.
+         auto b=moments(i,rays,-1,extent);
+         if(a[0]<b[0])a=b;
+       }
        float light=clamp(a[0],0.f,1.f);
        result[i]=static_cast<unsigned char>(lroundf(light*255.f));
        sum+=light;
@@ -150,10 +156,11 @@ struct Character {
 };
 int main(int argc,char **argv){
   const bool textiles=argc==5&&string_view(argv[4])=="--cloth";
-  assert(argc==4||textiles);
+  const bool hide=argc==5&&string_view(argv[4])=="--coats";
+  assert(argc==4||textiles||hide);
   FILE *in=fopen(argv[1],"rb"),*out=fopen(argv[2],"wb");
   assert(in&&out);
-  if(!textiles)readAll(in,alpha,2048);
+  if(!textiles&&!hide)readAll(in,alpha,2048);
   int n=stoi(argv[3]);
   assert(n>=16&&n<=8192);
   vector<V> rays;
@@ -162,15 +169,15 @@ int main(int argc,char **argv){
     rays.push_back({sqrtf(r)*cosf(theta),sqrtf(r)*sinf(theta),sqrtf(1.f-r)});
   }
   RTCDevice device=rtcNewDevice(nullptr);
-  for(unsigned k=0;k<(textiles?24u:48u);++k){
+  for(unsigned k=0;k<(hide?21u:textiles?24u:48u);++k){
     Character skull;
     unsigned level,id;
     readAll(in,&level,1);readAll(in,&id,1);
-    if(textiles)assert(id==k);else assert(level==2-k/24&&id==k%24);
+    if(textiles||hide)assert(id==k);else assert(level==2-k/24&&id==k%24);
     skull.init(in,device);
-    if(textiles){
+    if(textiles||hide){
       fprintf(stderr,"pattern %02u",id);
-      skull.fabric(out,level,rays);
+      skull.fabric(out,level,rays,hide);
       fprintf(stderr,"\n");
       continue;
     }

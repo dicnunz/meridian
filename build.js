@@ -64,7 +64,7 @@ const embedded = Object.fromEntries(
 embedded['height.png'] = survey(undefined, true)
 const broadcast = fs.readFileSync('assets/habitat.webm').toString('base64')
 const upholstered = archive('furnishings')
-const hides = archive('deer')
+const hides = [...archive('deer'), rawPacket('fallow.bin')]
 const forest = archive('woodland')
 const props = archive('props')
 const rigging = archive('rigging')
@@ -93,9 +93,13 @@ const html = shell.replace(
     ';const furnitureData=' +
     JSON.stringify(upholstered) +
     ';const houndData=' +
-    JSON.stringify(archive('hounds')) +
+    JSON.stringify([...archive('hounds'), rawPacket('stifle.bin')]) +
     ';const hideData=' +
     JSON.stringify(hides) +
+    ';const fleeceData=' +
+    JSON.stringify(rawPacket('fleece.bin')) +
+    ';const dairyData=' +
+    JSON.stringify([...archive('dairy'), rawPacket('pastern.bin')]) +
     ';const forestData=' +
     JSON.stringify(forest) +
     ';const riggingData=' +

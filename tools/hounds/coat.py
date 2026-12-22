@@ -184,6 +184,27 @@ def triangulate(field):
     return net.GetOutput()
 
 
+def relax(xyz, idx):
+    """Redistribute vertices on the cropped skin around moving joints.
+    Quadric simplification can leave very narrow triangles on the long
+    straight bones. Relax tangentially, keeping the rest silhouette."""
+    a=np.ravel(idx)
+    b=np.ravel(idx[:,[1,2,0]])
+    count=len(xyz)
+    p=xyz.astype('f8')
+    w=1 - sat((p[:,1]-.404)/.083)
+    # A small amount of normal averaging softens the armpit.
+    for i in range(7):
+        x,y,z=p[idx].transpose(1,0,2)
+        area=np.cross(y-x,z-x)
+        normal=np.stack([np.bincount(a,weights=np.repeat(j,3),minlength=count) for j in area.T],axis=-1)
+        normal/=np.maximum(1.e-12,np.linalg.norm(normal,axis=1,keepdims=True))
+        t=np.stack([np.bincount(a,weights=u,minlength=count) for u in p[b].T],axis=-1)/np.bincount(a,minlength=count)[:,None]-p
+        t-=np.sum(normal*t,axis=1,keepdims=True)*normal*.933
+        p+=t*(.441*w[:,None])
+    return p
+
+
 def simplify(mesh, n):
     step = vtk.vtkQuadricDecimation()
     step.SetInputData(mesh)
@@ -199,7 +220,7 @@ def simplify(mesh, n):
         idx = idx[:, ::-1]
     assert 12 < abs(litre) < 53 and len(idx) < 65535
     print(n, len(xyz), len(idx), float(litre), xyz.min(axis=0), xyz.max(axis=0), flush=True)
-    coords = np.rint(32000 * xyz)
+    coords = np.rint(32000 * relax(xyz,idx))
     return result, pack('<HH', len(xyz), len(idx)) + coords.astype('<i2').tobytes() + idx.astype('<u2').tobytes()
 
 
@@ -207,7 +228,7 @@ def main():
     mesh = triangulate(skin())
     print(mesh.GetNumberOfPolys(), flush=True)
     packers = []
-    for detail in (18632, 4332, 1032):
+    for detail in (18632, 5178, 2084):
         mesh, data = simplify(mesh, detail)
         packers.append(data)
     file = Path('assets/hounds.dat')

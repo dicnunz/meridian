@@ -1,3 +1,4 @@
+import { archive, rawPacket } from '../encode.js'
 import { chromium } from 'playwright'
 import { launchOptions } from '../chromium.js'
 import { build } from 'esbuild'
@@ -29,10 +30,12 @@ try {
       console.log(m.text().slice(-1428))
     }
   })
-  const data = readFileSync('assets/hounds.dat').toString('base64')
+  const data = [...archive('hounds'), rawPacket('stifle.bin')]
   await page.addScriptTag({
     content:
-      'const houndData=' +
+      'const fleeceData=' +
+      JSON.stringify(readFileSync('assets/fleece.bin').toString('base64')) +
+      '; const houndData=' +
       JSON.stringify(data) +
       ';\n' +
       entry.outputFiles[0].text +

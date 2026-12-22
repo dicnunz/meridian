@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { packed as houndModel } from '../../src/hounds/packing.js'
+import { model as houndModel } from '../../src/hounds/packing.js'
 import { vertex, fragment } from '../../src/hounds/fibre.js'
 import { pose } from '../../src/hounds/stride.js'
 import { bones, limbs, legs, muzzle } from '../../src/hounds/points.js'
