@@ -2,6 +2,7 @@ import { dishShade } from './dishShade.js'
 import { surfaceLighting } from './materialResponse.js'
 import { footlights } from './downtown/paving.js'
 import { glaze } from './downtown/display/glaze.js'
+import { showroom } from './downtown/display/showroom.js'
 import { dial } from './downtown/clocks.js'
 import { hedgeFinish } from './counties/yards.js'
 import { printWork } from './printWork.js'
@@ -340,6 +341,7 @@ ${carriageLamp}
  ${causeway}
  ${dial}
  ${glaze}
+ ${showroom}
  ${footlights}
  uniform float aboard;
  varying vec4 vc;
@@ -430,6 +432,11 @@ ${carriageLamp}
  ${hedgeFinish}
  if(m==565.)longHand(st,c,glow);
  if(m>=920.&&m<=922.)polish(m,st,c,glow);
+ if(m==925.){
+    vec3 floorLight=behindCounter(st,profileData.xy,c,length(vPos));
+    c=floorLight*.17;
+    glow+=floorLight*.921;
+ }
  if(m==566.||m==567.)walkLamp(st,m,c,glow);
  vec3 fixtures=glow;
  if(d<24.){

@@ -1,6 +1,7 @@
 // The old tower shell remains visible overhead and behind the new
 // shopfront. Keep the face, sill, pane and shop fittings at separate
 // depths so the mullions stand out from either end of the pavement.
+import { counterPlan } from './display/plan.js'
 import { enamelBoard, signSpan } from './composing.js'
 import { panel } from '../counties/doors.js'
 import { set, course, black } from './materials.js'
@@ -129,7 +130,6 @@ export function masonry(B, t, wall, p, c, detail) {
     if (!detail) closed(B, p, c, base)
     return
   }
-  const shadow = p.style === 1 ? 0x726751 : 0x626052
   if (!detail) {
     const bulk = p.w - 0.013
     course(
@@ -152,11 +152,11 @@ export function masonry(B, t, wall, p, c, detail) {
       [w0 * 0.5, plinth, back],
       [w0 * 0.5, line, back],
       [-w0 * 0.5, line, back],
-      shadow,
-      392,
-      c.count,
+      counterPlan(c.tenant),
+      925,
+      w0,
+      line - plinth,
       1,
-      0.754,
     )
     course(B, 0, (line + top) * 0.5, lip + 0.012, bulk, top - line, lip + 0.081, c.wall, c.casing)
     course(B, 0, h - 0.026, lip + 0.265, w + 0.029, 0.201, lip + 0.297, c.plaster, c.arch ? 58 : 14)

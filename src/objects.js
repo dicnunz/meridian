@@ -5,6 +5,7 @@ import { horizon } from './counties/valley.js'
 import { nearbyBounds } from './nearbyBounds.js'
 import { footlights } from './downtown/paving.js'
 import { glaze } from './downtown/display/glaze.js'
+import { showroom } from './downtown/display/showroom.js'
 import { dial } from './downtown/clocks.js'
 import { hedgeFinish } from './counties/yards.js'
 import { streetKey, streetDetail } from './counties/stream.js'
@@ -113,6 +114,7 @@ export function solid() {
  ${causeway}
  ${dial}
  ${glaze}
+ ${showroom}
  ${footlights}
  uniform float aboard;
  varying vec4 vc;
@@ -223,6 +225,11 @@ export function solid() {
  ${hedgeFinish}
  if(m==565.)longHand(st,c,emission);
  if(m>=920.&&m<=922.)polish(m,st,c,emission);
+ if(m==925.){
+    vec3 floorLight=behindCounter(st,profileData.xy,c,length(vPos));
+    c=floorLight*.17;
+    emission+=floorLight*.921;
+ }
  if(m==566.||m==567.)walkLamp(st,m,c,emission);
  if(m==7.)emission=vc.rgb*1.25;
  if(m>=100.&&m<154.)emission=signalLight(m,st,c);
