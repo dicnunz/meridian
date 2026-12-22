@@ -263,7 +263,7 @@ void main(){
       }
       c=mix(c,urban,city);
    }
-   if(dist<9.){
+   if(dist<9.+turnout.z){
      vec3 street=vec3(tar);
      if(motionPaving&&d<145.&&dist<4.622){
        float fade=(1.-smoothstep(41.,145.,d))*(1.-smoothstep(.18,.87,fwidth(length(vPos.xz))));
@@ -310,6 +310,7 @@ void main(){
      if(village.edge<26.&&h>1.)extra+=millGlow(village,d,grain);
      if(atFair(p))extra+=fairSpill(p,d,grain);
      if(dist<19.||way.w>0.||village.edge<17.)extra+=passingLights(vPos)*.77;
+     if(abs(p.y)>49840.&&h>1.)extra+=kerbSpill(d,smoothstep(.55,.891,storm))*(.34+.765*c);
      if(way.w>0.&&h>1.)extra+=pavementSpill(way,p,d,grain,c);
      if(city>.0&&h>1.)extra+=city*downtownSpill(way,p,r,d,grain,c);
      vec2 spot=vec2(abs(r.x)-7.5,mod(p.y+16.,32.)-16.);

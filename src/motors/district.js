@@ -509,8 +509,7 @@ export function mainRoads(source) {
       put(v, axis, dir, i, j, d)
     })
     for (const a of cars.values())
-      if (!claimed(a.uid) && abs(a.z) <= 49997)
-        put(a, a.axis, a.dir, a.i, a.j, hypot(wrap(a.x - p.x), a.z - p.z))
+      if (!claimed(a.uid)) put(a, a.axis, a.dir, a.i, a.j, hypot(wrap(a.x - p.x), a.z - p.z))
   }
   function occupied(x, y, z, r) {
     for (const a of cars.values()) {

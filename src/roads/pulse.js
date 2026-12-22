@@ -69,7 +69,7 @@ function interval(l, g, start, count) {
   const t = start + room * g + displace
   const pace = c.node.flags & 2 ? 11.69 : count === 1 ? 17.24 : 13.39
   const speed = (1 + 0.057 * spill(l.key, 49)) * pace
-  c.speed = c.dead ? 2.839 : min(speed, sqrt((2.842 + 0.294 * s) / max(0.001, c.maxCurve)))
+  c.speed = c.dead ? 4.664 : min(speed, sqrt((2.842 + 0.294 * s) / max(0.001, c.maxCurve)))
   for (let k = 0; k < 4; k++) {
     const jitter = (spill(l.key * 4 + k, 821) - 0.5) * (count <= 2 ? 0.59 : 0.087)
     c.time[k] = c.origin[k] = t + k * separation + jitter

@@ -87,11 +87,9 @@ for (let l of lanes) {
       const a = atLane(l, s, p)
       const d = projectLane(l, a.x - a.fz * side, a.z + a.fx * side, q)
       measure.positions++
-      if (!l.to.dead && !l.from.dead) {
-        const err = max(abs(s - d.at), abs(side - d.right))
-        worst.projection = max(err, worst.projection)
-        if (err > 0.013) fault('projection', l, err)
-      }
+      const err = max(abs(s - d.at), abs(side - d.right))
+      worst.projection = max(err, worst.projection)
+      if (err > 0.013) fault('projection', l, err)
     }
   }
   const c = l.to
@@ -108,7 +106,6 @@ for (let l of lanes) {
     const s = l.start + ((l.finish - l.start) * (i + 0.5)) / n
     track(l, s, p, i % 29 === 0, false)
   }
-  if (c.dead) continue
   if (!c.length) {
     measure.pins++
     continue

@@ -1,3 +1,4 @@
+import { endLights } from './roads/watch.js'
 import { powered } from './motors/dent.js'
 import { dip } from './dipped.js'
 import { streetSources } from './counties/light.js'
@@ -215,6 +216,7 @@ export function cityLights() {
       }
     }
     if (!U.townCount?.value) streetSources(p, U, put)
+    if (Math.abs(p.z) > 49590) endLights(p, U, put)
     if (U.townCount?.value) {
       // Local illuminated streets have their own bounce field. Only
       // the vehicle enamel shares individual lamps with this pass.

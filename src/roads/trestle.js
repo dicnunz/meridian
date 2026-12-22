@@ -1,6 +1,7 @@
 // A bay is identified by edge and index. Deck, visible structure,
 // flooded foundations, light sources, and the three kinds of contact
 // agree on the very same bay, regardless of which tile rendered it.
+import { widening } from './headland.js'
 import { wrapDelta, X, shift } from './frame.js'
 import { metre, along } from './chain.js'
 import { section } from './grade.js'
@@ -24,11 +25,13 @@ export function hanging(x, z) {
 export function viewAt(e, d) {
   const q = metre(e, d)
   q.s = d
+  q.wing = abs(q.z) > 49944 ? widening(50000 - abs(q.u)) : 0
   q.y = section(e, q.u)
   q.bank = section(e, q.u, 1) - q.y
   return q
 }
 export function offsetAt(q, lift, dx = 0, h = 0) {
+  if (q.wing && abs(lift) > 3.8) lift += q.wing * Math.sign(lift)
   return [q.x + dx - q.dz * lift, q.y + h + q.bank * lift, q.z + q.dx * lift]
 }
 function level(q) {
@@ -53,7 +56,7 @@ export function wetSupports(x, z, w, h, callback) {
 }
 export function hitsPier(x, z, pad) {
   const net = streets()
-  if (!net || distance(net, x, z, 9) > pierWidth + pad + 0.164) return false
+  if (!net || distance(net, x, z, 18) > pierWidth + pad + 0.164 + (abs(z) > 49933 ? 7.84 : 0)) return false
   let hit = false
   const p = {}
   nearby(net, x, z, (e) => {
@@ -66,7 +69,7 @@ export function hitsPier(x, z, pad) {
       b = z - q.z
     if (
       abs(a * q.dx + b * q.dz) < pierHalf + pad &&
-      abs(b * q.dx - a * q.dz) < pierWidth + pad &&
+      abs(b * q.dx - a * q.dz) < pierWidth + q.wing + pad &&
       pile(e, k, q)
     )
       hit = true
@@ -119,7 +122,7 @@ export function roadRail(x, y, z, r) {
   nearby(net, x, z, (e) => {
     if (hit) return
     const at = projection(e, x, z, sample)
-    if (abs(abs(at.side) - railLine) > r + 0.57 || abs(at.ahead) > 1 + r) return
+    if ((abs(z) < 49933 && abs(abs(at.side) - railLine) > r + 0.57) || abs(at.ahead) > 1 + r) return
     const side = at.side < 0 ? -1 : 1
     const s = along(e, at.u)
     const n = floor(s / pitch)
@@ -154,11 +157,12 @@ export function spanRoof(x, z) {
   nearby(net, x, z, (e) => {
     if (roof) return
     const q = projection(e, x, z, a)
-    if (q.distance > 5.34) return
+    const extra = abs(q.z) > 49944 ? widening(50000 - abs(q.u)) : 0
+    if (q.distance > 5.34 + extra) return
     const s = along(e, q.u)
     const h = section(e, q.u, q.side)
     if (raw(q.x, q.z) > 4.5) return
-    roof = [q.x, 0, q.z, 24, h - 0.635, 5.34, q.dx, -q.dz]
+    roof = [q.x, 0, q.z, 24, h - 0.635, 5.34 + extra, q.dx, -q.dz]
   })
   return roof
 }

@@ -37,7 +37,8 @@ float macadam(vec2 local,float freq){
   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
 }
 float pave(inout vec3 t,inout vec3 bank,vec2 p,vec2 road,float across,float width,float d,vec3 n,vec3 viewRay){
-  if(across>7.52+width)return .0;
+  if(across>7.52+width+turnout.z)return .0;
+  float path=medianLine(across);
   float onArm=smoothstep(9.92,10.13,max(abs(road.x),abs(road.y)));
   bool meridian=abs(road.x)<abs(road.y);
   float chain=meridian?p.y:p.x;
@@ -47,7 +48,7 @@ float pave(inout vec3 t,inout vec3 bank,vec2 p,vec2 road,float across,float widt
   float fresh=.0;
   bool fork=abs(giveWay.w)>.5;
   if(fork)onArm=smoothstep(-.08,.09,giveWay.y);
-  float cut=across-giveWay.z;
+  float cut=across-giveWay.z-turnout.z;
   float displace=.0;
   float chip=.0;
   float grain=.0;
@@ -55,7 +56,7 @@ float pave(inout vec3 t,inout vec3 bank,vec2 p,vec2 road,float across,float widt
   float breakup=.0;
   float age=.5;
   float luminance=dot(t,vec3(.237,.682,.081));
-  if(nearField>.0&&across<7.52){
+  if(nearField>.0&&across<7.52+turnout.z){
     vec2 local=uvw+mod(eye.xz,64.);
     // Repairs change colour and roughness across a compact, saw-cut
     // outline. Leave the longitudinal cold joint through the old bed.
@@ -79,7 +80,7 @@ float pave(inout vec3 t,inout vec3 bank,vec2 p,vec2 road,float across,float widt
     float bigger=macadam(local,3.53125);
     float crush=nearField*(.26*(bigger-.5)+.064*grain+.121*(age-.5));
     cut+=crush;
-    float rut=abs(abs(across-2.036)-.836+.123*(age-.5));
+    float rut=abs(abs(path-2.036)-.836+.123*(age-.5));
     float approach=fork?smoothstep(-8.,1.56,giveWay.y):1.;
     float tread=(1.-smoothstep(.065,.44,rut))*(.495+age*.59)*(.216+.784*approach);
     seam*=approach;
@@ -105,7 +106,8 @@ float pave(inout vec3 t,inout vec3 bank,vec2 p,vec2 road,float across,float widt
     float longitudinal=abs(mod(chain+1.178,12.)-6.);
     lip=enamel(abs(side),.052,width)*enamel(longitudinal,.051,width*max(1.,d*.382))*fines*nearField;
   }
-  float fa=across+displace;
+  taper(t,path,width,luminance);
+  float fa=path+displace;
   float white=enamel(abs(fa-giveWay.z-3.94),.073,width);
   float yellow=enamel(abs(fa-.136),.061,width);
   float base=1.-.65*chip-.522*breakup-.37*fresh;
@@ -117,7 +119,7 @@ float pave(inout vec3 t,inout vec3 bank,vec2 p,vec2 road,float across,float widt
   vec3 pigment=(vec3(.948,.913,.824)*white+vec3(1.046,.756,.222)*yellow)*chalk;
   float ink=bond;
   t=t*(1.-ink*(white+yellow))+ink*pigment;
-  t=mix(t,vec3(1.136,.798,.261),lip*onArm);
+  t=mix(t,vec3(1.136,.798,.261),lip*onArm*(1.-smoothstep(.0,.063,turnout.z)));
   return (1.-smoothstep(4.52-.5*width,4.56+.5*width,cut))*(1.-smoothstep(1.,6.,width));
 }
 `

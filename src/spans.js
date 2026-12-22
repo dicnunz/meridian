@@ -113,12 +113,13 @@ function plate(B, a, b, u, y, v, h, col, mat = 0, shade = 1) {
 function structure(B, q) {
   const rise = q.y - 0.429
   B.origin(q.x, rise, q.z, Math.atan2(-q.dz, q.dx))
-  const h = rise + 0.69
-  B.box(0, -h * 0.5, 0, pierHalf * 2, h, pierWidth * 2, 0x827d73, 901)
-  B.box(0, -0.314, 0, 1.75, 0.523, 9.24, 0x928b7b, 901)
-  B.box(0, -0.671, 0, 1.501, 0.173, 8.91, 0x6c6962, 901)
-  B.box(0, 0.078, 0, 1.14, 0.17, 8.62, 0x494844, 901)
-  B.box(0, 0.008 - rise, 0, 1.58, 0.61, 8.827, 0x696454, 901)
+  const h = rise + 0.69,
+    spread = 2 * q.wing
+  B.box(0, -h * 0.5, 0, pierHalf * 2, h, pierWidth * 2 + spread, 0x827d73, 901)
+  B.box(0, -0.314, 0, 1.75, 0.523, 9.24 + spread, 0x928b7b, 901)
+  B.box(0, -0.671, 0, 1.501, 0.173, 8.91 + spread, 0x6c6962, 901)
+  B.box(0, 0.078, 0, 1.14, 0.17, 8.62 + spread, 0x494844, 901)
+  B.box(0, 0.008 - rise, 0, 1.58, 0.61, 8.827 + spread, 0x696454, 901)
 }
 function parapet(B, net, e, index, a, b, side, close) {
   const route = railCut(net, e, a, b, side)

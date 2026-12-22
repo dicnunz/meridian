@@ -2,6 +2,7 @@
 // ascends in metres of travel, even where chainage runs almost across
 // the chart. Restrict the rise, round the crowns, and ease the crossfall
 // into a shared plane at the mouth of each junction.
+import { widening } from './headland.js'
 import { sample, angular } from './chain.js'
 import { hermite, rise, wrapDelta } from './frame.js'
 import { tileAt, foot } from './tiles.js'
@@ -288,8 +289,9 @@ export function roadHeight(net, x, z, h, deck = false) {
     const r = sqrt(dd)
     const crown = (0.0059 * min(dd, 16)) / (sqrt(dd + 0.64) + 0.8)
     const move = y - h - crown * transition(3.35, 6.2, y)
-    const outer = deck ? 6.2 : 13.4 + min(10.8, abs(move) * 2.13)
-    const w = 1 - transition(deck ? 4.98 : 5.59, outer, r)
+    const apron = abs(z) > 49924 && e.basis === 1 ? widening(50000 - abs(u)) : 0
+    const outer = deck ? 6.2 + apron : min(24.96, 13.4 + min(10.8, abs(move) * 2.13) + apron)
+    const w = 1 - transition((deck ? 4.98 : 5.59) + apron, outer, r)
     change += move * w
     sum += w
     amount = max(amount, w)

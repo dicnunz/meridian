@@ -11,6 +11,8 @@ const { round, floor, min, max, abs } = Math
 // fits both rural right-of-way and the clearance at the tightest merge.
 export const signStart = 2048 * 1992
 export const refStart = 2048 * 1024,
+  // Give a sharp bend a ±512 m range. A remote knot in its local
+  // frame can be over 430 m from a cell that also sees the road.
   locScale = 128,
   dirScale = 6144,
   unitScale = 256
@@ -59,12 +61,17 @@ export function roadBook(net, towns = null) {
       const a = floor(u / f.h)
       const p = (refStart + 3 * k) * 4
       const flags =
-        e.basis + (f.fine ? 4 : 0) + (e.a.arms.length > 2 ? 8 : 0) + (e.b.arms.length > 2 ? 16 : 0)
+        e.basis +
+        (f.fine ? 4 : 0) +
+        (e.a.arms.length > 2 ? 8 : 0) +
+        (e.b.arms.length > 2 ? 16 : 0) +
+        (e.a.arms.length === 1 ? 32 : 0) +
+        (e.b.arms.length === 1 ? 64 : 0)
       if (flags & 8) book[signStart * 4 + 2 * k] = rule(e.a, e)?.code ?? 0
       if (flags & 16) book[signStart * 4 + 2 * k + 1] = rule(e.b, e)?.code ?? 0
       cursor(p, origin + 2 * (e.first + a - left), flags)
       pair(p + 4, bound(lo - u), bound(hi - u))
-      pair(p + 8, round((u / f.h - a) * 65535), round(v * locScale))
+      pair(p + 8, round((u / f.h - a) * 65535), round(v * locScale * (f.fine ? 0.5 : 1)))
     }
   }
   for (let e of edges) {
@@ -74,7 +81,7 @@ export function roadBook(net, towns = null) {
       const h = round((y[i] - 3) * hScale)
       const bearing = round((s[i] * dirScale) / f.h)
       if (h < 0 || h > 65535 || abs(bearing) >= bias) throw Error('Surface profile outside range ' + e.id)
-      pair(at, round(v[i] * locScale), bearing + bias)
+      pair(at, round(v[i] * locScale * (f.fine ? 0.5 : 1)), bearing + bias)
       pair(at + 4, h, round(g[i] * gScale) + 128 + 256 * (round(b[i] * bScale) + 128))
     }
   }

@@ -3,8 +3,8 @@
 import { chromium } from 'playwright'
 import { launchOptions } from '../../chromium.js'
 import { crossings } from '../../../src/roads/tarmac.js'
-import { roadBook } from '../../../src/roads/book.js'
-import { C, L } from '../../../src/roads/frame.js'
+import { roadBook, locScale } from '../../../src/roads/book.js'
+import { C, L, stepX, stepZ, uAt, vAt, wrapDelta } from '../../../src/roads/frame.js'
 import { distance } from '../../../src/roads/tiles.js'
 import { rule } from '../../../src/roads/priority.js'
 import { station, atStation, metre } from '../../../src/roads/chain.js'
@@ -60,6 +60,49 @@ if (process.argv.includes('--priority')) {
     }
 }
 const hill = net.edges.find((e) => e.f.fine)
+// An ordinary knot is measured relative to its cell using a signed
+// 16-bit local displacement. Check every knot the projection can
+// read from each cell, especially across the steep Haven bends.
+function atlasBounds({ tiles, edges }) {
+  let worst = [0, 0]
+  for (const cell of tiles.cells) {
+    const head = tiles.heads[cell],
+      base = head & 0xffffff,
+      n = head >>> 24
+    const cx = ((cell & 1023) - 511.5) * stepX,
+      z = ((cell >> 10) - 511.5) * stepZ
+    for (let k = base; k < base + n; k++) {
+      const e = edges[tiles.spans[k]],
+        { f, lo, hi } = e
+      const x = e.ox + wrapDelta(cx - e.ox),
+        u = uAt(f, x, z),
+        v = vAt(f, x, z)
+      const t = 0.5 * (stepX * abs(f.ux) + stepZ * abs(f.uz)) + (f.fine ? 36.52 : 48)
+      const a = Math.floor(max(lo, u - t) / f.h),
+        b = Math.ceil(min(hi, u + t) / f.h)
+      const mode = f.fine ? 1 : 0
+      for (let h = a; h <= b; h++) {
+        const ordinate = e.values[h - e.left]
+        worst[mode] = max(worst[mode], abs(ordinate - v))
+      }
+    }
+  }
+  console.log('atlas range (m)', worst)
+  for (let i of [0, 1]) assert((worst[i] * locScale) / (1 + i) < 32767)
+}
+if (process.argv.includes('--ridge')) {
+  atlasBounds(net)
+  for (let loop of [-1, 0, 1]) probe(-94.94999694824219 + C * loop, -25443.830078125)
+  const count = Math.floor(0.483 * size * size)
+  for (let i = 0; i < count; i++) {
+    if (i % 2 === 0) probe((r() - 0.5) * 590 + ((i % 3) - 1) * C, -25479 + (r() - 0.5) * 403)
+    else {
+      const p = atStation(hill, -25479 + (r() - 0.5) * 403, (r() - 0.5) * 88)
+      probe(p.x + ((i % 3) - 1) * C, p.z)
+    }
+  }
+  if (used >= size * size) throw Error('Increase probe texture')
+}
 for (let i = used; i < size * size; i++) {
   if (i % 13 === 2) {
     probe(C * (r() - 0.5), L * (r() - 0.5))

@@ -1420,6 +1420,7 @@ function makeGrid(n, min, levels, compact = false) {
  }
  if(village.edge<26.&&h>1.)c+=millGlow(village,d,grain);
  if(atFair(p))c+=fairSpill(p,d,grain);
+ if(abs(p.y)>49840.&&h>1.)c+=kerbSpill(d,smoothstep(.55,.891,storm))*(.34+.765*unlit);
  if(way.w>0.&&h>1.)c+=pavementSpill(way,p,d,grain,unlit);
  if(nearCity>.0&&h>1.)c+=nearCity*downtownSpill(way,p,r,d,grain,unlit);
  if(wetMirror>.001&&h>2.)c=wetPaving(c,p,ray,normal,nearestStreet,nearCity,d,grain,h);

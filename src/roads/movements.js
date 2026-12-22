@@ -2,6 +2,7 @@
 // continuous exit and each exit belongs to exactly one entry. Cars
 // therefore have stable registrations even after a long delay.
 import { metre, angular, station, along, sample, atStation } from './chain.js'
+import { apronAt, flareStart, ringRadius } from './headland.js'
 import { wrapDelta, hermite, rise, bend } from './frame.js'
 
 const { atan2, hypot, cos, tan, min, max, abs, PI, sqrt } = Math
@@ -165,7 +166,66 @@ function parameter(c, d) {
   const t = (d - v[k]) / (v[k + 1] - v[k])
   return (k + t - (hermite(v[k], v[k + 1], a, b, t) - d) / rise(v[k], v[k + 1], a, b, t)) / n
 }
+function flare(a, b) {
+  const dx = b.x - a.x,
+    dz = b.z - a.z,
+    length = hypot(dx, dz)
+  const q = {
+    x: a.x,
+    z: a.z,
+    dx,
+    dz,
+    ux: a.fx * length,
+    uz: a.fz * length,
+    vx: b.fx * length,
+    vz: b.fz * length,
+    delta: 1.87,
+  }
+  return measure(q)
+}
+function turnBack(c, l, r) {
+  const e = l.edge,
+    dir = l.dir
+  const origin = dir > 0 ? e.hi : e.lo
+  const pin = atStation(e, origin - dir * apronAt)
+  const u = origin - dir * flareStart
+  const entry = beside(l, u),
+    leave = beside(r, u)
+  const fx = dir * pin.dx,
+    fz = dir * pin.dz
+  const b = { x: pin.x - fz * ringRadius, z: pin.z + fx * ringRadius, fx, fz }
+  const a = { x: pin.x + fz * ringRadius, z: pin.z - fx * ringRadius, fx: -fx, fz: -fz }
+  c.cut = l.span - entry
+  c.outCut = leave
+  c.radius = ringRadius
+  c.inlet = flare(roadway(l, entry), b)
+  c.outlet = flare(a, roadway(r, leave))
+  c.round = { x: pin.x, z: pin.z, fx, fz }
+  c.length = c.inlet.length + c.outlet.length + PI * ringRadius
+  c.mid = c.length * 0.5
+  c.maxCurve = max(1 / ringRadius, c.inlet.maxCurve, c.outlet.maxCurve)
+}
+function returnLane(c, d, p) {
+  const into = c.inlet.length
+  const out = into + PI * c.radius
+  if (d < into) roundTurn(c.inlet, d, p)
+  else if (d > out) roundTurn(c.outlet, d - out, p)
+  else {
+    const q = c.round
+    const a = (d - into) / c.radius,
+      b = Math.sin(a),
+      h = Math.cos(a)
+    p.x = q.x + c.radius * (q.fx * b - q.fz * h)
+    p.z = q.z + c.radius * (q.fz * b + q.fx * h)
+    p.fx = q.fx * h + q.fz * b
+    p.fz = q.fz * h - q.fx * b
+    p.curve = -1 / c.radius
+  }
+  p.turn = c
+  return p
+}
 function roundTurn(c, d, p) {
+  if (c.dead) return returnLane(c, d, p)
   const t = parameter(c, d)
   const x = rise(0, c.dx, c.ux, c.vx, t),
     z = rise(0, c.dz, c.uz, c.vz, t)
@@ -189,18 +249,18 @@ function corner(n, c, l, r) {
   c.node = n
   c.mid = c.radius = c.cut = c.length = c.maxCurve = 0
   c.dead = n.arms.length === 1
+  if (c.dead) return turnBack(c, l, r)
   if (t < 0.0006) return
   // The two directions of a through corner straddle one circle.
   // On a tighter fork use the space within the intersection.
   const right = max(5.33, min(24, 1.73 / max(0.001, 1 - cos(0.5 * t))))
-  c.radius = c.dead
-    ? trackWidth
-    : c.delta > 0
+  c.radius =
+    c.delta > 0
       ? right
       : c.opposite
         ? right + 2 * trackWidth
         : min(right + 2 * trackWidth, 5.073 / (1 - cos(0.5 * t)))
-  const cut = c.dead ? 0 : min(26, max(3.72, (c.radius + Math.sign(c.delta) * trackWidth) * tan(0.5 * t)))
+  const cut = min(26, max(3.72, (c.radius + Math.sign(c.delta) * trackWidth) * tan(0.5 * t)))
   c.cut = cut
   const a = roadway(l, l.span - cut)
   const b = roadway(r, cut)
@@ -244,7 +304,7 @@ export function movements(net) {
     }
   for (const l of lanes) {
     l.start = l.from.mid
-    l.offset = l.from.cut - l.start
+    l.offset = (l.from.outCut ?? l.from.cut) - l.start
     l.finish = l.span - l.to.cut - l.offset
     l.length = l.finish + l.to.mid
   }

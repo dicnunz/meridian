@@ -165,7 +165,7 @@ export function approach() {
           locate(data, p.x)
           const dx = data.x - p.x,
             dz = data.z - p.z
-          if (abs(data.z) > 49997 || dx * dx + dz * dz > range * range) continue
+          if (dx * dx + dz * dz > range * range) continue
           each(data, data.axis, data.dir, data.i, data.j, hypot(dx, dz))
         }
       }

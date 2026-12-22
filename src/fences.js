@@ -25,6 +25,7 @@ import { pasture } from './range.js'
 import { farmland } from './mill/plan.js'
 import { atAccess, pillar } from './viaduct.js'
 import { angular } from './roads/chain.js'
+import { serviceBarrier } from './roads/watch.js'
 import { rule } from './roads/priority.js'
 import { roadsInBox, stations, metreAt } from './roads/range.js'
 import { distance } from './roads/tiles.js'
@@ -238,7 +239,15 @@ function makePatch(x0, z0) {
     tag = -1
   stations(net, x0 - 19, z0 - 19, fenceSize + 38, fenceSize + 38, 4, (e, k, q, off) => {
     const d = k * 4
-    if (d < 15 || d + 17 > e.length || raw(q.x, q.z) < 4.21 || urbanAt(q) || nearGate(q.x, q.z + 1)) return
+    if (
+      abs(q.z) > 49935 ||
+      d < 15 ||
+      d + 17 > e.length ||
+      raw(q.x, q.z) < 4.21 ||
+      urbanAt(q) ||
+      nearGate(q.x, q.z + 1)
+    )
+      return
     const id = e.id * 4096 + floor(k / 8)
     if (id !== tag) {
       block = sameCurve(e, k, off)
@@ -320,6 +329,7 @@ export function roadsideAt(i, j) {
   return list
 }
 export function roadsideBarrier(x, y, z, r) {
+  if (abs(z) > 49956 && serviceBarrier(x, y, z, r)) return true
   const clearance = roadGap(x, z)
   if (clearance > 13.3 + r || clearance < 5.25 - r) return false
   const pad = r + 4.97

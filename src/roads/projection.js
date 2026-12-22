@@ -40,9 +40,10 @@ function corner(l, x, z, start, out, q) {
   if (!c.length || hx * hx + hz * hz > 67 * 67) return
   let best = Infinity,
     m = 0
-  for (let k = 1; k < 6; k++) {
-    const u = (c.length * k) / 6
-    if (k <= 3) atLane(l, l.finish + u, q)
+  const n = c.dead ? 24 : 6
+  for (let k = 1; k < n; k++) {
+    const u = (c.length * k) / n
+    if (k <= n / 2) atLane(l, l.finish + u, q)
     else atLane(l.next, u - c.mid, q)
     const dx = wrapDelta(x - q.x),
       dz = z - q.z

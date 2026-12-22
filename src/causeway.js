@@ -60,7 +60,7 @@ void deckSurface(inout vec3 paint,inout vec3 emission,float along){
   vec2 r=pavement(p);
   bool north=abs(r.x)<abs(r.y);
   float lateral=north?r.x:r.y;
-  float s=abs(lateral);
+  float s=medianLine(abs(lateral));
   float extent=max(abs(r.x),abs(r.y));
   float pixel=min(6.,fwidth(lateral));
   float clearBox=smoothstep(5.57,5.7,extent);
@@ -87,6 +87,7 @@ void deckSurface(inout vec3 paint,inout vec3 emission,float along){
     centre*=wear;
     #endif
   }
+  taper(paint,s,pixel,grain);
   vec3 cream=vec3(.945,.916,.836);
   paint=mix(paint,vec3(.993,.693,.203),centre);
   paint=mix(paint,cream,edge);
@@ -107,6 +108,7 @@ void deckSurface(inout vec3 paint,inout vec3 emission,float along){
        local+=vec3(.907,.684,.416)*(.127+.873*pool)*(1.-day);
     }
     local+=passingLights(vPos)*1.37;
+    if(abs(p.y)>49840.)local+=kerbSpill(d,rain)*1.672;
     // Let aggregate and lane paint respond to each light independently.
     emission+=paint*local*(.87+.19*(centre+edge));
   }

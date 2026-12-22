@@ -2,6 +2,7 @@
 // filtering. All arithmetic after cell selection is local. The end caps
 // are important: otherwise a stub would have an infinite strip of paint
 // across the street it feeds. The same chart evaluates the vertex bed.
+import { spread } from './headland.js'
 import { stepX, stepZ, frames } from './frame.js'
 import { dirScale, locScale, unitScale, refStart, signStart } from './book.js'
 import { hScale, bScale, gScale } from './grade.js'
@@ -62,6 +63,7 @@ vec3 surveyCurve(Road a,float u,out int at,out float t,out vec2 rate){
   at=a.first+int(floor(j))*2;
   vec2 left=knotXY(at,a.centre);
   vec2 right=knotXY(at+2,a.centre);
+  if((a.flags&4)!=0){ left.x*=2.;right.x*=2.; }
   rate=vec2(left.y,right.y);
   float r=1.-t;
   float d=right.x-left.x;
@@ -132,8 +134,10 @@ float embankment(vec2 p,float y){
      float grade=surfaceY(at,t,rate,a.h,side,extension);
      float crown=.0059*min(dd,16.)/(sqrt(dd+.64)+.8);
      float move=grade-y-crown*smoothstep(3.35,6.2,grade);
-     float extent=13.4+min(10.8,abs(move)*2.13);
-     float w=1.-smoothstep(5.59,extent,sqrt(dd));
+     float apron=0.;
+     if((a.flags&96)!=0)apron=7.84*(1.-smoothstep(27.,55.,(a.flags&32)!=0?u-a.ends.x:a.ends.y-u));
+     float extent=min(24.96,13.4+min(10.8,abs(move)*2.13)+apron);
+     float w=1.-smoothstep(5.59+apron,extent,sqrt(dd));
      shift+=w*move;
      sum+=w;
      amount=max(amount,w);
@@ -145,9 +149,35 @@ float embankment(vec2 p,float y){
 // Sign at the head of the approaching lane, measured distance to
 // its teeth, width of the rounded corner, and change in priority.
 // The roadbed, rural paint and elevated deck read one survey.
+vec4 turnout=vec4(0.);
+float medianLine(float original){
+  if(turnout.w<.5)return original;
+  float t=turnout.y-24.;
+  float path=length(vec2(turnout.x,min(0.,t)));
+  return path-${spread.toFixed(2)}*(1.-smoothstep(0.,28.,t));
+}
+// The inward yellow stripe follows the whole way around. A diagonal
+// washed-out hatch occupies the tapered nose of the median.
+void taper(inout vec3 paint,float path,float pixel,float grain){
+ if(turnout.w<.5)return;
+ vec2 p=turnout.xy;
+ float y=turnout.y;
+ float aa=clamp(pixel*.55,.016,.95);
+ float s=abs(mod(y-abs(p.x)*.752+.875,1.75)-.875);
+ float bar=1.-smoothstep(.087-aa,.117+aa,s);
+ float arrow=smoothstep(26.9,28.,y)*bar*(1.-smoothstep(.106,.48,aa));
+ float hatched=1.-smoothstep(-.496,-.208,path);
+ paint=mix(paint,vec3(.904,.661,.198)*(.683+.457*grain),.83*arrow*hatched);
+ float terrace=smoothstep(4.43-aa,4.77+aa,path)*smoothstep(.042,.51,turnout.z);
+ float joint=abs(mod(y+.981,2.22)-1.11);
+ float saw=1.-smoothstep(.014-aa,.024+aa,joint);
+ vec3 walk=vec3(.569,.548,.507)*(.73+.52*grain);
+ paint=mix(paint,walk*(1.-.55*saw*(1.-smoothstep(.022,.124,aa))),terrace);
+}
 vec4 giveWay = vec4(0.);
 vec2 pavement(vec2 p){
   giveWay=vec4(0.);
+  turnout=vec4(0.);
   vec2 local;
   ivec2 head=roadCell(p,local);
   if(head.y==0)return vec2(36.);
@@ -155,6 +185,8 @@ vec2 pavement(vec2 p){
   bool alongZ=false;
   int index=-1;
   bool lower=false;
+  float terminal=100.;
+  float hand=1.;
   for(int j=0;j<head.y;j++){
     int id=head.x+3*j;
     Road a=roadFrom(id,local);
@@ -174,8 +206,11 @@ vec2 pavement(vec2 p){
     junction=min(bound.x,bound.y)*sqrt(1.+s.y*s.y);
     index=id;
     lower=bound.x<bound.y;
+    terminal=(a.flags&32)!=0?ends.x:(a.flags&64)!=0?ends.y:100.;
+    hand=(a.flags&32)!=0?1.:-1.;
   }
   float r=sqrt(best);
+  if(terminal<55.&&r<23.)turnout=vec4(r*side*hand,terminal,7.84*(1.-smoothstep(27.,55.,terminal)),1.);
   if(index>=0&&r<11.29&&junction<35.97){
     int entry=(index-${refStart})/3;
     ivec4 info=atlasEntry(${signStart}+(entry>>1));

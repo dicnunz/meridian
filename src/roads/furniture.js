@@ -1,5 +1,6 @@
 // Fit the furniture to the continuous verge. Positive local x is the
 // direction of rising chainage. Positive z is the driver's right.
+import { works } from './seawall.js'
 import { warning } from './attendant.js'
 import { Batch } from '../batch.js'
 import {
@@ -214,5 +215,6 @@ export function roadside(x, z) {
     else if (o.kind === lamp) roadLight(B, o)
     else if (o.kind === arrow || o.kind === reflector) marker(B, o)
   }
+  works(B, x, z, fenceSize)
   return B.build()
 }

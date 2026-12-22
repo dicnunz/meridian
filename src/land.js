@@ -1,3 +1,4 @@
+import { widening } from './roads/headland.js'
 import { distance as streetGap } from './roads/tiles.js'
 import { buildGrade, roadHeight } from './roads/grade.js'
 import { useAlignment, streets, builtUp } from './roads/state.js'
@@ -91,7 +92,11 @@ export const lane = (x, z) => x - shift(z) - X * Math.round((x - shift(z)) / X)
 // bends. The 36 m cap lies beyond the largest verge and planting band.
 export function roadGap(x,z) {
   const net=streets()
-  if(net)return streetGap(net,x,z,36)
+  if(net){
+    const s=streetGap(net,x,z,36)
+    if(Math.abs(z)>49943&&s<35.99)return Math.max(0,s-widening(50000-Math.abs(z)))
+    return s
+  }
   return Math.min(36,Math.abs(lane(x,z)),Math.abs(z-Z*Math.round(z/Z)))
 }
 export function elevation(x, z) {
