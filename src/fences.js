@@ -25,7 +25,8 @@ import { pasture } from './range.js'
 import { farmland } from './mill/plan.js'
 import { atAccess, pillar } from './viaduct.js'
 import { angular } from './roads/chain.js'
-import { stations, metreAt } from './roads/range.js'
+import { rule } from './roads/priority.js'
+import { roadsInBox, stations, metreAt } from './roads/range.js'
 import { distance } from './roads/tiles.js'
 import { streets } from './roads/state.js'
 
@@ -37,7 +38,8 @@ export const barrier = 1,
   pole = 3,
   arrow = 4,
   reflector = 5,
-  lamp = 6
+  lamp = 6,
+  junctionSign = 7
 const services = new Map()
 let current, survey
 function reserved(x, z, pad = 1.32) {
@@ -192,6 +194,46 @@ function makePatch(x0, z0) {
         put(item(paddockRail, a, b, -s, z, 0.108, 1.35, 1))
       }
   }
+  // Reference sign positions from the same corner survey used by
+  // the traffic controller. Warnings are on the right as one approaches.
+  roadsInBox(net, x0 - 12, z0 - 12, x0 + fenceSize + 12, z0 + fenceSize + 12, (e, off, low, high) => {
+    for (const dir of pair) {
+      if (dir > 0 ? low - e.lo > 117 : e.hi - high > 117) continue
+      const n = dir > 0 ? e.a : e.b
+      const arm = rule(n, e)
+      if (!arm) continue
+      const at = arm.through ? 72.26 + 27.93 * hash(e.id, n.key, 25329) : arm.line + 1.93
+      for (const offset of [0, 1.71, 3.89, 6.184]) {
+        const station = dir > 0 ? at + offset : e.length - at - offset
+        const pos = metreAt(e, station, off)
+        const q = place(pos, -dir, 7.395)
+        // Include a halo around the tile in the choice of station so
+        // two tiles cannot disagree which adjustment was necessary.
+        if (q.x < x0 - 9 || q.z < z0 - 9 || q.x > x0 + fenceSize + 9 || q.z > z0 + fenceSize + 9) break
+        if (
+          raw(pos.x, pos.z) < 4.45 ||
+          q.y < 3.37 ||
+          reserveHouse(q) ||
+          urbanAt(q) ||
+          reserved(q.x, q.z, 0.71) ||
+          distance(net, q.x, q.z, 8, e) < 6.47 ||
+          pasture(q.x, q.z, 0.63)
+        )
+          continue
+        if (!inTile(q)) break
+        q.dx *= dir
+        q.dz *= dir
+        const sign = item(junctionSign, q, q, -dir, e.id, 0.11, 2.737)
+        if (arm.through)
+          sign.branches = n.arms.map(({ edge }) => {
+            const b = rule(n, edge)
+            return [arm.z * b.x - arm.x * b.z, -arm.x * b.x - arm.z * b.z]
+          })
+        put(sign)
+        break
+      }
+    }
+  })
   let block = null,
     tag = -1
   stations(net, x0 - 19, z0 - 19, fenceSize + 38, fenceSize + 38, 4, (e, k, q, off) => {

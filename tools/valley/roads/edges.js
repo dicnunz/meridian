@@ -42,12 +42,14 @@ const count = {
   arrows: 0,
   markers: 0,
   lights: 0,
+  signs: 0,
+  warnings: 0,
   joints: 0,
   seams: 0,
   faces: 0,
   probes: 0,
 }
-const keys = [null, 'panels', 'rails', 'poles', 'arrows', 'markers', 'lights']
+const keys = [null, 'panels', 'rails', 'poles', 'arrows', 'markers', 'lights', 'signs']
 const tests = {},
   stats = { nearest: 1e3, maxLift: 0, wireClear: 100, longest: 0, worst: 0 }
 const check = (k, q, value) => {
@@ -85,6 +87,7 @@ for (let id of [...tiles].sort((a, b) => a - b)) {
     assert(a.x >= N * i && a.x < N * (i + 1) && a.z >= N * j && a.z < N * (j + 1))
     if (abs(a.x) > 0.5 * C) continue
     count[keys[kind]]++
+    if (o.branches) count.warnings++
     const key = [round(a.x * 1e3), round(a.z * 1e3)].join('.')
     if (seen.has(key)) check('duplicate', o, key)
     seen.add(key)

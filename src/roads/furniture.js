@@ -1,7 +1,18 @@
 // Fit the furniture to the continuous verge. Positive local x is the
 // direction of rising chainage. Positive z is the driver's right.
+import { warning } from './attendant.js'
 import { Batch } from '../batch.js'
-import { roadsideAt, fenceSize, lamp, paddockRail, barrier, pole, arrow, reflector } from '../fences.js'
+import {
+  roadsideAt,
+  fenceSize,
+  lamp,
+  paddockRail,
+  barrier,
+  pole,
+  arrow,
+  reflector,
+  junctionSign,
+} from '../fences.js'
 
 const sides = [-1, 1]
 const oak = [0x95836e, 0x9e8c77, 0x817361, 0x948370, 0x837667, 0x8d7c66]
@@ -198,6 +209,7 @@ export function roadside(x, z) {
   for (const o of roadsideAt(x / fenceSize, z / fenceSize)) {
     if (o.kind === paddockRail) splitRail(B, o)
     else if (o.kind === barrier) wGuard(B, o)
+    else if (o.kind === junctionSign) warning(B, o)
     else if (o.kind === pole) overhead(B, o)
     else if (o.kind === lamp) roadLight(B, o)
     else if (o.kind === arrow || o.kind === reflector) marker(B, o)

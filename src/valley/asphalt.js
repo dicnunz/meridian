@@ -8,6 +8,21 @@ float enamel(float distanceToLine,float halfWidth,float footprint){
   float b=max(.0,halfPixel-halfWidth-distanceToLine);
   return max(.0,(a-b)/footprint);
 }
+// Retroreflective glass beads have worn away in two broad strips
+// where the tyres run. Clip each triangle in its own metric frame.
+float yieldMark(vec4 q,float width,float d){
+  if(q.w<=0.||q.y<-.46||q.y>8.4||q.x<.15||q.x>3.86||d>139.)return 0.;
+  float x=q.x-2.035;
+  float y=q.y;
+  float cell=abs(mod(x+.257,.514)-.257);
+  float tooth=max(-y,cell*2.96+y-.611);
+  float cut=max(tooth,abs(x)-1.804);
+  float rim=max(3.59-y,abs(x)*2.45+y-6.22);
+  float symbol=max(rim,-.236-rim);
+  float a=min(.491,max(.019,width*min(6.,1.+d*.076)));
+  float stripe=1.-smoothstep(-a*.41,a*.61,min(cut,symbol));
+  return stripe*(1.-smoothstep(.079,.487,a))*(1.-.206*(1.-smoothstep(.0,.32,abs(abs(x)-.838))));
+}
 // Shared surface treatment for the two terrain renderers. Chainage is
 // measured along a road, traffic wear across it. All of the break-up is
 // in metres. Fine detail uses a 64 m local lattice so that aggregate
@@ -30,7 +45,9 @@ float pave(inout vec3 t,inout vec3 bank,vec2 p,vec2 road,float across,float widt
   float nearField=1.-smoothstep(49.,164.,d);
   float fines=1.-smoothstep(.029,.139,width);
   float fresh=.0;
-  float cut=across;
+  bool fork=abs(giveWay.w)>.5;
+  if(fork)onArm=smoothstep(-.08,.09,giveWay.y);
+  float cut=across-giveWay.z;
   float displace=.0;
   float chip=.0;
   float grain=.0;
@@ -87,13 +104,16 @@ float pave(inout vec3 t,inout vec3 bank,vec2 p,vec2 road,float across,float widt
     lip=enamel(abs(side),.052,width)*enamel(longitudinal,.051,width*max(1.,d*.382))*fines*nearField;
   }
   float fa=across+displace;
-  float white=enamel(abs(fa-3.94),.073,width);
+  float white=enamel(abs(fa-giveWay.z-3.94),.073,width);
   float yellow=enamel(abs(fa-.136),.061,width);
   float base=1.-.65*chip-.522*breakup-.37*fresh;
   float bond=max(.025,base)*(.934-.128*age);
   float chalk=clamp(.81+.56*luminance+.179*grain,.69,1.13);
+  white*=fork?1.:onArm;
+  white=max(white,yieldMark(giveWay,width,d));
+  yellow*=onArm;
   vec3 pigment=(vec3(.948,.913,.824)*white+vec3(1.046,.756,.222)*yellow)*chalk;
-  float ink=onArm*bond;
+  float ink=bond;
   t=t*(1.-ink*(white+yellow))+ink*pigment;
   t=mix(t,vec3(1.136,.798,.261),lip*onArm);
   return (1.-smoothstep(4.52-.5*width,4.56+.5*width,cut))*(1.-smoothstep(1.,6.,width));

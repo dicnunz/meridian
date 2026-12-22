@@ -6,16 +6,18 @@ import { hash, X, Z } from '../land.js'
 import { angular, sample } from './chain.js'
 import { movements, beside, trackWidth } from './movements.js'
 import { rise, hermite } from './frame.js'
+import { rule } from './priority.js'
 import { startAt, path } from './signals.js'
 const { abs, min, max, sqrt, round, ceil } = Math
 export const period = 48
 export const groupSize = 4
 const four = () => new Float64Array(groupSize)
-function makeSlot(c) {
+function makeSlot(c, l) {
   c.origin = four()
   c.time = four()
   c.managed = !!(c.node.flags & 5)
   c.signal = !!(c.node.flags & 1)
+  c.rightOfWay = rule(c.node, l.edge)
 }
 function assigned(l) {
   const c = l.to,
@@ -74,7 +76,7 @@ function interval(l, g, start, count) {
   }
 }
 function junctionClock(turns, lanes) {
-  for (const c of turns) makeSlot(c)
+  for (const c of turns) makeSlot(c, lanes[c.entry])
   const n = turns[0].node
   if (n.flags & 5) {
     for (const c of turns) assigned(lanes[c.entry])

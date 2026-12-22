@@ -64,8 +64,10 @@ void deckSurface(inout vec3 paint,inout vec3 emission,float along){
   float extent=max(abs(r.x),abs(r.y));
   float pixel=min(6.,fwidth(lateral));
   float clearBox=smoothstep(5.57,5.7,extent);
+  bool spur=abs(giveWay.w)>.5;
+  if(spur)clearBox=smoothstep(-.08,.09,giveWay.y);
   float centre=roadStroke(s-.18,.07,pixel)*clearBox;
-  float edge=roadStroke(s-4.14,.11,pixel)*clearBox;
+  float edge=roadStroke(s-4.14-giveWay.z,.11,pixel)*(spur?1.:clearBox);
   float grain=.456;
   if(d<231.){
     // Offset the UVs relative to the eye before texture filtering. A

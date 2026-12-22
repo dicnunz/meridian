@@ -22,7 +22,9 @@ function same(c, o) {
   return c === o || c === o.opposite
 }
 function yieldLine(c) {
-  return c.signal ? 13.29 : max(c.mid + 6.84, c.mid - c.cut + (c.node.arms.length > 3 ? 19.618 : 17.91))
+  if (c.signal) return 13.29
+  const bar = c.rightOfWay?.line ?? 12.915
+  return max(c.mid + 3.76, c.mid - c.cut + bar + 3.265)
 }
 export function access(cars, t, intersections) {
   intersections.clear()
@@ -32,7 +34,7 @@ export function access(cars, t, intersections) {
     const r = a.route
     if (!r) continue
     const next = r.length - a.at
-    const past = a.at < yieldLine(r.from) + 3.19
+    const past = a.at < max(yieldLine(r.from), 16.37) + 3.19
     const c = past ? r.from : r.to
     const d = past ? -a.at : next
     if (!past && (next > 123 || c.node.arms.length < 3)) {
@@ -50,7 +52,14 @@ export function access(cars, t, intersections) {
     const braking = (d - line) * 5.91 < a.speed * a.speed
     if (!a.order && (entered || (ok && (braking || d < line + 11))))
       a.order = { node: c.node, when: t + (d - line) / max(2.53, a.speed) }
-    const eta = entered ? -1e6 + d : ok ? (a.order?.when ?? t + (d - line) / max(2.53, a.speed)) : Infinity
+    // A driver on the side road needs a larger gap to join. With
+    // sustained main-road traffic, elapsed waiting time still counts.
+    const courtesy = c.rightOfWay && !c.rightOfWay.through ? 1.784 : 0
+    const eta = entered
+      ? -1e6 + d
+      : ok
+        ? (a.order?.when ?? t + (d - line) / max(2.53, a.speed)) + courtesy
+        : Infinity
     const event = { a, c, d, line, entered, eta }
     if (!entered && ok && (!zone.waiting || eta < zone.waiting.eta)) zone.waiting = event
     zone.all.push(event)

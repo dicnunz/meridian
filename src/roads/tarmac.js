@@ -3,7 +3,7 @@
 // are important: otherwise a stub would have an infinite strip of paint
 // across the street it feeds. The same chart evaluates the vertex bed.
 import { stepX, stepZ, frames } from './frame.js'
-import { dirScale, locScale, unitScale } from './book.js'
+import { dirScale, locScale, unitScale, refStart, signStart } from './book.js'
 import { hScale, bScale, gScale } from './grade.js'
 export const crossings = `
 #ifndef MERIDIAN_STREETS
@@ -142,26 +142,54 @@ float embankment(vec2 p,float y){
 }
 // Signed offset and distance from a true junction. Maintain the
 // north/east channel convention used by the road painter.
+// Sign at the head of the approaching lane, measured distance to
+// its teeth, width of the rounded corner, and change in priority.
+// The roadbed, rural paint and elevated deck read one survey.
+vec4 giveWay = vec4(0.);
 vec2 pavement(vec2 p){
+  giveWay=vec4(0.);
   vec2 local;
   ivec2 head=roadCell(p,local);
   if(head.y==0)return vec2(36.);
-  float best=36.*36.,side=36.,junction=36.;
+  float best=36.*36.,other=best,side=36.,junction=36.,end1=36.,end2=36.;
   bool alongZ=false;
+  int index=-1;
+  bool lower=false;
   for(int j=0;j<head.y;j++){
-    Road a=roadFrom(head.x+3*j,local);
+    int id=head.x+3*j;
+    Road a=roadFrom(id,local);
     float u=nearestPoint(a);
     vec3 s=surveyCurve(a,u);
     vec2 d=a.pos-vec2(u,s.x);
     float dist=dot(d,d);
-    if(dist>=best)continue;
+    if(dist>=other)continue;
+    vec2 ends=vec2(u-a.ends.x,a.ends.y-u);
+    float margin=min(ends.x,ends.y);
+    if(dist>=best){other=dist;end2=margin;continue;}
+    other=best;end2=end1;end1=margin;
     best=dist;
     alongZ=(a.flags&3)==1;
     side=(d.y<s.y*d.x?-1.:1.);
-    float endU=min((a.flags&8)!=0?u-a.ends.x:36.,(a.flags&16)!=0?a.ends.y-u:36.);
-    junction=endU*sqrt(1.+s.y*s.y);
+    vec2 bound=vec2((a.flags&8)!=0?ends.x:36.,(a.flags&16)!=0?ends.y:36.);
+    junction=min(bound.x,bound.y)*sqrt(1.+s.y*s.y);
+    index=id;
+    lower=bound.x<bound.y;
   }
   float r=sqrt(best);
+  if(index>=0&&r<11.29&&junction<35.97){
+    int entry=(index-${refStart})/3;
+    ivec4 info=atlasEntry(${signStart}+(entry>>1));
+    int i=(entry&1)*2+(lower?0:1);
+    int code=info[i];
+    if(code!=0){
+      // Smooth the union of the two closest strips of asphalt. Two
+      // end caps meeting at a straight joint should never flare out.
+      float corner=max(0.,1.-(sqrt(other)-r)*.188);
+      float fillet=corner*corner*1.33*smoothstep(.41,3.07,min(end1,end2));
+      float lateral=r*side*((alongZ!=lower)?-1.:1.);
+      giveWay=vec4(lateral,junction-.25*float(code&127),fillet,code>=128?1.:-1.);
+    }
+  }
   float far=min(36.,sqrt(best+junction*junction));
   return alongZ?vec2(r*side,far):vec2(far,r*side);
 }

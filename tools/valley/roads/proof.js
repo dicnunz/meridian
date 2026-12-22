@@ -6,7 +6,8 @@ import { crossings } from '../../../src/roads/tarmac.js'
 import { roadBook } from '../../../src/roads/book.js'
 import { C, L } from '../../../src/roads/frame.js'
 import { distance } from '../../../src/roads/tiles.js'
-import { station, atStation } from '../../../src/roads/chain.js'
+import { rule } from '../../../src/roads/priority.js'
+import { station, atStation, metre } from '../../../src/roads/chain.js'
 import { roadHeight } from '../../../src/roads/grade.js'
 import { streets } from '../../../src/roads/state.js'
 import { surveyImage } from '../../encode.js'
@@ -34,8 +35,32 @@ function probe(x, z) {
   truth[j >> 1] = d
   truth[(j >> 1) + 1] = y
 }
+// Place a separate bank of probes in both directions at every
+// unsignalled yield line. On the approach, the teeth must face the
+// driver and the opposite lane must receive no yielding stencil.
+const markings = []
+if (process.argv.includes('--priority')) {
+  for (let e of net.edges)
+    for (let [node, sign] of [
+      [e.a, -1],
+      [e.b, 1],
+    ]) {
+      const a = rule(node, e)
+      if (!a) continue
+      for (let side of [-3.763, -2.074, -0.331, 0.43, 2.08, 3.742]) {
+        for (const ds of [0, 3.63]) {
+          const s = a.line + ds,
+            p = metre(e, sign > 0 ? e.length - s : s, sign * side)
+          if (used >= input.length / 4) throw Error('Increase probe texture')
+          markings.push([e.id, side, ds, a.through ? -1 : 1])
+          probe(p.x + Math.sign(side) * C, p.z)
+          input[(used - 1) * 4 + 3] = 1
+        }
+      }
+    }
+}
 const hill = net.edges.find((e) => e.f.fine)
-for (let i = 0; i < size * size; i++) {
+for (let i = used; i < size * size; i++) {
   if (i % 13 === 2) {
     probe(C * (r() - 0.5), L * (r() - 0.5))
     continue
@@ -91,7 +116,7 @@ try {
         gl.FRAGMENT_SHADER,
         '#version 300 es\nprecision highp float;precision highp int;\n' +
           crossings +
-          '\nuniform highp sampler2D testPoints;out vec4 answer;void main(){vec3 p=texelFetch(testPoints,ivec2(gl_FragCoord.xy),0).rgb;vec2 g=pavement(p.xy);answer=vec4(g,embankment(p.xy,p.z),1.);}',
+          '\nuniform highp sampler2D testPoints;out vec4 answer;void main(){vec4 p=texelFetch(testPoints,ivec2(gl_FragCoord.xy),0);vec2 g=pavement(p.xy);answer=p.w>0.?giveWay:vec4(g,embankment(p.xy,p.z),1.);}',
       )
       gl.linkProgram(program)
       if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
@@ -150,7 +175,17 @@ try {
     offsets = [],
     errs = []
   const gpu = new Float32Array(received.buffer, received.byteOffset, input.length)
-  for (let i = 0; i < used; i++) {
+  const misprint = []
+  for (let i = 0; i < markings.length; i++) {
+    const j = 4 * i
+    const [edge, side, ds, direction] = markings[i]
+    const dx = abs(gpu[j] - side),
+      dz = abs(gpu[j + 1] - ds)
+    if (!(dx < 0.038 && dz < 0.194 && direction === gpu[j + 3] && gpu[j + 2] >= 0))
+      errs.push([i, edge, side, ds, direction, ...gpu.slice(j, j + 4)])
+    misprint.push(dz)
+  }
+  for (let i = markings.length; i < used; i++) {
     const j = 4 * i,
       dx = abs(gpu[j]),
       dz = abs(gpu[j + 1])
@@ -165,6 +200,7 @@ try {
     arr.sort((a, b) => a - b)
     return [0.5, 0.95, 0.99, 0.999, 1].map((p) => +arr[Math.floor((arr.length - 1) * p)].toFixed(6))
   }
+  if (misprint.length) console.log({ marks: markings.length, error: pct(misprint) })
   console.log({ used, results, heights: pct(heights), offsets: pct(offsets), failures: errs.length })
   console.log(errs.slice(0, 6).map((q) => q.map((v) => +v.toFixed(4))))
   writeFileSync('qa/lab/gpu-road.json', JSON.stringify(errs))

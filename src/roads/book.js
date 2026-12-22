@@ -4,8 +4,12 @@
 // each longitudinal knot, shared by all overlapping cells, takes two.
 // All calculations in a shader are relative to the local cell centre.
 import { stepX, stepZ, wrapDelta, uAt, vAt } from './frame.js'
+import { rule } from './priority.js'
 import { hScale, gScale, bScale } from './grade.js'
 const { round, floor, min, max, abs } = Math
+// Two one-byte approach records per reference. The remaining strip
+// fits both rural right-of-way and the clearance at the tightest merge.
+export const signStart = 2048 * 1992
 export const refStart = 2048 * 1024,
   locScale = 128,
   dirScale = 6144,
@@ -18,7 +22,8 @@ export function roadBook(net, towns = null) {
   const origin = refStart + 3 * tiles.spans.length
   const used = origin + 2 * net.values.length
   const book = new Uint8Array(2048 * 2048 * 4)
-  if (used > book.length / 4) throw Error('Surface atlas overflow')
+  if (used > signStart || signStart * 4 + 2 * tiles.spans.length > book.length)
+    throw Error('Surface atlas overflow')
   if (towns)
     for (let row = 0; row < 1024; row++) {
       const base = row * 4096
@@ -55,6 +60,8 @@ export function roadBook(net, towns = null) {
       const p = (refStart + 3 * k) * 4
       const flags =
         e.basis + (f.fine ? 4 : 0) + (e.a.arms.length > 2 ? 8 : 0) + (e.b.arms.length > 2 ? 16 : 0)
+      if (flags & 8) book[signStart * 4 + 2 * k] = rule(e.a, e)?.code ?? 0
+      if (flags & 16) book[signStart * 4 + 2 * k + 1] = rule(e.b, e)?.code ?? 0
       cursor(p, origin + 2 * (e.first + a - left), flags)
       pair(p + 4, bound(lo - u), bound(hi - u))
       pair(p + 8, round((u / f.h - a) * 65535), round(v * locScale))
