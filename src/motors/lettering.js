@@ -1,3 +1,4 @@
+import { glyphs } from './issue.js'
 // Glass and brushed-aluminium lettering share the in-memory licence atlas.
 // Its lower half carries two full-circumference moulds for the tyres and
 // eight stamped nameplates. These appear only on the near vehicles.
@@ -9,52 +10,94 @@ export function transfers() {
   g.fillStyle = '#121213'
   g.fillRect(0, 0, 2048, 1024)
   g.textAlign = 'center'
-  const letters = 'ACDEFGHKMNPRSTVW'
-  for (let i = 0; i < 64; i++) {
+  // The upper quarter is the carrier. Print its enamel, station
+  // seal, inspection month, mounting holes and narrow turned edge.
+  for (let i = 0; i < 32; i++) {
     const x = (i % 8) * 256,
       y = (i >> 3) * 64
     g.save()
     g.translate(x, y)
     g.fillStyle = '#182431'
     g.fillRect(0, 0, 256, 64)
-    const pale = i % 13 !== 0
-    g.fillStyle = pale ? '#eceada' : '#e4b553'
-    g.fillRect(2, 2, 252, 60)
-    g.fillStyle = '#223849'
-    g.fillRect(2, 1, 252, 16)
+    const older = i === 5 || i === 14 || i === 22
+    g.fillStyle = older ? '#edc765' : i % 5 === 1 ? '#e2e7e5' : '#eeeada'
+    g.beginPath()
+    g.roundRect(2, 2, 252, 60, 4)
+    g.fill()
+    g.strokeStyle = '#767d7d'
+    g.strokeRect(3.5, 3.5, 249, 57)
+    const ink = older ? '#343235' : i % 7 === 4 ? '#622535' : i % 3 === 1 ? '#1c473d' : '#1e3b52'
+    g.fillStyle = ink
+    g.fillRect(3, 2, 250, 15)
     g.fillStyle = '#f1edda'
     g.font = 'bold 13px sans-serif'
     g.fillText('M E R I D I A N', 128, 14)
-    g.font = 'bold 44px monospace'
-    const plate =
-      letters[i % 16] + letters[(i * 7 + 5 + 3 * (i >> 4)) % 16] + '    ' + (132 + ((i * 193) % 867))
-    g.fillStyle = '#fefff8'
-    g.fillText(plate, 129, 56)
-    g.fillStyle = '#192535'
-    g.fillText(plate, 128, 55)
-    g.strokeStyle = '#24364b'
-    g.lineWidth = 2
+    g.strokeStyle = ink
+    g.lineWidth = 1.55
     g.beginPath()
-    g.arc(115, 40, 10, 0, Math.PI * 2)
+    g.arc(99, 39, 9.3, 0, Math.PI * 2)
     g.stroke()
-    g.fillStyle = '#324659'
+    g.fillStyle = ink
     g.beginPath()
-    g.moveTo(108, 44)
-    g.lineTo(114, 32)
-    g.lineTo(119, 41)
-    g.lineTo(123, 38)
-    g.lineTo(121, 45)
+    g.moveTo(91, 42)
+    g.lineTo(98, 32)
+    g.lineTo(102, 39)
+    g.lineTo(105, 36)
+    g.lineTo(106, 42)
     g.fill()
-    g.fillStyle = '#988866'
-    g.fillRect(229, 24, 20, 12)
-    g.fillStyle = '#222730'
-    g.font = 'bold 10px sans-serif'
-    g.fillText(((i % 12) + 1).toString().padStart(2, '0'), 239, 34)
-    for (const a of [17, 239]) {
-      g.fillStyle = '#899498'
+    g.fillRect(95, 44, 8, 1.25)
+    const month = 1 + (i % 12)
+    g.save()
+    g.translate(235, 33)
+    g.rotate((((i * 13) % 15) - 7) * 0.0067)
+    g.fillStyle = '#909286'
+    g.fillRect(-11, -9, 22, 17)
+    g.fillStyle = ['#dfa65a', '#a5c5c2', '#dbd9aa', '#beacb6'][(i >> 1) % 4]
+    g.fillRect(-10, -8, 20, 15)
+    g.fillStyle = '#252b31'
+    g.font = 'bold 13px sans-serif'
+    g.fillText(String(month).padStart(2, '0'), 0, 4)
+    g.restore()
+    g.fillStyle = ink
+    for (let k = 0; k < 10; k++) {
+      const bit = ((i * 97117) >> k) & 1
+      g.fillRect(225 + 2 * k, 46, 1 + bit, 7)
+    }
+    for (const a of [16, 240]) {
+      g.fillStyle = '#0b1724'
       g.beginPath()
-      g.arc(a, 9, 3, 0, Math.PI * 2)
+      g.arc(a, 10.22, 4, 0, Math.PI * 2)
       g.fill()
+      g.fillStyle = '#96a29c'
+      g.beginPath()
+      g.arc(a, 9.22, 3.25, 0, Math.PI * 2)
+      g.fill()
+    }
+    g.restore()
+  }
+  // A single sample supplies ink and the two bevel edges even on
+  // oblique views. Leave black guard space around each die.
+  g.fillStyle = 'black'
+  g.fillRect(0, 256, 2048, 256)
+  for (let j = 0; j < glyphs.length; j++) {
+    g.save()
+    g.translate((j % 16) * 128 + 64, 256 + (j >> 4) * 128 + 64)
+    g.globalCompositeOperation = 'lighter'
+    g.font = 'bold 108px sans-serif'
+    const metrics = g.measureText(glyphs[j])
+    const size = metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent
+    g.scale(
+      Math.min(1.39, 91 / (metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight)),
+      94 / size,
+    )
+    const h = metrics.actualBoundingBoxAscent - 0.5 * size
+    for (const [dx, dy, colour] of [
+      [0, 0, 'red'],
+      [1.63, 2.14, '#00ff00'],
+      [-1.14, -1.46, 'blue'],
+    ]) {
+      g.fillStyle = colour
+      g.fillText(glyphs[j], dx, h + dy)
     }
     g.restore()
   }

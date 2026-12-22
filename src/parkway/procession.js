@@ -1,3 +1,4 @@
+import { trafficId } from '../motors/issue.js'
 import { claimed } from '../motors/claims.js'
 import { axleStation, lensFactor, detailAt } from '../motors/platform.js'
 import { branchFleet } from '../lanes/fleet.js'
@@ -121,6 +122,7 @@ export function vehiclesAbove(cars, lamps, spray, mat, batches) {
           u.branch ? null : grade(u),
           build,
         )
+        body.userData.serial = trafficId(u.uid)
         body.userData.indicator = signal
         body.userData.passingLoad = u.load
         lamps.vehicle(eye, body, angle, v, d, stop, u)
@@ -130,7 +132,7 @@ export function vehiclesAbove(cars, lamps, spray, mat, batches) {
         shell.position.set(x, y, z)
         shell.rotation.set(-atan(u.pitch), angle, -atan(u.camber) + lean, 'YXZ')
         if (d < 188) lamps.vehicle(eye, shell, angle, v, d, stop, u)
-        group.add(shell.position, shell.quaternion, u.id, u.mileage, +stop, turn, signal)
+        group.add(shell.position, shell.quaternion, u.id, u.mileage, +stop, turn, signal, trafficId(u.uid))
       }
       if (d < 157) net.audible.push(u)
       if (d < 105) {

@@ -27,6 +27,7 @@ import { terminalGuests } from './concourse.js'
 import { marketGuests } from './marketLife.js'
 import { resetFocus, walkDelay } from './neighbours.js'
 import { tramPassengers } from './zenith.js'
+import { trafficId,bayId } from './motors/issue.js'
 import { parkedCars } from './carshare.js'
 import { visitors } from './visitors.js'
 import { blink } from './directions.js'
@@ -82,6 +83,7 @@ function motorPool(mat) {
     obj.userData.wheels.set(Math.cos(spin), Math.sin(spin), parked ? -1 : brake ? 1 : 0)
     obj.userData.roadColour = id
     obj.userData.colour(id)
+    obj.userData.serial = 60000000
     obj.userData.load = null
     obj.userData.passingLoad = null
     obj.userData.dents = null
@@ -241,6 +243,7 @@ export function life(cast) {
         motorway ? contactPatch(motorway) : null,
         rider ? roadModel(8, 2, false, true) : null,
       )
+      body.userData.serial = rider ? 60000003 : bayId(p.borrow?.id)
       if (rider) coach = body
       else {
         body.userData.load = p.dynamics
@@ -276,6 +279,7 @@ export function life(cast) {
         const h = floor(x, z) + 0.024
         if (d < 141) nearbyEngine(p, districtKey(seed), x, h, z, angle, speed, (id >> 4) & 7)
         const chassis = cars.place(x, z, angle, h, id, Math.hypot(d, p.y - h), travel, brake, steer || 0)
+        chassis.userData.serial = trafficId(districtKey(seed))
         chassis.userData.passingLoad = load
         const direction = intent || (Math.abs(swing || 0) > 0.183 ? Math.sign(swing) : 0)
         if (direction && (t + seed * 0.021) % (0.704 + (seed % 7) * 0.016) < 0.364)

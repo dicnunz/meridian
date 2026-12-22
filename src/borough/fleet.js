@@ -1,5 +1,6 @@
 import { carInGlass } from '../downtown/livery.js'
 import { nearbyEngine } from '../motors/earshot.js'
+import { bayId, trafficId } from '../motors/issue.js'
 import { claimed, capitalKey } from '../motors/claims.js'
 import { axleStation, halfTrack, contactScale, detailAt, lensFactor } from '../motors/platform.js'
 import { train } from '../platoon.js'
@@ -114,9 +115,11 @@ export function boulevard(cars, lights, spray) {
           carInGlass(U, variant, style, false, true)
           U.autoPose.value[U.autoCount.value++].set(x - eye.x, z - eye.z, where.s, -where.c)
         }
+        const serial = where ? bayId(where.id) : trafficId(capitalKey(car.id))
         const tier = detailAt(rank, !!where, quick)
         if (tier === 2) {
           const body = cars.place(x, z, ang, y, style, d, travel, stop, -steer, steer * 0.086, !!where)
+          body.userData.serial = serial
           body.userData.indicator = signal
           body.userData.dents = where?.dents
           if (car) lights.vehicle(eye, body, ang, variant, d, stop)
@@ -141,6 +144,7 @@ export function boulevard(cars, lights, spray) {
           where ? -1 : +stop,
           -steer,
           signal,
+          serial,
         )
       }
     }

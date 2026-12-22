@@ -1,4 +1,5 @@
 import { nearbyEngine } from '../motors/earshot.js'
+import { trafficId } from '../motors/issue.js'
 import { claimed, harbourKey } from '../motors/claims.js'
 import { local, harbourFloor } from './book.js'
 import { quayCars } from './avenues.js'
@@ -23,6 +24,7 @@ export function convoy(p, t, cars, lights, spray, U) {
     if (d < 137) nearbyEngine(p, harbourKey(c.id), x, h, z, angle, c.velocity, (c.plate >> 4) & 7)
     if (!p.pass || d < p.pass.d) p.pass = { x: x - p.x, z: z - p.z, d, angle }
     const body = cars.place(x, z, angle, h, c.plate, dist, c.progress, c.brake, c.steer, -c.steer * 0.019)
+    body.userData.serial = trafficId(harbourKey(c.id))
     body.userData.indicator = c.light
     lights.vehicle(eye, body, angle, (c.plate >> 4) & 7, dist, c.brake)
     if (dist < 58) spray.vehicle(x, h, z, angle, c.velocity, dist, -body.rotation.x)

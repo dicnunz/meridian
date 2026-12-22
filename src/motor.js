@@ -1,3 +1,4 @@
+import { emboss } from './motors/issue.js'
 import { transfers as details } from './motors/lettering.js'
 import { contractSheet } from './parkway/transfers.js'
 import * as T from 'three'
@@ -41,6 +42,7 @@ export function coachwork() {
   uni('doorMotion', new T.Vector4())
   uni('horizon', new T.Vector4(1, 0, 0, 0))
   uni('enamel', new T.Vector4(1, 1, 1, 0))
+  uni('issueCode', new T.Vector2())
   uni('registry', registrations())
   uni('transfers', contractSheet())
   return {
@@ -95,6 +97,7 @@ export function motion(ob, body) {
     if (gate) U.doorMotion.value.set(gate.x, gate.z, gate.c, gate.s)
     else U.doorMotion.value.set(0, 0, 1, 0)
     U.enamel.value = state.enamel
+    emboss(state.serial ?? 60000000, U.issueCode.value)
     m.uniformsNeedUpdate = true
   }
 }

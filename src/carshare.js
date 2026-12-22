@@ -1,3 +1,4 @@
+import { bayId } from './motors/issue.js'
 import { halfWidth, halfLength } from './motors/platform.js'
 import { shoreline } from './works/bounds.js'
 import { pumpReserve } from './works/yardstick.js'
@@ -320,6 +321,7 @@ export function parkedCars(p, cars, fast, contact) {
       true,
       car.patch || null,
     )
+    body.userData.serial = bayId(car.id)
     if (active) body.userData.gate = step.gate
     if (car.flash != null || car.rolling)
       body.userData.indicator = (p.now - (car.flash || 0)) % 0.743 < 0.358 ? 2 : 0

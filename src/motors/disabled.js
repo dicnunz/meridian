@@ -1,4 +1,5 @@
 import { U } from '../render.js'
+import { trafficId } from './issue.js'
 import { incidents } from './claims.js'
 import { roadModel } from '../parkway/depot.js'
 import { motoring, contactPatch } from '../parkway/surface.js'
@@ -31,6 +32,7 @@ export function disabledCars(p, t, cars, lights, spray) {
       deck ? contactPatch(deck) : null,
       shape,
     )
+    body.userData.serial = trafficId(e.uid)
     body.userData.indicator = (t - e.when) % 0.743 < 0.358 ? 2 : 0
     body.userData.dents = e.dents
     lights.vehicle(eye, body, angle, b.id, d, brake)

@@ -1,11 +1,14 @@
 import { clearCoat } from '../chrome.js'
 import { turningMetal } from '../motors/rubber.js'
 import { creases, paintLoss } from '../motors/beaten.js'
-export const moving = creases + `
+export const moving =
+  creases +
+  `
     attribute vec4 tint;
     #ifdef PLATOON
       attribute vec4 positioning,spindle,controls,tone;
       varying vec4 enamel;
+      varying vec2 issueCode;
       varying vec3 drive;
       varying float indicator;
       vec3 swivel(vec3 p){
@@ -16,6 +19,7 @@ export const moving = creases + `
       uniform vec3 drive;
       uniform float steering;
       uniform vec4 enamel;
+      uniform vec2 issueCode;
       uniform vec3 motorCentre;
       uniform vec4 chassisLoad;
       uniform vec4 doorMotion;
@@ -25,7 +29,9 @@ export const moving = creases + `
     varying vec3 local,worldN;
     void main(){
       #ifdef PLATOON
-        enamel=vec4(tone.rgb,mod(tone.w,64.));
+        int bodyTint=int(tone.x);
+        enamel=vec4(vec3(bodyTint>>16,(bodyTint>>8)&255,bodyTint&255)/255.,mod(tone.w,64.));
+        issueCode=tone.yz;
         indicator=floor(tone.w/64.)-1.;
         drive=controls.xyz;
         float steering=controls.w;
@@ -177,10 +183,12 @@ export const coating =
     #ifdef PLATOON
       varying vec3 drive;
       varying vec4 enamel;
+      varying vec2 issueCode;
       varying float indicator;
     #else
       uniform vec3 drive;
       uniform vec4 enamel;
+      uniform vec2 issueCode;
       uniform float indicator;
       uniform float inCoach;
     #endif
@@ -464,9 +472,31 @@ export const coating =
          if(local.x*indicator<-.551||abs(indicator)>1.5)emission=vec3(2.06,.773,.053);
       }
       if(id==56.){
-        vec2 uv=(vec2(mod(enamel.w,8.),15.-floor(enamel.w*.125))+.008+.984*st)*vec2(.125,.0625);
+        ivec2 mark=ivec2(floor(issueCode+.5));
+        int seal=(mark.x+mark.y*3)&31;
+        vec2 uv=(vec2(seal&7,15-(seal>>3))+.008+.984*st)*vec2(.125,.0625);
         c=texture2D(registry,uv).rgb;
-        emission=c*.17*(1.-day);
+        // Stay in the plate plane across the seven die changes. Use an
+        // explicit mip level so clamped corners with zero texture slope
+        // do not leave dark rectangles around the rim on software GL.
+        vec2 label=st*vec2(256.,64.);
+        bool letter=label.x<99.;
+        vec2 word=(label-vec2(letter?4.:109.,1.))/vec2(28.,46.);
+        int i=int(clamp(floor(word.x),0.,letter?2.:3.));
+        int die=letter?((mark.x>>(5*i))&31):20+((mark.y>>(4*i))&15);
+        vec2 glyph=vec2(word.x-float(i),word.y);
+        vec2 face=(vec2(die&15,5-(die>>4))+clamp(glyph,.019,.981))*vec2(.0625,.125);
+        vec2 fw=fwidth(label);
+        vec2 size=fw*vec2(128./28.,128./46.);
+        vec3 press=textureLod(registry,face,clamp(log2(max(1.,max(size.x,size.y)*.73)),.0,6.)).rgb;
+        float edge=max(abs(glyph.x-.5),abs(glyph.y-.5));
+        float density=1.-smoothstep(.44,.538,edge);
+        float coarse=smoothstep(6.4,23.1,max(fw.x,fw.y));
+        float ink=mix(press.r*density,.217*(1.-smoothstep(.275,.418,abs(st.y-.373))),coarse);
+        c+=.236*(press.b-press.g)*density*(1.-coarse);
+        c=mix(c,vec3(.064,.104,.159),ink);
+        float tagLight=drive.z<-.5||local.z>0.?.0:.31+.34*st.y;
+        emission=c*(.139+tagLight)*(1.-day);
       }
       #ifndef PLATOON
       if(dot(crush0.zw,crush0.zw)>.0&&id!=55.&&(id<73.||id>=120.)&&(id<144.||id==149.||(id>=157.&&id<160.))){

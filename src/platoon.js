@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { U, mesh } from './render.js'
 import { autoColours } from './vehicles.js'
+import { emboss } from './motors/issue.js'
 import { roadModel } from './parkway/depot.js'
 const { sin, cos } = Math
 
@@ -24,19 +25,17 @@ export function train(mat, variant, tier, shape = roadModel(variant, tier)) {
     o.layers.mask = g.instanceCount ? (tier && !fast ? (U.hasDetail.value ? 7 : 3) : 1) : 0
   }
   let count = 0
-  function add(point, q, id, travel, brake, steer, signal) {
+  const issue = {}
+  function add(point, q, id, travel, brake, steer, signal, serial) {
     if (count >= cap) return
     const c = autoColours[id % 16]
     where.setXYZW(count, point.x, point.y, point.z, 1)
     turn.setXYZW(count, q.x, q.y, q.z, q.w)
     spin.setXYZW(count, cos(travel / tyre), sin(travel / tyre), brake, steer)
-    tone.setXYZW(
-      count,
-      (c >> 16) / 255,
-      ((c >> 8) & 255) / 255,
-      (c & 255) / 255,
-      (id % 64) + 64 * (1 + signal),
-    )
+    // A 24-bit paint value fits exactly in one float, leaving
+    // two slots for the same pair of dies used by the near model.
+    emboss(serial, issue)
+    tone.setXYZW(count, c, issue.x, issue.y, (id % 64) + 64 * (1 + signal))
     count++
   }
   function finish() {
