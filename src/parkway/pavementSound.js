@@ -3,16 +3,45 @@
 // of the other cars changes. The listener can turn inside the cabin.
 import { wrap, hash, clamp, smooth } from '../land.js'
 import { axleStation } from '../motors/platform.js'
+import { engineSizes } from '../motors/combustion.js'
 import { motoring } from './surface.js'
 const { max, min, abs, cos, sin, hypot, floor } = Math
 export function movingSound(ctx, destination, noise, oscillator, onEvent) {
+  // Lower-cost voices for traffic. Excite the shaft, cylinder
+  // orders and unequal runners separately, then sample the result
+  // through the browser's band-limited oscillator at the Doppler pitch.
+  const notes = []
+  function profile(id) {
+    if (notes[id]) return notes[id]
+    const size = engineSizes[id] || (id === 8 ? 6 : 8)
+    const heavy = id >= 8
+    const real = new Float32Array(42),
+      imag = new Float32Array(42)
+    for (let k = 1; k < real.length; k++) {
+      const level =
+        k <= 2
+          ? heavy
+            ? 0.674
+            : 0.35
+          : k % size === 0
+            ? 1.16
+            : k % 2 === 0
+              ? 0.418
+              : 0.086 + hash(id, k) * 0.173
+      const a = level / (1 + (k / (heavy ? 7 : 11)) ** 2)
+      const q = 6.28318 * hash(k, 397, id)
+      real[k] = a * cos(q)
+      imag[k] = a * sin(q)
+    }
+    return (notes[id] = ctx.createPeriodicWave(real, imag))
+  }
   function channel() {
     const pan = ctx.createStereoPanner()
     pan.connect(destination)
     const power = oscillator(87, 0, 'triangle', pan)
     const air = noise(910, 0.624, 'bandpass', pan)
     const rumble = noise(287, 0.729, 'lowpass', pan)
-    return { pan, power, air, rumble, uid: -1, used: false }
+    return { pan, power, air, rumble, uid: -1, variant: -1, at: -1, speed: 0, accel: 0, used: false }
   }
   const voices = Array.from({ length: 6 }, channel)
   const background = noise(533, 0.871, 'bandpass')
@@ -43,10 +72,10 @@ export function movingSound(ctx, destination, noise, oscillator, onEvent) {
     low.o.stop(t + duration + 0.017)
     onEvent?.(kind, t)
   }
-  return (p, t, near, q = motoring(p, road)) => {
+  return (p, t, near, q = motoring(p, road), spatial = false) => {
     const moving = p.mode === 'drive' || p.mode === 'bike'
     const inside = p.mode === 'drive' && (!p.driveCam || (p.cruise?.passenger && p.driveCam !== 3))
-    const cabin = inside ? 0.477 : p.mode === 'fly' ? 0.662 : 1
+    const cabin = inside ? 0.477 : p.mode === 'fly' ? 0.662 : p.dive ? 0.012 : p.sheltered ? 0.158 : 1
     const rain = clamp(p.rainLevel || 0)
     const speed = moving ? p.v : 0
     const listeners = near?.length || 0
@@ -75,21 +104,36 @@ export function movingSound(ctx, destination, noise, oscillator, onEvent) {
       bed += ((0.273 + 0.727 * travel) * (heavy ? 1.5 : 1)) / (1 + (d / 43) ** 2)
       if (i >= 6) continue
       const v = voices.find((a) => a.uid === u.uid) || voices.find((a) => !a.used)
+      const dt = max(0.004, t - v.at)
+      const force = v.uid === u.uid && dt < 0.28 ? clamp((u.speed - v.speed) / dt, -6, 5) : 0
+      v.accel = v.uid === u.uid ? v.accel + (force - v.accel) * min(1, dt * 12) : 0
+      v.speed = u.speed
+      v.at = t
       v.used = true
       v.uid = u.uid
+      if (v.variant !== u.variant) {
+        v.variant = u.variant
+        v.power.o.setPeriodicWave(profile(u.variant))
+      }
       const bearing = clamp((x * rightX + z * rightZ) / d, -0.94, 0.94)
       const radial = clamp(((u.fx * u.speed - vx) * x + (u.fz * u.speed - vz) * z) / d, -91, 91)
       const doppler = 343 / (343 + radial)
       const direct = (1 - smooth(52, 138, d)) / (1 + (d / (heavy ? 16 : 11)) ** 1.591)
       const scale = direct * cabin * (heavy ? 1.2 : 1)
-      const engine = (heavy ? 39.33 : 57.312) + hash(u.uid, 32) * 17 + (heavy ? 0.814 : 1.154) * u.speed
+      const pull = clamp(v.accel * 0.27)
+      const rpm =
+        (heavy ? 616 : 749) +
+        124 * hash(u.uid, 32) +
+        ((heavy ? 2010 : 2644) * u.speed) / (u.speed + 18) +
+        pull * (heavy ? 530 : 919)
+      const engine = rpm / 120
       const mounted = heavy ? 0.862 : 1
       const broadband = (0.113 + travel * 0.91) * (1 + rain * 0.442)
       v.pan.pan.setTargetAtTime(bearing, t, 0.051)
       v.power.o.frequency.setTargetAtTime(engine * doppler, t, 0.058)
       v.air.b.frequency.setTargetAtTime((833 + u.speed * 16 + rain * 1184) * mounted * doppler, t, 0.047)
       v.rumble.b.frequency.setTargetAtTime((heavy ? 327 : 483) * doppler, t, 0.063)
-      gain(v.power, scale * (heavy ? 0.067 : 0.038) * (0.475 + 0.525 * travel))
+      gain(v.power, scale * (heavy ? 0.092 : 0.061) * (0.492 + 0.51 * travel + 0.63 * pull))
       gain(v.air, scale * broadband * 0.218, 0.045)
       gain(v.rumble, scale * (heavy ? 0.232 : 0.136) * (0.412 + 0.588 * travel))
     }
@@ -127,7 +171,7 @@ export function movingSound(ctx, destination, noise, oscillator, onEvent) {
         detail.pan.setTargetAtTime(0, t + 0.124, 0.025)
       }
       const scrape = p.rub
-      if (scrape && scrape !== clash && abs(p.now - scrape.at) < 0.33) {
+      if (scrape && !spatial && scrape !== clash && abs(p.now - scrape.at) < 0.33) {
         tap(t, min(0.266, 0.026 + 0.012 * scrape.force), 837, 0.231, 'rail')
       }
       clash = scrape

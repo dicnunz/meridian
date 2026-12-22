@@ -1,3 +1,4 @@
+import { nearbyEngine } from '../motors/earshot.js'
 import { claimed, capitalKey } from '../motors/claims.js'
 import { axleStation, halfTrack, contactScale, detailAt, lensFactor } from '../motors/platform.js'
 import { train } from '../platoon.js'
@@ -102,6 +103,7 @@ export function boulevard(cars, lights, spray) {
         const d = Math.sqrt(item.d)
         const rank = d * zoom
         const variant = (style >> 4) & 7
+        if (car && d < 135) nearbyEngine(p, capitalKey(car.id), x, y, z, ang, speed, variant)
         if (car && d < 92) {
           if (!p.pass || p.pass.d > d) p.pass = { d, x: x - p.x, z: z - p.z, angle: ang }
           if (speed > 1.4) spray.vehicle(x, y, z, ang, speed, d, 0)

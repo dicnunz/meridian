@@ -48,6 +48,9 @@ let apartment, spouts
 import { labAudio } from './radioSound.js'
 import { windmill } from './pump.js'
 import { revs } from './powertrain.js'
+import { earshot } from './motors/earshot.js'
+import { onboard } from './motors/onboard.js'
+let drivetrain
 import { falls, sourceLevel, brook } from './ravine.js'
 import { houseMusic } from './cafeAudio.js'
 import { p } from './motion.js'
@@ -170,6 +173,7 @@ export function toggle(unlocked) {
   }
   ctx.resume()
   audio.on = !audio.on
+  if (!audio.on) drivetrain?.(null, 0, false, true)
   speakers.gain.setTargetAtTime(audio.on ? 0.56 : 0, ctx.currentTime, 0.14)
 }
 // A pitched glottal pulse through three moving vocal resonances. Pan toward
@@ -399,9 +403,9 @@ export function ambience(time, weather, day, ear = p) {
     soundstage.then(render=>{ intake=render }).catch(error=>{console.warn('Pump audio',error)})
   }
   intake?.(t,time,ear,p.yaw,p.mode==='drive')
-  const above = infrastructure()?.audible
+  const above = earshot(p, infrastructure()?.audible)
   if (above?.length && !freeway) freeway = movingSound(ctx, master, noise, oscillator)
-  freeway?.(p, t, above)
+  freeway?.(p, t, above, undefined, p.mode === 'drive' && drivetrain?.connected())
   if (!timingBell && (p.trial || p.resultBell)) timingBell = pitBells(ctx, master, oscillator)
   timingBell?.(p, t)
   if (!winchNoise && p.aerostat) winchNoise = balloonAudio(ctx, master, noise, oscillator)
@@ -459,6 +463,8 @@ export function ambience(time, weather, day, ear = p) {
     driving = p.mode === 'drive',
     inRail = p.mode === 'rail',
     inFlight = p.mode === 'fly'
+  if (!drivetrain && driving && !p.cruise?.passenger) drivetrain = onboard(ctx, master)
+  const exhaust = drivetrain?.(p, time, rainy(weather))
   const orbital = p.deck?.id === 'helios' || p.deck?.id === 'cassini' || p.deck?.id === 'south'
   const indoors = p.sheltered || orbital
   const gain = (voice, v, smooth = 0.14) => voice.g.gain.setTargetAtTime(v, t, smooth)
@@ -534,7 +540,7 @@ export function ambience(time, weather, day, ear = p) {
       : tractor
         ? 0.079 * clamp(s / 7.9)
         : driving
-          ? 0.11 * clamp(s / 21)
+          ? exhaust ? 0 : 0.11 * clamp(s / 21)
           : 0,
     0.24,
   )
@@ -568,7 +574,7 @@ export function ambience(time, weather, day, ear = p) {
       : tractor
         ? 0.108 + 0.021 * Math.cos(time * 21.2)
         : driving
-          ? (p.cruise?.passenger && p.driveCam !== 3 ? 0.036 : 0.067) + clamp(s / 890, 0, 0.038)
+          ? exhaust ? 0 : (p.cruise?.passenger && p.driveCam !== 3 ? 0.036 : 0.067) + clamp(s / 890, 0, 0.038)
           : skiff
             ? 0.054
             : inFlight
@@ -576,7 +582,7 @@ export function ambience(time, weather, day, ear = p) {
               : inRail
                 ? 0.024
                 : 0,
-    0.19,
+    exhaust ? 0.026 : 0.19,
   )
   engine.o.frequency.setTargetAtTime(freq, t, 0.136)
   gain(
@@ -590,11 +596,11 @@ export function ambience(time, weather, day, ear = p) {
           : inRail
             ? 0.012
             : driving
-              ? 0.026
+              ? exhaust ? 0 : 0.026
               : inFlight
                 ? 0.016
                 : 0,
-    0.32,
+    exhaust ? 0.016 : 0.32,
   )
   traction.o.frequency.setTargetAtTime(inRail ? 209.1 : freq * 1.994, t, 0.145)
   gain(
@@ -634,10 +640,10 @@ export function ambience(time, weather, day, ear = p) {
       doppler = ((-k * dx) / dist) * 24
       volume = amp * (indoors ? 0.61 : 1)
     }
-  } else if (p.pass && !p.pass.express && p.pass.d < 82 && !inFlight) {
+  } else if (!above.length && p.pass && !p.pass.express && p.pass.d < 82 && !inFlight) {
     const { x, z, d, angle } = p.pass
-    pos = (x * Math.cos(p.yaw) + z * Math.sin(p.yaw)) / d
-    doppler = (-9.7 * (x * Math.sin(angle) + z * Math.cos(angle))) / d
+    pos = (x * Math.cos(p.yaw) + z * Math.sin(p.yaw)) / Math.max(0.01, d)
+    doppler = (-9.7 * (x * Math.sin(angle) + z * Math.cos(angle))) / Math.max(0.01, d)
     volume = (indoors ? 0.2 : driving ? 0.42 : 1) / (1 + (d / 12) ** 2)
   }
   pan.pan.setTargetAtTime(clamp(pos, -0.96, 0.96), t, 0.067)

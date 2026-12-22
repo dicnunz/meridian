@@ -10,12 +10,22 @@ const workshop = await build({
   legalComments: 'inline',
   target: 'es2020',
 })
+const ignition = await build({
+  entryPoints: ['src/motors/ignition.js'],
+  bundle: true,
+  write: false,
+  minify: true,
+  target: 'es2020',
+})
 const symbols = !!process.env.MERIDIAN_SYMBOLS
 const res = await build({
   ...(symbols ? { sourcemap: 'external', sourcesContent: false, outfile: 'meridian.js' } : {}),
   // Five independent clients share the identical worker. Keep a single
   // copy in the offline page even when several workers run concurrently.
-  banner: { js: 'const WORKSHOP_SOURCE=' + JSON.stringify(workshop.outputFiles[0].text) + ';' },
+  banner: {
+    js: 'const WORKSHOP_SOURCE=' + JSON.stringify(workshop.outputFiles[0].text)
+      + ',IGNITION_SOURCE=' + JSON.stringify(ignition.outputFiles[0].text) + ';',
+  },
   plugins: process.env.MERIDIAN_PROFILE ? [(await import('./tools/instrument.js')).instrument()] : [],
   entryPoints: ['src/main.js'],
   bundle: true,

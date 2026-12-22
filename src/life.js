@@ -1,3 +1,4 @@
+import { clearEngines, nearbyEngine } from './motors/earshot.js'
 import { countyRoads, finishOf } from './motors/district.js'
 import { incidents, claimed, districtKey } from './motors/claims.js'
 import { disabledCars } from './motors/disabled.js'
@@ -204,6 +205,7 @@ export function life(cast) {
     resetFocus(p)
     lights.start()
     spray.begin()
+    clearEngines()
     p.pass = null
     p.street = false
     const chase = p.mode === 'drive' && p.driveCam === 3
@@ -263,6 +265,7 @@ export function life(cast) {
         if (!p.pass || d < p.pass.d) p.pass = { x: x - p.x, z: z - p.z, d, angle }
         const id = finishOf(seed)
         const h = floor(x, z) + 0.024
+        if (d < 141) nearbyEngine(p, districtKey(seed), x, h, z, angle, speed, (id >> 4) & 7)
         const chassis = cars.place(x, z, angle, h, id, Math.hypot(d, p.y - h), travel, brake, steer || 0)
         const eye = U.eye.value
         const dist = chase || p.mode === 'bike' || p.footView ? Math.hypot(x - eye.x, z - eye.z) : d
