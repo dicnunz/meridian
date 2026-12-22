@@ -1,3 +1,4 @@
+import { lap, seatedFold } from './valley/people/lap.js'
 import { poseVisible } from './poseBounds.js'
 // Store many independently posed, skinned figures in one draw. Geometry
 // lives in slots, reassigned only when outfits or visible LODs change.
@@ -39,6 +40,7 @@ export const ensembleShader = `
 ${upperLight}
 ${drape}
 ${fingerCurl}
+${lap}
 attribute vec4 tint,alternate;
 attribute float joint;
 uniform highp sampler2D movement;
@@ -64,6 +66,11 @@ void main(){
     p=mix(p,(other*vec4(alternate.xyz,1.)).xyz,fract(alternate.w));
     n=mix(n,mat3(other)*normal,fract(alternate.w));
   }
+  vec4 swatch=fetchAt(slot,63);
+  if(swatch.a>.0&&looseHem(float(j),tint.w,position.y)){
+     float slope=sitFold(p,fetchAt(slot,7).xyz,swatch.a);
+     n.y+=.706*slope*n.z;
+  }
   if(tint.w>9.&&tint.w<9.5){
     mat4 collar=bone(slot,0);
     float w=clamp((tint.w-9.)/.431,.0,1.);
@@ -77,7 +84,7 @@ void main(){
   restPoint=position;
   materialTint=tint;
   if(j==2&&tint.w>=8.&&tint.w<14.)materialTint.rgb*=keySide(rot*mat3(limb),alternate);
-  if(j!=2&&((tint.w>=1.&&tint.w<1.44)||tint.w==17.))materialTint.rgb*=fetchAt(slot,63).rgb;
+  if(j!=2&&((tint.w>=1.&&tint.w<1.44)||tint.w==17.))materialTint.rgb*=swatch.rgb;
   portraitUV=uv;
   variation=fetchAt(slot,62);
   outward=rot*n;
@@ -91,8 +98,8 @@ void main(){
   placeDepth();
 }`
 export const sections = [
-  [184, 910, 4068],
-  [48, 4400, 16464],
+  [184, 1504, 6336],
+  [48, 4864, 19200],
 ]
 export function chorus(capacity = sections) {
   let vertices = 0,
@@ -240,6 +247,7 @@ export function chorus(capacity = sections) {
     data[offset + 245] = Math.sin(actor.rotation.y) * w
     data[offset + 246] = actor.scale.y
     actor.userData.variation.toArray(data, offset + 248)
+    data[offset + 255] = seatedFold(actor.userData.joints)
     const wash = actor.userData.skinMix
     if (wash) wash.toArray(data, offset + 252)
     else data[offset + 252] = data[offset + 253] = data[offset + 254] = 1

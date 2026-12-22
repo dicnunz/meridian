@@ -1,3 +1,4 @@
+import { lap, seatedFold } from './valley/people/lap.js'
 import { streetPortrait } from './valley/people/cartouche.js'
 import { stitch } from './valley/people/band.js'
 import { drape, followHair } from './valley/people/drape.js'
@@ -41,6 +42,7 @@ export function articulated() {
   uni('joints', jointMatrix())
   uni('carryHair', new T.Vector4(0, 0, 0, 0))
   uni('expression', new T.Vector4())
+  uni('lapFold', 0)
   uni('grasp', 0)
   uni('visor', 0)
   uni('fixation', new T.Vector4())
@@ -472,6 +474,8 @@ export function articulated() {
   articulatedMaterial = shader(
     `
     ${motionShader}
+    ${lap}
+    uniform float lapFold;
     ${drape}
     uniform vec4 carryHair;
     ${upperLight}
@@ -546,6 +550,10 @@ export function articulated() {
         q=mix(q,(second*vec4(alternate.xyz,1.)).xyz,fract(alternate.w));
         outward=mix(outward,mat3(modelMatrix*second)*normal,fract(alternate.w));
       }
+      if(lapFold>.0&&looseHem(joint,tint.w,position.y)){
+        float slope=sitFold(q,joints[1][3].xyz,lapFold);
+        outward+=modelMatrix[1].xyz*(.706*slope*dot(modelMatrix[2].xyz,outward));
+      }
       if(tint.w>9.&&tint.w<9.5){
         float w=clamp((tint.w-9.)/.431,.0,1.);
         vec4 collar=joints[0]*vec4(local+vec3(.0,.56,.022),1.);
@@ -615,6 +623,7 @@ export function jointObject(g, mat, kind = 'citizen') {
   const variation = (ob.userData.variation = new T.Vector4())
   ob.onBeforeRender = (renderer, scene, camera, geometry, m) => {
     U.joints.value = ob.userData.joints
+    U.lapFold.value = seatedFold(ob.userData.joints)
     U.grasp.value = ob.userData.joints.grasp || 0
     U.visor.value = ob.userData.hiddenHead ? 1 : 0
     if (kind !== 'citizen' && ob.geometry.attributes.lidDelta)

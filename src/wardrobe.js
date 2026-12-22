@@ -84,6 +84,43 @@ function forearms(part) {
   })
 }
 
+// As the hips turn, the inner layer tucks beneath the shirt. All
+// points on a UV split receive the same ease, even on the far cuts.
+function tuck(B, start, type, style, build) {
+  if (type !== 15 || style === 5) return
+  const hem = [-0.033, -0.008, -0.051, -0.023, -0.057, 0, 0.038, 0.04][style]
+  const ft = style === 4 && build ? 1.492 : [3, 7].includes(style) ? 1.314 : build ? 1.057 : 1.017
+  const scale = B.level === 2 ? 0.121 : B.level ? 0.131 : 0.168
+  const S = T.MathUtils.smoothstep
+  for (let i = start; i < B.nodes.length; i++) {
+    const k = i * 3
+    const y = B.pos[k + 1] - 0.904
+    if (y < hem - 0.087 || y > hem + 0.199 || B.nodes[i] >= 9) continue
+    const under = B.tint[4 * i + 3] > 15.2
+    const gather = S(y, hem - 0.079, hem - 0.003)
+    const release = 1 - S(y, hem + 0.034, hem + 0.14)
+    const press = under ? -scale * ft * gather : scale * 0.323 * release
+    B.pos[k] *= 1 + (under ? 0.89 : 0.602) * press
+    B.pos[k + 2] += (B.pos[k + 2] - 0.007) * press
+  }
+}
+// Trousers terminate at an open waistband. Give the abdominal panel
+// a short return so the body remains continuous under a lifted hem.
+function facing(B, build, trouser) {
+  B.joint = 1
+  B.shell(
+    [
+      [-0.056, 0.102, 0.059, 0.002, 0, 0.52],
+      [-0.005, build ? 0.13 : 0.135, 0.087, 0.002, 0, 0.578],
+      [0.079, build ? 0.126 : 0.131, 0.079, 0.004, 0, 0.776],
+      [0.117, 0.112, 0.069, 0.006, 0, 0.7],
+      [0.179, 0.09, 0.053, 0.009, 0, 0.6],
+    ],
+    trouser,
+    3,
+    B.level === 2 ? 18 : B.level ? 12 : 8,
+  )
+}
 export function outfit(B, id, build, skin, cloth, trouser, pattern) {
   const clothes = wardrobe()
   const index = id % cuts.length
@@ -111,12 +148,14 @@ export function outfit(B, id, build, skin, cloth, trouser, pattern) {
         height,
         T.MathUtils.lerp(v[k + 2] * 0.00005, 0.008, under),
         type === 17 ? skin : type === 16 ? 0xdbc6aa : top ? cloth : trouser,
-        type === 15 ? (top ? (pattern?.material ?? 15) : 15.32) : type,
+        type === 15 ? (top ? (pattern?.material ?? (style === 5 ? 15.034 : 15)) : 15.32) : type,
       )
     }
+    tuck(B, begin, type, style, build)
     for (const j of idx) B.index.push(begin + j)
   }
   add(style, 15)
+  if (style !== 5) facing(B, build, trouser)
   // Measure the shoulder seam in the bind pose. Let the same canvas
   // straps fit a summer shirt, sweater and heavy jacket at each size.
   const cut = clothes[(build ? 14 : 0) + style]
