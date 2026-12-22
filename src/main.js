@@ -14,6 +14,7 @@ import { paintLanding } from './parkway/landfalls.js'
 import { raceDay } from './parkway/club/glow.js'
 import { rideCamera } from './parkway/windowSeat.js'
 import { fleetStock, roadModel } from './parkway/depot.js'
+import { interiorCount } from './motors/cabin/assembly.js'
 import { between } from './parkway/itinerary.js'
 import { motoring } from './parkway/surface.js'
 import { pose } from './parkway/tape.js'
@@ -650,6 +651,7 @@ async function init() {
       cruise,
       motorway,
       fleetStock,
+      interiorCount,
       roadModel,
       localTraffic,
       physicalTraffic,

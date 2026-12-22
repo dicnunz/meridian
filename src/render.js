@@ -434,7 +434,7 @@ function alignLight() {
   U.lightGrid.value.set(snap(u, 8), snap(v, 8), snap(u, 64), snap(v, 64))
 }
 const mirror = new T.WebGLRenderTarget(1, 1, { depthBuffer: true })
-const rear = new T.WebGLRenderTarget(432, 128, { depthBuffer: true })
+const rear = new T.WebGLRenderTarget(640, 144, { depthBuffer: true })
 uni('rearMap', null)
 let mirrorTime = -1,
   mirrorPose = 0
@@ -617,7 +617,7 @@ export function draw(fast = false, balanced = false, driver = null) {
     if (
       !fast ||
       mirrorTime < 0 ||
-      now - mirrorTime > 0.156 ||
+      now - mirrorTime > 0.089 ||
       now < mirrorTime ||
       Math.abs(mirrorPose - driver.heading) > 0.071
     ) {
@@ -626,8 +626,8 @@ export function draw(fast = false, balanced = false, driver = null) {
       let aspect = camera.aspect,
         fov = camera.fov,
         rot = camera.rotation.clone()
-      camera.aspect = 432 / 128
-      camera.fov = 27
+      camera.aspect = rear.width / rear.height
+      camera.fov = 32.85
       camera.rotation.set(-driver.pitch + 0.016, -driver.heading + Math.PI, 0, 'YXZ')
       camera.updateProjectionMatrix()
       hideCabin()

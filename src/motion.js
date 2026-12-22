@@ -354,7 +354,7 @@ export function mode(name) {
       }
     }
     p.heading = p.yaw
-    p.pitch = p.driveCam === 3 ? -0.148 : -0.046
+    p.pitch = p.driveCam === 3 ? -0.148 : -0.089
     p.rig = null
     p.braking = false
     p.switchFoot = p.pressGas = 0

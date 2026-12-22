@@ -1,5 +1,6 @@
 import { receiveHounds } from './hounds/packing.js'
 import { receiveVehicles } from './parkway/depot.js'
+import { receiveCabin } from './motors/cabin/assembly.js'
 import { keepVoices } from './borough/lakeside/resonance.js'
 // Build the street wardrobe once beside the loading screen. The player
 // can turn into a market without decompressing a head and sewing sleeves
@@ -86,6 +87,10 @@ export function fittingRoom() {
         if (data.ready || data.error) return finish()
         if (data.canines) {
           receiveHounds(unloadCargo(data.canines))
+          return
+        }
+        if (data.interior) {
+          receiveCabin(unloadCargo(data.interior))
           return
         }
         if (data.vehicles) {

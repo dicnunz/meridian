@@ -196,7 +196,7 @@ export function boardAuto(p, car, eye) {
     heading: car.heading,
     model: (car.colour >> 4) & 7,
     paint: car.colour % 16,
-    pitch: p.driveCam === 3 ? -0.148 : -0.046,
+    pitch: p.driveCam === 3 ? -0.148 : -0.089,
     zoom: 1,
     rig: null,
     cruise: null,

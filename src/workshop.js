@@ -3,6 +3,7 @@ import {constructPlant} from './works/packet.js'
 import { wardrobe as canines } from './hounds/packing.js'
 import { dressTile } from './counties/dress.js'
 import { vehicleParts } from './parkway/depot.js'
+import { prepareCabins } from './motors/cabin/assembly.js'
 import { recordCar } from './borough/lakeside/resonance.js'
 import { fleetMeshes } from './borough/lakeside/model.js'
 import { furnishing } from './borough/suites/model.js'
@@ -83,6 +84,10 @@ self.onmessage = ({ data }) => {
       for (let fleet of vehicleParts()) {
         const cargo = loadCargo(fleet)
         self.postMessage({ vehicles: cargo.shipment }, cargo.transfer)
+      }
+      for (const panel of prepareCabins()) {
+        const cargo = loadCargo(panel)
+        self.postMessage({ interior: cargo.shipment }, cargo.transfer)
       }
       self.postMessage({ ready: true })
     }

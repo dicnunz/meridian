@@ -122,7 +122,7 @@ function changeView() {
   if (p.mode !== 'drive' || p.cruise?.passenger) return
   p.driveCam = p.driveCam === 3 ? 0 : 3
   p.yaw = p.heading
-  p.pitch = p.driveCam ? -0.148 : -0.046
+  p.pitch = p.driveCam ? -0.148 : -0.089
   p.rig = null
 }
 export function act() {

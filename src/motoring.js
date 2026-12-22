@@ -2,6 +2,7 @@ import * as T from 'three'
 import { cabinRig, driverPose } from './grip.js'
 import { mesh, shader, uni } from './render.js'
 
+import { lightInCabin } from './motors/cabin/sun.js'
 import { shoePose } from './pedals.js'
 import { drivingGear } from './gloves.js'
 export function gloveMaterial(marine = false) {
@@ -41,6 +42,7 @@ export function gloveMaterial(marine = false) {
     varying vec4 surface;
     varying vec2 st;
     varying vec3 orientation;
+    ${marine ? '' : lightInCabin}
     void main(){
       int m=int(surface.a+.5);
       vec3 n=normalize(orientation);
@@ -106,22 +108,46 @@ export function gloveMaterial(marine = false) {
       c=c*shade+(.41*edge+spec)*gloss;
       c*=mix(vec3(.202,.238,.312),vec3(1.,.977,.961)+vec3(.117,.026,-.114)*gold,day)*(1.-.228*storm);
       c+=vec3(.061,.086,.088)*exp(-3.78*abs(vPos.y+.367))*(1.-day)*(.64+.36*n.y);
+      ${
+        marine
+          ? ''
+          : `
+      float directLight=throughGlass(vPos);
+      float light=directLight*max(.0,k);
+      if(m<4){
+        // Oiled hide at the palm, a darker seam in the crease and
+        // a soft lobe where the leather has polished against the rim.
+        vec3 graphite=mix(vec3(.048,.043,.041),vec3(.317,.268,.226),c.r);
+        graphite*=.857+.247*noise(st*vec2(321.,397.));
+        float contact=1.-smoothstep(.07,.47,st.y);
+        c=mix(graphite,c*.573,.15)*(1.-.31*contact);
+        if(m==3)c+=vec3(.104,.038,.013)*.6;
+        c+=spec*.14*light;
+      }else if(m!=6)c*=vec3(.601,.527,.481);
+      float visor=smoothstep(-.796,-.283,vPos.y);
+      c*=.509+.327*visor;
+      c*=.81+1.19*cabinTint()*light;
+      c+=.056*edge*day+.104*spec*light;
+      if(m==6)c+=.29*light;
+      `
+      }
       finish(c,1.);
     }
   `,
   )
 }
-export function drivingHands() {
+export function drivingHands(daylight) {
   const rigs = [cabinRig(), cabinRig()]
   const seated = new T.Matrix4()
   uni('gloves', [...rigs.flat(), seated])
   const hands = mesh(drivingGear(), gloveMaterial(), 0)
   Object.assign(hands.userData, { always: true, cabin: true, kind: 'gloves' })
+  daylight.add(hands, true)
   const attitude = new T.Matrix4()
-  return (inside, q, steer, switchFoot, gas) => {
+  return (inside, q, steer, switchFoot, gas, posture) => {
     hands.visible = inside
     if (!inside) return
-    attitude.makeRotationFromQuaternion(q)
+    attitude.makeRotationFromQuaternion(q).setPosition(posture)
     seated.copy(attitude)
     for (let i = 0; i < 2; i++) {
       const arm = driverPose(rigs[i], i ? 1 : -1, steer)

@@ -89,6 +89,8 @@ const html = shell.replace(
     JSON.stringify(archive('castings')) +
     ';const coachLight=' +
     JSON.stringify(rawPacket('coach.bin')) +
+    ';const cabinLight=' +
+    JSON.stringify(rawPacket('cabin.bin')) +
     ';const headData=' +
     JSON.stringify(head) +
     ';const courtData=' +

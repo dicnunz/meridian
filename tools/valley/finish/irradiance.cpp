@@ -24,11 +24,16 @@ struct F{unsigned a,b,c;};
 template<typename T> void get(FILE*f,T*a,size_t n){
  if(fread(a,sizeof(T),n,f)!=n)throw runtime_error("Unexpected end of panel file");
 }
+#ifdef CABIN
+constexpr float offset=.000267f, skip=.000315f;
+#else
+constexpr float offset=.0014f, skip=.00175f;
+#endif
 float sampleLight(RTCScene scene,V p,V d,unsigned mask,float radius){
  RTCRayHit h{};
  h.ray.org_x=p.x;h.ray.org_y=p.y;h.ray.org_z=p.z;
  h.ray.dir_x=d.x;h.ray.dir_y=d.y;h.ray.dir_z=d.z;
- h.ray.tnear=.00175f; h.ray.tfar=radius; h.ray.mask=mask;
+ h.ray.tnear=skip; h.ray.tfar=radius; h.ray.mask=mask;
  h.hit.geomID=RTC_INVALID_GEOMETRY_ID;
  rtcIntersect1(scene,&h);
  if(h.hit.geomID==RTC_INVALID_GEOMETRY_ID)return 1;
@@ -52,6 +57,9 @@ void calculate(RTCDevice device,int slot,FILE*file,FILE*out,const vector<V>&rays
    vector<F> indices;indices.reserve(m);
    for(F f:faces){
      unsigned k=kind[f.a];
+     #ifdef CABIN
+     if(k==18||k==12)continue;
+     #endif
      if(k==153||k==154||k==152||k==156||(k>=136&&k<=143))continue;
      if(group(k)==j)indices.push_back(f);
    }
@@ -73,9 +81,13 @@ void calculate(RTCDevice device,int slot,FILE*file,FILE*out,const vector<V>&rays
    unsigned cat=group(kind[i]);
    const bool turning=cat==2,driver=cat==8;
    const unsigned mask=turning?2:driver?9:cat==4?6:7;
+   #ifdef CABIN
+   const float radius=slot%2?.098f:.334f;
+   #else
    const float radius=turning?.156f:driver?.326f:.529f;
+   #endif
    const auto a=norm[i],t=unit(cross(a,abs(a.z)<.973f?V{0,0,1}:V{1,0,0})),u=cross(a,t);
-   const auto start=pos[i]+a*.0014f,back=pos[i]+a*(-.0014f);
+   const auto start=pos[i]+a*offset,back=pos[i]+a*(-offset);
    float A=0.f,B=0.f;
    for(const V r:rays){
      const V d=t*r.x+u*r.y;
