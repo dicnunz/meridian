@@ -30,7 +30,7 @@ export function eyewear(B, id, s) {
   if (!band) return
   const [w, h, e, t, dye, glass] = band
   const close = B.level === 2,
-    n = close ? 44 : 11
+    n = close ? 44 : 16
   const x = 0.03213 * s,
     y = 0.124,
     tilt = 0.19

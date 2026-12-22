@@ -1,7 +1,7 @@
 // Each loop begins at the tear duct, follows the upper tarsal margin
 // out to the corner and returns along the lower waterline. These are
 // topology indices in the high-resolution head, before the UV seam.
-const margin = [
+export const margin = [
   [
     2315, 2313, 2314, 2319, 2321, 2309, 2302, 2303, 2308, 2307, 2306, 2305, 2304, 2327, 2326, 2325, 2329,
     2316, 2324, 2323, 2322, 2320, 2318, 2317, 2328, 2312, 2311, 2310,
@@ -13,7 +13,9 @@ const margin = [
 ]
 const clamp = (v, a, b) => Math.max(a, Math.min(v, b))
 export function orbit(B, side, iris) {
-  const ring = margin[+(side > 0)]
+  const { proxy } = B.motion
+  const indexes = margin[+(side > 0)]
+  const ring = proxy ? indexes.map((i) => proxy[i]) : indexes
   const p = B.pos
   const j = B.motion.begin
   const point = (k, axis) => p[(j + ring[k]) * 3 + axis]
@@ -48,8 +50,8 @@ export function orbit(B, side, iris) {
   const cy = clamp(0.472 * a + 0.528 * b + 0.000218, 0.1202, 0.1265)
   const focus = point(21, 2) * 0.696 + point(6, 2) * 0.304 + 0.00011
   const begin = B.pos.length / 3,
-    rows = 14,
-    columns = 20
+    rows = proxy ? 6 : 14,
+    columns = proxy ? 10 : 20
   const uv = new Uint16Array(columns * rows * 2)
   const code = 8 + (cy - 0.12) * 64
   const distance = (v) => Math.round(65535 * clamp(v / 0.052 + 0.5, 0, 1))
@@ -90,7 +92,7 @@ export function orbit(B, side, iris) {
 
 // Exposure and iris position are measured on the moving head, never in
 // screen space. The two channels supplied by the cap give the distances
-// to the surrounding eyelids. The medium LOD carries a simple oval.
+// to the surrounding eyelids. Only the standalone vehicle heads use a simple oval.
 export const cornealLayer = `
 uniform vec4 expression,fixation;
 vec2 optical(vec2 q,vec2 st){
@@ -162,7 +164,7 @@ const strips = [
     [90, 91, 88, 92, 93, 94, 95, 96, 97, 98, 89, 99],
   ],
 ]
-const outside = [
+export const outside = [
   [
     66, 63, 102, 60, 57, 54, 1, 0, 6, 9, 12, 15, 18, 21, 24, 27, 1599, 30, 33, 36, 41, 44, 47, 50, 1601, 53,
     72, 69,

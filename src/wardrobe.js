@@ -162,7 +162,7 @@ export function outfit(B, id, build, skin, cloth, trouser, pattern) {
     }
   }
   B.joint = 0
-  if (B.level !== 2)
+  if (!B.level)
     B.shell(
       [
         [0.461, 0.059, 0.058, 0.003],
@@ -174,8 +174,8 @@ export function outfit(B, id, build, skin, cloth, trouser, pattern) {
       skin,
       1,
     )
-  // Close figures continue the actual edge loops from the head.
-  if (B.level !== 2)
+  // Both closer models continue the actual edge loops from the head.
+  if (!B.level)
     B.shell(
       [
         [0.354, 0.081, 0.059, 0.033],

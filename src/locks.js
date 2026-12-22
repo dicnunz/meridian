@@ -29,6 +29,7 @@ export function readLocks(read) {
     }
     return { size, scale: base.scale, refs, uv, idx: read(tris * 3, true) }
   })
+  for (let i = 10; i <= 13; i++) medium.push(distantBrow(styles[i]))
   return { n, refs, styles, medium }
 }
 // Use the same pair of targets and continuous expression-independent
@@ -128,7 +129,7 @@ export function fitHair(B, library, mixShape, id, hair, hat, build, front) {
       const hang = mat !== 11 ? 0 : style === 7 ? 0.311 : style === 8 ? 0.111 : style === 9 ? 0.211 : 0
       B.vertex(x, y, z, tone, mat + hang)
     }
-    if (mat === 12 && B.detailedHead) arch(B, begin, size, style, id, build, front)
+    if (mat === 12 && front) arch(B, begin, size, style, id, build, front)
     if (mat === 13 && B.detailedHead)
       cilia(B, begin, (build ? 0.88 : 0.798) * (0.92 + 0.161 * hash(id, 473, 108)))
     for (const k of idx) B.index.push(begin + k)
@@ -137,10 +138,35 @@ export function fitHair(B, library, mixShape, id, hair, hat, build, front) {
   }
   B.motion ??= { coord: [], tile: 0 }
   B.motion.layers = []
+  draw(10 + Math.floor(hash(id, 5, 488) * 4), hair, 12)
   if (B.level === 2) {
-    draw(10 + Math.floor(hash(id, 5, 488) * 4), hair, 12)
     draw(build ? 15 : 14, 0x302128, 13)
   }
   const style = hat ? (build ? 7 : 3) : haircuts[id % haircuts.length]
   draw(style, hair, 11)
+}
+
+// A two-row cut of the same curved UV patch keeps the outer shape
+// and the atlas detail at a distance without allocating the inner rows.
+function distantBrow(base) {
+  const low = [22, 1, 0, 4, 6, 8, 10, 12, 14, 16, 18, 20]
+  const high = [23, 3, 2, 5, 7, 9, 11, 13, 15, 17, 19, 21]
+  const size = low.length * 4
+  const refs = new Int16Array(size * 8),
+    uv = new Uint16Array(size * 2),
+    idx = []
+  for (let side = 0; side < 2; side++)
+    for (let j = 0; j < low.length; j++) {
+      const start = 2 * (low.length * side + j)
+      for (let k = 0; k < 2; k++) {
+        const n = (k ? high : low)[j] + side * 63
+        const i = start + k
+        refs.set(base.refs.subarray(n * 8, n * 8 + 8), 8 * i)
+        uv.set(base.uv.subarray(n * 2, n * 2 + 2), 2 * i)
+      }
+      if (!j) continue
+      if (side) idx.push(start - 1, start, start - 2, start + 1, start, start - 1)
+      else idx.push(start - 2, start, start - 1, start - 1, start, start + 1)
+    }
+  return { size, refs, uv, idx, scale: base.scale }
 }

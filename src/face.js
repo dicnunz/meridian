@@ -1,3 +1,4 @@
+import { middleHead } from './valley/people/distance.js'
 import { browSurface } from './valley/people/arch.js'
 import { throat } from './valley/people/throat.js'
 import { easeMouth } from './valley/people/lips.js'
@@ -33,6 +34,7 @@ function tables() {
   cache[0].coord = data(cache[0].count * 2, true)
   cache[0].collar = data(cache[0].count, true)
   cache[0].locks = readLocks(data)
+  cache[1] = middleHead(cache[0])
   return cache
 }
 function blend(a, b, t) {
@@ -62,12 +64,17 @@ function joinShoulders(B, table, start, skin) {
   }
   const { edges, pts } = table.hem
   let prev = new Map(pts.map((i) => [i, start + i]))
-  for (const [y, rx, rz, center, light] of [
-    [-0.117, 0.068, 0.054, 0.001, 0.973],
-    [-0.149, 0.077, 0.056, 0.006, 0.921],
-    [-0.205, 0.081, 0.059, 0.011, 0.816],
-    [-0.219, 0.043, 0.036, 0.011, 0.76],
-  ]) {
+  for (const [y, rx, rz, center, light] of table.proxy
+    ? [
+        [-0.126, 0.071, 0.058, 0.001, 0.918],
+        [-0.219, 0.042, 0.035, 0.013, 0.76],
+      ]
+    : [
+        [-0.117, 0.068, 0.054, 0.001, 0.973],
+        [-0.149, 0.077, 0.056, 0.006, 0.921],
+        [-0.205, 0.081, 0.059, 0.011, 0.816],
+        [-0.219, 0.043, 0.036, 0.011, 0.76],
+      ]) {
     const cur = new Map()
     for (const i of pts) {
       const k = 3 * (i + start)
@@ -102,14 +109,15 @@ function features(B, id, skin, hair, build) {
   const smile = hash(id, 874, 5) * 0.0014
   const stubble = build ? 0 : clamp(hash(id, 77, 164) * 1.4 - 0.32)
   const start = B.pos.length / 3
-  if (table.moves)
+  if (table.coord)
     B.motion = {
+      proxy: table.proxy,
       begin: start,
-      a: table.moves[primary / 4],
-      b: table.moves[second / 4],
+      a: table.moves?.[primary / 4],
+      b: table.moves?.[second / 4],
       weight,
       coord: table.coord,
-      lining: linings(table),
+      lining: table.lining || linings(table),
       tile: a + (age > 0.58 ? 1 : 0),
     }
   const lips = blend(skin, build ? 0x9f4250 : 0x864639, 0.77)
@@ -124,8 +132,8 @@ function features(B, id, skin, hair, build) {
     if (y < 0.114) y = 0.114 + (y - 0.114) * chin
     let warm = Math.exp(-(((u - 0.044) / 0.019) ** 2 + ((y - 0.085) / 0.013) ** 2)) * smooth(0.04, 0.087, z)
     let color = blend(skin, 0xd0584e, warm * 0.101)
-    color = blend(color, lips, (colors[k + 1] / 4095) * (table.moves ? 0.368 : 1))
-    color = blend(color, hair, (colors[k + 2] / 4095) * stubble * (table.moves ? 0.62 : 1))
+    color = blend(color, lips, (colors[k + 1] / 4095) * (table.coord ? 0.368 : 1))
+    color = blend(color, hair, (colors[k + 2] / 4095) * stubble * (table.coord ? 0.62 : 1))
     // Hair follows the morphed skull. A shorter layer underneath the
     // swept locks prevents pale gaps on deeper, wider head shapes.
     const line = 0.084 + 0.104 * Math.pow(clamp(z / 0.103), 0.72) + 0.047 * (x / 0.089) ** 2
@@ -141,11 +149,11 @@ function features(B, id, skin, hair, build) {
       mix(1, colors[k] / 4095, smooth(-0.061, -0.018, y)),
     )
   }
-  if (B.detailedHead) easeMouth(B, table)
+  if (B.detailedHead || table.proxy) easeMouth(B, table)
   for (let i of indices) B.index.push(start + i)
   if (B.garments && table.collar) joinShoulders(B, table, start, skin)
-  if (B.detailedHead) throat(B, start, build)
-  const front = B.detailedHead ? browSurface(B.pos, start, indices) : null
+  if (B.detailedHead || table.proxy) throat(B, start, build)
+  const front = B.detailedHead || table.proxy ? browSurface(B.pos, start, indices) : null
   return { front, age, mixShape: { a, b, age, weight, width, depth } }
 }
 export function portrait(B, id, skin, hair, hat, build, clearEyes = false, publicHat = false) {
@@ -164,19 +172,8 @@ export function portrait(B, id, skin, hair, hat, build, clearEyes = false, publi
   hair = blend(hair, 0xaaa69e, 0.53 * age)
   for (let s of [-1, 1]) {
     const x = s * 0.0315
-    if (B.detailedHead) orbit(B, s, iris)
+    if (B.detailedHead || B.motion.proxy) orbit(B, s, iris)
     else B.ellipse(x, 0.1235, 0.07984, 0.0168, 0.0168, 0.0168, iris, 8, near ? 20 : 10, near ? 13 : 6)
-    let previous = null
-    const steps = near ? 12 : 4
-    if (!near)
-      for (let j = 0; j <= steps; j++) {
-        const f = j / steps
-        const a = s * (0.014 + 0.041 * f)
-        const y = 0.1395 + 0.0042 * Math.sin(f * 2.94) - 0.005 * Math.pow(f, 4) + 0.003 * hash(id, 1, 45)
-        let top = [a, y, 0.101 - Math.pow(f, 2) * 0.016]
-        if (previous) B.beam(previous, top, 0.003 - 0.0017 * f, 0.00176 - 0.0007 * f, hair, 10, 5)
-        previous = top
-      }
     if (!clearEyes) eyewear(B, id, s)
     if (near && build && id % 2) B.ellipse(0.079 * s, 0.074, 0.008, 0.003, 0.006, 0.004, 0xe4bb79, 5, 7)
   }

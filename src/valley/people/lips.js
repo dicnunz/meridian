@@ -2,9 +2,9 @@ import { clamp } from '../../land.js'
 // Both lips touch when at rest. Fit to the silhouette of the lip
 // mesh on this particular face. The seam is curled under the fold far
 // enough that its own height alone would give a poor fit.
-let folds
+const cache = new WeakMap()
 function getFolds(table) {
-  if (folds) return folds
+  if (cache.has(table)) return cache.get(table)
   const { coord, indices, count } = table
   const side = new Int8Array(count)
   const row = new Float32Array(count)
@@ -36,7 +36,9 @@ function getFolds(table) {
   const split = new Map(weights.map(([i, s]) => [key(i), s]))
   for (let i = 0; i < count; i++)
     if (!coord[2 * i] && split.has(key(i))) weights.push([i, split.get(key(i))])
-  return (folds = { edges, weights })
+  const data = { edges, weights }
+  cache.set(table, data)
+  return data
 }
 export function easeMouth(B, table) {
   const { edges, weights } = getFolds(table)
