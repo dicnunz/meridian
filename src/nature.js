@@ -151,7 +151,7 @@ function spritemat() {
  // The margins of the overhead texture are transparent. Sample their
  // edge even for the outer corners of a rotated card.
  above=vec4((tile+panel+vec2(0.,3.))/vec2(4.,6.),(tile+crown)/vec2(4.,6.));
- fade=changeover(position+vec3(.0,.16,.0));
+ fade=changeover(position+vec3(.0,.16,.0),size);
  #ifdef ECONOMY
  float distance=length(bend(position));
  vec3 tint=vec3(.851*detail.z,.903*(detail.z*.4+.6),.922)*(.736+.214*uv.y);

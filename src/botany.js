@@ -63,7 +63,7 @@ export function saplings(collisions) {
     if (key === last) return
     last = key
     collisions.length = 0
-    const range = fast ? 21 : 49
+    const range = fast ? 37 : 49
     for (let obj of models) {
       obj.geometry.instanceCount = 0
       obj.visible = false

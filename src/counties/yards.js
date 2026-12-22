@@ -1,4 +1,4 @@
-import { clippings } from './clippings.js'
+import { clippings, hedgeContour } from './clippings.js'
 import { border } from './borders.js'
 // Private thresholds fill the distance between the front steps and
 // the public walk. The gate follows the offset door and the lower
@@ -24,34 +24,14 @@ function room(b, p, x, z, thick = 0) {
   return clear - max(0.016, thick)
 }
 function hedgerow(B, b, x, z, w, d, h, c, stonework, fine) {
-  const range = min(27, max(2, round(w / 0.414)))
   const left = x - 0.5 * w,
     base = contour(b, left, z)
   const dh = contour(b, x + 0.5 * w, z) - base
   const y = base + dh * 0.5
   if (fine) return clippings(B, b, x, z, w, d, h, stonework, base, dh)
   if (stonework) B.box(x, y + 0.02, z, w + 0.188, 0.395, d + 0.213, stone, 61)
-  const bottom = y + min(-0.213, -0.151 - 0.5 * abs(dh))
-  // A bevelled silhouette with subtly unequal heights. Three broad
-  // faces are enough between the clip marks, the leaf shader breaks
-  // up the profile where the sun and electric light catch it.
-  const rows = []
-  for (let j = 0; j <= range; j++) {
-    const q = j / range
-    const t = base + dh * q + h
-    const v = z + cos(j * 1.617) * 0.028
-    const a = left + w * q
-    const d1 = d * 0.362 + 0.032 * sin(j * 1.238)
-    const y = t - 0.071 + 0.027 * cos(1.537 * j)
-    rows.push([
-      [a, bottom, v + d1],
-      [a, y - 0.127, v + d1],
-      [a, y, v + d1 * 0.699],
-      [a, y - 0.034, v - d1 * 0.74],
-      [a, y - 0.14, v - d1],
-      [a, bottom, v - d1],
-    ])
-  }
+  const rows = hedgeContour(left, z, w, d, h, base, dh)
+  const range = rows.length - 1
   for (let j = 0; j < range; j++) {
     const l = rows[j],
       r = rows[j + 1]

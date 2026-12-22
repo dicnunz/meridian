@@ -5,7 +5,7 @@ export const crownVertex = `    attribute vec2 info;
     flat varying float kind;
     varying float fade,rind;
     void main(){
-      fade=changeover(plant.xyz);
+      fade=changeover(plant.xyz,plant.w);
       if(fade>.999){gl_Position=vec4(2.,2.,2.,1.);return;}
       float flip=sign(adjust.z),lift=abs(adjust.z)-1.;
       vec3 p=position*plant.w;

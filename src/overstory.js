@@ -3,9 +3,13 @@
 // The CPU streams root positions in the same flat survey coordinates.
 export const treeRange = `
  uniform vec3 forestObserver;
- float changeover(vec3 root){
+ float changeover(vec3 root,float size){
    float d=length(root-forestObserver);
-   return fast?smoothstep(12.,16.,d):smoothstep(35.,44.,d);
+   // A large canopy changes silhouette under parallax at twice
+   // the distance of a hedge. Let the player walk under the same
+   // branches, including during the transition to a moving view.
+   float scale=smoothstep(4.,21.,size);
+   return fast?smoothstep(17.+6.*scale,24.+8.*scale,d):smoothstep(33.+2.*scale,41.+3.*scale,d);
  }
 `
 
