@@ -1,3 +1,4 @@
+import { drape, followHair } from './valley/people/drape.js'
 import { enamel } from './valley/people/speech.js'
 import { upperLight } from './valley/people/field.js'
 import { portraitLight, portraitPass } from './portraitLight.js'
@@ -36,6 +37,7 @@ let articulatedMaterial, ensembleMaterial
 export function articulated() {
   if (articulatedMaterial) return articulatedMaterial
   uni('joints', jointMatrix())
+  uni('carryHair', new T.Vector4(0, 0, 0, 0))
   uni('expression', new T.Vector4())
   uni('grasp', 0)
   uni('visor', 0)
@@ -412,6 +414,8 @@ export function articulated() {
   articulatedMaterial = shader(
     `
     ${motionShader}
+    ${drape}
+    uniform vec4 carryHair;
     ${upperLight}
     ${fingerCurl}
     attribute vec4 tint;
@@ -483,6 +487,11 @@ export function articulated() {
         q=mix(q,collar.xyz,w);
         outward=mix(outward,mat3(modelMatrix*joints[0])*normal,w);
       }
+      if(joint==2.&&hanging(tint.w,local)){
+        vec3 now=mat3(joints[2])*normal;
+        drapeHair(q,now,local,normal,joints[0],tint.w,carryHair);
+        outward=mat3(modelMatrix)*now;
+      }
       // Give both sides of the moving neckline the same tangent
       // at the seam. The head and the torso have independent topology.
       if((joint==0.&&tint.w==1.&&local.y>.35)||(joint==2.&&tint.w>=9.&&tint.w<9.5&&local.y<.0)){
@@ -532,6 +541,7 @@ export function jointObject(g, mat, kind = 'citizen') {
     U.visor.value = ob.userData.hiddenHead ? 1 : 0
     if (kind !== 'citizen' && ob.geometry.attributes.lidDelta)
       performanceAt(face, look, ob.userData.number ?? ob.id, U.clock.value)
+    U.carryHair.value = followHair(ob, U.clock.value, U.storm.value)
     U.expression.value = face
     U.fixation.value = look
     U.variation.value = variation
@@ -807,6 +817,8 @@ export function residents(forms = new Map()) {
     obj.userData.joints.grasp = 0
     obj.userData.hiddenHead = pose?.hiddenHead
     const identity = subjectKey(number, pose)
+    obj.userData.subject = identity
+    obj.userData.sheltered = !!(pose?.indoors || pose?.aboard || pose?.terminal)
     obj.userData.variation.set(
       hash(identity, 23, 111) * 2 - 1,
       hash(identity, 83, 912) * 2 - 1,

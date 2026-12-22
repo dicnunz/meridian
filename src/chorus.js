@@ -3,6 +3,7 @@ import { poseVisible } from './poseBounds.js'
 // lives in slots, reassigned only when outfits or visible LODs change.
 // A pose occupies one row in an RGBA32F texture. The first 60 texels
 // hold the 15 individual transforms, the remaining four hold the root.
+import { drape } from './valley/people/drape.js'
 import { upperLight } from './valley/people/field.js'
 import {
   BufferAttribute,
@@ -36,6 +37,7 @@ void graspItem(inout vec3 p,inout vec3 n,float node,float kind,float grip){
 }`
 export const ensembleShader = `
 ${upperLight}
+${drape}
 ${fingerCurl}
 attribute vec4 tint,alternate;
 attribute float joint;
@@ -68,6 +70,7 @@ void main(){
     p=mix(p,(collar*vec4(position+vec3(.0,.56,.022),1.)).xyz,w);
     n=mix(n,mat3(collar)*normal,w);
   }
+  if(j==2&&hanging(tint.w,v))drapeHair(p,n,v,normal,bone(slot,0),tint.w,vec4(.0));
   vec3 centre=centrePose.xyz;
   vec4 t=fetchAt(slot,61);
   mat3 rot=mat3(t.x,.0,-t.y,.0,t.z,.0,t.y,.0,t.x);

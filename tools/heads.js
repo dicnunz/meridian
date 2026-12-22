@@ -142,6 +142,18 @@ try {
     console.log(label, n)
   }
   for (let id of cases.split(',').map(Number)) {
+    if (cycles === 'groom') {
+      const frame = (tag, y, yaw, pitch = 0, f = 24.7, z = 0.819, x = 0, turn = 0) =>
+        photo(tag + '-' + id, [id, 0.054, 0.193, 0, yaw, 0, pitch, turn, 0, [x, y, z, f]])
+      await frame('three', 0.129, -0.531, -0.091)
+      await frame('profile', 0.14, 1.513, 0.014)
+      await frame('peak', 0.119, 0.619, 0.645)
+      await frame('back', 0.113, 2.897, 0.089)
+      await frame('fringe', 0.189, 0.077, 0.029, 17.42, 0.59)
+      await frame('edge', 0.151, -1.996, 0.11, 19.88, 0.62, 0.016)
+      await frame('move', -0.146, 2.847, -0.139, 29.412, 1.637, 0, -0.592)
+      continue
+    }
     if (cycles === 'macro') {
       const jaw = [0, 0.061, 0.499, 12.5],
         pupil = [0.028, 0.129, 0.433, 10.73]

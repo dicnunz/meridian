@@ -58,15 +58,49 @@ export function contacts(g, v, pick, first = 0) {
   let pairs = 0,
     collisions = 0,
     example
-  q.sort((a, b) => a.lx - b.lx)
-  for (let a of p)
-    for (let b of q) {
-      if (b.lx > a.ux) break
-      if (a.lx > b.ux || a.ly > b.uy || a.uy < b.ly || a.lz > b.uz || a.uz < b.lz) continue
-      ++pairs
-      if (!overlap(a, b)) continue
-      ++collisions
-      example ??= [a.i, a.j, a.k, b.i, b.j, b.k]
+  function check(a, b) {
+    if (b.lx > a.ux || a.lx > b.ux || a.ly > b.uy || a.uy < b.ly || a.lz > b.uz || a.uz < b.lz) return
+    ++pairs
+    if (!overlap(a, b)) return
+    ++collisions
+    example ??= [a.i, a.j, a.k, b.i, b.j, b.k]
+  }
+  if (q.length < 2000) {
+    q.sort((a, b) => a.lx - b.lx)
+    for (let a of p)
+      for (let b of q) {
+        if (b.lx > a.ux) break
+        check(a, b)
+      }
+  } else {
+    // Clothes span the shoulders and the upper back. Cull distant
+    // triangle pairs by the cells touched by each swept bounding box.
+    const buckets = new Map()
+    function cells(a, put) {
+      const loX = Math.floor(a.lx * 51),
+        hiX = Math.floor(a.ux * 51)
+      const loY = Math.floor(a.ly * 51),
+        hiY = Math.floor(a.uy * 51)
+      const loZ = Math.floor(a.lz * 51),
+        hiZ = Math.floor(a.uz * 51)
+      for (let x = loX; x <= hiX; x++)
+        for (let y = loY; y <= hiY; y++)
+          for (let z = loZ; z <= hiZ; z++) {
+            const key = (x * 1024 + y) * 1024 + z
+            const bag = buckets.get(key)
+            if (put) {
+              if (!bag) buckets.set(key, [a])
+              else bag.push(a)
+            } else if (bag)
+              for (let b of bag) {
+                if (b.seen === a) continue
+                b.seen = a
+                check(a, b)
+              }
+          }
     }
+    for (let b of q) cells(b, true)
+    for (let a of p) cells(a, false)
+  }
   return { pairs, collisions, example }
 }

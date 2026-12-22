@@ -1,3 +1,4 @@
+import { drape } from '../../valley/people/drape.js'
 import * as T from 'three'
 import { tailored } from '../../townwear.js'
 import { tailoring } from '../../wardrobe.js'
@@ -12,6 +13,7 @@ const smoothTags = (s) =>
 const vertex =
   smoothTags(varyings) +
   motionShader +
+  drape +
   `
 attribute vec4 tint,alternate;
 attribute float joint;
@@ -39,6 +41,7 @@ void main(){
     p=mix(p,neck,w);
     n=mix(n,mat3(joints[0])*normal,w);
   }
+  if(j==2&&hanging(tint.w,local))drapeHair(p,n,local,normal,joints[0],tint.w,vec4(.0));
   vec4 P=modelMatrix*vec4(p,1.);
   centre=P.xyz;
   hint=mat3(modelMatrix)*n;

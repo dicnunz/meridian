@@ -113,7 +113,8 @@ export function fitHair(B, library, mixShape, id, hair, hat, build) {
           z *= 1 - 0.11 * squash
         }
       } else z += mat === 12 ? 0.00062 : 0.00019
-      B.vertex(x, y, z, tone, mat)
+      const hang = mat !== 11 ? 0 : style === 7 ? 0.311 : style === 8 ? 0.111 : style === 9 ? 0.211 : 0
+      B.vertex(x, y, z, tone, mat + hang)
     }
     if (mat === 13 && B.detailedHead)
       cilia(B, begin, (build ? 0.88 : 0.798) * (0.92 + 0.161 * hash(id, 473, 108)))
