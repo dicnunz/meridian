@@ -340,6 +340,12 @@ export function driveDistance(x, z) {
   }
   return Math.sqrt(dist)
 }
+// The sixth commercial bay is centred at 384m, not an outer edge.
+// Reserve the full surveyed block and kerb for people, vehicles and
+// planting. Use the same sheared chart as the lots and side streets.
+function civicStrip(i, j, u, v, pad) {
+  return Math.abs(u) < 417.25 + pad && Math.abs(v) < 392 + pad && urban(i, j)
+}
 export function developed(x, z, pad = 0, roads = true) {
   if(pumpReserve(x,z,pad+1.8)||bySiding(x,z,pad+1.02))return true
   if (grounds(x, z, pad) || setback(x, z, pad)) return true
@@ -373,7 +379,7 @@ export function developed(x, z, pad = 0, roads = true) {
     j = Math.round(z / Z)
   let dx = x - shift(z) - X * i,
     dz = z - Z * j
-  if (Math.abs(dx) < 385 && Math.abs(dz) < 392 && urban(i, j)) return true
+  if (civicStrip(i, j, dx, dz, pad)) return true
   if (roads && farmland(x, z, pad)) return true
   if (roads && (nurseryClearance(i, j, dx, dz, pad) || frontAt(x, z, pad + 0.93))) return true
   return Math.abs(dx) < 392 + pad && garden(x, z, pad)
@@ -384,7 +390,8 @@ export function crop(x, z) {
   if (inBorough(x, z)) return false
   const i = Math.round((x - shift(z)) / X),
     j = Math.round(z / Z)
-  if (nurseryClearance(i, j, x - i * X - shift(z), z - j * Z, 18.79)) return false
+  const dx = x - i * X - shift(z), dz = z - j * Z
+  if (civicStrip(i, j, dx, dz, 2.12) || nurseryClearance(i, j, dx, dz, 18.79)) return false
   if (Math.abs(z - falls.z) < 192 && reserve(wrap(x), z)) return false
   const rx=roadGap(x,z)
   if(rx<14||garden(x,z,5.83))return false
