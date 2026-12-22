@@ -312,6 +312,17 @@ export function earthworks(ar, net, options = {}) {
   const h0 = fair(original, waves, slope, keep, options)
   const target = hillside(original, h0, dist, slope, keep, options)
   southBank(target)
+  // The old pair of arcades under Sunbow stand on the same terrace.
+  // Preserve their facing roof gardens and use a gentle shared grade
+  // where the haul road has raised the whole slope.
+  const cx = 20764.5,
+    cz = 26786.5
+  rect(cx, cz, 94, 72, 217, (k, d, i, j) => {
+    const x = (i - N / 2) * sx - cx,
+      z = (j - N / 2) * sz - cz
+    const y = 59.62 + 0.02 * x + 0.017 * z
+    target[k] += (y - target[k]) * (1 - weight(d / 215))
+  })
   const out = Buffer.from(ar)
   let cut = 0,
     fill = 0,
