@@ -265,7 +265,7 @@ export function trimCabin(d) {
   for (const s of sides) {
     chair(d, s, eye, z - 0.092)
     if (!utility) {
-      const rear = back + 0.102
+      const rear = d.wagon ? (d.hatch ? -0.959 : -1.103) : back + 0.102
       const y = belt + 0.075
       rest(d, 0.388 * s, y, rear, true)
       B.patch(

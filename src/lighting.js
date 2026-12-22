@@ -1,7 +1,6 @@
 import { dip } from './dipped.js'
 import { streetSources } from './counties/light.js'
-import { contactScale, halfLength } from './motors/platform.js'
-import { lampHeight, tailHeight } from './vehicles.js'
+import { contactScale, halfLength, optics } from './motors/platform.js'
 import { park, nearPark } from './ballpark.js'
 import { towers } from './stadium.js'
 import { signal, junction } from './traffic.js'
@@ -98,27 +97,20 @@ export function cityLights() {
     let toward = (p.x - x) * dx + (p.z - z) * dz
     const head = smooth(0.15, 0.89, toward / Math.max(0.01, d))
     const tail = smooth(0.15, 0.82, -toward / Math.max(0.01, d))
-    const spacing = variant < 8 ? 0.733 : (size?.width || 2.25) * 0.392
-    const h = variant < 8 ? lampHeight(variant) : variant === 11 ? 0.779 : 0.832
-    for (let side of [-spacing, spacing]) {
+    const unit = optics[variant]
+    const h = variant === 11 ? 0.779 : 0.832
+    const spacing = (size?.width || 2.25) * 0.392
+    for (const side of [-1, 1]) {
       if (head > 0.02) {
         lamp
-          .set(
-            side,
-            h,
-            variant < 8 ? run - (variant === 1 ? 0.155 : variant === 4 ? 0.061 : 0.142) : run + 0.006,
-          )
+          .set(side * (unit?.[0] ?? spacing), unit?.[1] ?? h, unit?.[2] ?? run + 0.006)
           .applyQuaternion(chassis.quaternion)
           .add(chassis.position)
         put(lamp.x, lamp.y, lamp.z, head, head * 0.97, head * 0.81, 1.1)
       }
       if (tail > 0.02) {
         lamp
-          .set(
-            variant === 1 ? side * 1.195 : side,
-            variant < 8 ? tailHeight(variant) : h + 0.005,
-            variant < 8 ? -run + (variant === 1 ? 0.231 : 0.146) : -run - 0.006,
-          )
+          .set(side * (unit?.[3] ?? spacing), unit?.[4] ?? h + 0.005, unit?.[5] ?? -run - 0.006)
           .applyQuaternion(chassis.quaternion)
           .add(chassis.position)
         put(

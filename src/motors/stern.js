@@ -20,6 +20,7 @@ import {
   bead,
 } from './form.js'
 import { pierce, valance } from './pierce.js'
+import { splitRear } from './lantern.js'
 import { hallmark, plate } from './nose.js'
 
 // Rolled, double-walled tail pipes. Each is sunk into a real recess in
@@ -286,6 +287,7 @@ function boot(d) {
   }
 }
 export function rearPanel(d) {
+  if (d.wagon || d.variant === 0) return splitRear(d, licence)
   const { B, gt, fine, variant, high, sport, wagon, lux, rails, heights } = d
   const lamp = (x, y) => [
     x * (high ? 0.854 : 0.879),

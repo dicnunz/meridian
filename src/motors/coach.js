@@ -1,3 +1,4 @@
+import { roofRack } from './estate.js'
 import { pickupBed, tailgate } from './cargo.js'
 import { stretch } from './platform.js'
 import { outline } from './horizon.js'
@@ -13,6 +14,7 @@ export function coach(B, G, variant, tier, parked) {
   else {
     shell(d)
     surround(d)
+    if (d.wagon) roofRack(d)
     nosePanel(d)
     if (d.utility) {
       pickupBed(d)

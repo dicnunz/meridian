@@ -33,9 +33,9 @@ const lines = [
   // half beam, sill, shoulder, height, back glass foot/head, windscreen head/foot, half roof
   [0.963, 0.165, 0.978, 1.49, -1.66, -0.949, 0.282, 1.087, 0.684],
   [1.006, 0.231, 1.144, 1.825, -0.671, -0.547, 0.578, 1.189, 0.77],
-  [0.978, 0.172, 1.037, 1.638, -1.91, -1.675, 0.376, 1.114, 0.707],
-  [0.946, 0.172, 0.966, 1.488, -1.866, -1.389, 0.267, 1.145, 0.636],
-  [1.009, 0.224, 1.075, 1.77, -1.883, -1.526, 0.497, 1.167, 0.746],
+  [0.978, 0.172, 1.019, 1.591, -1.928, -1.664, 0.343, 1.106, 0.722],
+  [0.946, 0.172, 0.974, 1.552, -1.913, -1.636, 0.418, 1.217, 0.683],
+  [1.009, 0.224, 1.117, 1.803, -1.933, -1.778, 0.493, 1.168, 0.795],
   [0.991, 0.137, 0.928, 1.381, -1.735, -0.951, 0.087, 0.964, 0.631],
   [0.99, 0.168, 1.008, 1.536, -1.753, -1.118, 0.382, 1.116, 0.69],
   [0.987, 0.149, 0.954, 1.423, -1.763, -1.014, 0.193, 0.99, 0.635],
@@ -77,7 +77,8 @@ export function stamp(B, G, variant, tier, parked) {
       (sport ? 0.035 : 0.024) * bell(z, -1.447, 0.592) + (sport ? 0.044 : 0.029) * bell(z, 1.321, 0.389)
     const rake = (high ? 0.0073 : gt ? 0.019 : 0.012) * z
     const lead = (high ? 0.073 : gt ? 0.126 : sport ? 0.142 : 0.119) * ease(1.361, 2.386, z)
-    const leave = (utility ? 0.024 : wagon ? 0.067 : sport ? 0.047 : 0.061) * ease(1.859, 2.382, -z)
+    const leave =
+      (utility ? 0.024 : wagon ? (high ? 0.009 : 0.027) : sport ? 0.047 : 0.061) * ease(1.859, 2.382, -z)
     const tail = sport ? 0.047 * ease(1.753, 2.239, -z) : lux ? 0.017 * ease(1.53, 2.28, -z) : 0
     return belt + wave - rake - lead - leave + tail
   }
@@ -126,7 +127,7 @@ export function stamp(B, G, variant, tier, parked) {
   function endZone(e, q) {
     const l =
       e > 0 ? (gt ? 2.323 : high ? 2.328 : hatch ? 2.239 : 2.291) : gt ? 2.297 : hatch ? 2.211 : 2.297
-    const k = high ? 0.264 : gt ? 0.579 : 0.483
+    const k = high ? 0.264 : gt ? 0.579 : wagon && e < 0 ? 0.252 : 0.483
     return e * (l - (l - join) * (k * q * q + (1 - k) * q ** 6))
   }
   function deck(z, q, h = 0) {
@@ -135,7 +136,12 @@ export function stamp(B, G, variant, tier, parked) {
     const stop = e > 0 ? nose : -rear
     const into = ease(stop, join, abs(z))
     const foot = ease(0.109, stop, abs(z)) * (1 - into)
-    const r = z + (endZone(e, q) - e * join) * into + e * foot * (1 - u * u) * (high ? 0.084 : 0.144)
+    // Upright tailgates end close to the cut line. Keep the base of
+    // the backlight parallel to the rolled end rather than a horizontal boot.
+    const lift = e < 0 && wagon
+    const run = lift ? into + foot * (hatch ? 0.847 : high ? 0.892 : 0.81) : into
+    const r =
+      z + (endZone(e, q) - e * join) * run + (lift ? 0 : e * foot * (1 - u * u) * (high ? 0.084 : 0.144))
     return [u * beam(r, 1), bonnetHeight(r, u) + h, r]
   }
   const side = (s, z, v, h = 0) => [s * (beam(z, v) + h), mix(base, crown(z), neck(v)), z]
@@ -185,7 +191,7 @@ export function stamp(B, G, variant, tier, parked) {
   const opening = rails.filter((x) => abs(x) <= roofLine + 1e-7)
   const ends = rails.filter((x) => x >= roofLine - 1e-7)
   const fore = seq(fine ? 23 : 5, nose, join)
-  const stern = seq(fine ? 7 : 2, -join, rear)
+  const stern = seq(fine ? (wagon ? 4 : 7) : 2, -join, rear)
   const between = seq(fine ? 25 : 6, rear, nose)
   return {
     B,

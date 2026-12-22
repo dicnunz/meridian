@@ -94,6 +94,30 @@ function aperture(d, at, flank, front, limits, edges, point, centre, chrome) {
             5,
           )
     }
+    if (d.wagon && !d.hatch) {
+      // One separate, bonded quarter light beyond the rear door.
+      const join = (u, v) => {
+        const [a, b] = edges(v)
+        const t = mix(low, highV, v),
+          z = mix(-1.176, d.high ? -1.128 : -1.257, v)
+        const start = at(0, t)[2],
+          end = at(1, t)[2]
+        const x = clamp(((z - start) / (end - start) - a) / (b - a))
+        return pane(x + (d.high ? 0.021 : 0.014) * u, v, 0.002 + 0.009 * (1 - u * u))
+      }
+      B.patch([-1, -0.881, -0.8, 0.702, 0.909, 1], rows, join, 0x171b20, 60)
+      if (fine) {
+        for (const s of sides)
+          bead(
+            B,
+            rows.map((t) => join(s * 0.776, t)),
+            0.003,
+            0x121516,
+            0,
+            5,
+          )
+      }
+    }
     // Quarter at the A pillar is an opaque inner casting for the mirror.
     B.patch(3, 1, (t, v) => pane(mix(0.875 + 0.085 * v, 0.999, t), 0.016 + 0.259 * v, 0.0048), rubber, 60)
   } else if (fine) {
@@ -150,8 +174,8 @@ export function surround(d) {
   const roof = (a, x, h = 0) => {
     const z = mix(back, front, a)
     const lateral = top + tech * sin(PI * a) - 0.017 * a
-    const camber = (high ? 0.035 : 0.062) * (a * 2 - 1) ** 2
-    const sweep = mix(-0.088, 0.085, a)
+    const camber = (high ? 0.035 : wagon && !hatch ? 0.039 : 0.062) * (a * 2 - 1) ** 2
+    const sweep = mix(wagon ? -0.048 : -0.088, 0.085, a)
     const crown = height - camber - edge * (0.316 * x * x + 0.684 * x ** 8)
     return [x * lateral, crown + h, z + sweep * (1 - x * x)]
   }
