@@ -43,7 +43,6 @@ import { connectReceiver } from './television.js'
 import { addressAt } from './residence.js'
 import { breathing } from './respiration.js'
 import { blink } from './directions.js'
-import { allowScore, listening, score } from './score.js'
 import { roomTone } from './borough/suites/roomTone.js'
 let apartment, spouts
 import { labAudio } from './radioSound.js'
@@ -171,7 +170,6 @@ export function toggle(unlocked) {
   }
   ctx.resume()
   audio.on = !audio.on
-  allowScore(ctx, speakers, audio.on, master)
   speakers.gain.setTargetAtTime(audio.on ? 0.56 : 0, ctx.currentTime, 0.14)
 }
 // A pitched glottal pulse through three moving vocal resonances. Pan toward
@@ -354,7 +352,7 @@ export function lightOrgan(session) {
 }
 export function ambience(time, weather, day, ear = p) {
   if (concertSound || p.pastime?.concert) lightOrgan(p.pastime?.concert)
-  if (!audio.on || score.mixed) {
+  if (!audio.on) {
     if (p.pastime?.throwing) p.pastime.sounds.length = 0
     intake?.(ctx?.currentTime ?? 0, time, null, 0)
     atFair?.(null, p)
@@ -443,7 +441,6 @@ export function ambience(time, weather, day, ear = p) {
   if (!apartment && p.suiteLife) apartment = roomTone(ctx, master, noise, oscillator, snapSwitch)
   if (apartment) {
     apartment(p, t)
-    listening(!!(p.deck?.suite && p.suiteLife?.play))
   }
   if (p.atSignal) footCall(ctx, master, p)
   stereo(p, t)

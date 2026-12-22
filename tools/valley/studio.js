@@ -60,6 +60,13 @@ try{
    if(!str.trim())continue
    if(str==='exit'||str==='quit')break
    const o=str.startsWith('{')?JSON.parse(str):{shots:str.split(' ')[0],out:str.split(' ')[1],scale:+str.split(' ')[2]||1}
+   if(o.audit){
+     assert(safe.test(o.audit),'Unknown audit')
+     const {audit}=await import('./'+o.audit+'.js?stamp='+Date.now())
+     const result=await audit(page,o)
+     writeFileSync('qa/lab/'+o.audit+'.json',JSON.stringify(result,null,1))
+     console.log('audit',o.audit,result?.summary||'done')
+   }
    if(o.walk){
      const record=await walkTest(page,o.walk==='quick')
      writeFileSync('qa/lab/live-walk.json',JSON.stringify(record,null,1))

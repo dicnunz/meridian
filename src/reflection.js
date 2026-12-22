@@ -1,4 +1,39 @@
 import * as T from 'three'
+import { R } from './land.js'
+
+// Only visible paint can use a local six-face reflection. All shaded objects
+// are camera relative on the cylinder. Match the main view's rigid bounds,
+// including the arc across the wrap and a small lead as a car enters frame.
+export function reflectionTarget() {
+  const planes = new T.Frustum(),
+    vp = new T.Matrix4(),
+    shape = new T.Sphere()
+  return (eye, cam, objects) => {
+    let found = null,
+      best = 18 ** 2,
+      prepared = false
+    for (const ob of objects) {
+      const meta = ob.userData
+      if (!ob.visible || meta.kind !== 'motor' || !meta.wheels) continue
+      const pos = ob.position
+      const distance = pos.distanceToSquared(eye)
+      if (distance >= best) continue
+      if (!prepared) {
+        cam.updateMatrixWorld()
+        planes.setFromProjectionMatrix(vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
+        prepared = true
+      }
+      const a = (pos.x - eye.x) / R,
+        arc = R - pos.y
+      shape.center.set(arc * Math.sin(a), pos.y - eye.y + arc * (1 - Math.cos(a)), pos.z - eye.z)
+      shape.radius = (meta.rigidRadius || 3.3) + 0.39
+      if (!planes.intersectsSphere(shape)) continue
+      found = ob
+      best = distance
+    }
+    return found
+  }
+}
 
 // Face convention for textureCube in WebGL. The camera projection stays
 // right-handed. Each camera looks out from the height of the windscreen.
@@ -37,6 +72,7 @@ export function streetReflections(U, cam, world, renderer, visibility) {
     upSave = new T.Vector3(),
     qSave = new T.Quaternion()
   const hidden = []
+  const select = reflectionTarget()
   let incoming = null,
     ready = null,
     face = 0,
@@ -99,15 +135,7 @@ export function streetReflections(U, cam, world, renderer, visibility) {
       return
     }
     const eye = U.eye.value
-    let found = null,
-      best = 18 ** 2
-    for (const ob of world.children) {
-      if (!ob.visible || ob.userData.kind !== 'motor' || !ob.userData.wheels) continue
-      const distance = ob.position.distanceToSquared(eye)
-      if (distance >= best) continue
-      best = distance
-      found = ob
-    }
+    const found = select(eye, cam, world.children)
     if (!found) {
       face = 0
       return
