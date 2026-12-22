@@ -79,7 +79,7 @@ export function chainage(l, s) {
   for (let k = 0; k < n; k++) {
     const u = station(e, left(l, d))
     const error = d - trackWidth * (bearing(e, u) - l.bearing) - s
-    if (abs(error) < 0.000036) return u
+    if (abs(error) < 0.00000001) return u
     d -= error / (1 - trackWidth * l.dir * angular(e, u))
   }
   return station(e, left(l, d))

@@ -73,7 +73,7 @@ export function follow(path, d, out = {}) {
   for (let j = 0; j < 3; j++) {
     const y = slope(q, t)
     const delta = integral(q, t) - across * (atan(y) - initial) - local
-    if (abs(delta) < 0.0000016) break
+    if (abs(delta) < 0.00000001) break
     const r = 1 + y * y
     const accel = (q.a + q.b) * (6 * t - 2) - 2 * q.a
     t = min(1, max(0, t - delta / (q.h * sqrt(r) - (across * accel) / r)))
