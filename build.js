@@ -71,6 +71,7 @@ const rigging = archive('rigging')
 const trees = archive('trees')
 const market = archive('market')
 const clothes = archive('wardrobe')
+clothes.push(rawPacket('thread.bin'))
 const head = archive('heads')
 head.push(rawPacket('portraits.bin'), rawPacket('grooms.bin'))
 const credits = ['CREDITS.md', 'THREE-LICENSE.txt', 'FFLATE-LICENSE.txt']

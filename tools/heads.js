@@ -114,11 +114,13 @@ for (const name of ['grass_ground', 'aerial_grass_rock', 'asphalt_02', 'grey_roo
 }
 const heads = archive('heads')
 if (!process.env.FACE_FLAT) heads.push(rawPacket('portraits.bin'), rawPacket('grooms.bin'))
+const clothes = archive('wardrobe')
+if (!process.env.NO_CLOTH_AO) clothes.push(rawPacket('thread.bin'))
 const init =
   'const headData=' +
   JSON.stringify(heads) +
   ',wardrobeData=' +
-  JSON.stringify(base('wardrobe.dat')) +
+  JSON.stringify(clothes) +
   ',files=' +
   JSON.stringify(files) +
   ';'

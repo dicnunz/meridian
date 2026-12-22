@@ -27,6 +27,19 @@ function wardrobe() {
     return { size, vertices, idx: read(count * 3) }
   })
   if (2 * at !== u.length) throw new Error('Invalid clothing format')
+  if (Array.isArray(wardrobeData) && wardrobeData[3]) {
+    // The same vertex appears in the same shadow on all three cuts.
+    const shade = meshBytes(wardrobeData[3])
+    let p = 0
+    for (let i = 0; i < rack.length; i++) {
+      if (i % 14 >= 12) continue
+      const n = shade[p] | (shade[p + 1] << 8)
+      if (n !== rack[i].size) throw Error('Stale clothing exposure table')
+      rack[i].shade = shade.subarray(p + 2, p + 2 + n)
+      p += n + 2
+    }
+    if (p !== shade.length) throw Error('Incomplete clothing exposure table')
+  }
   return rack
 }
 const bind = [
@@ -67,7 +80,7 @@ function forearms(part) {
     }
     indices.push(target)
   }
-  const wrist = 0.764 * 20000
+  const wrist = 0.781 * 20000
   for (let j = 0; j < idx.length; j += 3) {
     const a = idx[j],
       b = idx[j + 1],
@@ -84,6 +97,85 @@ function forearms(part) {
   })
 }
 
+// Reach the first ring of the moving palm directly. A separate rigid
+// cuff makes a visible bracelet as soon as the hand bends or rotates.
+function borderOf(part) {
+  if (part.rims) return part.rims
+  const { idx, vertices: v } = part
+  const edges = new Map()
+  for (let i = 0; i < idx.length; i++) {
+    const a = idx[i],
+      b = idx[i % 3 === 2 ? i - 2 : i + 1]
+    const key = Math.min(a, b) * 65536 + Math.max(a, b)
+    if (edges.has(key)) edges.delete(key)
+    else edges.set(key, [a, b])
+  }
+  const next = new Map(edges.values())
+  return (part.rims = [-1, 1].map((side) => {
+    let first,
+      score = Infinity
+    for (let a of next.keys()) {
+      const k = 6 * a
+      if (v[k] * side < 0 || Math.abs(v[k + 1]) > 15886) continue
+      const dev = Math.abs(Math.atan2(v[k] - 3800 * side, v[k + 2] - 160))
+      if (dev < score) {
+        first = a
+        score = dev
+      }
+    }
+    let i = first
+    const rim = []
+    do {
+      if (i === undefined || rim.length > 40) throw Error('Open forearm contour')
+      rim.push(i)
+      i = next.get(i)
+    } while (i !== first)
+    return rim
+  }))
+}
+function wrist(B, side, skin) {
+  const { begin, part } = B.garments[2],
+    ring = borderOf(part)[side < 0 ? 0 : 1]
+  const hand = B.nodes.length
+  manus(B, side, skin)
+  const first = B.nodes.length
+  // Duplicate only the material boundary. Keep the rest of the hand
+  // coordinates and all the finger morph targets in their joint frame.
+  const origin = bind[B.joint]
+  for (let i = 0; i < 16; i++) {
+    const at = (hand + i) * 3
+    B.vertex(B.pos[at] + origin[0], B.pos[at + 1] + origin[1], B.pos[at + 2] + origin[2], skin, 17, 0.977)
+  }
+  let i = 0,
+    j = 0
+  while (i < ring.length || j < 16) {
+    const a = begin + ring[i % ring.length],
+      b = first + (j % 16)
+    if ((i + 0.5) * 16 < (j + 0.5) * ring.length) {
+      B.index.push(a, b, begin + ring[++i % ring.length])
+    } else {
+      B.index.push(a, b, first + (++j % 16))
+    }
+  }
+  ;(B.garments.wrists ??= []).push({ hand, first })
+}
+function smoothWrists(g, wrists) {
+  const pos = g.attributes.position.array,
+    normal = g.attributes.normal.array
+  for (const { hand, first } of wrists)
+    for (let i = 0; i < 16; i++) {
+      const a = 3 * (hand + i),
+        b = 3 * (first + i)
+      let length = 0
+      for (let k = 0; k < 3; k++) {
+        pos[b + k] = pos[a + k]
+        normal[a + k] += normal[b + k]
+        length += normal[a + k] ** 2
+      }
+      length = 1 / Math.sqrt(length || 1)
+      for (let k = 0; k < 3; k++) normal[b + k] = normal[a + k] *= length
+    }
+}
 // As the hips turn, the inner layer tucks beneath the shirt. All
 // points on a UV split receive the same ease, even on the far cuts.
 function tuck(B, start, type, style, build) {
@@ -143,12 +235,17 @@ export function outfit(B, id, build, skin, cloth, trouser, pattern) {
       // Keep the skin inside a full sleeve when the wrist rotates.
       const under =
         type === 17 && !short && B.level === 2 ? 0.406 * T.MathUtils.smoothstep(height, 0.762, 0.787) : 0
+      const material =
+        type === 15 ? (top ? (pattern?.material ?? (style === 5 ? 15.11 : 15)) : 15.32) : type
+      // The fractional material bands stay disjoint. Lighting the
+      // material after dyeing avoids washing a shadow out of the weave.
+      const cavity = part.shade && material < 17 ? (255 - part.shade[i]) * (0.078 / 255) : 0
       B.vertex(
         T.MathUtils.lerp(v[k] * 0.00005, 0.19 * Math.sign(v[k]), under),
         height,
         T.MathUtils.lerp(v[k + 2] * 0.00005, 0.008, under),
         type === 17 ? skin : type === 16 ? 0xdbc6aa : top ? cloth : trouser,
-        type === 15 ? (top ? (pattern?.material ?? (style === 5 ? 15.034 : 15)) : 15.32) : type,
+        material + cavity,
       )
     }
     tuck(B, begin, type, style, build)
@@ -182,22 +279,8 @@ export function outfit(B, id, build, skin, cloth, trouser, pattern) {
   if (B.level === 2) {
     for (let k = 0; k < 2; k++) {
       const side = k * 2 - 1
-      B.joint = 10 + k * 3
-      B.shell(
-        [
-          [-0.231, 0.016, 0.021],
-          [-0.246, short ? 0.024 : 0.019, short ? 0.033 : 0.026, 0.003, -0.002 * side],
-          [-0.257, 0.024, 0.032, 0.001, -0.001 * side],
-          [-0.266, 0.022, 0.031, 0.001],
-          [-0.275, 0.017, 0.023, 0],
-          [-0.282, 0.002, 0.003],
-        ],
-        skin,
-        1.22,
-        16,
-      )
-      B.joint++
-      manus(B, side, skin)
+      B.joint = 11 + k * 3
+      wrist(B, side, skin)
     }
   }
   B.joint = 0
@@ -266,6 +349,7 @@ export function sew(g, garments) {
   const uv = g.attributes.uv.array
   const position = g.attributes.position.array
   const alternate = new Float32Array(total * 4)
+  if (garments.wrists) smoothWrists(g, garments.wrists)
   for (const { begin, part } of garments) {
     const { vertices: v, size } = part
     stitch(part, g.attributes.normal.array, begin)
@@ -317,36 +401,93 @@ vec3 fabric(float part,vec3 tint,vec2 uv,inout vec3 n,float d,float marker){
   float grain=(1.-relief.z)*.043+.131*dot(relief.xy,vec2(-.58,.79));
   vec3 normalShift=(relief.x*warp+relief.y*fill)*inversesqrt(max(1.e-18,size));
   n=normalize(n+.557*normalShift*close);
-  if(d<3.9){
-    float thread=noise(uv*vec2(14152.,15297.))-.5;
-    grain+=thread*.067*(1.-smoothstep(1.3,3.9,d));
+  if(d<6.1){
+    // Resolve diagonal twill and the fine orthogonal yarns only
+    // as long as the screen can separate them. Keep the latent
+    // frequency of the weave out of distant moving silhouettes.
+    vec2 warpUV=uv*vec2(12521.,10631.);
+    float weave=warpUV.x*.67+warpUV.y*.44;
+    vec2 span=fwidth(warpUV);
+    float alias=1.-smoothstep(.312,1.315,max(span.x,span.y));
+    float thread=noise(warpUV)-.5;
+    float twill=sin(6.283*weave);
+    float woof=sin(6.283*warpUV.x)*sin(6.283*warpUV.y);
+    grain+=(thread*.154+alias*(.103*twill+.064*woof))*(1.-smoothstep(.94,6.1,d));
   }
   vec3 rgb=texel;
   float luminance=dot(rgb,vec3(.271,.624,.105));
+  float cut=floor(uv.x*4.)+4.*floor(uv.y*3.);
+  float cavity=.0;
   if(part==15.){
-    // Dye, keeping local texture and the lighter thread of worn denim.
-    float washed=.83+.174*smoothstep(.391,.578,luminance);
-    vec3 pigment=normalize(tint+.0001)*1.424+.134;
-    float denim=smoothstep(.043,.232,texel.b-texel.r);
-    float printing=smoothstep(.163,.567,texel.r-texel.b);
-    float blank=smoothstep(.59,.85,luminance);
-    vec3 hue=mix(pigment,tint,.76*blank);
-    vec3 dyed=(.024+1.154*luminance)*hue;
-    rgb=mix(rgb,dyed,.632+.336*max(denim,blank));
-    rgb=mix(rgb,vec3(.928,.881,.778)*luminance*1.52,printing*.716);
-    rgb*=.877+.294*washed;
-    rgb*=max(vec3(.518),vec3(1.)+variation.xyz*vec3(.326,.279,.365));
-    // Keep the trousers relatively neutral as the shirt dye varies.
-    float trouser=smoothstep(.051,.283,marker);
-    vec3 muted=(.206+.577*luminance)*(normalize(tint+.0001)*.762+.251);
-    rgb=mix(rgb,muted,.723*trouser);
+    // Separate the shirt and bib, piping, printed areas, buttons,
+    // shirt under a jacket, rubber trims and the lining of the shoes.
+    bool lower=marker>.239;
+    cavity=(marker-(lower?.32:marker>.093?.11:.0))*(1./.078);
+    vec3 ink=tint;
+    vec3 worn=mix(vec3(.205,.279,.351),vec3(.471,.502,.507),.5+.5*variation.x);
+    vec3 pick=variation.x<-.43?vec3(.582,.292,.206):
+              variation.x<-.12?vec3(.184,.259,.303):
+              variation.x<.13?vec3(.359,.387,.311):
+              variation.x<.39?vec3(.621,.526,.423):
+              variation.x<.649?vec3(.244,.182,.154):
+              variation.x<.829?vec3(.571,.653,.671):vec3(.187,.184,.204);
+    // A limited range of natural dyes keeps the albedo under the
+    // same exposure in street light, skylight and at the counter.
+    ink=mix(ink,pick,.763*smoothstep(.035,.53,abs(variation.z)));
+    ink*=.923+.189*variation.y;
+    ink=mix(ink,vec3(dot(ink,vec3(.271,.624,.105))),.141);
+    vec3 denim=mix(worn,vec3(.177,.236,.303),.411-.239*variation.z);
+    denim=mix(denim,variation.y>.0?vec3(.371,.328,.288):vec3(.176,.174,.163),smoothstep(.593,.894,abs(variation.y)));
+    if(lower){
+      if(cut==4.||cut==7.){
+        vec3 neutral=mix(.717*tint,cut==4.?vec3(.138,.139,.144):vec3(.156,.173,.192),.507);
+        rgb=neutral*(.119+5.287*luminance);
+        if(cut==7.)rgb=mix(rgb,texel*.78,smoothstep(.247,.471,luminance));
+      }else{
+        rgb=mix(denim,tint,.136)*(.084+2.732*luminance);
+        rgb+=vec3(.144,.132,.104)*smoothstep(.294,.573,luminance);
+        rgb=mix(rgb,texel,.188);
+      }
+    }else if(cut==5.){
+      float bib=smoothstep(.027,.178,texel.b-texel.r);
+      vec3 workwear=denim*(.068+1.782*luminance);
+      vec3 undershirt=mix(ink,vec3(.826,.767,.681),.376-.253*variation.w);
+      rgb=mix(undershirt*luminance,workwear,bib);
+      rgb+=vec3(.149,.153,.162)*smoothstep(.54,.881,luminance)*bib;
+      rgb=mix(rgb,texel,(1.-smoothstep(.121,.283,luminance))*.834);
+    }else if(cut==4.){
+      vec3 wool=vec3(.107,.121,.146)+.05*variation.xyz;
+      wool=mix(wool,.41*ink,.491);
+      rgb=wool*(.078+5.817*luminance);
+      rgb=mix(rgb,texel*vec3(.847,.828,.787),smoothstep(.234,.428,luminance));
+    }else if(cut==1.||cut==2.){
+      float striped=cut==1.?1.:smoothstep(.004,.025,texel.r-texel.g);
+      vec3 canvas=.418*ink+.093*normalize(ink+.001);
+      vec3 facing=canvas*(.114+3.752*luminance);
+      vec3 weave=(.434*ink+vec3(.088,.083,.079))*(.19+3.592*luminance);
+      weave+=vec3(.161,.144,.131)*smoothstep(.179,.422,luminance);
+      rgb=mix(facing,weave,striped);
+      rgb=mix(rgb,texel*.79,.178+.519*smoothstep(.453,.852,luminance));
+    }else if(cut==3.){
+      rgb=ink*(.073+1.039*luminance);
+      rgb=mix(rgb,vec3(.871,.824,.731),smoothstep(.801,.95,luminance)*.828);
+    }else{
+      float band=smoothstep(.039,.186,texel.r-texel.b);
+      rgb=ink*(.059+2.912*luminance);
+      rgb=mix(rgb,vec3(.831,.788,.713)*luminance*1.498,band);
+    }
+  }else if(part==16.){
+    cavity=(marker-1.)*(1./.078);
+    vec3 leather=variation.x<-.113?vec3(.182,.126,.093):vec3(.356,.214,.128);
+    if(cut==8.)rgb=mix(leather*max(.023,3.141*luminance),texel,.204);
+    else if(cut==10.)rgb+=max(.032,luminance)*vec3(.711,.688,.624)*(.622+.549*variation.x);
+    else rgb*=.854+.108*variation.z;
   }
   #ifndef STREET_CAST
   if(part>=18.){
     vec3 dye=part>18.5?clothPrint(part,uv):tint;
     // Preserve stitching, collar edges and the pale shirt inside a
     // suit. Bring the same fold relief through the new fabric.
-    float cut=floor(uv.x*4.)+4.*floor(uv.y*3.);
     float lift=cut==4.?1.237:cut==3.?.313:cut==5.?.777:.732;
     float blank=cut==4.?smoothstep(.431,.609,luminance):.0;
     vec3 base=dye*(.156+lift+.797*luminance);
@@ -354,6 +495,6 @@ vec3 fabric(float part,vec3 tint,vec2 uv,inout vec3 n,float d,float marker){
     rgb=mix(base,texel,blank*.946+.029);
   }
   #endif
-  rgb=clamp(rgb,.032,1.)*(1.+grain);
+  rgb=clamp(rgb,.028,.921)*(1.+grain)*(1.-.628*clamp(cavity,.0,1.));
   return rgb;
 }`

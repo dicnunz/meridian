@@ -1,3 +1,4 @@
+import { sleeveChart, armLight } from './valley/people/forearm.js'
 import { lap, seatedFold } from './valley/people/lap.js'
 import { streetPortrait } from './valley/people/cartouche.js'
 import { stitch } from './valley/people/band.js'
@@ -190,9 +191,9 @@ export function articulated() {
              float pad=length(vec2((t-.874)*5.97,side+.03*sin(skin.x*673.)));
              float ridge=.5+.5*sin(112.*pad);
              float printFade=(1.-smoothstep(.011,.051,fwidth(pad)))*(1.-smoothstep(.331,.92,pad))*(1.-h);
-             c*=1.-.161*cuticle-.095*grooves+.069*(ridge-.5)*printFade;
-             vec3 plate=c*vec3(1.26,1.63,1.709)+vec3(.063,.034,.028);
-             plate=mix(plate,vec3(.934,.836,.683),.341*moon+.653*rim);
+             c*=1.-.221*cuticle-.123*grooves+.069*(ridge-.5)*printFade;
+             vec3 plate=c*vec3(.921,1.097,1.12)+vec3(.043,.054,.046);
+             plate=mix(plate,vec3(.934,.836,.683),.216*moon+.351*rim);
              c=mix(c,plate,nail);
              nails=nail;
              n=normalize(n+(1.-nail*.76)*vec3(.054,.034,.071)*rough);
@@ -205,7 +206,7 @@ export function articulated() {
         }
         c+=vec3(.046,.012,.007)*(1.-directLight);
         directLight=.67*scattered+.33*directLight;
-        gloss=.093+.192*nails;
+        gloss=.093+.109*nails;
         if(id==9.&&materialTint.w<9.){
           // The thin tear film follows a separate ring along the lid.
           float line=clamp(9.-materialTint.w,.0,.441);
@@ -325,6 +326,7 @@ export function articulated() {
         c*=1.-.177*smoothstep(.62,.8,storm);
         gloss=.024;
       }
+      ${armLight}
       float key=direct(vPos);
       float initialKey=key;
       if(materialTint.w>4.06&&materialTint.w<5.4)key=mix(.854,key,.31);
@@ -348,8 +350,8 @@ export function articulated() {
         float front=.31+.33*max(.0,n.y)+.21*max(.0,dot(n,view));
         // Keep the naturally warmer fingertips in the same exposure
         // as the forearm. The close camera can still catch a nail.
-        colour*=.896;
-        colour+=c*vec3(.131,.114,.092)*front*mix(.319,.644,day);
+        colour*=.997;
+        colour+=c*vec3(.071,.064,.057)*front*mix(.319,.644,day);
       }
       vec3 local=vPos+eye;
       if(abs(local.z-(${peach.z}.))<53.&&abs(local.x-(${peach.x}))<76.){
@@ -475,6 +477,7 @@ export function articulated() {
     `
     ${motionShader}
     ${lap}
+    ${sleeveChart}
     uniform float lapFold;
     ${drape}
     uniform vec4 carryHair;
@@ -498,6 +501,7 @@ export function articulated() {
       mat4 pose=modelMatrix*joints[int(joint+.01)];
       outward=mat3(pose)*normal;
       restPoint=position;
+      if(tint.w==17.||(tint.w>1.1&&tint.w<1.4))restPoint=forearmPoint(position,joint);
       if(joint==2.&&tint.w>10.5&&tint.w<14.5)restPoint=smileDelta;
       if(joint==2.&&tint.w>13.0001&&tint.w<13.4){
          float lane=(tint.w-13.)*32.;
@@ -539,7 +543,7 @@ export function articulated() {
       else if((joint==11.||joint==14.)&&tint.w>1.24&&tint.w<1.32&&dot(smileDelta,smileDelta)>.5){
         // The unused hand hangs with a gentle curl, from the
         // index finger out towards the little finger.
-        float flex=.258+.075*variation.y-.048*clamp(position.z/.032,-1.,1.);
+        float flex=.394+.154*variation.y-.114*clamp(position.z/.032,-1.,1.);
         flex*=tint.w>1.28?.69:1.;
         local+=lidDelta*.113*flex;
         outward=mat3(pose)*mix(normal,smileDelta,flex);

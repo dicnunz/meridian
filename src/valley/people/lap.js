@@ -25,6 +25,6 @@ float sitFold(inout vec3 p,vec3 origin,float bend){
  return bend*front*smoothstep(-.052,.029,d);
 }
 bool looseHem(float j,float tag,float y){
- return tag==15.&&(j<=1.||j==3.||j==6.)&&y>-.183&&y<.242;
+ return tag>=15.&&tag<15.09&&(j<=1.||j==3.||j==6.)&&y>-.183&&y<.242;
 }
 `

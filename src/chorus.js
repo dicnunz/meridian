@@ -1,3 +1,4 @@
+import { sleeveChart } from './valley/people/forearm.js'
 import { lap, seatedFold } from './valley/people/lap.js'
 import { poseVisible } from './poseBounds.js'
 // Store many independently posed, skinned figures in one draw. Geometry
@@ -40,6 +41,7 @@ export const ensembleShader = `
 ${upperLight}
 ${drape}
 ${fingerCurl}
+${sleeveChart}
 ${lap}
 attribute vec4 tint,alternate;
 attribute float joint;
@@ -82,6 +84,7 @@ void main(){
   vec4 t=fetchAt(slot,61);
   mat3 rot=mat3(t.x,.0,-t.y,.0,t.z,.0,t.y,.0,t.x);
   restPoint=position;
+  if(tint.w==17.||(tint.w>1.1&&tint.w<1.4))restPoint=forearmPoint(position,float(j));
   materialTint=tint;
   if(j==2&&tint.w>=8.&&tint.w<14.)materialTint.rgb*=keySide(rot*mat3(limb),alternate);
   if(j!=2&&((tint.w>=1.&&tint.w<1.44)||tint.w==17.))materialTint.rgb*=swatch.rgb;

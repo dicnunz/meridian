@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <stdexcept>
 #include <vector>
+#include <string_view>
 #include <omp.h>
 using namespace std;
 
@@ -104,6 +105,22 @@ struct Character {
     float m=1.f/rays.size();
     return {a*m,b*m,c*m};
   }
+  // Distance-weighted local visibility. Garment layers are opaque
+  // and the active portion of the cut is always first in the buffer.
+  void fabric(FILE *out,unsigned n,const vector<V>&rays) const {
+    assert(n>0&&n<=points.size());
+    vector<unsigned char> result(n);
+    double sum=0;
+    #pragma omp parallel for schedule(dynamic,128) reduction(+:sum)
+    for (unsigned i=0;i<n;++i){
+       auto a=moments(i,rays,1,kind[i]==16?.069f:.118f);
+       float light=clamp(a[0],0.f,1.f);
+       result[i]=static_cast<unsigned char>(lroundf(light*255.f));
+       sum+=light;
+    }
+    fwrite(result.data(),1,n,out);
+    fprintf(stderr," %u/%.3f",n,sum/n);
+  }
   void measure(FILE *out,unsigned which,const vector<V>&rays)const {
     vector<int> indices;
     for(unsigned i=0; i<kind.size(); ++i) if(kind[i]==which)indices.push_back(i);
@@ -132,10 +149,11 @@ struct Character {
   }
 };
 int main(int argc,char **argv){
-  assert(argc==4);
+  const bool textiles=argc==5&&string_view(argv[4])=="--cloth";
+  assert(argc==4||textiles);
   FILE *in=fopen(argv[1],"rb"),*out=fopen(argv[2],"wb");
   assert(in&&out);
-  readAll(in,alpha,2048);
+  if(!textiles)readAll(in,alpha,2048);
   int n=stoi(argv[3]);
   assert(n>=16&&n<=8192);
   vector<V> rays;
@@ -144,12 +162,18 @@ int main(int argc,char **argv){
     rays.push_back({sqrtf(r)*cosf(theta),sqrtf(r)*sinf(theta),sqrtf(1.f-r)});
   }
   RTCDevice device=rtcNewDevice(nullptr);
-  for(unsigned k=0;k<48;++k){
+  for(unsigned k=0;k<(textiles?24u:48u);++k){
     Character skull;
     unsigned level,id;
     readAll(in,&level,1);readAll(in,&id,1);
-    assert(level==2-k/24&&id==k%24);
+    if(textiles)assert(id==k);else assert(level==2-k/24&&id==k%24);
     skull.init(in,device);
+    if(textiles){
+      fprintf(stderr,"pattern %02u",id);
+      skull.fabric(out,level,rays);
+      fprintf(stderr,"\n");
+      continue;
+    }
     fprintf(stderr,"%u.%02u",level,id);
     for(unsigned kind:{9,8,11,12,13})skull.measure(out,kind,rays);
     fprintf(stderr,"\n");
