@@ -1,4 +1,4 @@
-import { ground, woods, lane, Z, hash, rng, smooth, clamp, developed, crop } from './land.js'
+import { ground, woods, roadGap, Z, hash, rng, smooth, clamp, developed, crop } from './land.js'
 import { pasture } from './range.js'
 import { shelteredGrove } from './wild.js'
 import { nearestPath, onAlder } from './alder.js'
@@ -63,7 +63,7 @@ export function colonies(i, j) {
     let pad = crown[id] * size * 0.74
     if (id === 9) pad += 0.14
     if (check && developed(x, z, pad)) return
-    const nearest = min(abs(lane(x, z)), abs(z - Z * round(z / Z)))
+    const nearest = roadGap(x,z)
     if (nearest < 6.53 + pad || pasture(x, z, 0.44) || crop(x, z)) return
     const angle = width * rand()
     const base = height[id] * size
@@ -88,7 +88,7 @@ export function colonies(i, j) {
     const strength = spread(x, z)
     const mark = rand()
     if (developed(x, z, 0.1)) continue
-    if (abs(lane(x, z)) < 6.51 || abs(z - Z * round(z / Z)) < 6.51) continue
+    if (roadGap(x,z) < 6.51) continue
     const light = (0.867 + 0.318 * strength) * (0.86 + 0.278 * rand())
     const damp = forest * (0.41 + 0.639 * strength)
     const meadow = shelteredGrove(x, z)

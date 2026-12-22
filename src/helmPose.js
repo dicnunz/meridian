@@ -4,7 +4,7 @@ import * as T from 'three'
 import { cabinRig, wrist } from './grip.js'
 import { solve } from './joints.js'
 import { footAnchor, hipLength, shinLength } from './pedals.js'
-import { clamp, ground, lane, Z, smooth } from './land.js'
+import { clamp, ground, roadGap, Z, smooth } from './land.js'
 
 export const helmHub = [-0.265, 1.196, -0.272],
   helmTilt = -0.438,
@@ -64,7 +64,7 @@ export function followSkiff(p, aspect = 1.6, fov = 65) {
     const s = j / steps,
       x = p.x + s * dx,
       z = p.z + s * dz
-    const edge = Math.min(Math.abs(lane(x, z)), Math.abs(z - Z * Math.round(z / Z)))
+    const edge = roadGap(x,z)
     const support = ground(x, z)
     if (edge < 14.9 && support < 2.74) {
       const ratio = smooth(6.31, 14.9, edge)

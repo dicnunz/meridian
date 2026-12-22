@@ -1,5 +1,7 @@
 // Open patches in the forest canopy. A grove fits entirely inside a
 // single cell, including at the wrap and the two ends of the habitat.
+import { withinRadius } from './roads/range.js'
+import { streets } from './roads/state.js'
 import { X, Z, C, L, urban, woods, hash, ground, lane, shift } from './land.js'
 import { wildlifeGlade, meadows, alder } from './alder.js'
 const { min, abs, round, floor } = Math
@@ -25,7 +27,7 @@ function sample(i, j, id) {
   if (woods(x, z) < 0.541) return null
   const dist = abs(lane(x, z)),
     front = abs(z - Z * round(z / Z))
-  if (dist < 158 || front < 116) return null
+  if (streets() ? withinRadius(streets(), x, z, 136) : dist < 158 || front < 116) return null
   if (dist < 497 && front < 519 && urban(round((x - shift(z)) / X), round(z / Z))) return null
   const y = ground(x, z)
   if (y < 14 || y > 319) return null

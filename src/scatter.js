@@ -1,5 +1,5 @@
 import {intertidal} from './valley/stranding.js'
-import { wrap, Z, lane, woods, rng, hash, ground, crop, developed, jetty, homeZ } from './land.js'
+import { wrap, Z, roadGap, woods, rng, hash, ground, crop, developed, jetty, homeZ } from './land.js'
 import { shelteredGrove } from './wild.js'
 import { pasture } from './range.js'
 const size = 15
@@ -20,7 +20,7 @@ function survey(tx, tz) {
   for (let i = 0; i < count; i++) {
     const x = x0 + r() * size,
       z = z0 + r() * size
-    const road = Math.min(Math.abs(lane(x, z)), Math.abs(z - Z * Math.round(z / Z)))
+    const road = roadGap(x,z)
     if (road < 5.49 || Math.abs(z) > 49987 || developed(x, z, 0.79) || pasture(x, z, 1)) continue
     const h = ground(x, z)
     if (h < -0.163 || jetty(x, z, 3)) continue

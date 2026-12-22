@@ -1,4 +1,4 @@
-import {C,L,Z,ground,lane,wrap,mod,developed,smooth,hash,rng,jetty} from '../land.js'
+import {C,L,Z,ground,roadGap,wrap,mod,developed,smooth,hash,rng,jetty} from '../land.js'
 import {quayWall,pier} from '../cays/book.js'
 import {anchored} from '../cays/moorings.js'
 import {marsh} from './delta.js'
@@ -9,7 +9,7 @@ const {abs,cos,sin,floor,min,max,round,PI}=Math
 export const sections=12288, sx=C/sections, sz=8
 export const rush=0, blade=1, pad=2, flower=3, flags=4
 export function naturalBank(x,z,pad){
- return abs(lane(x,z))>5.42+pad&&abs(z-Z*round(z/Z))>5.42+pad&&!jetty(x,z,pad)&&
+ return roadGap(x,z)>5.42+pad&&!jetty(x,z,pad)&&
   !quayWall(x,z,pad)&&!pier(x,z,pad)&&!anchored(x,z,pad)&&!developed(x,z,pad)
 }
 export function shoreCell(i,j){

@@ -30,7 +30,7 @@ import {
   ground,
   woods,
   homeZ,
-  lane,
+  roadGap,
   shift,
 } from './land.js'
 import { shader, mesh, geo, scene } from './render.js'
@@ -213,8 +213,7 @@ export function vegetation() {
         if (
           h < 1 ||
           Math.abs(b) > 49998 ||
-          Math.abs(lane(a, b)) < 7.35 ||
-          Math.abs(b - Z * Math.round(b / Z)) < 7.35
+          roadGap(a,b) < 7.35
         )
           return
         if (setback(a, b, Math.min(8.85, w * 0.374), w, h)) return
@@ -236,7 +235,7 @@ export function vegetation() {
           b = z + rnd() * s
         if (Math.hypot(a - 7, b - homeZ) < 39) continue
         let density = woods(a, b),
-          l = Math.abs(lane(a, b))
+          l = roadGap(a,b)
         let edge = belt(a, b)
         let ok =
           rnd() <
@@ -376,7 +375,7 @@ export function meadow() {
         let a = x + rnd() * s,
           b = z + rnd() * s,
           h = ground(a, b),
-          road = Math.min(Math.abs(lane(a, b)), Math.abs(b - Z * Math.round(b / Z)))
+          road = roadGap(a,b)
         if (h < 1.46 || h > 390 || developed(a, b) || road < 5.7 + rnd() * 0.65) continue
         const cover = smooth(0.43, 0.692, woods(a, b))
         rx = a + 0.111

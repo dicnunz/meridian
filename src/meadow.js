@@ -10,7 +10,7 @@ import {
   wrap,
   ground,
   woods,
-  lane,
+  roadGap,
   smooth,
   crop,
   developed,
@@ -38,7 +38,7 @@ export function grassCell(i, j) {
       z = (j + random()) * w
     if (abs(z) > L / 2 - 1) continue
     let sx = wrap(x)
-    const way = min(abs(lane(sx, z)), abs(z - Z * round(z / Z)))
+    const way = roadGap(sx,z)
     if (way < 5.71 || developed(sx, z, 0.172)) continue
     const h = ground(sx, z)
     if (h < 1.402 || h > 431 || (h < 238 && crop(sx, z))) continue

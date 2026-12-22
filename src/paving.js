@@ -1,7 +1,7 @@
 import { streetEdge } from './counties/form.js'
 import { inBorough } from './bell/survey.js'
 import * as T from 'three'
-import { ground, shift, X, Z, urban } from './land.js'
+import { ground, roadGap, shift, X, Z, urban } from './land.js'
 
 const N = new T.Vector3(),
   right = new T.Vector3(),
@@ -18,7 +18,7 @@ export function mirrorStreet(eye, storm) {
   if (storm < 0.72 || storm > 0.93) return 0
   const { x, y, z } = eye
   const lane = x - shift(z)
-  const cross = Math.min(Math.abs(lane - X * Math.round(lane / X)), Math.abs(z - Z * Math.round(z / Z)))
+  const cross = roadGap(x,z)
   if (inBorough(x, z)) {
     const h = ground(x, z) + 0.082
     return h > 3.31 && y > h + 0.171 && y < h + 9.4 ? h : 0

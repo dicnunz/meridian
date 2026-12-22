@@ -3,7 +3,7 @@ import { overhead as pierRoof, quayWall, pier } from './cays/book.js'
 // The submerged bathymetry uses the same height samples as the lake
 // surface. Add shallow sandbars, scattered stones and a few large ledges.
 // Tile numbers, vegetation and shoals repeat only after a full circuit.
-import { C, ground, mod, wrap, lane, shift, X, Z, clamp, smooth, noise, hash, rng, piers } from './land.js'
+import { C, ground, mod, wrap, roadGap, shift, X, Z, clamp, smooth, noise, hash, rng, piers } from './land.js'
 
 export const tileWidth = C / 6144,
   tileDepth = 16,
@@ -128,7 +128,7 @@ export function nearby(x, z, range, callback) {
 }
 export function overhead(x, z) {
   if (pierRoof(x, z) || anchored(x, z, 0.771)) return true
-  return Math.min(Math.abs(lane(x, z)), Math.abs(z - Z * Math.round(z / Z))) < 6.52
+  return roadGap(x,z) < 6.52
 }
 export function submergedGround(x, z) {
   if (quayWall(x, z, 0.564) || pier(x, z, 0.496)) return 1

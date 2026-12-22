@@ -1,3 +1,4 @@
+import { distance as streetGap } from './roads/tiles.js'
 import { buildGrade, roadHeight } from './roads/grade.js'
 import { useAlignment, streets, builtUp } from './roads/state.js'
 import {bySiding,sidingLift} from './works/approach.js'
@@ -85,6 +86,13 @@ export function shift(z) {
   return 57 * Math.sin(t * 0.0027) + 16 * Math.sin(t * 0.009) + 7 * Math.sin(t * 0.017)
 }
 export const lane = (x, z) => x - shift(z) - X * Math.round((x - shift(z)) / X)
+// Distance to any arm, including diagonals, stub ends and reversing
+// bends. The 36 m cap lies beyond the largest verge and planting band.
+export function roadGap(x,z) {
+  const net=streets()
+  if(net)return streetGap(net,x,z,36)
+  return Math.min(36,Math.abs(lane(x,z)),Math.abs(z-Z*Math.round(z/Z)))
+}
 export function elevation(x, z) {
   const n = (i, s) => noise(x, z, i, s)
   const mountains = smooth(0.47, 0.88, n(11, 871)) ** 2
@@ -364,10 +372,9 @@ export function crop(x, z) {
     j = Math.round(z / Z)
   if (nurseryClearance(i, j, x - i * X - shift(z), z - j * Z, 18.79)) return false
   if (Math.abs(z - falls.z) < 192 && reserve(wrap(x), z)) return false
-  let rx = Math.abs(lane(x, z)),
-    rz = Math.abs(z - Z * Math.round(z / Z))
-  if (rx < 13 || rz < 14) return false
+  const rx=roadGap(x,z)
+  if(rx<14||garden(x,z,5.83))return false
   if (Math.abs(x - 14655) < 340 && Math.abs(z + 28125) < 340 && rx > 13) return true
   if (Math.abs(x) < 200 && Math.abs(z - homeZ) < 210 && x > 80 && z < homeZ - 20) return true
-  return rx > 63 && woods(x, z) < 0.43 && harvestable(x, z)
+  return rx > 23 && woods(x, z) < 0.43 && harvestable(x, z)
 }

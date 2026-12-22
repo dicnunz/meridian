@@ -7,7 +7,7 @@ import { bell, inGarden } from './bell/survey.js'
 // only on upload, so the sole pattern remains stable at either end cap.
 import {
   ground,
-  lane,
+  lane, roadGap,
   wrap,
   Z,
   X,
@@ -53,7 +53,7 @@ export function treadAt(p, x, z, tyre = false) {
   const h = ground(x, z)
   const rx = abs(lane(x, z)),
     rz = abs(z - round(z / Z) * Z)
-  const road = min(rx, rz)
+  const road = roadGap(x,z)
   const diff = p.y - 1.72 - h
   if (bridgeLevel(x, z, p.y) != null || jetty(x, z) || (z < -38442 && z > -38486 && onOverlook(x, z, 0.15)))
     return 'wood'

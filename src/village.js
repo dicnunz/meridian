@@ -1,4 +1,5 @@
-import { ground, shift } from './land.js'
+import { spineX } from './roads/verge.js'
+import { ground, X } from './land.js'
 
 const cornice = 0xe4decd,
   rail = 0x9b7854,
@@ -67,7 +68,7 @@ export function additions(B, plot, detail, h) {
   // Each porch has a postbox at its actual gate. Place from the road
   // survey again, since the lane curves between the house and the post.
   const boxZ = z + (k % 3 === 1 ? -(k & 8 ? -1 : 1) : sign * side) * 2.977
-  const boxX = x - side * depth + shift(boxZ) - shift(z) + side * 7.41
+  const boxX = spineX(Math.round(x/X),boxZ) + side * 7.41
   const px = (boxZ - z) * side,
     py = ground(boxX, boxZ) - B.y,
     pz = (x - boxX) * side

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { rng, floor, clamp, smooth, lane, Z } from './land.js'
+import { rng, floor, clamp, smooth, roadGap, Z } from './land.js'
 import { U, mesh, geo, shader, uni } from './render.js'
 
 // The rear tyres throw a short fan of ballistic spray and a lower,
@@ -125,7 +125,7 @@ export function wheelSpray() {
       let kind = 0,
         volume = rain
       if (rain < 0.03 || snow > 0.67) {
-        const track = Math.min(Math.abs(lane(x, z)), Math.abs(z - Z * Math.round(z / Z)))
+        const track = roadGap(x,z)
         if ((grade != null || track < 5.245) && snow < 0.67) return
         kind = snow > 0.67 ? 1 : 2
         volume = snow > 0.67 ? 1 : 0.792 * smooth(5.1, 7.8, track)

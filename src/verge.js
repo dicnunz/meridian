@@ -2,7 +2,7 @@ import { surfaceSampler } from './matGrass.js'
 import { bendStems } from './footfall.js'
 import { gardenStrip } from './streetGarden.js'
 import * as T from 'three'
-import { rng, hash, ground, lane, Z, woods, smooth, developed, crop, clamp, wrap } from './land.js'
+import { rng, hash, ground, roadGap, Z, woods, smooth, developed, crop, clamp, wrap } from './land.js'
 import { pasture } from './range.js'
 import { camera, shader, mesh } from './render.js'
 // Close grass is real tapered geometry. Root coordinates are cached in
@@ -139,7 +139,7 @@ function roots(tx, tz) {
   for (let k = 0; k < 258; k++) {
     const x = (tx + random()) * cellSize,
       z = (tz + random()) * cellSize
-    let road = Math.min(Math.abs(lane(x, z)), Math.abs(z - Z * Math.round(z / Z)))
+    let road = roadGap(x,z)
     if (road < 5.63) continue
     const y = ground(x, z)
     if (y < 1.38 || y > 399) continue

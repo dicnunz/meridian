@@ -3,7 +3,7 @@ import { progress } from './parkway/pilot.js'
 import { tarLevel, motoring, roadAxis } from './parkway/surface.js'
 import { guidance } from './driver.js'
 import { roadDirection, trackShoulder } from './shoulder.js'
-import { clamp, floor, wrap, smooth, mix, lane, Z, driveDistance } from './land.js'
+import { clamp, floor, wrap, smooth, mix, roadGap, Z, driveDistance } from './land.js'
 import { poolLevel, bridgeLevel } from './ravine.js'
 import { canHike } from './hiking.js'
 export const wheelRadius = 0.352,
@@ -97,7 +97,7 @@ export function pedal(p, dt, f, side, boost, brake, blocked, terrain = surface) 
   const rough =
     motoring(p) || streetEdge(p.x, p.z) < 3.13
       ? 0
-      : smooth(4.4, 7.96, Math.min(Math.abs(lane(p.x, p.z)), Math.abs(p.z - Z * Math.round(p.z / Z)))) *
+      : smooth(4.4, 7.96, roadGap(p.x,p.z)) *
         smooth(1.51, 4.23, driveDistance(p.x, p.z))
   const press = brake ? 1 : Math.max(0, -f)
   const resistance = 0.132 + 0.139 * rough + (0.0137 + 0.0054 * rough) * v * v

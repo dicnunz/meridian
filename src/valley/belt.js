@@ -1,7 +1,7 @@
 import {factoryWay} from '../works/approach.js'
 import {shoreline} from '../works/bounds.js'
 import {field} from '../fields.js'
-import {X,Z,C,R,hash,mod,ground,woods,smooth,noise,lane,wrap,homeZ,jetty} from '../land.js'
+import {X,Z,C,R,hash,mod,ground,woods,smooth,noise,roadGap,wrap,homeZ,jetty} from '../land.js'
 const {sin,cos,round,floor,ceil,abs}=Math
 // Survey the edge in metres, not in texture coordinates. The two crop
 // grids are sheared differently on adjacent farms, so the long edge
@@ -62,7 +62,7 @@ export function fieldHedges(x,z,size,plant){
    const h=ground(a,b)
    if(h<2.633||h>258||woods(a,b)>.615||abs(b)>49939)return
    if(abs(b-homeZ)<57&&abs(wrap(a))<73)return
-   const road=Math.min(abs(lane(a,b)),abs(b-Z*round(b/Z)))
+   const road=roadGap(a,b)
    if(road<8.84||jetty(wrap(a),b,4.1))return
    const seed=along?452:853
    const r=i=>hash(index,line,seed+i*5711)
