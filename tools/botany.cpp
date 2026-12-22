@@ -91,18 +91,94 @@ void atlas(const string &path,vector<Frame> &pieces,int columns){
  }
  fclose(f);
 }
+// Curved bilayer from a collected specimen. Coordinates follow the
+// midrib in half-resolution scanning space. A blade is resampled in the
+// local frame of its parent twig, with a bend, a roll and a varying fold.
+// Keep a separate generator. The skeleton and the plant positions should
+// not depend on how a specimen is shaded.
+struct Cutting {
+ double bx,by,tx,ty,half;
+ int left,top,right,bottom;
+};
+const Cutting broad[]={
+ {47,203,46,11,33,7,8,79,210},
+ {141,200,141,10,48,82,7,176,203},
+ {211,184,205,16,33,182,13,250,186},
+ {305,185,299,26,35,261,21,336,188},
+ {384,212,359,11,33,350,7,421,216},
+ {46,497,42,322,42,5,318,96,501},
+ {161,504,143,295,35,108,291,185,507},
+ {252,504,257,309,36,211,306,290,507}
+};
+const Cutting spurs[]={
+ {157,158,145,24,63,93,19,222,162},
+ {414,188,426,21,73,329,19,481,192},
+ {285,114,288,50,15,271,46,306,120},
+ {277,205,261,133,47,244,129,324,207},
+ {246,395,256,205,88,155,201,329,399},
+ {404,424,431,233,82,323,229,489,428}
+};
+const Cutting fronds[]={
+ {133,129,505,110,117,128,7,510,241},
+ {490,409,139,432,110,118,297,511,512}
+};
+
+struct Specimen {
+ Frame scan{1024};
+ V average;
+ explicit Specimen(V a):average(a){}
+ void load(const string &path){
+   FILE *fp=fopen(path.c_str(),"rb");
+   if(!fp||fread(scan.data.data(),sizeof(Pixel),scan.data.size(),fp)!=scan.data.size()){
+     fprintf(stderr,"Missing or truncated plant plate %s\n",path.c_str());exit(1);
+   }
+   fclose(fp);
+ }
+ void print(Frame &paper,const Cutting &q,V root,double angle,double length,double width,
+    double bend,double roll,V tint)const{
+   V e=direction(angle),f=direction(angle+pi*.5);
+   double dx=q.tx-q.bx,dy=q.ty-q.by;
+   double wide=q.half/hypot(dx,dy);
+   V tip=root+e*length;
+   double extent=abs(width)*(1.67+abs(roll))+abs(bend)+1.;
+   int l=clamp(int(min(root.x,tip.x)-extent),0,paper.size);
+   int r=clamp(int(max(root.x,tip.x)+extent)+1,0,paper.size);
+   int b=clamp(int(min(root.y,tip.y)-extent),0,paper.size);
+   int t=clamp(int(max(root.y,tip.y)+extent)+1,0,paper.size);
+   const double a=1./length;
+   for(int y=b;y<t;y++)for(int x=l;x<r;x++){
+     V p{x-root.x,y-root.y,0.};
+     double u=p.dot(e)*a;
+     if(u<-.039||u>1.102)continue;
+     double s=p.dot(f)-bend*u*u;
+     double v=s/(width*(1.+roll*(s>0.?1.:-1.)*u));
+     if(abs(v)>1.64)continue;
+     double i=q.bx+dx*u-dy*(v*wide);
+     double j=q.by+dy*u+dx*(v*wide);
+     if(i<q.left||j<q.top||i>=q.right||j>=q.bottom)continue;
+     const Pixel &px=scan.data[int(j*2)*1024+int(i*2)];
+     if(px.a<103)continue;
+     V t=rgb(px);
+     V patina{.147+.853*t.x/average.x,.102+.898*t.y/average.y,.412+.588*t.z/average.z};
+     double form=.772+.283*u+.52*roll*(v>0?1.:-1.)-.049*v*v;
+     paper.splat(x,y,V{tint.x*patina.x,tint.y*patina.y,tint.z*patina.z}*form);
+   }
+ }
+};
+Specimen oak({97,102,33}),fir({76,87,45}),fern({112,125,66});
+
 // A terminal shoot has many twisted, folded leaves on distinct petioles.
 // Shape and pigmentation vary per branch, including along the same crown.
 struct Spray{
  int kind,N;
- Random r;
+ Random r,pressure;
  Frame im;
  V bark{83,69,41};
- Spray(int k,int n,int seed):kind(k),N(n),r(seed),im(n){}
+ Spray(int k,int n,int seed):kind(k),N(n),r(seed),pressure(seed+1099),im(n){}
  void leaf(V root,double angle,double length,double weight){
    V e=direction(angle),f=direction(angle+pi*.5);
    double width=length*(kind==0?.282:kind==3?.329:.207)*r.span(.37,1.24);
-   V tint=kind==0?V{113,139,66}:kind==1?V{116,145,71}:V{88,128,64};
+   V tint=kind==0?V{122,142,71}:kind==1?V{115,146,72}:V{88,128,64};
    tint=tint*r.span(.572,1.319)*weight+V{r.span(-6,17),r.span(-12,6),r.span(-2,17)};
    double curl=width*r.span(-.58,.58);
    double twist=r.sym()*.31;
@@ -115,6 +191,12 @@ struct Spray{
      return spine(t)+f*(side*width*bulge*lobe*(1.+twist*side*t))+e*(t*(1.-t)*length*.2);
    };
    im.stroke(root-e*(length*.1),root+e*(length*.17),.75,.44,tint*.79);
+   if(pressure.u()<(kind==0?.723:kind==1?.897:.94)){
+     const auto &specimen=broad[int(8*pressure.u())];
+     double span=width*pressure.span(.784,1.132)*(pressure.u()<.5?-1.:1.);
+     oak.print(im,specimen,root,angle,length,span,curl,twist,tint);
+     return;
+   }
    for(int s:{-1,1}){
      double sideLight=.93+s*twist*.61;
      for(int i=0;i<steps;i++){
@@ -131,6 +213,13 @@ struct Spray{
  void pine(V a,double angle,double len,double bright){
    V axis=direction(angle);
    im.stroke(a,a+axis*len,1.89,.67,bark*bright);
+   if(pressure.u()<.71){
+     const auto &specimen=spurs[int(6*pressure.u())];
+     double span=len*pressure.span(.187,.429)*(pressure.u()<.5?-1.:1.);
+     V color=V{79.,106.,61.}*(bright*pressure.span(.817,1.35));
+     fir.print(im,specimen,a,angle,len*1.13,span,len*pressure.span(-.073,.073),pressure.sym()*.2,color);
+     return;
+   }
    for(int j=0;j<96;j++){
      double f=r.u();
      V p=a+axis*(len*f);
@@ -151,13 +240,22 @@ struct Spray{
      }
      return;
    }
-   for(int j=0;j<9;j++){
-     double u=double(j+2)/11.;
+   if((kind==1||kind==3)&&pressure.u()<(kind==1?.317:.236)){
+     double span=length*pressure.span(.211,.394)*(pressure.u()<.5?-1.:1.);
+     V tint=kind==1?V{122,143,71}:V{89,128,60};
+     tint=tint*(factor*pressure.span(.736,1.329));
+     fern.print(im,fronds[int(2*pressure.u())],a,angle,length*1.26,span,
+                length*pressure.span(-.127,.127),pressure.sym()*.23,tint);
+     return;
+   }
+   const int pairs=kind==3?8:7;
+   for(int j=0;j<pairs;j++){
+     double u=double(j+1.73)/(pairs+1.81);
      V p=a+axis*(length*u);
      double dir=angle+(j%2?1:-1)*r.span(.46,1.91);
-     double len=N*r.span(.024,.062)*(kind==3?.958:1.);
+     double len=N*r.span(.021,.055)*(kind==3?.958:1.);
      leaf(p,dir,len,factor*(.74+u*.39));
-     if(r.u()<.39)leaf(p,dir+r.span(-.37,.56),len*.77,factor*r.span(.67,1.36));
+     if(r.u()<.257)leaf(p,dir+r.span(-.37,.56),len*.77,factor*r.span(.67,1.36));
    }
    leaf(end,angle,N*r.span(.031,.066),factor*1.11);
  }
@@ -167,7 +265,7 @@ struct Spray{
    V start{N*.5,N*.018,0},origin=start;
    double sign=r.sym()*.107;
    const bool evergreen=kind==2;
-   const double high=evergreen?.706:r.span(.655,.722);
+   const double high=evergreen?.706:r.span(.637,.697);
    int first=(r.u()>.5?1:0);
    for(int j=0;j<11;j++){
      V prev=start;
@@ -186,18 +284,18 @@ struct Spray{
        double length=N*stretch*r.span(.132,.307)*pow(1.-v*.748,.513);
        V end=top+direction(angle)*length;
        im.stroke(top,end,N*.00281,N*.00098,bark*(.77+.4*v));
-       int count=evergreen?5:7+int(4*r.u());
+       int count=evergreen?5:5+int(5*r.u());
        double bright=r.span(.682,1.204);
        for(int i=0;i<count;i++){
          double u=(i+.77)/(count+.17);
          double a=angle*.723+sign+((i&1)?-1:1)*r.span(.21,1.391);
          V pos=top+(end-top)*u;
-         double len=N*r.span(.066,evergreen?.193:.157)*(1.-.179*v);
+         double len=N*r.span(.066,evergreen?.193:.163)*(1.-.179*v);
          V d=direction(a);
          if(evergreen)a+=angle*.21;
          for(int j=0;j<5;j++){
            V q=(pos+d*len)/N;
-           if(q.x>.082&&q.x<.918&&q.y>.093&&q.y<.916)break;
+           if(q.x>.097&&q.x<.903&&q.y>.083&&q.y<.91)break;
            len*=.687;
          }
          tips.push_back({pos,a,len,bright*(.711+.463*v)*r.span(.762,1.213)});
@@ -210,7 +308,7 @@ struct Spray{
  }
 };
 struct Limb {V a,b;double r,s;};
-struct Plume {V root,across,forward;int kind;double value;};
+struct Plume {V root,across,forward;int kind;double value;int fold=0;};
 struct Tree{
  int kind;
  Random r;
@@ -232,9 +330,10 @@ struct Tree{
  void branch(V a,V axis,double len,double width,int generation){
    V dir=axis.unit();
    double f=kind==1?.62:kind==3?.29:.11;
-   V target=dir*len;
+   V target=dir*len, bend{};
    if(generation>=2){
      V mid=a+(dir+r.rnd()*.138)*(len*.45);
+     bend=mid-(a+target*.45);
      stem(a,mid-a,width,width*.89);
      stem(mid,a+target-mid,width*.9,width*.663);
    }else stem(a,target,width,width*.637);
@@ -254,7 +353,11 @@ struct Tree{
      double u=k?1.:r.span(.521,.88);
      V v=(dir*.877+r.rnd()*.62+Y*f).unit();
      if(v.y<-.56)v.y*=.17;
+     size_t first=limbs.size();
      branch(a+target*u,v,len*r.span(.49,.79),width*.571,generation-1);
+     // Bind side branches to the bent living wood, preserving
+     // the tip location and the surveyed outline of the canopy.
+     if(!k&&generation>=2)limbs[first].a=limbs[first].a+bend*((1.-u)/.55);
    }
  }
  void trunk(){
@@ -346,7 +449,7 @@ struct Tree{
    auto vec=[&](V p){put(p.x);put(p.y);put(p.z);};
    push(limbs.size());push(tips.size());
    for(auto &v:limbs){vec(v.a);vec(v.b);put(v.r);put(v.s);}
-   for(auto &s:tips){vec(s.root);vec(s.across);vec(s.forward);push(s.kind);push(int(s.value*4096));}
+   for(auto &s:tips){vec(s.root);vec(s.across);vec(s.forward);push(s.kind+s.fold*16);push(int(s.value*4096));}
  }
 };
 
@@ -416,6 +519,117 @@ void leafOut(Tree &tree, int model) {
           r.span(.81,1.249),(kind==3?0:kind)+(r.u()<.5?4:0),true);
     }
   }
+}
+
+
+// Terminal growth ends in lateral buds. The oldest twigs lose the
+// exposed leaders, leaving small, irregular gaps between boughs. The
+// sparsest spurs bend toward daylight around the outside of a tree.
+void buds(Tree &tree, int model){
+ if(tree.kind>1)return;
+ Random r(710293+model*61);
+ for(auto &q:tree.tips){
+   V a=q.root,b=q.forward;
+   V out=V{a.x,0,a.z}.unit();
+   double rise=b.unit().y;
+   double high=sat((a.y-.57)*2.86);
+   double open=sat((hypot(a.x,a.z)-.099)*4.217);
+   double tip=sat((b.norm()-.071)*11.31);
+   double m=tip*(1.-.26*high);
+   double span=1.-m*r.span(.061,.279);
+   V d=(b.unit()*.824+(out*(.507*open)+r.rnd()*.53+Y*(.32*high-.48*rise-.13))*m).unit();
+   V f=d.cross(q.across).cross(d).unit();
+   V half=f*q.across.norm()*r.span(.873,1.173);
+   V axis=d*(b.norm()*span);
+   // Preserve the existing clearances below a crown.
+   double low=min(a.y,a.y+b.y)-abs(q.across.y);
+   const double tube[]= {.475,.316,.487,.485,.475,.316,.487,.485,.475,.351,.487,.485};
+   for(int j=0;j<=4;j++){
+     bool ok=true;
+     for(double u:{.0,1.})for(double v:{-1.,1.}){
+       V p=a+axis*u+half*v;
+       if(hypot(p.x,p.z)>tube[model]||p.y>.977||p.y<min(low,.277))ok=false;
+     }
+     if(ok){
+       q.across=half;q.forward=axis;
+       break;
+     }
+     half=half*.938;
+     axis=axis*.932;
+   }
+ }
+}
+
+// Short, irregular new growth on open tips. The adjacent leaflet turns
+// a different way to the mother branch, thinning the bright contour.
+void spursOut(Tree &tree,int model){
+ if(tree.kind>1)return;
+ Random r(552123+model*8);
+ const double limit[]={.472,.313,.487,.485,.472,.313,.487,.485,.472,.345,.487,.485};
+ const auto n=tree.tips.size();
+ for(size_t i=0;i<n;i++){
+   auto &old=tree.tips[i];
+   V a=old.root,b=old.forward;
+   double len=b.norm();
+   V d=b/len;
+   if(len<.067)continue;
+   V outer=(a+V{0,-.456,0});
+   double rim=sat((outer.norm()-.143)*3.8);
+   double longTip=sat((len-.048)*13.712);
+   if(r.u()>.065+longTip*.169+rim*.353)continue;
+   double cut=.883+.102*r.u();
+   V anchor=a+b*r.span(.379,.667);
+   V out=outer.unit();
+   V across=old.across.unit()*(r.u()<.5?1.:-1.);
+   V other=across.cross(d)*(r.u()<.5?1.:-1.);
+   V axis=(d*.453+out*.227+r.rnd()*.427+across*r.span(.162,.528)+other*r.span(.151,.648)
+        +Y*r.span(-.544,.133)).unit();
+   V normal=other.cross(axis).cross(axis).unit();
+   double scale=len*r.span(.389,.639);
+   V half=normal*(scale*r.span(.487,.648));
+   V forward=axis*scale;
+   bool keep=true;
+   for(int s:{-1,1})for(double u:{0.,1.}){
+     V p=anchor+forward*u+half*s;
+     if(p.y<.218||p.y>.968||hypot(p.x,p.z)>limit[model])keep=false;
+   }
+   if(!keep)continue;
+   old.forward=b*cut;
+   old.across=old.across*(.69+.31*cut);
+   int tile=(r.u()>.293?1:0)+(r.u()>.5?0:4);
+   tree.tips.push_back({anchor,half,forward,tile,r.span(.869,1.319)});
+ }
+}
+
+// At the rim a whorl seen edge on has depth. Fold each of the
+// largest leafy fans around its stem. The angle and orientation
+// travel with the skeleton, including into all three projections
+// and the irradiance field.
+void curl(Tree &tree,int model){
+ Random r(301833+model*482);
+ const double limit[]={.475,.316,.487,.485,.475,.316,.487,.485,.475,.351,.487,.485};
+ for(auto &s:tree.tips){
+   double size=s.across.norm();
+   double span=size+s.forward.norm()*.333;
+   double cutoff=(tree.kind==2?.045:.066)+r.u()*(tree.kind==2?.018:.027);
+   if(span<cutoff)continue;
+   V n=s.across.cross(s.forward).unit();
+   double original=min(s.root.y,s.root.y+s.forward.y)-abs(s.across.y);
+   double angle=r.span(.291,.641);
+   if(r.u()<.37+.37*sat(n.y))angle=-angle;
+   for(int j=0;j<4;j++){
+     int twist=int(round(angle*1024.));
+     double a=twist/1024.;
+     V lift=n*(size*sin(a));
+     bool clear=true;
+     for(int sign:{-1,1})for(double u:{0.,1.}){
+       V p=s.root+s.forward*u+lift+s.across*(sign*cos(a));
+       if(p.y>.98||hypot(p.x,p.z)>limit[model]||p.y<min(original,.22))clear=false;
+     }
+     if(clear){s.fold=twist;break;}
+     angle=-angle*(j%2?.61:1.);
+   }
+ }
 }
 
 // A low-frequency field shared by all the views and the 3D twigs.
@@ -490,7 +704,18 @@ struct Project{
    }
  }
  void shoot(const Plume &s,const Frame &tile){
-   V u=dir(s.across*2),v=dir(s.forward),base=point(s.root-s.across);
+   if(!s.fold){
+     panel(s.root-s.across,s.across*2,s,tile,0.,1.);
+     return;
+   }
+   double a=s.fold/1024.;
+   V lift=s.across.cross(s.forward).unit()*(s.across.norm()*sin(a));
+   V l=s.across*cos(a)-lift,r=s.across*cos(a)+lift;
+   panel(s.root-l,l,s,tile,0.,.5);
+   panel(s.root,r,s,tile,.5,.5);
+ }
+ void panel(V root,V width,const Plume &s,const Frame &tile,double bias,double scale){
+   V u=dir(width),v=dir(s.forward),base=point(root);
    double det=u.x*v.y-u.y*v.x;
    if(abs(det)<.25)return;
    int x0=max(0,int(base.x+min(.0,u.x)+min(.0,v.x)));
@@ -503,11 +728,11 @@ struct Project{
      if(i<0||j<0||i>=1||j>=1)continue;
      double h=base.z+i*u.z+j*v.z;
      if(depth[y*N+x]>=h)continue;
-     Pixel p=tile.data[int(j*tile.size)*tile.size+int(i*tile.size)];
+     Pixel p=tile.data[int(j*tile.size)*tile.size+int((bias+scale*i)*tile.size)];
      if(p.a<102)continue;
      depth[y*N+x]=h;
      if(sun){
-       V point=s.root+s.forward*j+s.across*(i*2.-1.);
+       V point=root+s.forward*j+width*i;
        double trans=shadow(point);
        double sky=dome->sky(point),up=sat(point.y*1.3);
        double open=sqrt(sky);
@@ -570,6 +795,10 @@ int main(int argc,char **argv){
  const int tree=argc>3?atoi(argv[3]):768;
  vector<Frame> sprays,crowns,oblique,nadir;
  const int distant=argc>4?atoi(argv[4]):384;
+ const string plates=argc>5?argv[5]:"/tmp";
+ oak.load(plates+"/island_tree_02.rgba");
+ fern.load(plates+"/jacaranda_tree.rgba");
+ fir.load(plates+"/fir_tree_01.rgba");
  ofstream file(dir+"-trees.dat",ios::binary);
  for(int i=0;i<8;i++)sprays.push_back(Spray(i%4,3*sprig,6423+i*777).grow());
  atlas(dir+"-boughs.rgba",sprays,4);
@@ -577,6 +806,9 @@ int main(int argc,char **argv){
    Tree t(k%4,98215+k*6913);
    t.generate();
    leafOut(t,k);
+   buds(t,k);
+   spursOut(t,k);
+   curl(t,k);
    Dome sky;
    sky.bake(t,sprays);
    Project sun(tree*2,{-.641,.843,.41},true);

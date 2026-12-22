@@ -15,6 +15,8 @@ for (let [k, g] of tree.entries()) {
     vertices: v.count,
     triangles: g.index.count / 3,
     bark: 0,
+    shoots: 0,
+    hinges: 0,
     wrong: 0,
     degenerate: 0,
     thick: 0,
@@ -33,8 +35,17 @@ for (let [k, g] of tree.entries()) {
   for (let j = 0; j < g.index.count; j += 3) {
     const [x, y, z] = g.index.array.subarray(j, j + 3)
     assert(Math.max(x, y, z) < v.count)
-    if (info.getX(x) >= 0) continue
-    report.bark++
+    if (info.getX(x) >= 0) {
+      const k = info.getX(x)
+      report.shoots++
+      assert(k < 8 && Number.isInteger(k))
+      assert(k === info.getX(y) && k === info.getX(z))
+      for (const t of [x, y, z]) {
+        assert(uv.getX(t) > 0 && uv.getX(t) < 1)
+        assert(uv.getY(t) > 0 && uv.getY(t) < 1)
+      }
+      if (uv.getX(x) === 0.5 && uv.getY(x) < 0.01 && uv.getY(y) < 0.01) report.hinges++
+    } else report.bark++
     a.fromBufferAttribute(v, x)
     b.fromBufferAttribute(v, y).sub(a)
     c.fromBufferAttribute(v, z).sub(a)

@@ -17,15 +17,13 @@ function form(numbers, offset) {
     st.push(u, v)
     info.push(id, light)
   }
-  const strip = () => {
-    let n = points.length / 3
-    indices.push(n, n + 1, n + 2, n, n + 2, n + 3)
-  }
+
   offset = loft(numbers, offset, limbs, vertex, points, indices)
   for (let j = 0; j < shoots; j++) {
     let k = offset
     offset += 11
-    const type = numbers[k + 9]
+    const type = numbers[k + 9] & 15,
+      fold = (numbers[k + 9] >> 4) / 1024
     const lum = numbers[k + 10] / 4096
     const vx = numbers[k + 3],
       vy = numbers[k + 4],
@@ -40,22 +38,36 @@ function form(numbers, offset) {
     nx /= len
     ny /= len
     nz /= len
-    strip()
-    for (let i = 0; i < 4; i++) {
-      let f = i === 0 || i === 3 ? -1 : 1,
-        g = i < 2 ? 0 : 1
-      vertex(
-        (numbers[k] + f * vx + g * dx) / 30720,
-        (numbers[k + 1] + f * vy + g * dy) / 30720,
-        (numbers[k + 2] + f * vz + g * dz) / 30720,
-        nx,
-        ny,
-        nz,
-        f < 0 ? 0.002 : 0.998,
-        g ? 0.998 : 0.002,
-        type,
-        lum,
-      )
+    // Mature shoots curve along the midrib. Encode both halves in
+    // six vertices and share the two at the crease. The shading
+    // normal rolls continuously from the underside to the light.
+    const root = points.length / 3
+    const columns = fold ? 3 : 2
+    const w = Math.hypot(vx, vy, vz)
+    for (let i = 0; i < columns; i++) {
+      const f = (2 * i) / (columns - 1) - 1
+      const extent = f * Math.cos(fold),
+        depth = Math.abs(f) * w * Math.sin(fold)
+      const angle = f * fold
+      const cn = Math.cos(angle),
+        sn = -Math.sin(angle) / w
+      for (let g = 0; g < 2; g++) {
+        vertex(
+          (numbers[k] + extent * vx + depth * nx + g * dx) / 30720,
+          (numbers[k + 1] + extent * vy + depth * ny + g * dy) / 30720,
+          (numbers[k + 2] + extent * vz + depth * nz + g * dz) / 30720,
+          cn * nx + sn * vx,
+          cn * ny + sn * vy,
+          cn * nz + sn * vz,
+          0.5 + f * 0.498,
+          g ? 0.998 : 0.002,
+          type,
+          lum,
+        )
+      }
+      if (i === 0) continue
+      const n = root + (i - 1) * 2
+      indices.push(n, n + 2, n + 3, n, n + 3, n + 1)
     }
   }
   const g = new T.BufferGeometry()

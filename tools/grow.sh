@@ -8,7 +8,8 @@ trap 'rm -rf -- "$work"' EXIT
 mkdir -p "$out"
 base="$work/grove"
 g++ -std=c++17 -O3 tools/botany.cpp -o "$base"
-"$base" "$base" 576 768 384
+python3 tools/valley/plates.py "$work"
+"$base" "$base" 576 768 384 "$work"
 cp "$base-trees.dat" "$out/trees.dat"
 convert -size 2304x1152 -depth 8 "rgba:$base-boughs.rgba" -quality 91 -define webp:method=5 "$out/boughs.webp"
 convert -size 3072x2304 -depth 8 "rgba:$base-grove.rgba" -quality 90 -define webp:method=5 "$out/stand.webp"

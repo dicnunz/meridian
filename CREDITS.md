@@ -17,6 +17,10 @@ The following photographic materials are from [Poly Haven](https://polyhaven.com
 - [Grey Roof 01](https://polyhaven.com/a/grey_roof_01) by Rob Tuytel
 - [Oak Wood Planks](https://polyhaven.com/a/oak_wood_planks) by Dimitrios Savva
 
+### Leaves and conifers
+
+The individual blades, compound leaves and needle clusters in the procedural canopy use the diffuse and opacity scans for [Island Tree 02](https://polyhaven.com/a/island_tree_02), [Jacaranda Tree](https://polyhaven.com/a/jacaranda_tree) and [Fir Tree 01](https://polyhaven.com/a/fir_tree_01) by Rob Tuytel and Rico Cilliers from Poly Haven (CC0). Run `tools/grow.sh` to regenerate the eight terminal sprays, tree meshes, sky exposure, and three views per crown.
+
 ## Character geometry
 
 The residents use head geometry, adult proportions and facial movements adapted from [MakeHuman hm08, macrodetails and expression units](https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data), released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/) in September 2020. The source files credit Manuel Bastioni, Data Collection AB, Joel Palmius and Jonas Hauquier. The game crops and blends the meshes and uses the eye closure, eyebrow lift, mouth corner puller and mouth parling shapes.
