@@ -1,3 +1,4 @@
+import {porous} from './capillary.js'
 import {trafficMarks} from './pavement.js'
 import {inlaidWalk} from './encaustic.js'
 import {stock} from './stock.js'
@@ -299,6 +300,7 @@ varying vec3 skyFill,sunFill,bulbFill;
 #endif
 ${inlaidWalk}
 ${trafficMarks}
+${porous}
 Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
  #ifdef STORES
    vec3 texcoord=vec3(wTex.xy,floor(wPaint.a+.5));
@@ -319,6 +321,9 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
  vec2 dx=dFdx(uv),dy=dFdy(uv);
  mat3 frame=plantFrame(normW,dFdx(p),dFdy(p),dx,dy);
  #ifndef POLISHED
+ #ifndef SIDING
+ if(code==${M.potting.id})return bedSoil(frame,V,uv,dx,dy);
+ #endif
  if(code==${M.bract.id}){
    float t=uv.y;
    float aa=length(dx)+length(dy);
@@ -654,6 +659,9 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
   r=mix(r,.062+.093*tex.a,level*.81);
   #endif
  }
+ #ifndef SIDING
+ seepage(p,code,normW,dirt,micro.b,stain,distance,base,surface,r,moisture,cavity);
+ #endif
  return Skin(max(vec3(.003),base*base),surface,r,metal,moisture,cavity);
  #endif
 }

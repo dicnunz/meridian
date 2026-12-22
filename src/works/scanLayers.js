@@ -1,10 +1,11 @@
-// A worker receives just the six lossless or photographic sheets involved
+// A worker receives just the lossless or photographic sheets involved
 // in packing surface arrays. Only the final typed arrays cross back. The
 // drawing order and the separate roughness pass must match the browser
 // path, down to the choice of source rectangle at a tile boundary.
 import { fromText } from '../archive.js'
 
-export const scanSheets = ['foundry', 'toolmark', 'burnish']
+export const scanSheets = ['foundry', 'toolmark', 'burnish', 'humus']
+export const layerCount=26
 export function sourcePlates(url) {
   return Object.fromEntries(
     [...scanSheets, 'rigging', 'rubbed', 'salvage'].map((s) => [s + '.webp', url(s + '.webp')]),
@@ -54,7 +55,7 @@ export function colourBuffers({ surface, paint, skin }) {
 export async function extractSite(url, level = 0) {
   const size = 960 >> Math.min(2, level)
   const n = size * size
-  const bytes = new Uint8Array(n * 4 * 24)
+  const bytes = new Uint8Array(n * 4 * layerCount)
   const canvas = surface()
   canvas.width = canvas.height = size
   const context = canvas.getContext('2d', { alpha: false, willReadFrequently: true })
@@ -79,6 +80,18 @@ export async function extractSite(url, level = 0) {
     release(source)
   }
   release(rough)
+  const humid = await read(3)
+  if (humid.width !== 960 || humid.height !== 2880) throw Error('Incorrect organic sheet dimensions')
+  context.drawImage(humid, 0, 1920, 960, 960, 0, 0, size, size)
+  const values = context.getImageData(0, 0, size, size).data
+  for (let kind = 0; kind < 2; kind++) {
+    context.drawImage(humid, 0, 960 * kind, 960, 960, 0, 0, size, size)
+    const start = (24 + kind) * n * 4
+    const destination = bytes.subarray(start, start + n * 4)
+    destination.set(context.getImageData(0, 0, size, size).data)
+    for (let j = 0; j < n * 4; j += 4) destination[j + 3] = values[j + kind]
+  }
+  release(humid)
   if (context.isContextLost?.()) throw Error('Surface readback unavailable')
   canvas.width = canvas.height = 1
   return bytes

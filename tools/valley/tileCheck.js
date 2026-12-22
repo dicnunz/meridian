@@ -21,7 +21,7 @@ const pack = async (file) => {
   return result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')
 }
 const data = {}
-for (let name of ['burnish', 'foundry', 'toolmark', 'salvage', 'rubbed', 'rigging']) {
+for (let name of ['burnish', 'foundry', 'toolmark', 'salvage', 'rubbed', 'rigging', 'humus']) {
   const file = name + '.webp'
   data[file] = 'data:image/webp;base64,' + fs.readFileSync('assets/' + file).toString('base64')
 }
@@ -108,7 +108,7 @@ try {
         out.digests.map((s) => s.slice(0, 8)),
       )
       assert.equal(out.background, file === 'worker' && level < 2)
-      assert.equal(out.bytes, 133824512 >> (level * 2))
+      assert.equal(out.bytes, 141197312 >> (level * 2))
       if (v) assert.deepEqual(out.digests, metric[level])
       metric[level] = out.digests
     }

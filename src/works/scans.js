@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { extractSite, extractTools } from './scanLayers.js'
+import { extractSite, extractTools, layerCount } from './scanLayers.js'
 export { scanSheets, canPack } from './scanLayers.js'
 
 function texture(bytes, size, layers, anisotropy) {
@@ -14,7 +14,7 @@ function texture(bytes, size, layers, anisotropy) {
   return tex
 }
 export async function scanArray(url, level = 0, bank) {
-  return texture(bank?.surface || (await extractSite(url, level)), 960 >> level, 24, level === 0 ? 8 : 4)
+  return texture(bank?.surface || (await extractSite(url, level)), 960 >> level, layerCount, level === 0 ? 8 : 4)
 }
 export async function apparatus(url, level = 0, bank) {
   const { paint, skin } = bank || (await extractTools(url, level))

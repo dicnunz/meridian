@@ -247,6 +247,12 @@ The surface library uses photographic scans from [Poly Haven](https://polyhaven.
 
 ### Leaves and window gardens
 
+The planters and damp masonry use additional [Poly Haven](https://polyhaven.com/license) CC0 colour, displacement, normal and roughness scans.
+
+- [Yellow Flower Mulch](https://polyhaven.com/a/yellow_flower_mulch) by Dimitrios Savva
+- [Concrete Moss](https://polyhaven.com/a/concrete_moss) and [Mossy Rock](https://polyhaven.com/a/mossy_rock) by Rob Tuytel
+- [Worn Mossy Plasterwall](https://polyhaven.com/a/worn_mossy_plasterwall) by Amal Kumar
+
 The 36 blade profiles and the associated color, normal, roughness and opacity atlas use the following material scans from [Poly Haven](https://polyhaven.com/license), all released under CC0.
 
 - [Calathea Orbifolia 01](https://polyhaven.com/a/calathea_orbifolia_01), [Anthurium Botany 01](https://polyhaven.com/a/anthurium_botany_01) and [Nettle Plant](https://polyhaven.com/a/nettle_plant) by Rob Tuytel and Rico Cilliers

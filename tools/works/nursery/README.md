@@ -31,3 +31,13 @@ MERIDIAN_MESA=1 node tools/works/nursery/contacts.mjs
 ```
 
 The trainer voxelises the vessels, petals and stems in 1 cm cells. It tries a range of orientations and sizes about the attached growing point and keeps the closest permitted arrangement. The verification uses independent Chromium transform feedback and Embree 4 segment intersections along triangle edges, including the edges of the curved surfaces. Set EMBREE_INCLUDE to the parent of the embree4 headers. Run the same test with `--raw` to measure the uncorrected layout. The report counts affected leaves across all sampled poses, with one count per category. It checks every blade against the vessels, flower clusters and broad leaves. Fine leaflets can still overlap one another, and the test does not cover every moment in time.
+
+## Soil, lichen and damp masonry
+
+```sh
+node tools/works/nursery/harvest.mjs {yellow_flower_mulch,concrete_moss,worn_mossy_plasterwall,mossy_rock}:Diffuse,nor_gl,arm,Displacement:1k
+node tools/works/nursery/humus.mjs install
+MERIDIAN_MESA=1 node tools/valley/tileCheck.js
+```
+
+The layers occupy the last two slots of the scan array. Their channels store colour and roughness, then slopes, height and ambient occlusion. The additional 7.4 MB at full resolution scales to 1.8 MB and 0.46 MB in the other two modes. The tile check compares every byte against the alternate packing path.

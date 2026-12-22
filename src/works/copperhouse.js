@@ -10,7 +10,7 @@ const pair=[-1,1]
 const iron=colour(M.iron,0x40453e),stain=colour(M.verdigris,0x447065)
 const aged=colour(M.copper,0x785041)
 const thread=colour(M.zinc,0x8d8770)
-const earth=colour(M.cork,0x261f19)
+const earth=M.potting
 const fibre=colour(M.cork,0x463423)
 const bark=[0x624a2c,0x3b2e26,0x49341d,0x684830,0x76624a,0x654332].map(c=>colour(M.mire,c))
 const metal=[aged,M.verdigris,M.green,stain,M.iron,M.copper,M.green,aged]
