@@ -6,7 +6,7 @@ export const axleStation = (variant) => stations[variant] ?? 1.44
 export const halfTrack = (variant) =>
   [0.813, 0.854, 0.828, 0.796, 0.859, 0.832, 0.84, 0.837][variant] ?? 0.86
 export const halfLength = (variant) =>
-  [2.375, 2.586, 2.434, 2.172, 2.46, 2.438, 2.545, 2.446][variant] ?? 2.431
+  [2.375, 2.673, 2.434, 2.172, 2.46, 2.438, 2.545, 2.446][variant] ?? 2.431
 export const halfWidth = (variant) => [0.995, 1.057, 1.01, 0.978, 1.061, 1.026, 1.022, 1.022][variant] ?? 1
 export const roofHeight = (variant) =>
   [1.49, 1.825, 1.638, 1.488, 1.77, 1.381, 1.536, 1.423][variant] ?? 1.6

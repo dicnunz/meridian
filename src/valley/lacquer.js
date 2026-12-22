@@ -330,6 +330,16 @@ export const coating =
         c*=vec3(1.089,.908,.877);
       }
       #endif
+      if(id==149.){
+          vec2 tray=vec2(local.x+.387*local.y,local.z+.813*local.y);
+          float fleck=noise(tray*326.);
+          float soot=.67+.11*fleck+.114*noise(tray*66.);
+          float rail=min(.759-abs(local.x),min(local.z+2.343,-.974-local.z));
+          float corner=min(local.y-.627,rail);
+          float occlusion=(.67+.33*smoothstep(.0,.166,corner))*(.64+.36*smoothstep(.61,1.16,local.y));
+          c*=soot+.163*pow(fleck,3.);
+          illumination*=occlusion;
+        }
       if(id==144.||id==148.){
          float weave=noise(vec2(local.x+.34*local.z,local.y+local.z)*266.);
          c*=.967+.146*(weave-.5);

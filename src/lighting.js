@@ -103,7 +103,11 @@ export function cityLights() {
     for (let side of [-spacing, spacing]) {
       if (head > 0.02) {
         lamp
-          .set(side, h, variant < 8 ? run - (variant === 1 || variant === 4 ? 0.061 : 0.142) : run + 0.006)
+          .set(
+            side,
+            h,
+            variant < 8 ? run - (variant === 1 ? 0.155 : variant === 4 ? 0.061 : 0.142) : run + 0.006,
+          )
           .applyQuaternion(chassis.quaternion)
           .add(chassis.position)
         put(lamp.x, lamp.y, lamp.z, head, head * 0.97, head * 0.81, 1.1)
@@ -111,9 +115,9 @@ export function cityLights() {
       if (tail > 0.02) {
         lamp
           .set(
-            side,
+            variant === 1 ? side * 1.195 : side,
             variant < 8 ? tailHeight(variant) : h + 0.005,
-            variant < 8 ? -run + 0.146 : -run - 0.006,
+            variant < 8 ? -run + (variant === 1 ? 0.231 : 0.146) : -run - 0.006,
           )
           .applyQuaternion(chassis.quaternion)
           .add(chassis.position)

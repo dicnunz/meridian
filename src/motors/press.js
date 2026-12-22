@@ -340,6 +340,6 @@ export function shell(d) {
       else if (i === rails.length - 1) B.triangle(foot(a), end(b, 0), end(a, 0), rubber)
       else B.quad(foot(a), foot(b), end(b, 0), end(a, 0), rubber)
     }
-    B.patch(e > 0 ? fore : stern, rails, (z, q) => deck(z, q), white, paint)
+    if (e > 0 || !d.utility) B.patch(e > 0 ? fore : stern, rails, (z, q) => deck(z, q), white, paint)
   }
 }

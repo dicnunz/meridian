@@ -1,3 +1,4 @@
+import { pickupBed, tailgate } from './cargo.js'
 import { stretch } from './platform.js'
 import { outline } from './horizon.js'
 import { stamp, shell } from './press.js'
@@ -13,7 +14,10 @@ export function coach(B, G, variant, tier, parked) {
     shell(d)
     surround(d)
     nosePanel(d)
-    rearPanel(d)
+    if (d.utility) {
+      pickupBed(d)
+      tailgate(d)
+    } else rearPanel(d)
     fittings(d)
     trimCabin(d)
   }

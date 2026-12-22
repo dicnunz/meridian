@@ -69,6 +69,14 @@ export async function audit(page, o) {
               return new window[a.type](bytes.buffer)
             }
             const tris = []
+            if (o.paint != null) {
+              const colour = o.paint
+              check.scene.traverse((node) => {
+                if (!node.isMesh || node.userData.kind !== 'motor' || !node.userData.colour) return
+                const fn = (node.userData.normalColour ??= node.userData.colour)
+                node.userData.colour = colour < 0 ? fn : (v) => fn(v === o.source ? colour : v)
+              })
+            }
             for (const key of ['body', 'windows']) {
               const spec = o[key]
               if (!spec) {
@@ -104,6 +112,8 @@ export async function audit(page, o) {
           },
           {
             at,
+            paint: o.paint === 'varied' ? car * 16 + [12, 5, 10, 6, 7, 13, 8, 2][car] : o.paint,
+            source: o.colour ?? (at === 1 ? 21 : 93),
             level,
             parked: o.stationary ?? parked,
             body: shape(body),
