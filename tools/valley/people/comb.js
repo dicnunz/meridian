@@ -1,4 +1,5 @@
 import { hairMesh, representatives, makeField } from './flow.js'
+import { silk } from './silk.js'
 import { trace } from './tangents.js'
 import { writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
@@ -16,9 +17,11 @@ for (let [style, id] of representatives.entries()) {
   const tree = makeField(mesh)
   const { flow, anisotropy, edge } = tree
   const surface = trace(mesh, tree)
-  block(Uint16Array.of(n, 0))
+  const guides = silk(mesh, tree, surface)
+  block(Uint16Array.of(n, guides.length))
   block(flow)
   block(surface.grain)
+  for (let record of guides) block(record)
   console.log('Groom', style, n, edge.size, anisotropy.toFixed(2))
 }
 const packet = Buffer.concat(records)

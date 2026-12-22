@@ -20,7 +20,7 @@ float fleck(vec2 s,float seed,float pixel){
 }
 vec3 portraitBounce(vec3 col,vec3 n,vec3 cam,vec3 pt,float id,vec2 tex,vec4 identity,float dist){
   float near=1.-smoothstep(3.6,7.4,dist);
-  if(near<.001||id<8.||id>13.)return col;
+  if(near<.001||id<8.||id>14.)return col;
   vec2 q=vec2(abs(pt.x),pt.y);
   vec2 plane=pt.xy+pt.z*vec2(.357,.116);
   float pixel=clamp(.708*length(fwidth(plane)),.000013,.0071);
@@ -64,6 +64,12 @@ vec3 portraitBounce(vec3 col,vec3 n,vec3 cam,vec3 pt,float id,vec2 tex,vec4 iden
     result+=(indirect+film)*cap*fill*(.317+.683*focus);
   }else if(id==9.&&tex.x>.0001){
     ${skinLight}
+  }else if(id==14.){
+    float hair=exp(-fibreAngles.x*fibreAngles.x*23.)*day*(1.-.84*storm);
+    float bounce=exp(-fibreAngles.y*fibreAngles.y*13.);
+    float split=1.-abs(tex.x*2.-1.);
+    vec3 warm=vec3(1.,.861,.753);
+    result+=warm*fill*((hair*.064+.051*bounce)*(.673+.345*pt.x)*(.462+.467*split));
   }else if(id==11.||id==12.){
     result=locksLight(col,pt,n,cam,tex,key,fill,id,dist,identity);
   }

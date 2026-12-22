@@ -155,3 +155,18 @@ export function makeField(mesh) {
   return { flow, anisotropy: anisotropy / n, dist, edge, near }
 }
 export const representatives = [7, 0, 4, 6, 11, 9, 2, 1, 14, 5, 0, 1, 3, 4]
+
+export function paper(u, v) {
+  const i = Math.floor(u),
+    j = Math.floor(v)
+  let n = 0,
+    d = 0
+  for (let y = j - 2; y <= j + 2; y++)
+    for (let x = i - 2; x <= i + 2; x++) {
+      const k = x + y * size
+      if (!alpha[k]) continue
+      n += colour[k] * alpha[k]
+      d += alpha[k]
+    }
+  return d ? n / (255 * d) : 0.43
+}

@@ -87,7 +87,22 @@ export function articulated() {
         c=fabric(id,c,portraitUV,n,d,materialTint.w-15.);
         directLight=max(0.,dot(sun,n));
         gloss=id==16.?.091:.036;
-      }else if(id>=10.5&&id<14.5){
+      }else if(id==14.){
+        vec2 q=portraitUV;
+        float seed=restPoint.x;
+        float lengthwise=q.y*6.2831853;
+        float u=q.x+.043*sin(lengthwise+seed*29.)+.026*sin(lengthwise*1.7-seed*39.);
+        float band=6.2831853*(4.087+.716*seed)*(u-.5)+.381*sin(lengthwise+seed*17.);
+        float aa=1.-smoothstep(1.68,5.266,fwidth(band));
+        float lobe=.728*cos(band)+.24*cos(band*1.648+seed*7.-.829*q.y);
+        float distanceToCentre=abs(u-.5)*2.;
+        float taper=1.-.811*pow(abs(q.y*2.-1.),3.);
+        float cutoff=mix(.327+.099*seed,.103,aa)*taper;
+        if(distanceToCentre>cutoff&&lobe*aa<.122+.481*distanceToCentre+.463*(1.-taper))discard;
+        c*=.911+.249*lobe*aa+.096*(1.-distanceToCentre);
+        directLight=.167+.684*directLight;
+        gloss=.062;
+      }else if(id>=10.5&&id<13.5){
         vec4 lock=texture2D(locks,portraitUV);
         if(lock.a<(id==11.?.317:id==12.?.296:.432))discard;
         float filaments=.28+lock.r*1.3;
@@ -268,7 +283,7 @@ export function articulated() {
       float key=direct(vPos);
       float initialKey=key;
       if(materialTint.w>4.06&&materialTint.w<5.4)key=mix(.854,key,.31);
-      if(id==9.||id==8.||id==6.||(id>=10.&&id<14.)||(id==1.&&restPoint.y>.442))key=mix(.92,key,.243);
+      if(id==9.||id==8.||id==6.||(id>=10.&&id<15.)||(id==1.&&restPoint.y>.442))key=mix(.92,key,.243);
       if(id>=15.){
         // Smooth out the changing slope of the shadow receiver across
         // small folds. Most of its fill light comes from the open sky.
@@ -410,7 +425,7 @@ export function articulated() {
       finish(atmos(colour,vPos),1.);
     }`
   const mask = `varying vec2 portraitUV; varying vec4 materialTint; uniform sampler2D locks;
-      void main(){if(materialTint.w>10.5&&materialTint.w<13.5&&texture2D(locks,portraitUV).a<.46)discard;gl_FragColor=vec4(1.);}`
+      void main(){if(materialTint.w>=13.5&&materialTint.w<14.5)discard;if(materialTint.w>10.5&&materialTint.w<13.5&&texture2D(locks,portraitUV).a<.46)discard;gl_FragColor=vec4(1.);}`
   articulatedMaterial = shader(
     `
     ${motionShader}
@@ -436,7 +451,7 @@ export function articulated() {
       mat4 pose=modelMatrix*joints[int(joint+.01)];
       outward=mat3(pose)*normal;
       restPoint=position;
-      if(joint==2.&&tint.w>10.5&&tint.w<12.5)restPoint=smileDelta;
+      if(joint==2.&&tint.w>10.5&&tint.w<14.5)restPoint=smileDelta;
       if(tint.w>8.002&&tint.w<8.5)restPoint.y+=.0035-(tint.w-8.)/64.;
       materialTint=tint;
       if(joint==2.&&tint.w>=8.&&tint.w<14.)materialTint.rgb*=keySide(mat3(pose),alternate);
@@ -512,7 +527,7 @@ export function articulated() {
       // Scalar alignment survives interpolation even across a hair
       // part where adjacent tangent vectors have opposite signs.
       fibreAngles=vec2(1.);
-      if(joint==2.&&tint.w>10.5&&tint.w<11.5&&dot(partDelta,partDelta)>.01){
+      if(joint==2.&&tint.w>10.5&&tint.w<14.5&&dot(partDelta,partDelta)>.01){
         vec3 line=mat3(pose)*partDelta;
         if(hanging(tint.w,local)){
           line=mix(line,mat3(modelMatrix*joints[0])*partDelta,smoothstep(-.127,.188,-local.y));

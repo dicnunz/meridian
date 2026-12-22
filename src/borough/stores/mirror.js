@@ -52,6 +52,11 @@ void main(){
 const cutout = `
 uniform sampler2D locks;
 vec4 strand(float id,vec2 uv){
+  if(id==14.){
+    float lock=cos(uv.x*46.74+.61*sin(uv.y*6.283));
+    if(abs(uv.x-.5)>.134)discard;
+    return vec4(vec3(.36+.17*lock),1.);
+  }
   vec4 a=texture(locks,uv);
   if(a.a<(id==11.?.35:id==12.?.26:.42))discard;
   return a;
