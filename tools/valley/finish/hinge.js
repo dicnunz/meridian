@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { rawPacket, archive } from '../../encode.js'
 import { makeAuto } from '../../../src/vehicles.js'
-import { operate } from '../../../src/motors/panel.js'
+import { operate, fittings } from '../../../src/motors/panel.js'
 import { doors } from '../../../src/motors/openings.js'
 globalThis.coachLight = rawPacket('coach.bin')
 globalThis.headData = archive('heads')
@@ -49,7 +49,8 @@ function area(g) {
   }
   return { area: a, open: b, w, glass, lo, hi, small }
 }
-let bytes = 0,
+let samples = 0,
+  bytes = 0,
   hot = 0,
   fragments = 0,
   n = 0,
@@ -66,6 +67,9 @@ for (let i = 0; i < 8; i++) {
   const metal = area(body),
     after = area(windows)
   assert(measured)
+  const pieces = fittings(i)
+  assert(pieces.every((o) => o.mesh.userData.measured))
+  for (const piece of pieces) samples += piece.mesh.attributes.position.count
   assert(abs(after.area - glass) < 0.0006)
   assert(metal.lo > 1.2 && metal.hi > 1.2 && abs(metal.lo - metal.hi) < 0.12)
   assert(after.lo > 0.095 && after.hi > 0.095 && abs(after.lo - after.hi) < 0.01)
@@ -101,4 +105,5 @@ for (let i = 0; i < 8; i++) {
 }
 assert.equal(n, 0)
 assert(tests > 120000 && fragments > 170000)
-console.log({ bytes, hot, fragments, degenerate: n, vertices: tests })
+assert(samples > 133000)
+console.log({ samples, bytes, hot, fragments, degenerate: n, vertices: tests })

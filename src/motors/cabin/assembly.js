@@ -18,7 +18,9 @@ export function rawCabin(id) {
     sheet = new Panels(),
     pin = new Panels()
   enclosure(body, o, k)
+  const start = body.positions.length / 3
   instrumentPanel(body, o)
+  const end = body.positions.length / 3
   seating(body, o, k)
   exterior(sheet, o, k)
   wheel(hoop, o)
@@ -26,7 +28,9 @@ export function rawCabin(id) {
   // The lid shares one shader and material with the rest of the cabin.
   // The high bit selects the exterior deformation frame on the GPU.
   for (let i = 3; i < sheet.tints.length; i += 4) sheet.tints[i] += 128
-  return [body, hoop, sheet, pin].map((b) => stow(b))
+  const pieces = [body, hoop, sheet, pin].map((b) => stow(b))
+  pieces[0].userData.binnacle = [start, end]
+  return pieces
 }
 function prepare(g, part) {
   if (part === 0) orderCabin(g)

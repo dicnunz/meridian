@@ -13,7 +13,7 @@ function table() {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const data = []
   let start = 0
-  for (let i = 0; i < 16; i++) {
+  while (start < bytes.length) {
     const count = view.getUint32(start, true)
     const faces = view.getUint32(start + 4, true)
     start += 8
@@ -21,7 +21,8 @@ function table() {
     start += count
     data.push({ count, faces, samples })
   }
-  if (start !== bytes.length) throw Error('Invalid coach lighting tables')
+  if ((data.length !== 16 && data.length !== 32) || start !== bytes.length)
+    throw Error('Invalid coach lighting tables')
   return (charts = data)
 }
 const { round } = Math
@@ -85,6 +86,9 @@ export function pack(g, id, data) {
   g.setAttribute('tint', new BufferAttribute(rgba, 4))
   g.userData.forged = true
   if (table) g.userData.measured = true
+}
+export function panelLight(id, part) {
+  return table()[16 + id * 2 + part]
 }
 export function compactCar(shape, id, parked) {
   const chart = table()[id * 2 + (parked ? 0 : 1)]

@@ -96,6 +96,14 @@ export function divide(g, form, more = []) {
       flags[j] = 0
       K[j * 4 + 3] |= bit
     }
+  // The opening view uses the same instrument panel as the cockpit.
+  // Suppress the coarser exterior dash and steering column for that
+  // view alone. The wheel track never uses address 126.
+  for (const [lo, hi] of g.userData.crashPad || [])
+    for (let i = lo; i < hi; i++) {
+      flags[i] = 32
+      K[i * 4 + 3] = (K[i * 4 + 3] & 255) + 126 * 256
+    }
   const faces = []
   const extra = { position: [], normal: [], uv: [], tint: [] }
   const record = (i) => {

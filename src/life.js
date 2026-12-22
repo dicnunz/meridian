@@ -213,7 +213,7 @@ export function life(cast) {
     clearEngines()
     p.pass = null
     p.street = false
-    const chase = p.mode === 'drive' && p.driveCam === 3
+    const chase = p.mode === 'drive' && p.driveCam === 3 && !p.carStep
     const motorway = p.mode === 'drive' ? motoring(p) : null
     const rider = p.cruise?.passenger
     let coach = null

@@ -46,9 +46,29 @@ function marks(p) {
   }
 }
 
+// A second index onto the existing cockpit attributes. In the open
+// doorway the visible fascia has world depth, so the sill, A-pillar
+// and seats occlude it correctly from any angle.
+const panels = new WeakMap()
+function openView(full) {
+  let g = panels.get(full)
+  if (!g) {
+    const [start, end] = full.userData.binnacle
+    g = new T.BufferGeometry()
+    for (const [key, a] of Object.entries(full.attributes)) g.setAttribute(key, a)
+    const faces = full.index.array.filter((i) => i >= start && i < end)
+    g.setIndex(new T.BufferAttribute(faces, 1))
+    g.boundingSphere = full.boundingSphere
+    panels.set(full, g)
+  }
+  return g
+}
 export function cockpit() {
+  uni('openCabin', false)
   uni('lacquer', new T.Vector3())
   uni('pilotEye', new T.Vector3())
+  const gate = new T.Vector4(0, 0, 1, 0)
+  uni('pilotDoor', gate)
   uni('saloon', new T.Vector3())
   uni('binnacle', new T.Vector4())
   uni('paneFit', new T.Vector4())
@@ -100,6 +120,7 @@ export function cockpit() {
     euler = new T.Euler(0, 0, 0, 'YXZ')
   const angle = new T.Quaternion(),
     localEuler = new T.Euler()
+  let complete
   let current = -1,
     dimensions,
     g
@@ -109,7 +130,7 @@ export function cockpit() {
     dimensions = windowLine(o)
     g = gaugeData(model)
     const [interior, rim, paint, pin] = interiorStock(model)
-    shell.geometry = interior
+    complete = shell.geometry = interior
     wheel.geometry = rim
     lid.geometry = paint
     for (let needle of needles) needle.geometry = pin
@@ -128,19 +149,34 @@ export function cockpit() {
     local(needles[j], p[0] * 0.001, p[1] * 0.001, p[2] * 0.001, g.pitch, arc(value), -g.toe * s)
   }
   return (p, hour, t, pitch, weather) => {
-    const active = p.mode === 'drive' && p.driveCam < 2
+    const step = p.carStep
+    const open = !!step?.outside && !step.chase
+    const active = step ? !step.chase : p.mode === 'drive' && p.driveCam < 2
     const inside = active && p.driveCam === 0
+    U.openCabin.value = open
     for (let ob of list) ob.visible = inside
-    lid.visible = active
+    lid.visible = active && !open
+    glass.visible = inside && !open
+    for (const wiper of wipers) wiper.visible = inside && !open
     if (!active) {
       hold(false)
       return
     }
     fit(p.model)
-    q.setFromEuler(euler.set(pitch, -p.heading, p.roll * 0.81, 'YXZ'))
-    if (inside) sit(p, dimensions, q)
-    else posture.set(0, 0, 0)
-    hold(inside, q, p.steer, p.switchFoot, p.pressGas, posture)
+    shell.geometry = open ? openView(complete) : complete
+    if (step) {
+      const { x, z, c, s } = step.gate
+      gate.set(x, z, c, s)
+      q.copy(step.frame)
+      posture.copy(step.shift)
+      U.pilotEye.value.fromArray(dimensions.eye)
+    } else {
+      gate.set(0, 0, 1, 0)
+      q.setFromEuler(euler.set(pitch, -p.heading, p.roll * 0.81, 'YXZ'))
+      if (inside) sit(p, dimensions, q)
+      else posture.set(0, 0, 0)
+    }
+    hold(inside && !open, q, p.steer, p.switchFoot, p.pressGas, posture, step)
     srgb(U.lacquer.value, autoColours[p.paint])
     marks(p)
     local(lid, inside ? 0 : -0.392, inside ? 0 : -0.366, inside ? 0 : 0.177)

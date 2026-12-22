@@ -1,3 +1,4 @@
+import { stepSound } from './motors/latch.js'
 import { chartSound, harbourSound } from './cays/estuary.js'
 let bySea
 import { fairEar, fairSound } from './peach/music.js'
@@ -450,6 +451,7 @@ export function ambience(time, weather, day, ear = p) {
   stereo(p, t)
   signals(p, t)
   doorSound(p, t)
+  stepSound(p, t, ctx, master, noise, oscillator)
   if (p.shopBell) {
     if (p.now - p.shopBell.time < 0.411) doorChime(p, t, p.shopBell)
     p.shopBell = null

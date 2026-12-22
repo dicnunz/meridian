@@ -299,12 +299,13 @@ export function unload(p, blocked, support = floor, feet = support, stream = nul
 export function parkedCars(p, cars, fast, contact) {
   if (p.borrow && p.mode !== 'drive') returnToBay(p)
   const range = fast ? 64 : 118
-  for (const car of closeCars(p.x, p.z, range)) {
-    if (car.city) continue
+  const step = p.carStep
+  const parked = (car, active = false) => {
+    if (!active && (car.city || car.id === step?.car.id)) return
     let dx = wrap(car.x - p.x),
       dz = car.z - p.z
     const dist = Math.hypot(dx, dz, car.y - p.y)
-    if (dist > range || dist < 0.41) continue
+    if (!active && (dist > range || dist < 0.41)) return
     const body = cars.place(
       p.x + dx,
       car.z,
@@ -319,11 +320,14 @@ export function parkedCars(p, cars, fast, contact) {
       true,
       car.patch || null,
     )
+    if (active) body.userData.gate = step.gate
     if (car.flash != null || car.rolling)
       body.userData.indicator = (p.now - (car.flash || 0)) % 0.743 < 0.358 ? 2 : 0
     body.userData.dents = car.dents
     if (dist < 57 && contact) contact(car, p.x + dx, body)
   }
+  if (step?.outside) parked(step.car, true)
+  for (const car of closeCars(p.x, p.z, range)) parked(car)
 }
 
 export function pickupSpot(d) {

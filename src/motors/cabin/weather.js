@@ -1,15 +1,19 @@
 // Optical film and water share the sweep angle with the actual blades.
 // The cleared band follows both the upstroke and the return stroke.
+import { swingIn } from './hinge.js'
 export const glassVertex = `
+ ${swingIn}
  uniform vec4 paneFit;
  varying vec2 pane,pixel;
  varying float side;
  attribute vec4 tint;
  void main(){
     side=tint.a*255.;
+    vec3 p=position,n=normal;
+    if(side>63.5){side-=64.;leaf(p,n);}
     pixel=uv;
     pane=side>1.5?position.xy:side>.5?vec2(position.z,position.y):vec2(position.x,uv.y*paneFit.y);
-    vPos=(modelMatrix*vec4(position,1.)).xyz;
+    vPos=(modelMatrix*vec4(p,1.)).xyz;
     gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.);
     depth=gl_Position.w+1.;
     cabinDepth();

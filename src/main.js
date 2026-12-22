@@ -50,6 +50,7 @@ import { pumping } from './wind.js'
 import { courtside } from './players.js'
 import { riding } from './riding.js'
 import { traveller } from './traveller.js'
+import { advanceStep, noteRig, stepView } from './motors/step.js'
 import { chaseLens, followPose } from './follow.js'
 import { analog } from './controller.js'
 import { vapor } from './steam.js'
@@ -133,7 +134,9 @@ async function init() {
   const test = params.has('still')
   const motion = !test && settings.scale === 'auto' && softwareGraphics()
   const parallelLink =
-    (!test || params.has('prime')) && !params.has('sync') && renderer.extensions.has('KHR_parallel_shader_compile')
+    (!test || params.has('prime')) &&
+    !params.has('sync') &&
+    renderer.extensions.has('KHR_parallel_shader_compile')
   const defaultEntry = !params.has('site') && (!params.has('look') || params.get('look') === 'intake')
   let walls
   const height = landscape()
@@ -326,11 +329,13 @@ async function init() {
         settings.hour = mod(settings.hour + (settings.cycle * elapsed) / 3600, 24)
     }
     p.now = clock
+    const carStep = advanceStep(p, clock)
     if (p.streetcar && !elapsed) syncRide(p)
     liveLine(p)
     panorama(p)
     if (p.mode === 'rail') trainDisplay(p, settings.hour)
     const moving =
+      !!carStep ||
       p.shopUntil > clock ||
       (p.courier && clock - p.courier.at < 0.8) ||
       (p.delivery && clock - p.delivery.at < 0.8) ||
@@ -469,6 +474,7 @@ async function init() {
     }
   }
   function world(manual, aim, collect = null, fit = null) {
+    const carStep = p.carStep
     if (aim) openStream(p, true)
     let elev = Math.cos(((settings.hour - 12.5) * Math.PI) / 12)
     U.day.value = smooth(-0.24, 0.29, elev)
@@ -519,6 +525,13 @@ async function init() {
       if (aim) aim()
       underwater(p, clock, fast, renderScale < 0.9)
     } else {
+      if (carStep) {
+        if (chase) {
+          carStep.rig = followPose(p, camera.fov, camera.aspect, blocked)
+          noteRig(p, carStep.rig)
+        }
+        stepView(carStep, p, U.eye.value, camera)
+      }
       car(p, settings.hour, clock, slope + suspension, settings.weather)
       U.fast.value = fast
       town(p)
@@ -526,8 +539,9 @@ async function init() {
       plants(p, fast)
       cattle(p, clock, fast)
       deer(p, clock, fast)
-      if (chase) {
+      if (chase && !carStep) {
         const rig = followPose(p, camera.fov, camera.aspect, blocked)
+        noteRig(p, rig)
         U.eye.value.set(rig.x, rig.y, rig.z)
         camera.rotation.set(rig.pitch, -rig.yaw, rig.roll, 'YXZ')
       }
@@ -557,7 +571,15 @@ async function init() {
       details.baskets(p, clock, manual !== undefined)
       U.torch.value.set(0, 0, 0, 0)
       rider(p, clock)
-      if (settings.lamp && manual === undefined && p.mode === 'walk' && !p.scope && !p.derby && !p.match) {
+      if (
+        !carStep &&
+        settings.lamp &&
+        manual === undefined &&
+        p.mode === 'walk' &&
+        !p.scope &&
+        !p.derby &&
+        !p.match
+      ) {
         const sin = Math.sin(p.yaw),
           cos = Math.cos(p.yaw)
         const pitch = clamp(p.pitch - 0.073, -1.55, 1.55)
@@ -640,7 +662,13 @@ async function init() {
       draw(
         fast,
         renderScale < 0.9,
-        p.mode === 'drive' && p.driveCam === 0 ? { heading: p.heading, pitch: slope } : null,
+        carStep
+          ? carStep.outside
+            ? null
+            : { heading: carStep.car.heading, pitch: carStep.pitch }
+          : p.mode === 'drive' && p.driveCam === 0
+            ? { heading: p.heading, pitch: slope }
+            : null,
       )
     }
   }

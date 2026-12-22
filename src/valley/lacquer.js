@@ -39,6 +39,9 @@ export const moving = creases + `
         // Near cars use packed fixed-point geometry. Lorries and the
         // coach retain their original draw buffers and wheel annotations.
         if(tint.w>255.){
+          if(tint.w>=32256.&&tint.w<32512.&&doorMotion.x!=0.){
+             gl_Position=vec4(2.,2.,2.,1.);return;
+          }
           st/=10500.;
           rest=rest/vec3(24800.,31200.,12000.)+vec3(0.,.985,0.);
           vec2 lo=mod(tint.xy,256.);
@@ -327,6 +330,9 @@ export const coating =
           #ifdef WINDSCREEN
           alpha=aboard?.084+.284*angle:.422+.512*angle;
           emission*=aboard?.661:1.19;
+          #ifndef PLATOON
+          if(id==51.&&!aboard)alpha*=1.-.921*inCoach;
+          #endif
           if(id==124.||id==127.){
              alpha=(id==124.?.194:.34)+.451*angle;
              emission*=id==124.?1.106:.813;

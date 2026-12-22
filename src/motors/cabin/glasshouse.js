@@ -38,6 +38,7 @@ import {
   rearGlass,
   pilot,
 } from './trim.js'
+import { hinged } from './hinge.js'
 import { axleStation } from '../platform.js'
 import { stamp } from '../press.js'
 import { imprint } from './ink.js'
@@ -480,7 +481,7 @@ function header(B, o, k) {
       pad(B, p, 37, 13, 23, 6.5, 1.6, 0x3a3934, bakelite, 4)
       imprint(B, local(p, 0, 0, 0.2), 32.5, 9.6, 'SRS', 0x919086)
     }
-    mirror(B, s, o)
+    hinged(B, () => mirror(B, s, o))
   }
   rear(B, o, k)
 }
@@ -504,21 +505,23 @@ export function pane(B, k) {
   B.patch(seq(21, -1, 1), 5, k.rearLight, 0xffffff, 2)
   // The side panes follow the same front edge as the A-pillars.
   for (let s of [-1, 1]) {
-    B.patch(
-      12,
-      6,
-      (t, v) => {
-        const point = k.pane(s < 0 ? 0 : 1, v)
-        const u = sin(PI * t)
-        const a = 10 * max(0, 1 - t * 8)
-        return [
-          392 + s * (mix(k.w0, k.w1, v) + 41 + 50 * u + 7 * v - a),
-          mix(point[1], mix(-304, 175, v), t),
-          mix(point[2] + 11, k.foot, t),
-        ]
-      },
-      0xffffff,
-      1,
+    hinged(B, () =>
+      B.patch(
+        12,
+        6,
+        (t, v) => {
+          const point = k.pane(s < 0 ? 0 : 1, v)
+          const u = sin(PI * t)
+          const a = 10 * max(0, 1 - t * 8)
+          return [
+            392 + s * (mix(k.w0, k.w1, v) + 41 + 50 * u + 7 * v - a),
+            mix(point[1], mix(-304, 175, v), t),
+            mix(point[2] + 11, k.foot, t),
+          ]
+        },
+        0xffffff,
+        1,
+      ),
     )
   }
 }

@@ -256,6 +256,8 @@ export function surround(d) {
   if (fine) {
     B.patch(9, 10, (a, t) => roof(0.031 + 0.938 * a, (t * 2 - 1) * 0.985, -0.019), 0x171817)
     B.patch(16, 2, (u, v) => deck(rear + 0.421 * v, (2 * u - 1) * roofLine, -0.019 - 0.024 * v), 0x222226)
+    const cover = B.positions.length / 3
     B.patch(19, 4, (u, v) => deck(nose - v * 0.516, (2 * u - 1) * roofLine, -0.009 - 0.026 * v), 0x2a2626)
+    if (d.parked) B.crashPad = [[cover, B.positions.length / 3]]
   }
 }

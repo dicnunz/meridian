@@ -39,6 +39,7 @@ import {
   alcantara,
 } from './trim.js'
 import { imprint } from './ink.js'
+import { hinged } from './hinge.js'
 import { button } from './fascia.js'
 
 function seat(B, x, o) {
@@ -502,7 +503,7 @@ export function seating(B, o, k) {
   B.bar(392, -699, 772, 1768, 791, 197, seal, leather)
   rearCabin(B, o, k)
   B.bar(392, -857, -912, 1763, 676, 198, seal, matte)
-  for (const s of [-1, 1]) door(B, s, o, k)
+  for (const s of [-1, 1]) hinged(B, () => door(B, s, o, k))
   seat(B, 784, o)
   consoleBox(B, o)
 }

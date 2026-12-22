@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { swingIn } from './hinge.js'
 
 // A dedicated small light camera resolves the steering rim, keycaps,
 // hands and the shadow of the windscreen header. Its depth is measured
@@ -30,7 +31,13 @@ export function sunshine(U, renderer, uni) {
       uniform mat4 gloves[13];
       void main(){gl_Position=projectionMatrix*viewMatrix*gloves[int(joint+.5)]*vec4(position,1.);}`
         : `
-      void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      attribute vec4 tint;
+      ${swingIn}
+      void main(){
+        vec3 p=position, n=normal;
+        if(tint.a>.25&&tint.a<.5)leaf(p,n);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+      }`,
       fragmentShader: 'void main(){gl_FragColor=vec4(1.);}',
     })
   const shell = material(false),
@@ -66,7 +73,13 @@ export function sunshine(U, renderer, uni) {
     }
     const steer = p.steer || 0
     const delta = direction.distanceToSquared(oldSun)
-    if (model === p.model && p.now >= last && delta < 0.0000021 && Math.abs(steering - steer) < 0.0071) {
+    if (
+      !p.carStep &&
+      model === p.model &&
+      p.now >= last &&
+      delta < 0.0000021 &&
+      Math.abs(steering - steer) < 0.0071
+    ) {
       // Rotate the frozen projection with the vehicle between redraws.
       // The camera also leans under braking and cornering. Keep the cached
       // light projection attached to the car while the driver's eye moves.
@@ -79,7 +92,7 @@ export function sunshine(U, renderer, uni) {
     }
     oldSun.copy(direction)
     steering = steer
-    model = p.model
+    model = p.carStep ? -1 : p.model
     oldTransform.compose(posture, attitude, qScale)
     last = p.now
     front.set(0.295, -0.168, -0.371).applyQuaternion(attitude).add(posture)

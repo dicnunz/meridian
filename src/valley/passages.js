@@ -38,11 +38,7 @@ import { visit, places } from './links.js'
 
 const task = (label, use, subtle = false) => ({ label, use, subtle })
 const range = (spot) => Math.hypot(wrap(p.x - spot.x), p.z - spot.z)
-const carDoor = () => {
-  const before = p.mode
-  hire()
-  if (before !== p.mode) snapSwitch(p.mode === 'drive')
-}
+const carDoor = () => hire()
 // A prompt for getting out is momentary. The door stays operable.
 export function facing(settings) {
   if (p.lift || p.climb) return null

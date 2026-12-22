@@ -71,7 +71,7 @@ export function motion(ob, body) {
   ob.onBeforeRender = (renderer, scene, camera, geometry, m) => {
     // Perform the subtraction before converting to GPU floats. At
     // the end caps the cabin used to jump several mm on every frame.
-    U.inCoach.value = state.inCoach ? 1 : 0
+    U.inCoach.value = state.inCoach ? 1 : state.gate?.near || 0
     U.motorCentre.value.copy(ob.position).sub(U.eye.value)
     U.drive.value = state.wheels
     U.steering.value = state.steering || 0

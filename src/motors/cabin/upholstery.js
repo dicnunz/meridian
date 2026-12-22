@@ -1,11 +1,13 @@
 import { lightInCabin } from './sun.js'
+import { swingIn } from './hinge.js'
 import { creases, paintLoss } from '../beaten.js'
 const dent = (src) => src.replaceAll('crush', 'cabinFold').replaceAll('scrapes', 'cabinScuffs')
 export const interiorVertex = `
 ${dent(creases)}
 attribute vec4 tint;
 attribute float occlusion;
-uniform vec3 pilotEye;
+${swingIn}
+uniform bool openCabin;
 
 varying vec4 vc;
 varying vec2 st;
@@ -31,11 +33,15 @@ void main(){
       loc=(q-pilotEye)*axis;
    }
  }
+ if(vc.a>63.5){
+   vc.a-=64.;
+   leaf(loc,n);
+ }
  surfaceNormal=mat3(modelMatrix)*n;
  vPos=(modelMatrix*vec4(loc,1.)).xyz;
  gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.);
  depth=gl_Position.w+1.;
- cabinDepth();
+ if(openCabin)placeDepth();else cabinDepth();
 }`
 export const upholstery = `
 ${lightInCabin}

@@ -144,13 +144,15 @@ export function drivingHands(daylight) {
   Object.assign(hands.userData, { always: true, cabin: true, kind: 'gloves' })
   daylight.add(hands, true)
   const attitude = new T.Matrix4()
-  return (inside, q, steer, switchFoot, gas, posture) => {
+  return (inside, q, steer, switchFoot, gas, posture, step) => {
     hands.visible = inside
     if (!inside) return
     attitude.makeRotationFromQuaternion(q).setPosition(posture)
     seated.copy(attitude)
     for (let i = 0; i < 2; i++) {
-      const arm = driverPose(rigs[i], i ? 1 : -1, steer)
+      const side = i ? 1 : -1
+      const grasp = step ? (side === step.hand ? step.closeGrip : step.firstGrip) : 1
+      const arm = driverPose(rigs[i], side, steer, grasp)
       shoePose(arm, i ? 1 : -1, switchFoot, gas)
       for (let joint of arm) joint.premultiply(attitude)
     }

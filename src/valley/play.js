@@ -157,10 +157,12 @@ export function nearby() {
     showing = p.now + 2.4
   }
   const show = name && (!action.subtle || mobile || p.now < showing)
+  // Keep the prompt out of sight during the reach. Its action and
+  // accessible name stay in step with the seat and the input device.
+  if (use.hidden !== (!show || !!p.carStep)) use.hidden = !show || !!p.carStep
   if (hint !== (show ? name : '')) {
     hint = show ? name : ''
     $('verb').textContent = hint
-    use.hidden = !hint
   }
   if (mobile && iconMode !== p.mode) {
     iconMode = p.mode

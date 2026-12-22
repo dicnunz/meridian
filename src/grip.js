@@ -13,11 +13,23 @@ const target = new T.Vector3(),
   shoulder = new T.Vector3(),
   pole = new T.Vector3()
 const lengths = [0.319, 0.31]
-export function driverPose(m, side, steer) {
+export function driverPose(m, side, steer, grip = 1) {
   const roll = side * 0.509 - 1.21 * steer
   turn.makeRotationZ(roll)
   joint.makeScale(side, 1, 1).setPosition(side * rimRadius, 0, 0)
   m[0].copy(plane).multiply(turn).multiply(joint)
+  // The knuckles clear the projecting rim before the wrist settles.
+  // Feed the same reach into the two-bone solver throughout.
+  if (grip < 1) {
+    const a = 1 - grip,
+      arch = 4 * grip * a
+    const pos = m[0].elements
+    pos[12] += side * (0.019 * a + 0.052 * arch)
+    pos[13] -= 0.374 * a
+    pos[14] += 0.318 * a + 0.064 * arch
+    joint.makeRotationX(-0.816 * a)
+    m[0].multiply(joint)
+  }
   target.set(...wrist).applyMatrix4(m[0])
   shoulder.set(0.223 * side, -0.204, 0.049)
   const d = shoulder.distanceTo(target)

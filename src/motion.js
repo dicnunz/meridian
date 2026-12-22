@@ -12,6 +12,8 @@ import { bridgeHeight } from './downtown/link.js'
 import { frontWall } from './counties/lots.js'
 import { tickClock } from './parkway/club/timing.js'
 import { countyRoads } from './motors/district.js'
+import { findExit } from './motors/alight.js'
+import { startStep, advanceStep } from './motors/step.js'
 import { roadStep, resetRoad, passingBy } from './motors/physical.js'
 import { occupiesIncident, incidents } from './motors/claims.js'
 import { passage } from './motors/residue.js'
@@ -233,6 +235,7 @@ export function landAt(x, z, ang = 0, pitch = 0.04, alt = 0) {
   localTraffic.reset()
   quayCars.reset()
   resetRoad()
+  p.carStep = null
   returnToBay(p)
   p.dents = null
   endMatch(p)
@@ -273,15 +276,34 @@ export function resurface() {
   p.splash = p.now
 }
 export function hire() {
-  if (p.borrow) return unload(p, blocked, tyreSurface, footing, passingBy(p))
+  const before = { ...p }
+  if (p.borrow) {
+    const msg = unload(p, blocked, tyreSurface, footing, passingBy(p))
+    if (p.mode === 'walk') {
+      const car = byCar(p)
+      startStep(p, before, car, car?.door)
+    }
+    return msg
+  }
   const car = byCar(p)
-  if (car && boardAuto(p, car, 1.51 + chassis[(car.colour >> 4) & 7][5]))
-    return 'Driving'
+  if (!car || !boardAuto(p, car, 1.51 + chassis[(car.colour >> 4) & 7][5])) return
+  // With this registration detached we can test its actual swept door
+  // without colliding with its parked shell or crossing through a wall.
+  const side = wrap(before.x - car.x) * car.c + (before.z - car.z) * car.s
+  const door = findExit(p, blocked, tyreSurface, footing, passingBy(p), [side < 0 ? -1 : 1])
+  if (!door) {
+    returnToBay(p)
+    Object.assign(p, before)
+    return
+  }
+  startStep(p, before, car, door)
+  return 'Driving'
 }
 export function mode(name) {
   releaseView()
   p.trial?.retire()
   if (leaveCoach(p) && name === 'drive') return
+  p.carStep = null
   returnToBay(p)
   if (p.aerostat) {
     if (name === 'walk') return landAt(balloonPin.x, balloonPin.z, balloonPin.yaw, balloonPin.pitch)
@@ -459,6 +481,7 @@ export function cruise() {
 }
 const down = (...list) => (list.some((x) => keys.has(x)) ? 1 : 0)
 export function look(dx, dy) {
+  if (p.carStep) return
   if (p.pod?.gate) return freeLook(p.pod.gate, (dx * 0.003) / p.zoom, (dy * 0.003) / p.zoom)
   if (p.pod?.cabin && (dx || dy)) {
     const q = p.pod
@@ -499,6 +522,13 @@ export function move(dt) {
     countyRoads.sample(p)
   if (incidents.size && p.mode !== 'drive') roadStep(p, null, dt, driveBlock)
   waterTraffic(p, dt)
+  if (advanceStep(p, p.now)) {
+    if (p.mode === 'drive') {
+      countyRoads.sample(p)
+      if (incidents.size) roadStep(p, null, dt, driveBlock)
+    }
+    return
+  }
   if (p.trial && (p.trial.status === 'done' || p.trial.status === 'out')) return
   if (p.pastime) return p.pastime.step(dt)
   if (p.chimes || p.yard) return

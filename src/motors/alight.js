@@ -11,7 +11,7 @@ const { abs, sin, cos, min, hypot } = Math
 export function still(p) {
   return !p.cruise && hypot(p.v, p.dynamics?.lateral || 0, 1.6 * (p.dynamics?.yawRate || 0)) < 1.21
 }
-export function findExit(p, blocked, support = floor, feet = support, stream = null) {
+export function findExit(p, blocked, support = floor, feet = support, stream = null, allowed = [-1, 1]) {
   if (!still(p) || p.wet) return null
   const x = p.x,
     z = p.z
@@ -57,7 +57,7 @@ export function findExit(p, blocked, support = floor, feet = support, stream = n
       !stream?.(pt.x, pt.h, pt.z, r)
     )
   }
-  for (const travel of [-1, 1]) {
+  for (const travel of allowed) {
     for (const [angle, step, reach] of [
       [1.106, -0.117, 0.965],
       [0.894, -0.274, 0.811],

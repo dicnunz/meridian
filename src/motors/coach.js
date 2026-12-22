@@ -34,6 +34,7 @@ export function coach(B, G, variant, tier, parked) {
   if (B.hinged) {
     body.userData.hinged = B.hinged
     body.userData.fixedFrom = B.fixedFrom
+    body.userData.crashPad = B.crashPad
   }
   stretch(body, variant)
   stretch(windows, variant)

@@ -4,7 +4,7 @@
 import { Panels } from '../vehicles.js'
 import { section } from './jamb.js'
 import { divide } from './shear.js'
-import { pack } from './compact.js'
+import { pack, panelLight } from './compact.js'
 import {
   rubber,
   soot,
@@ -453,7 +453,7 @@ function tub(B, f) {
   )
   B.bar(0, mix(lower, knee, 0.423), 1.07, 1.423, (knee - lower) * 0.778, 0.109, 0x141618, cloth)
 }
-export function fittings(id, form = section(id)) {
+export function fittings(id, form = section(id), raw = false) {
   const frame = new Panels(),
     leaf = new Panels()
   const edge = rim(form)
@@ -464,10 +464,12 @@ export function fittings(id, form = section(id)) {
   tub(frame, form)
   return [frame, leaf].map((B, i) => {
     const mesh = B.build()
-    pack(mesh, id, null)
+    if (raw) return { mesh, swing: i === 1 }
+    pack(mesh, id, panelLight(id, i))
     const K = mesh.attributes.tint.array
-    // New faces live below the belt or inside a recessed channel.
-    for (let j = 1; j < K.length; j += 4) K[j] = (K[j] & 255) + (i ? 45 : 39) * 256
+    // Fallback during procedural previews before the charts are available.
+    if (!mesh.userData.measured)
+      for (let j = 1; j < K.length; j += 4) K[j] = (K[j] & 255) + (i ? 45 : 39) * 256
     return { mesh, swing: i === 1 }
   })
 }

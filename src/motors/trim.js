@@ -259,7 +259,7 @@ export function trimCabin(d) {
   const p = [cx, eye - 0.293, z + 0.391]
   const lip = d.deck(nose, 0)[1] - 0.03
   for (const s of sides) {
-    chair(d, s, eye, z - 0.092)
+    chair(d, s, eye, z - 0.163)
     if (!utility) {
       const rear = d.wagon ? (d.hatch ? -0.959 : -1.103) : back + 0.102
       const y = belt + 0.075
@@ -281,15 +281,19 @@ export function trimCabin(d) {
     B.rod(pad, [0.637 * s, belt - 0.361, z - 0.135], 0.017, 0x252627, apron, 5)
     B.oval(...pad, 0.027, 0.044, 0.038, 0x3a3939, apron, 9, 5)
   }
+  const facia = B.positions.length / 3
   B.bar(0, lip - 0.098, nose - 0.242, 1.445, 0.184, 0.429, trim, apron)
   B.bar(0, lip - 0.036, nose - 0.459, 1.404, 0.015, 0.009, 0x9d958e, polished)
   B.oval(cx, lip - 0.036, p[2] + 0.165, 0.244, 0.13, 0.162, 0x2e2927, apron, 15, 7)
   B.bar(-0.069, lip - 0.056, p[2] + 0.227, 0.283, 0.168, 0.039, 0x18191a)
+  if (parked) (B.crashPad ??= []).push([facia, B.positions.length / 3])
   B.bar(0.005, 0.533, -0.063, 0.268, 0.277, utility ? 1.082 : 1.239, 0x282931, apron)
   B.bar(0.005, 0.636, -0.171, 0.261, 0.102, 0.48, hides[variant], apron)
   B.rod([0, 0.618, 0.157], [0, 0.748, 0.113], 0.019, 0xb9b9ba, polished, 7)
   B.oval(0, 0.758, 0.117, 0.041, 0.043, 0.042, 0x404141, apron, 8, 6)
+  const column = B.positions.length / 3
   steering(B, p)
+  if (parked) B.crashPad.push([column, B.positions.length / 3])
   const rearMirror = [0, height - 0.142, front - 0.013]
   const top = d.roof(0.94, 0)
   B.rod(top, rearMirror, 0.023, rubber, 0, 8)
