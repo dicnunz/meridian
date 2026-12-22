@@ -1,3 +1,4 @@
+import { subdivision } from './ribbon/town.js'
 import { raiseMill, nameBoards } from './mill/granary.js'
 import { hamlet } from './mill/plan.js'
 import { millPlots } from './mill/plots.js'
@@ -466,6 +467,8 @@ export function settlement(i, j, level, layout = atlas) {
     townBuildings(B, i, j, level)
     for (const row of facades.values()) yards.push([row.build(), null, 'frontage'])
   }
+  const outskirts = subdivision(i, j)
+  if (outskirts) for (const lot of outskirts.plots) building(B, lot, level)
   const millTown = hamlet(i, j)
   if (millTown) {
     const ink = level === 2 ? new Batch() : null

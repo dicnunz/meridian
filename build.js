@@ -10,6 +10,7 @@ const workshop = await build({
     name:'district-survey',
     setup(b){
       b.onLoad({filter:/\/roads\/table\.js$/},()=>({contents:'export const roadPacket=null'}))
+      b.onLoad({filter:/\/ribbon\/table\.js$/},()=>({contents:'export const ribbonPacket=null'}))
     },
   }],
   bundle: true,

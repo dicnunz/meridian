@@ -178,6 +178,13 @@ const industries = [
   'Mills',
   'Steel',
 ]
+export function ribbonCard(kind, id) {
+  if (kind === 'shops') return shopCard(1000000 + id)
+  const code = order(id, 65535),
+    trade = industries[code >>> 12]
+  const brand = houseName(code & 4095) + ' & Sons'
+  return { name: brand + ' ' + trade, brand, trade, genre: 'mill', code, serial: 200000 + id }
+}
 const regions = new WeakMap()
 function rangeMap(net) {
   if (regions.has(net)) return regions.get(net)

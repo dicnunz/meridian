@@ -43,7 +43,9 @@ export const barrier = 1,
   junctionSign = 7
 const services = new Map()
 let current, survey
+import { ribbonClearance } from './ribbon/survey.js'
 function reserved(x, z, pad = 1.32) {
+  if (ribbonClearance(x,z,pad)) return true
   if (bySiding(x, z, pad + 1.23) || inBorough(x, z, pad + 17) || jetty(x, z, pad + 1)) return true
   if (z > 49830 && southApron(x, z, pad + 0.1)) return true
   if (entrance(x, z, pad) || driveDistance(x, z) < 1.973 + pad) return true

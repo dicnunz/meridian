@@ -3,7 +3,7 @@ import { villageOf, byway, millEdge } from '../mill/plan.js'
 // Four quarters meet on the countryside arterials. The bends need not
 // have the same radius, nor the two halves the same depth. Everything
 // uses the same sheared street chart as the established town centre.
-import { X, Z, shift, raw, urban, hash, rng, mod } from '../land.js'
+import { X, Z, shift, raw, roadGap, urban, hash, rng, mod } from '../land.js'
 import { streets, charter } from '../roads/state.js'
 import { pillar } from '../viaduct.js'
 
@@ -70,6 +70,7 @@ export function spoke(x, z) {
   return min(sqrt(ew * ew + min(0, ex) ** 2), sqrt(ns * ns + min(0, ey) ** 2))
 }
 export function roadEdges(plan, u, v) {
+  if (plan.roadside) return roadGap(plan.x + u + shift(plan.z + v), plan.z + v) - 4.55
   if (plan.mill) return byway(plan, u + shift(plan.z + v) - plan.offset, v)
   const q = quarter(plan.q, u, v)
   const x = abs(u),

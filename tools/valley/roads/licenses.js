@@ -176,6 +176,28 @@ for (let [k, a] of net.plans.entries()) {
   }
   assert(count === verify.length)
 }
+import { subdivision } from '../../../src/ribbon/town.js'
+stats.frontier = 0
+for (let i = -32; i < 32; i++)
+  for (let j = -31; j <= 31; j++) {
+    if (short && j % 12) continue
+    const p = subdivision(i, j)
+    if (!p) continue
+    const twin = subdivision(i - 64, j)
+    for (const [n, b] of p.plots.entries()) {
+      if (!b.tenant) continue
+      const card = b.tenant,
+        other = twin.plots[n]
+      assert.equal(other.tenant.name, card.name)
+      if (b.kind === 'shops') {
+        assert(!frontage.has(card.serial))
+        frontage.add(card.serial)
+      }
+      register(card, [i, j, 'ribbon', b.id])
+      B.test({ w: b.w }, { tenant: card, colour: 0x443311 })
+      stats.frontier++
+    }
+  }
 console.log(stats, { names: names.size, collisions: repeats.length, repeats: repeats.slice(0, 8) }, trades)
 assert(!repeats.length)
 if (!short) assert(stats.originals === 4 && stats.halls === 18898)

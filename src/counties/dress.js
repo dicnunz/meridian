@@ -1,3 +1,4 @@
+import { subdivision, ribbonTile } from '../ribbon/town.js'
 import { departments } from '../downtown/licenses.js'
 import { greens } from '../commons.js'
 import { terraced } from '../downtown/mews.js'
@@ -24,7 +25,7 @@ import { suburbs } from './form.js'
 import { lots } from './lots.js'
 import { facade } from './doors.js'
 const { floor } = Math
-export const tileWidth = 76
+export const tileWidth = ribbonTile
 const address = new WeakMap()
 export function parcels(plan) {
   const ready = address.get(plan)
@@ -52,8 +53,10 @@ export function parcels(plan) {
 export function dressTile(i, j, a, b, detail, Builder = StreetBatch) {
   const p = suburbs(i, j) || hamlet(i, j)
   const core = !p?.mill && Math.abs(a + 0.5) < 7.5 && Math.abs(b + 0.5) < 5.5 ? center(i, j) : null
-  if (!p && !core) return []
-  const datum = p || core
+  const edge = subdivision(i, j)
+  const extra = edge?.tiles.get(a + 64 * b)
+  if (!p && !core && !extra) return []
+  const datum = p || core || edge
   const row = core ? plotsAt(core, tileWidth).get(a + 64 * b) : null
   const streets = core ? terraced(greens(i, j), tileWidth, core).get(a + 64 * b) : null
   const backs = core ? loadingBays(core, tileWidth).get(a + 64 * b) : null
@@ -61,7 +64,7 @@ export function dressTile(i, j, a, b, detail, Builder = StreetBatch) {
   const B = new Builder(true),
     glass = detail ? new Batch() : null
   const plots = p ? parcels(p).get(a + 64 * b) : null
-  if (plots)
+  function fit(plots, p) {
     for (const site of plots) {
       if (site.kind === 'granary') continue
       if (site.sector == null) fixture(B, site, detail)
@@ -83,15 +86,19 @@ export function dressTile(i, j, a, b, detail, Builder = StreetBatch) {
           )
       }
     }
+  }
+  if (plots) fit(plots, p)
+  if (extra) fit(extra, edge)
   if (streets) for (const site of streets) occupy(B, site, detail)
   if (backs) for (let shop of backs) receiving(B, shop, detail)
   if (row) for (let t of row) completeBlock(B, glass, t, detail)
   if (items) for (const o of items) streetItem(B, glass, o, detail)
   const g = B.build()
   if (g && Builder === StreetBatch) precut(g, detail ? 3.9 : 9.8)
-  if ((plots || row || items || streets) && !detail && g) {
+  if ((plots || extra || row || items || streets) && !detail && g) {
     const map = footprint(datum.x + a * tileWidth, datum.z + b * tileWidth)
     for (let site of plots || []) if (site.sector != null) map.building(site)
+    if (extra) for (let site of extra) map.building(site)
     for (let tree of plots?.trees || []) map.tree(tree)
     if (streets) for (const site of streets) stampHouses(map, site)
     map.bounds(B)

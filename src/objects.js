@@ -1,4 +1,5 @@
 import { millPaint, leaf, print } from './mill/paint.js'
+import { region } from './ribbon/survey.js'
 import { hamlet } from './mill/plan.js'
 import { lookAcross } from './downtown/neighbours.js'
 import { horizon } from './counties/valley.js'
@@ -549,6 +550,7 @@ export function architecture(mat = solid()) {
           (!level &&
             !urban(i, j) &&
             !hamlet(i, j) &&
+            !(d <= 3 && region(i, j)) &&
             !(mod(i, 64) === 0 && j === -16) &&
             !(mod(i, 64) === 4 && j === -13) &&
             !(mod(i, 64) === 40 && j === 6))

@@ -1,0 +1,103 @@
+// An arterial may bend through multiple districts. Pin each building
+// to a point on that road, then index it in both the terrain grid and
+// the settlement grid. Keep grade, roofing and tenant data out of the
+// packing loop. Only clients needing a building compute its survey.
+import { library } from '../archive.js'
+import { ribbonPacket } from './table.js'
+import { stride, recover } from './parcel.js'
+import { nodeKey, X, Z, cell, cellX, cellZ, wrapDelta } from '../roads/frame.js'
+const { abs, min, max, round, floor } = Math
+const size = 7,
+  padding = 7.5
+let current, previous
+function unpack(net, packet) {
+  const raw = library(packet),
+    count = raw.length / stride
+  if (!Number.isInteger(count)) throw Error('Incomplete frontage survey')
+  // Transposition keeps adjacent lots on the same road together.
+  const data = new Uint8Array(raw.length)
+  for (let j = 0; j < stride; j++) for (let i = 0; i < count; i++) data[i * stride + j] = raw[j * count + i]
+  const map = new Map(),
+    regions = [],
+    cells = new Float32Array(count * size),
+    serials = new Uint16Array(count)
+  let commercial = 0,
+    works = 0
+  const b = {}
+  for (let i = 0, k = 0; i < count; i++, k += size) {
+    recover(net, data, stride * i, i, b)
+    if (b.kind === 'shops') serials[i] = commercial++
+    else if (b.kind === 'works') serials[i] = works++
+    const { x, z, a, b: q, w, d, yard } = b
+    cells[k] = x
+    cells[k + 1] = z
+    cells[k + 2] = a
+    cells[k + 3] = q
+    cells[k + 4] = w * 0.5
+    cells[k + 5] = d * 0.5
+    cells[k + 6] = yard
+    const ix = round(x / X),
+      iz = round(z / Z)
+    ;(regions[nodeKey(ix, iz)] ??= []).push(i)
+    // The garden extends five metres behind the property.
+    const u = 0.5 * w + 2.35 + padding,
+      v = 0.5 * d + 5.85 + padding,
+      r = yard - 4.72 - 5.85
+    const dx = abs(a) * u + abs(q) * v,
+      dz = abs(q) * u + abs(a) * v
+    const x0 = cellX(x + min(0, r * q) - dx),
+      x1 = cellX(x + max(0, r * q) + dx)
+    const z0 = cellZ(z + min(0, r * a) - dz),
+      z1 = cellZ(z + max(0, r * a) + dz)
+    for (let col = x0; col <= x1; col++)
+      for (let row = z0; row <= z1; row++) {
+        const id = cell(col, row)
+        let list = map.get(id)
+        if (!list) map.set(id, (list = []))
+        list.push(i)
+      }
+  }
+  return { net, packet, data, cells, serials, count, regions, map }
+}
+export function prepareRibbon(net, packet = ribbonPacket) {
+  if (!net || !packet) current = null
+  else if (previous?.net === net && previous.packet === packet) current = previous
+  else previous = current = unpack(net, packet)
+  if (current) current.cache = new Map()
+}
+export const survey = () => current
+export const region = (i, j) => current?.regions[nodeKey(i, j)]
+export function parcelAt(d, id) {
+  return recover(d.net, d.data, id * stride, id)
+}
+function hit(cells, list, x, z, pad, wall) {
+  if (list)
+    for (let i = 0; i < list.length; i++) {
+      const id = list[i],
+        k = id * size,
+        dx = wrapDelta(x - cells[k]),
+        dz = z - cells[k + 1],
+        a = cells[k + 2],
+        b = cells[k + 3]
+      if (abs(dx * a - dz * b) > cells[k + 4] + pad + (wall ? 0 : 2.3)) continue
+      const v = dx * b + dz * a,
+        half = cells[k + 5] + pad
+      if (wall ? abs(v) < half : v > -half - 5.8 && v < half + cells[k + 6] - 4.8) return id
+    }
+  return -1
+}
+export function parcelIndex(x, z, pad = 0, wall = false) {
+  if (!current) return -1
+  const { cells, map } = current
+  if (pad <= padding) return hit(cells, map.get(cell(cellX(x), cellZ(z))), x, z, pad, wall)
+  const r = 1.42 * (pad - padding)
+  const hi = cellX(x + r),
+    end = cellZ(z + r)
+  for (let i = cellX(x - r); i <= hi; i++)
+    for (let j = cellZ(z - r); j <= end; j++) {
+      const found = hit(cells, map.get(cell(i, j)), x, z, pad, wall)
+      if (found >= 0) return found
+    }
+  return -1
+}
+export const ribbonClearance = (x, z, pad = 0) => parcelIndex(x, z, pad) >= 0

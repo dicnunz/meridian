@@ -2,6 +2,7 @@ import { widening } from './roads/headland.js'
 import { distance as streetGap } from './roads/tiles.js'
 import { skyline } from './downtown/zoning.js'
 import { buildGrade, roadHeight } from './roads/grade.js'
+import { prepareRibbon, ribbonClearance } from './ribbon/survey.js'
 import { useAlignment, streets, builtUp } from './roads/state.js'
 import {bySiding,sidingLift} from './works/approach.js'
 import {pumpFoot,pumpReserve} from './works/yardstick.js'
@@ -123,9 +124,10 @@ export function elevation(x, z) {
 }
 import { carve, reserve, sculpted, shadeForest, protectedLand, falls } from './ravine.js'
 let pixels
-export function setHeightMap(p, {legacy=false,packet}={}) {
+export function setHeightMap(p, {legacy=false,packet,ribbon}={}) {
   fillRidge(p)
   useAlignment(legacy,packet)
+  prepareRibbon(streets(),ribbon)
   pixels = p
   if(streets())buildGrade(streets(),raw)
   resetGlades()
@@ -347,6 +349,7 @@ function civicStrip(i, j, u, v, pad) {
   return Math.abs(u) < 417.25 + pad && Math.abs(v) < 392 + pad && urban(i, j)
 }
 export function developed(x, z, pad = 0, roads = true) {
+  if(roads && ribbonClearance(x,z,pad))return true
   if(pumpReserve(x,z,pad+1.8)||bySiding(x,z,pad+1.02))return true
   if (grounds(x, z, pad) || setback(x, z, pad)) return true
   if (inBorough(x, z, pad)) return true
@@ -385,6 +388,7 @@ export function developed(x, z, pad = 0, roads = true) {
   return Math.abs(dx) < 392 + pad && garden(x, z, pad)
 }
 export function crop(x, z) {
+  if(ribbonClearance(x,z,1.38))return false
   if (grounds(x, z, 3.1) || farmland(x, z, 2.764)) return false
   if (setback(x, z, 0.49, 2.19)) return false
   if (inBorough(x, z)) return false

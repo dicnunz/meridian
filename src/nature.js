@@ -1,3 +1,4 @@
+import { ribbonClearance } from './ribbon/survey.js'
 import { fieldHedges, coppice, approachWood } from './valley/belt.js'
 import { harbourTrees } from './cays/lots.js'
 import { closeField } from './awns.js'
@@ -219,6 +220,7 @@ export function vegetation() {
         )
           return
         if (setback(a, b, Math.min(8.85, w * 0.374), w, h)) return
+        if (planted && ribbonClearance(a,b,Math.min(4.7,w*0.32))) return
         if (!planted && (pasture(a, b, 1.4) || developed(a, b, 3) || crop(a, b))) return
         let i = pts.length / 3,
           brightness = 0.72 + rnd() * 0.6

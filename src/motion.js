@@ -9,6 +9,7 @@ import { controls, releaseView, stepView, stepAmount } from './controls.js'
 import { joinLocal, engageLocal, roundTrip } from './counties/rounds.js'
 import { localTraffic } from './counties/flow.js'
 import { bridgeHeight } from './downtown/link.js'
+import { ribbonWall } from './ribbon/town.js'
 import { frontWall } from './counties/lots.js'
 import { tickClock } from './parkway/club/timing.js'
 import { countyRoads } from './motors/district.js'
@@ -154,7 +155,7 @@ export function footing(x, z) {
 }
 export function blocked(x, y, z, r = 0.29, skipTool = false, staticOnly = false) {
   if(pumpBlocks(x,y,z,r))return true
-  if (rack(x, y, z, r) || frontWall(x, y, z, r)) return true
+  if (rack(x, y, z, r) || frontWall(x, y, z, r) || ribbonWall(x, y, z, r)) return true
   if (gardenBlocked(x, y, z, r) || streetBlocked(x, y, z, r)) return true
   if (wallAt(x, y, z, r) || fairBlock(x, y, z, r) || balloonFence(x, y, z, r)) return true
   if (!staticOnly && (

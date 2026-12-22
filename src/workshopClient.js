@@ -1,3 +1,4 @@
+import { ribbonPacket } from './ribbon/table.js'
 import { roadPacket } from './roads/table.js'
 import { receive } from './preparation.js'
 import { unloadCargo } from './cargo.js'
@@ -90,6 +91,7 @@ export function districtQueue(pixels, refresh) {
       worker.postMessage({
         field: pixels,
         roads: roadPacket,
+        ribbon: ribbonPacket,
         supplies: (navigator.deviceMemory || 8) > 2 ? furnitureData : null,
       })
     } catch (error) {
