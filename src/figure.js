@@ -601,7 +601,7 @@ export function citizen(id, level, apron = false, outfit = null) {
     indices: B.index.length,
     skin: [(skin >> 16) & 255, (skin >> 8) & 255, skin & 255],
   }
-  B.detailedEyes = level === 2
+  B.detailedHead = level === 2
   portrait(
     B,
     id,

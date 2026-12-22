@@ -115,7 +115,7 @@ export function fitHair(B, library, mixShape, id, hair, hat, build) {
       } else z += mat === 12 ? 0.00062 : 0.00019
       B.vertex(x, y, z, tone, mat)
     }
-    if (mat === 13 && B.detailedEyes)
+    if (mat === 13 && B.detailedHead)
       cilia(B, begin, (build ? 0.88 : 0.798) * (0.92 + 0.161 * hash(id, 473, 108)))
     for (const k of idx) B.index.push(begin + k)
     B.motion.layers.push({ begin, uv })

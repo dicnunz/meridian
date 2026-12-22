@@ -42,6 +42,7 @@ export function bindExpression(g, shape) {
     }
     g.setAttribute(channels[k], new T.Int8BufferAttribute(data, 3, true))
   }
+  for (let [i, d] of shape.relaxed ?? []) g.attributes.partDelta.array[i] -= d
   if (shape.orbits) closeLids(g, shape)
 }
 

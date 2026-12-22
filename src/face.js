@@ -1,3 +1,4 @@
+import { easeMouth } from './valley/people/lips.js'
 import { orbit } from './valley/people/orbit.js'
 import { linings } from './valley/people/speech.js'
 import { eyewear, streetHat } from './millinery.js'
@@ -138,6 +139,7 @@ function features(B, id, skin, hair, build) {
       mix(1, colors[k] / 4095, smooth(-0.061, -0.018, y)),
     )
   }
+  if (B.detailedHead) easeMouth(B, table)
   for (let i of indices) B.index.push(start + i)
   if (B.garments && table.collar) joinShoulders(B, table, start, skin)
   // Barycentric surface sampling anchors the eyebrow curves to the brow bone.
@@ -183,7 +185,7 @@ export function portrait(B, id, skin, hair, hat, build, clearEyes = false, publi
   hair = blend(hair, 0xaaa69e, 0.53 * age)
   for (let s of [-1, 1]) {
     const x = s * 0.0315
-    if (B.detailedEyes) orbit(B, s, iris)
+    if (B.detailedHead) orbit(B, s, iris)
     else B.ellipse(x, 0.1235, 0.07984, 0.0168, 0.0168, 0.0168, iris, 8, near ? 20 : 10, near ? 13 : 6)
     let previous = null
     const steps = near ? 12 : 4
