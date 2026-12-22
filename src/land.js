@@ -1,4 +1,4 @@
-import {bySiding} from './works/approach.js'
+import {bySiding,sidingLift} from './works/approach.js'
 import {pumpFoot,pumpReserve} from './works/yardstick.js'
 import { harbourFloor } from './cays/book.js'
 import { grounds } from './peach/bearings.js'
@@ -128,6 +128,10 @@ export function raw(x, z) {
   return mix(mix(H(i, j), H(i + 1, j), u - i), mix(H(i, j + 1), H(i + 1, j + 1), u - i), v - j)
 }
 export function floor(x, z) {
+  if(z>=-25780.57&&z<=-25743&&x>=-39&&x<=50){
+    const lift=sidingLift(x,z)
+    if(lift)return ground(x,z)+lift
+  }
   if(z < -25766 && z > -25869){
     const intake=pumpFoot(x,z,null,ground)
     if(intake!=null)return intake

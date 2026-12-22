@@ -68,9 +68,7 @@ export function preparePlant(){
   spawn(result.parts,u,plan)
  }
 }
-function quayLanding(){
- const g=new Casting()
- g.batch('roadLanding',{noBake:true},()=>{
+function taper(g){
   const {x,y,z}=shoreline
   for(let i=0;i<36;i++){
     const a=apron.west+(apron.east-apron.west)*i/36,b=apron.west+(apron.east-apron.west)*(i+1)/36
@@ -81,7 +79,10 @@ function quayLanding(){
       g.face([l,-3.412,apron.bottom],[l,0,apron.bottom],[l,h(l),50.43],[l,-3.412,50.43],M.stone)
     }
   }
- })
+}
+function quayLanding(){
+ const g=new Casting()
+ g.batch('roadLanding',{noBake:true,siding:true},()=>taper(g))
  serviceWay(g)
  return g.finish()[0]
 }
@@ -91,6 +92,8 @@ function silhouette(){
  const g=new Casting()
  const brick=colour(M.masonry,0x793e2b)
  g.batch('stationDistant',{proxy:true},()=>{
+   taper(g)
+   serviceWay(g,true)
    g.box(-2.4,-2.32,4.26,36.01,4.651,72.22,M.stone,32)
    g.box(0,5.671,0,21.926,11.34,50.783,brick,32)
    g.box(0,13.189,0,7.664,5.77,50.664,M.verdigris,32)
@@ -168,6 +171,7 @@ function spawn(parts,u,plan){
      if(mat.caster)mat.caster.defines.VINE=1
    }
    if(opts.liquid){mat.defines.FLUME=1;mat.economy.defines.FLUME=1}
+   if(opts.siding)mat.defines.SIDING=mat.economy.defines.SIDING=1
    if(opts.polished){mat.defines.POLISHED=1;mat.economy.defines.POLISHED=1}
    paint.set(key,mat)
    return mat
@@ -185,7 +189,7 @@ function spawn(parts,u,plan){
  parts.push(quayLanding(),silhouette())
  for(let part of parts){
    const opts=part.options
-   const key=opts.custody?'shop':opts.leaf?'leaf':opts.glass?'glass':opts.proxy?'far':opts.polished?'floor':opts.liquid?'water':'solid'
+   const key=opts.custody?'shop':opts.leaf?'leaf':opts.glass?'glass':opts.proxy?'far':opts.siding?'drive':opts.polished?'floor':opts.liquid?'water':'solid'
    const geometry=opts.leaf?hedgeGeometry(part):worksGeometry(part)
    const material=shade(key,opts)
    const solid=mesh(geometry,material,opts.glass?1.77:.171)
@@ -210,7 +214,7 @@ function spawn(parts,u,plan){
      solid.visible=mask!==0
    }
    all.push(solid)
-   if(!opts.proxy){
+   if(!opts.proxy&&!opts.siding){
      const proxy=new T.Mesh(geometry,localMat(opts))
      proxy.userData.options=opts
      proxy.userData.base=proxy.material

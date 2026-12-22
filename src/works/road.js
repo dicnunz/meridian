@@ -5,11 +5,11 @@ import {M,colour,tone} from './material.js'
 import {pseudo} from './casting.js'
 // Use ruled strips for the crown and each shoulder. At the flare,
 // the back edge is cut against the actual lane shift, not its tangent.
-export function serviceWay(g){
+export function serviceWay(g,distant=false){
  const random=pseudo(4866)
  const worn=colour(M.pitch,0x413e38)
  const gravel=colour(M.floor,0x756553),concrete=tone(M.keystone,.792)
- const paint=colour(M.floor,0xdbc99a)
+ const paint=colour(M.enamelWay,0xe2d5b5)
  function cross(section,dist,lift=.0){
    let x=section.x-section.v*dist,z=section.z+section.u*dist
    if(section.s<5)x+=Math.max(0,(1-section.s/5))*(shift(z)-shift(section.z)+.09)
@@ -19,9 +19,19 @@ export function serviceWay(g){
  function strip(a,b,u,v,mat,lift){
    const p=cross(a,u(a),lift),q=cross(a,v(a),lift)
    const r=cross(b,v(b),lift),s=cross(b,u(b),lift)
-   g.face(p,q,r,s,mat)
+   // Keep a continuous arclength and cross-track coordinate at the bend.
+   const k=1/mat.repeat
+   const uv=[[u(a)*k,a.s*k],[v(a)*k,a.s*k],[v(b)*k,b.s*k],[u(b)*k,b.s*k]]
+   if(u(a)<v(a))g.face(p,q,r,s,mat,null,uv)
+   else g.face(s,r,q,p,mat,null,uv.reverse())
  }
- g.batch('roadLanding',{noBake:true},()=>{
+ if(distant){
+   for(let j=0;j<factoryWay.length-1;j+=2){
+     strip(factoryWay[j],factoryWay[Math.min(factoryWay.length-1,j+2)],s=>-s.width,s=>s.width,worn,.092)
+   }
+   return
+ }
+ g.batch('roadLanding',{noBake:true,siding:true},()=>{
    for(let j=0;j<factoryWay.length-1;j++){
      const a=factoryWay[j],b=factoryWay[j+1]
      for(let side of [-1,1]){
@@ -43,7 +53,7 @@ export function serviceWay(g){
        }
      }
      if(a.s>13&&j<68&&Math.floor(a.s*.336)%2)
-      strip(a,b,()=>-.051,()=>.051,colour(M.floor,0xb39050),.009)
+      strip(a,b,()=>-.051,()=>.051,colour(M.enamelWay,0xcb9944),.009)
    }
  })
 }

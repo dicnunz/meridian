@@ -465,6 +465,36 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
    base*=1.-.281*vertical*leaks-.167*nearGround;
    base+=vec3(.142,.136,.111)*salt*(1.-nearGround);
  }
+ #ifdef SIDING
+ if(code==${M.pitch.id}||code==${M.enamelWay.id}){
+   // The broad worn bands follow the steering arc. Tyre paths shift
+   // outwards as the delivery lane begins to widen into the main road.
+   vec2 q=wTex.xy*2.25;
+   float near=1.-smoothstep(21.,64.,distance);
+   float neck=1.-smoothstep(.0,18.,q.y);
+   float track=abs(abs(q.x)-1.755-.189*neck+.102*sin(.316*q.y+.106*q.x));
+   float path=1.-smoothstep(.089,.416,abs(track-.776));
+   float spots=crease(p.xz*2.41+vec2(stain,.33*stain));
+   float repair=crease(p.xz*vec2(.322,.871)+.156*spots);
+   float grind=crease(p.xz*66.13);
+   float fine=crease(p.xz*129.);
+   float grit=(grind*.627+.373*fine-.5)*near;
+   float scuff=.35*spots+.243*repair+.221*stain+.216*grind;
+   float joints=1.-smoothstep(.0,.037+.075*(1.-near),abs(q.x+.027*sin(q.y*1.54)+.057*grit));
+   if(code==${M.enamelWay.id}){
+     float intact=smoothstep(.284,.496,scuff+.128*grit-.083*path);
+     base=mix(vec3(.233,.227,.21),base,intact);
+   }else{
+     base*=.914+.257*repair+.112*spots+.57*grit-.158*path-.223*joints;
+     base+=vec3(.133,.121,.086)*smoothstep(2.941,3.77,abs(q.x)+.259*grit);
+   }
+   float water=storm*smoothstep(.314,.696,scuff+.043*path+.193*storm);
+   base*=1.-.41*water;
+   r=mix(r-.116*path,.121+.116*tex.a,water);
+   surface=normalize(mix(surface,normW,water*.852));
+   return Skin(max(vec3(.002),base*base),surface,r,.0,water,cavity);
+ }
+ #endif
  float moisture=.0;
  if(normW.y>.94&&abs(p.y)<.055&&(layer==1||layer==9)){
   #ifdef POLISHED
@@ -614,7 +644,12 @@ void main(){
  Skin skin=siteSample(p,n,V,d,code);
  vec3 N=skin.normal;
  float cosSun=dot(n,sun);
+ #ifdef SIDING
+ float coverageScale=fast?.43:.494;
+ float shade=lim(1.-(1.-direct(vPos))/(coverageScale*(1.-.75*storm)));
+ #else
  float shade=cosSun>.0?directPlant(p,n,cosSun):.0;
+ #endif
  vec3 key=tintedSun()*(5.27*shade*day*(1.-.899*storm));
  vec3 returnLight=indirectPlant(p,N);
  vec3 R=reflect(-V,N);
@@ -657,6 +692,9 @@ void main(){
  }else if(code==${M.lamp.id}){
    c+=wPaint.rgb*wPaint.rgb*vec3(5.317,4.138,3.09)*(.47+.53*abs(dot(N,V)));
  }
+ #ifndef TEST_PLANT
+ if(autoCount>0&&p.z>25.27&&n.y>.617&&d<65.)c*=roadContact(vPos);
+ #endif
  if(worksState.z>.5){
   if(worksState.z<1.5)c=.125*(1.+N);
   else if(worksState.z<2.5)c=vec3(shade);

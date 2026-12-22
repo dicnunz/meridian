@@ -42,3 +42,23 @@ export function bySiding(x,z,pad=0){
  return false
 }
 export const roadEnd=shoreline.z+50.43
+
+// Each wheel samples the same crown used to dress the approach. Interpolate
+// along the segment for the widening at the junction and on the last turn.
+export function sidingLift(x,z){
+ if(x< -39||x>50||z<roadEnd||z> -25743)return 0
+ let best=78.1,along=0,width=0
+ for(let i=0;i<factoryWay.length-1;i++){
+   const e=factoryWay[i],u=x-e.x,v=z-e.z
+   if(Math.abs(u)>9.4||Math.abs(v)>9.4)continue
+   const k=Math.max(0,Math.min(1,(u*e.dx+v*e.dz)*e.lengthInv))
+   const d=(u-k*e.dx)**2+(v-k*e.dz)**2
+   if(d>=best)continue
+   best=d
+   width=e.width+(factoryWay[i+1].width-e.width)*k
+   along=e.s+(factoryWay[i+1].s-e.s)*k
+ }
+ if(width===0)return 0
+ const d=Math.sqrt(best),fade=1-Math.min(1,Math.max(0,(d-width)*1.34))
+ return (.071+.021*Math.max(0,1-d/width))*fade*Math.min(1,(along+.39)*1.237)
+}

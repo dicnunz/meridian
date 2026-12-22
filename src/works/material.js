@@ -64,6 +64,7 @@ export const M = {
  betula: finish(6,0xb5ad9c,.79,.744,0,.0038),
  canvas: finish(6,0xafa386,.317,.768,.0,.00217),
  drill: finish(6,0x486375,.317,.693,.0,.0016),
+ enamelWay: finish(9,0xd2bf90,2.25,.662,0,.0012),
 }
 export const surfaces=samples
 export function colour(mat, pigment) {
