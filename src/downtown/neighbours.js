@@ -15,6 +15,7 @@ export function lookAcross(uni) {
   uni('streetIndex', texture)
   uni('streetOrigin', origin)
   uni('oppositeGlass', 1)
+  uni('coachGlass', 1)
   let taken
   return (a, b, local) => {
     let source

@@ -1,3 +1,4 @@
+import { carInGlass } from './downtown/livery.js'
 import { residue } from './motors/silt.js'
 import { clearEngines, nearbyEngine } from './motors/earshot.js'
 import { countyRoads, finishOf } from './motors/district.js'
@@ -79,6 +80,7 @@ function motorPool(mat) {
     const spin = travel / (shape.tyre || 0.37)
     obj.userData.rigidRadius = shape.radius || 3.3
     obj.userData.wheels.set(Math.cos(spin), Math.sin(spin), parked ? -1 : brake ? 1 : 0)
+    obj.userData.roadColour = id
     obj.userData.colour(id)
     obj.userData.load = null
     obj.userData.passingLoad = null
@@ -329,6 +331,7 @@ export function life(cast) {
           car.position.y - U.eye.value.y,
           -car.rotation.x,
         )
+        carInGlass(U, (d.colour >> 4) & 7, d.colour, false, true)
         U.autoPose.value[U.autoCount.value++].set(x - U.eye.value.x, d.z - U.eye.value.z, d.s, -d.c)
       }
     })

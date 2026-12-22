@@ -1,3 +1,4 @@
+import { carInGlass } from '../downtown/livery.js'
 import { nearbyEngine } from '../motors/earshot.js'
 import { claimed, capitalKey } from '../motors/claims.js'
 import { axleStation, halfTrack, contactScale, detailAt, lensFactor } from '../motors/platform.js'
@@ -110,6 +111,7 @@ export function boulevard(cars, lights, spray) {
         }
         if (where && d < 52 && U.autoCount.value < 12) {
           contactScale(U.roadScale.value[U.autoCount.value], variant, y - eye.y)
+          carInGlass(U, variant, style, false, true)
           U.autoPose.value[U.autoCount.value++].set(x - eye.x, z - eye.z, where.s, -where.c)
         }
         const tier = detailAt(rank, !!where, quick)
@@ -129,6 +131,7 @@ export function boulevard(cars, lights, spray) {
         let lean = (at(0, track) - at(0, -track)) / (2 * track)
         shell.position.set(x, y, z)
         shell.rotation.set(pitch, ang, lean + steer * 0.088, 'YXZ')
+        shell.userData.roadColour = style
         if (car && d < 187) lights.vehicle(eye, shell, ang, variant, d, stop)
         batches[variant + 8 * tier].add(
           shell.position,

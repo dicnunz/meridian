@@ -1,5 +1,6 @@
 import { hamlet } from '../mill/plan.js'
 import { nearMap } from './underfoot.js'
+import { opposite } from '../downtown/opposite.js'
 import { clearCoat } from '../chrome.js'
 import { shader, U } from '../render.js'
 // Street scale trades on shorter tiles than the shells. Include the
@@ -29,6 +30,7 @@ function sheetGlass() {
    `,
     `
       ${clearCoat}
+      ${opposite}
       varying vec2 st;
       void main(){
          vec3 n=normalize(cross(dFdx(vPos),dFdy(vPos)));
@@ -44,6 +46,7 @@ function sheetGlass() {
          float angle=pow(max(.0,dot(sun,ref)),103.);
          float reflected=.113+.527*incidence;
          vec3 pane=lightProbe(normalize(ref+vec3(streak-.5,dust-.5,.0)*.009),1.237);
+         pane=oppositeSide(ref,length(vPos),pane);
          pane*=vec3(.813,.964,.911);
          pane+=vec3(.133,.178,.195)*cloud+.719*angle+vec3(.11,.182,.233)*storm;
          pane+=.061*rim+.029*streak+.023*dust;

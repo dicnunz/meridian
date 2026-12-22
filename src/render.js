@@ -162,6 +162,10 @@ uni(
   Array.from({ length: 6 }, () => new T.Vector3()),
 )
 uni(
+  'roadReflect',
+  Array.from({ length: 12 }, () => new T.Vector4()),
+)
+uni(
   'autoPose',
   Array.from({ length: 12 }, () => new T.Vector4()),
 )

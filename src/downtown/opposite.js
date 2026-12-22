@@ -1,10 +1,11 @@
+import { mirrorFleet } from './coachMirror.js'
 // Reflect a neighbouring terrace by intersecting a ray with measured,
 // oriented building volumes. Use the same list of roof setbacks as the
 // skyline. No duplicate scene render, readback or last-frame dependency.
 export const opposite = `
 uniform highp sampler2D streetIndex;
 uniform vec4 streetOrigin;
-uniform float oppositeGlass;
+uniform float oppositeGlass, coachGlass;
 vec4 addressTile(int p) {
   return texelFetch(streetIndex,ivec2(p&127,p>>7),0);
 }
@@ -16,6 +17,7 @@ vec3 avoidZero(vec3 u) {
 }
 // Distances are measured in horizontal metres. Intersecting all three
 // slabs lets a taller building appear above an intermediate flat roof.
+${mirrorFleet}
 float facingBlock(int id,vec3 p,vec3 ray){
   vec4 centre=addressTile(id);
   vec4 frame=addressTile(id+1);
@@ -68,8 +70,8 @@ vec3 oppositeFace(int id,vec3 p,vec3 ray,float t,float d,vec3 sky){
   float pitch=fract(paint.w*.014783);
   vec2 edge=q-mix(vec2(.438,.419),vec2(.243,.281),pitch);
   float glass=1.-smoothstep(-.024-foot,.012+foot,max(edge.x,edge.y));
-  float ledge=joineryBand(q.y-.449,.026,foot);
-  vec2 parcel=floor(course)+registration(paint.w);
+  float ledge=1.-smoothstep(.026-foot,.026+foot,abs(q.y-.449));
+  vec2 parcel=floor(course)+vec2(mod(paint.w,239.),floor(paint.w/239.));
   float tilt=hash(parcel+77.3);
   float drawn=step(.64,tilt)*smoothstep(.12,.391,fract(course.y));
   vec3 windows=vec3(.082,.131,.147)+sky*(.103+.118*struck)+drawn*vec3(.127,.124,.103);
@@ -125,8 +127,19 @@ vec3 oppositeSide(vec3 ray,float d,vec3 sky){
     if(next.x<next.y){cell.x+=march.x;next.x+=inc.x;}
     else{cell.y+=march.y;next.y+=inc.y;}
   }
-  if(selected==0)return sky;
-  vec3 neighbour=oppositeFace(selected,p,direction,best,d,sky);
+  vec3 neighbour=sky;
+  if(selected!=0)neighbour=oppositeFace(selected,p,direction,best,d,sky);
+#ifndef ECONOMY
+  if(autoCount>0 && d<39. && coachGlass>.5){
+    float pass=min(best,57.);
+    vec3 vehicles=coachMirror(p,direction,pass,neighbour,sky);
+    if(pass<min(best,57.)){
+      float activeView=(1.-smoothstep(37.,57.,pass))*(1.-smoothstep(23.,39.,d));
+      neighbour=mix(neighbour,vehicles,activeView);
+      best=pass;
+    }
+  }
+#endif
   float adjacent=1.-smoothstep(reach*.753,reach,best);
   float weight=adjacent*(1.-smoothstep(cover*.593,cover,d));
   return mix(sky,neighbour,.904*weight*oppositeGlass);

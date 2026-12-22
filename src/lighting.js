@@ -1,5 +1,6 @@
 import { endLights } from './roads/watch.js'
 import { powered } from './motors/dent.js'
+import { carInGlass } from './downtown/livery.js'
 import { dip } from './dipped.js'
 import { streetSources } from './counties/light.js'
 import { contactScale, halfLength, optics } from './motors/platform.js'
@@ -89,6 +90,7 @@ export function cityLights() {
       const scale = U.roadScale.value[U.autoCount.value]
       if (variant < 8) contactScale(scale, variant, level, slope)
       else scale.set(size ? size.width * 0.512 : 1, run / 2.27, level, slope)
+      carInGlass(U, variant, size?.id ?? chassis.userData.roadColour, brake)
       U.autoPose.value[U.autoCount.value++].set(x - p.x, z - p.z, dx, dz)
     }
     if (U.day.value > 0.89) return

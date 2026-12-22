@@ -3,6 +3,7 @@ import { landings } from './stairwell.js'
 import { ground } from './land.js'
 import { premise, towerStyle } from './cityPlans.js'
 import { podium } from './podium.js'
+import { elevationPitch } from './downtown/envelope.js'
 import { firstFloor, belts, galleries } from './downtown/courses.js'
 
 const chalk = 0xe4ded0,
@@ -162,6 +163,7 @@ export function highrise(B, frontages, lot, i, j, level, selected) {
   B.lease?.(key, type === 2 && h <= 16 ? -1 : type, start)
   const trim = type === 0 ? limestone : type === 3 ? zinc : type === 1 ? graphite : chalk
   const tier = (x, z, lo, top, width, depth, shade, m, ledge = true) => {
+    const foot = lo
     if (atrium && lo === 0) lo = atrium.floor + atrium.clear - y
     const cy = (lo + top) * 0.5
     const roof = top >= h - 0.01 && h > 22 ? 237 : 236
@@ -177,7 +179,7 @@ export function highrise(B, frontages, lot, i, j, level, selected) {
       level && ledge ? null : roofing(width, depth, key, roof),
     )
     B.block(x, cy, z, width, top - lo, depth)
-    B.overview?.mass(a + x, y + lo, b + z, width, top - lo, depth, shade, 0x767878, 0, key)
+    B.overview?.mass(a + x, y + foot, b + z, width, top - foot, depth, shade, 0x767878, 0, key)
     if (level && ledge)
       B.box(
         x,
@@ -243,9 +245,14 @@ export function highrise(B, frontages, lot, i, j, level, selected) {
     tier(0, 0, 0, v0, w, d, color, 6)
     tier(-s * w * 0.134, -d * 0.049, v0, h, wx, dz, lining, 17)
     if (level === 2) {
-      for (let k = -1; k <= 1; k++) {
+      // Centre every wind fin on a mullion. On a six-bay return there
+      // is a single centre fin. Odd widths use a paired middle bay.
+      const bays = Math.max(1, Math.round(wx / elevationPitch(17, B.tenant?.id ?? key, type)))
+      const centre = Math.round(bays * 0.243)
+      for (let k = 1; k < bays; k++) {
+        if (Math.abs(k * 2 - bays) > 1 && k !== centre && k !== bays - centre) continue
         B.box(
-          -s * w * 0.134 + k * wx * 0.267,
+          -s * w * 0.134 + (k / bays - 0.5) * wx,
           (h + v0) * 0.5,
           -d * 0.049 + dz * 0.5,
           0.185,
