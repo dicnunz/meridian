@@ -179,8 +179,8 @@ function roundTurn(c, d, p) {
   return p
 }
 export function atLane(l, s, p = {}) {
-  if (s < l.start) return roundTurn(l.from, s + l.from.mid, p)
-  if (s > l.finish) return roundTurn(l.to, s - l.finish, p)
+  if (l.from.length && s < l.start) return roundTurn(l.from, s + l.from.mid, p)
+  if (l.to.length && s > l.finish) return roundTurn(l.to, s - l.finish, p)
   return roadway(l, s + l.offset, p)
 }
 
