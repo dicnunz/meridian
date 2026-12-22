@@ -135,11 +135,19 @@ export function streetDetail(mat) {
         for (const [g, , tag] of parts || dressTile(i, j, a, b, level)) {
           if (!g) continue
           const clear = tag === 'streetGlass'
-          const ob = trimBatch(mesh(g, clear ? glass : mat, 0), level ? 3.9 : 9.8)
+          // These tiles are fixed to their foundations. Their visibility
+          // envelope only needs the allowance for the cloth and foliage.
+          const ob = trimBatch(mesh(g, clear ? glass : mat, 0), level ? 3.9 : 9.8, level ? 0.376 : 0.913)
           if (!clear) ob.layers.enable(1)
           const limit = level ? 76 : 211,
             fastLimit = level ? 28 : 115
-          Object.assign(ob.userData, { kind: tag, limit, fastLimit, fixedShade: clear ? false : 'local' })
+          Object.assign(ob.userData, {
+            kind: tag,
+            limit,
+            fastLimit,
+            reach: level ? 81 : 221,
+            fixedShade: clear ? false : 'local',
+          })
           group.push(ob)
         }
       }

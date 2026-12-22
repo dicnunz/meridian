@@ -1,10 +1,12 @@
 import * as T from 'three'
 import { R } from './land.js'
+import { recover } from './counties/sight.js'
 
 // Retain triangle order, including ties at a shared depth. Consecutive
 // sections of a large settlement can have widely separated positions.
 // Reuse the original index storage when the same sections are visible.
 export function sections(geometry, span, joints = null) {
+  if (!joints && geometry.userData.sight?.span === span) return recover(geometry.userData.sight.data)
   const index = geometry.index
   const positions = geometry.attributes.position.array
   const faces = index.array
