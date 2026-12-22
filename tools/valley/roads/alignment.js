@@ -51,7 +51,9 @@ function joint(n) {
   const terrain = n.h < 4 ? 1.14 : 1
   const spread = (193 + 139 * hash(n.k, n.j, 543)) * terrain
   let reach = min(spread, a.length * 0.31, b.length * 0.31)
-  if (n.mill) reach = min(reach, abs(n.mill.offset) - n.mill.half - 44)
+  // Mill plots are measured from the survey meridian, not the
+  // meander. Leave a full derivative stencil before the shop corner.
+  if (n.mill) reach = min(reach, abs(n.mill.mx - n.x) - n.mill.half - 41)
   reach = max(81, reach)
   // This is a displaced corner. Its tangent bisects the two outgoing
   // directions. The paint, rails and driver will follow this same point.

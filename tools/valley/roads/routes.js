@@ -20,9 +20,9 @@ export function survey() {
   for (const q of list) {
     const k = key(q.i, q.j)
     let h = raw(q.x, q.z)
-    const city = urban(q.i, q.j)
-    const mill = hamlet(q.i, q.j)
     const terminal = abs(q.j) >= 32
+    const city = !terminal && urban(q.i, q.j)
+    const mill = !terminal && hamlet(q.i, q.j)
     const keep = landmarks.has(k) || (q.fixed && !city && !mill && !terminal)
     const value = !!(!terminal && (h > 4 || q.fixed))
     const node = { ...q, k, h, keep, city, mill, terminal, value, links: [], network: [], root: null }
@@ -160,7 +160,8 @@ function choices(g) {
         !a.terminal &&
         !b.terminal &&
         (a.keep || b.keep || a.city || b.city || (!axis && (a.mill?.offset > 0 || b.mill?.offset < 0)))
-      if (a.terminal || b.terminal) e.must = axis && (a.i === 2 || a.i === -3 || a.i === 1 || a.i === 0)
+      if (a.terminal || b.terminal)
+        e.must = axis && (a.city || b.city || a.i === 2 || a.i === -3 || a.i === 1 || a.i === 0)
       // Preserve all approaches with a surveyed interchange.
       if (axis && (a.s > 834 || b.n > 834)) e.must = true
       if (!axis && (a.e > 813 || b.w > 813)) e.must = true

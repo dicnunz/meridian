@@ -32,6 +32,13 @@ export const landmarks = new Set(
     [-1, -16],
     [-15, 18],
     [-14, 19],
+    [-14, 18],
+    [-13, 18],
+    [-13, 19],
+    [-12, -27],
+    [-6, -7],
+    [20, 7],
+    [4, 22],
   ].map((p) => key(...p)),
 )
 export function initialise() {

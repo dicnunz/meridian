@@ -59,6 +59,16 @@ export function junctions() {
         if (i === -3 && j === -12) align(408, 668, 708, 495)
         if (i === 4 && j === -13) align(267, 830, 146, 146)
         if (i === -15 && j === 19) align(412, 831, 728, 756)
+        // Both wharves feed into the two low east-west causeways.
+        if (i === -14 && (j === 18 || j === 19)) align(447, 987, j === 18 ? 321 : 919, j === 18 ? 919 : 321)
+        if (i === -13 && (j === 18 || j === 19)) align(641, 241, j === 18 ? 314 : 691, j === 18 ? 691 : 314)
+        if (
+          (i === -12 && j === -27) ||
+          (i === -6 && j === -7) ||
+          (i === 20 && j === 7) ||
+          (i === 4 && j === 22)
+        )
+          align(95, 0.5 * X - shift(z) - 38, 183, 183)
         if (i === 26 && j === 3) align(454, 602, 547, 687)
         if (i === 10 && j === -18) align(426, 491, 504, 422)
         if ((i === -13 || i === -12) && (j === 5 || j === 6)) align(920, 920, 932, 932)
@@ -99,8 +109,15 @@ export function junctions() {
     const highZ = min(197, Z - 531 - (south?.n || 0))
     let cost = Infinity
     for (let t = 0; t < 24; t++) {
-      const a = clamp(t === 0 ? targetA : (r() - 0.5) * 428, lowX, highX),
+      let a = clamp(t === 0 ? targetA : (r() - 0.5) * 428, lowX, highX),
         b = clamp(t === 0 ? targetB : (r() - 0.5) * 415, lowZ, highZ)
+      // Allow for the distance needed to turn out at the far end of
+      // an extended straight. The independent constraints are coupled
+      // because each change in X also changes the through distance in Z.
+      const gapX = min(X + a - west.e, X - a - east.w)
+      const gapZ = min(Z + b - north.s, Z - b - south.n)
+      a = clamp(a, -max(36, 0.42 * (gapZ - 332)), max(36, 0.42 * (gapZ - 332)))
+      b = clamp(b, -max(36, 0.4 * (gapX - 297)), max(36, 0.4 * (gapX - 297)))
       let u = x + a,
         v = z + b
       if (abs(u - i * X - shift(v)) > 222) continue
