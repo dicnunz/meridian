@@ -5,6 +5,7 @@ import {stationShadow} from './sun.js'
 import {eyeBox,spaceForMotion,roomMirror} from './sight.js'
 import {chooseSet} from './locker.js'
 import {hedgeCaster,hedgeGeometry,detailLeaf} from './leaves.js'
+import {steamGeometry,steamVertex,steamFragment} from './steam.js'
 import {dustGeometry,fleckVertex,fleckFragment} from './dust.js'
 import {serviceWay} from './road.js'
 import {closeSun} from './closeSun.js'
@@ -156,6 +157,17 @@ function spawn(parts,u,plan){
    const dx=eye.x-shoreline.x,dy=eye.y-shoreline.y,dz=eye.z-shoreline.z
    dust.layers.mask=1
    dust.visible=!U.mirroring.value&&dx*dx+dy*dy+dz*dz<102*102
+ }
+ const plumes=shader(steamVertex,steamFragment,{
+    side:T.FrontSide,depthWrite:false,transparent:true,forceSinglePass:true
+ })
+ plumes.uniforms=plumes.economy.uniforms=siteUniforms
+ const vents=mesh(steamGeometry(plan.level),plumes,1.961)
+ vents.name='Waterworks pressure relief'
+ vents.userData.bays=eye=>{
+   const dx=eye.x-shoreline.x,dy=eye.y-shoreline.y,dz=eye.z-shoreline.z
+   vents.layers.mask=1
+   vents.visible=!U.mirroring.value&&dx*dx+dy*dy+dz*dz<79*79
  }
  const shade=(key,opts)=>{
    if(paint.has(key))return paint.get(key)

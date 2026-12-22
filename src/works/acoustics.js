@@ -1,7 +1,7 @@
-import {bearingSample,jetSample,sampleRate,roomResponse,strokeSample} from './resonance.js'
+import {bearingSample,jetSample,ventSample,sampleRate,roomResponse,strokeSample} from './resonance.js'
 import {shoreline as O,bearings,width as W,length as L} from './bounds.js'
 import {delivery} from './delivery.js'
-import {rates,offset,shaftHeight} from './crank.js'
+import {rates,offset,shaftHeight,reliefAt,reliefPosition} from './crank.js'
 import {annex} from './walkways.js'
 const {abs,min,max,hypot,cos,sin,PI,floor}=Math
 const unit=x=>min(1,max(0,x))
@@ -18,6 +18,7 @@ function landmarks(){
  return pumps.map(({id,z,speed,shift})=>({
    id,z,speed,shift,
    bearing:{x:-3.81,y:shaftHeight,z},
+   relief:{x:reliefPosition[0],y:reliefPosition[1],z:z+delivery.z},
    spill:{x:delivery.x,y:-.53,z:z+delivery.z}
  }))
 }
@@ -59,8 +60,9 @@ function earPath(r,src,jet,vehicle){
  const u=X+(px-src.x)*away,v=Y+(py-src.y)*away,w=Z+(pz-src.z)*away
  const pan=.946*(u*c+w*s)/hypot(u,v,w,.842)
  const transmission=(.197+.803*openness)*(1-.382*office)
- const radius=jet?3.993:7.194
- const gain=level*(jet?.243:.378)*transmission*(vehicle?.309:1)/(1+(d/radius)**1.39)
+ const relief=jet==='vent'
+ const radius=relief?2.931:jet?3.993:7.194
+ const gain=level*(relief?.214:jet?.243:.378)*transmission*(vehicle?.309:1)/(1+(d/radius)**1.39)
  // A hard wall removes direct high frequencies. A closed vehicle
  // attenuates the remaining sound before it reaches the cabin.
  const sight=unit(openness)*(.84+.16*(X*s-Z*c)/max(.31,d))
@@ -70,7 +72,8 @@ function earPath(r,src,jet,vehicle){
 export function fieldAt(ear,yaw,vehicle=false){
  const r=listener(ear,yaw)
  return {...r,sources:bench.map(m=>({
-  id:m.id,bearing:earPath(r,m.bearing,false,vehicle),spill:earPath(r,m.spill,true,vehicle)
+  id:m.id,bearing:earPath(r,m.bearing,false,vehicle),spill:earPath(r,m.spill,true,vehicle),
+  relief:earPath(r,m.relief,'vent',vehicle)
  }))}
 }
 function channel(ctx,master,room,buffer,speed,start,offset){
@@ -99,14 +102,14 @@ function channel(ctx,master,room,buffer,speed,start,offset){
  return {aim,stop,air}
 }
 function buffers(ctx,waves){
- const data=waves.slice(0,6).map(s=>{
+ const data=[...waves.slice(0,6),waves[8]].map(s=>{
    const buf=ctx.createBuffer(1,s.length,sampleRate)
    buf.copyToChannel(s,0)
    return buf
  })
  const ir=ctx.createBuffer(2,waves[6].length,ctx.sampleRate)
  for(let ch=0;ch<2;ch++)ir.copyToChannel(waves[6+ch],ch)
- return {jet:data[0],wheel:data[1],taps:data.slice(2),ir}
+ return {jet:data[0],wheel:data[1],taps:data.slice(2,6),vent:data[6],ir}
 }
 function init(ctx,master,feet,clips,start){
  const space=ctx.createConvolver()
@@ -121,6 +124,7 @@ function init(ctx,master,feet,clips,start){
  feet.connect(shoe).connect(coupling).connect(space)
  const lines=bench.map(m=>({
    tick:null,model:m,
+   relief:channel(ctx,master,room,clips.vent,.862+.044*m.id,start,2.19*m.id),
    spill:channel(ctx,master,room,clips.jet,.92+.074*m.id,start,1.77*(m.id+1)),
    bearing:channel(ctx,master,room,clips.wheel,.76+.186*m.speed,start,1.17*(m.id+1))
  }))
@@ -136,6 +140,10 @@ function init(ctx,master,feet,clips,start){
      const phase=speed*time+shift
      const step=floor(phase/quarter)
      const water=.847+.153*sin(4*phase)
+     const pressure=reliefAt(id,time-b.relief.distance/343)
+     const vent=b.relief
+     vent.cut*=.54+.49*pressure
+     a.relief.aim(t,vent,pressure)
      a.spill.aim(t,b.spill,water)
      a.bearing.aim(t,b.bearing,.579+.237*Math.abs(cos(phase))+.146*sin(2*phase-.25))
      // Only one clack per real valve closure. Never replay a backlog
@@ -155,7 +163,7 @@ function init(ctx,master,feet,clips,start){
  function stop(t){
    shoe.gain.setTargetAtTime(0,t,.025)
    room.gain.setTargetAtTime(0,t,.061)
-   for(const line of lines)for(const key of ['bearing','spill']){
+   for(const line of lines)for(const key of ['bearing','spill','relief']){
      line[key].aim(t,{gain:0,cut:880,pan:0},0)
      line[key].stop(t+.35)
    }
@@ -183,7 +191,7 @@ function preload(rate){
      release()
      const next=typeof requestIdleCallback==='function'?f=>requestIdleCallback(f,{timeout:900}):f=>setTimeout(f,0)
      const parts=[jetSample,bearingSample,...[0,1,2,3].map(i=>()=>strokeSample(i)),
-       ()=>roomResponse(rate,0),()=>roomResponse(rate,1)]
+       ()=>roomResponse(rate,0),()=>roomResponse(rate,1),ventSample]
      const out=[]
      const step=()=>{out.push(parts.shift()());if(parts.length)next(step);else resolve(out)}
      next(step)

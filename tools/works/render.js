@@ -31,16 +31,20 @@ try{
  })
  await page.goto('https://works.test/')
  await page.addScriptTag({content:code.outputFiles[0].text})
- const opts={w,h,sheet,boots:process.env.TREAD==="1",packed:process.env.PACK==='1',size:+process.env.SUN||2560,scale:+scale,quality:+process.env.LEVEL||0,debug:+debug}
+ const opts={w,h,sheet,steam:process.env.STEAM!=='0',boots:process.env.TREAD==="1",packed:process.env.PACK==='1',size:+process.env.SUN||2560,scale:+scale,quality:+process.env.LEVEL||0,debug:+debug}
  console.log('ready',await page.evaluate(o=>bay.stage(o),opts))
+ let index=0
  for(let key of (names==='*'?Object.keys(views):names.split(','))){
   const pose=key==='custom'?JSON.parse(process.env.POSE):[...views[key]]
   if(process.env.HOUR)pose[3]=+process.env.HOUR
-  const {jpg,...info}=await page.evaluate(p=>paint(p),{pose,level:+process.env.EXP||1,weather:+process.env.WEATHER||0,time:+process.env.MOMENT||1.411})
+  const time=(+process.env.MOMENT||1.411)+(+process.env.SPAN||0)*index
+  const {jpg,...info}=await page.evaluate(p=>paint(p),{pose,level:+process.env.EXP||1,weather:+process.env.WEATHER||0,time})
+  if(process.env.SPAN)key+=String(index).padStart(3,'0')
+  index++
   console.log(key,info.gl,info.triangles,info.calls,info.time.map(Math.round))
   assert(!info.lost&&!info.gl)
   fs.writeFileSync(out+'/'+key+'.jpg',Buffer.from(jpg,'base64'))
-  fs.writeFileSync(out+'/'+key+'.json',JSON.stringify({pose,opts,info}))
+  fs.writeFileSync(out+'/'+key+'.json',JSON.stringify({pose,opts,info,time}))
  }
  assert.deepEqual(errors,[])
 }finally{await browser.close()}

@@ -72,6 +72,24 @@ export function jetSample(){
  return loop(x,3814)
 }
 
+export function ventSample(){
+ const r=stream(791307)
+ const x=make(6.375)
+ // Broad hiss at the throat with a little energy trapped in the bonnet.
+ band(x,0,6.38,r,356,3.5,.363)
+ band(x,0,6.38,r,1141,1.8,.691)
+ band(x,0,6.38,r,2042,2.3,1.176)
+ band(x,0,6.38,r,3713,1.34,1.292)
+ band(x,0,6.38,r,6614,1.56,.626)
+ band(x,0,6.38,r,8347,1.94,.274)
+ let flutter=0,breath=0
+ for(let i=0;i<x.length;i++){
+    flutter+=.014*(r()-flutter)
+    breath+=.001*(flutter-breath)
+    x[i]*=Math.max(.57,1+1.86*flutter+6.43*breath)
+ }
+ return loop(x,5904)
+}
 export function bearingSample(){
  const r=stream(9571341)
  const x=make(5.344)
@@ -150,5 +168,5 @@ export function roomResponse(rate,channel){
 }
 
 export function snapshots(rate){
- return [jetSample(),bearingSample(),strokeSample(0),strokeSample(1),strokeSample(2),strokeSample(3),roomResponse(rate,0),roomResponse(rate,1)]
+ return [jetSample(),bearingSample(),strokeSample(0),strokeSample(1),strokeSample(2),strokeSample(3),roomResponse(rate,0),roomResponse(rate,1),ventSample()]
 }

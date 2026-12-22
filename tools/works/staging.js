@@ -3,6 +3,7 @@ import * as T from 'three'
 import {stockRoom,chooseSet} from '../../src/works/locker.js'
 import {verdure} from '../../src/works/growth.js'
 import {hedgeCaster,hedgeGeometry,detailLeaf} from '../../src/works/leaves.js'
+import {steamGeometry,steamVertex,steamFragment} from '../../src/works/steam.js'
 import {dustGeometry,fleckVertex,fleckFragment} from '../../src/works/dust.js'
 import { construct } from '../../src/works/design.js'
 import { scanArray,plateImage,apparatus } from '../../src/works/scans.js'
@@ -13,7 +14,7 @@ import {decodeBanks} from '../../src/works/receivers.js'
 import { plantAtmosphere } from '../../src/works/atmosphere.js'
 import { pipeVertex,workSurface,workGlass,workLiquid,casterVertex,workLeaf } from '../../src/works/light.js'
 const v3=(a)=>new T.Vector3(...a)
-export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale=1,debug=0,sheet=null,boots=false}={}){
+export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale=1,debug=0,sheet=null,boots=false,steam=true}={}){
  const renderer=new T.WebGLRenderer({antialias:scale===1,preserveDrawingBuffer:true,powerPreference:'high-performance'})
  renderer.setSize(Math.floor(w*scale),Math.floor(h*scale))
  const env=new T.Scene(),cam=new T.PerspectiveCamera(62,w/h,.025,180)
@@ -27,6 +28,17 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
  u.motePlane={value:new T.Vector2(1/h,1)}
  const fog=plantAtmosphere(u,quality?194:344,quality?114:194,quality?3:6,!packed)
  const url=file=>'https://works.test/assets/'+file
+ const field=steam?fetch(url('cumulus.png')).then(r=>r.blob()).then(blob=>createImageBitmap(blob)).then(bitmap=>{
+   const canvas=new OffscreenCanvas(2048,1024)
+   const ctx=canvas.getContext('2d')
+   ctx.drawImage(bitmap,0,0)
+   bitmap.close()
+   const noise=new T.Data3DTexture(new Uint8Array(ctx.getImageData(0,0,2048,1024).data.buffer),128,128,128)
+   noise.magFilter=noise.minFilter=T.LinearFilter
+   noise.wrapS=noise.wrapT=noise.wrapR=T.RepeatWrapping
+   noise.needsUpdate=true
+   return noise
+ }):null
  const maps=scanArray(url,quality),plates=plateImage(url,quality)
  const tools=apparatus(url,quality),stockSheet=plateImage(url,Math.min(quality,1),'folio',2048,bedHeight)
  const stock=new Uint16Array(await (await fetch(url('rigging.dat'))).arrayBuffer())
@@ -70,6 +82,16 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
  grain.userData.options={transparent:true,liquid:true}
  grain.renderOrder=1.88
  env.add(grain);things.push(grain)
+ if(steam){
+   u.cloudNoise={value:await field}
+   const stream=new T.Mesh(steamGeometry(quality),new T.ShaderMaterial({
+     side:T.FrontSide,depthWrite:false,transparent:true,forceSinglePass:true,
+     uniforms:u,defines:{TEST_PLANT:1},vertexShader:steamVertex,fragmentShader:steamFragment
+   }))
+   stream.userData.options={transparent:true,liquid:true}
+   stream.renderOrder=1.86
+   env.add(stream);things.push(stream)
+ }
  Object.assign(u,await tools)
  u.worksScan.value=await maps
  u.foundryType.value=await plates

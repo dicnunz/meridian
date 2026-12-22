@@ -6,6 +6,17 @@ export const shaftHeight=3.321,throwRadius=.591,rodLength=2.794
 export const rodSeats=[-2.665,-5.392]
 export const motionCodes=['rotor','return','linkA','linkB','rodA','rodB']
 export const rates=[1.261,.983,0,1.127], offset=[2.49,1.826,-.794,4.728]
+// Return valve cracking pressure. The room mix uses time at the source.
+// The vapour field evaluates the same curve at the age of each parcel.
+export const reliefPosition=Object.freeze([-.168,1.292])
+export function reliefAt(index,time){
+ const phase=rates[index]*time+offset[index]
+ if(rates[index]===0)return 0
+ const primary=Math.max(0,Math.sin(phase-.217))
+ const rebound=Math.max(0,-Math.sin(phase+.041))
+ const pressure=.117+.833*primary**5+.173*rebound**7
+ return pressure*(.817+.183*Math.cos(.647*time+index*7.41))
+}
 export function crankAt(index,t,side=0) {
  const theta=t*rates[index]+offset[index]+side*Math.PI*.5
  const z=throwRadius*Math.sin(theta),y=shaftHeight+throwRadius*Math.cos(theta)

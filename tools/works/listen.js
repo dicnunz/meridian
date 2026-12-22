@@ -21,7 +21,7 @@ assert(hall.hall>.99&&office.office>.97&&high.office===0)
 assert(door.openness>brick.openness+.4&&office.openness<.31)
 assert.equal(hall.sources.length,3)
 assert(hall.sources.every(s=>s.id!==2))
-for(const q of [hall,door,brick,office,high])for(let m of q.sources)for(let s of [m.bearing,m.spill]){
+for(const q of [hall,door,brick,office,high])for(let m of q.sources)for(let s of [m.bearing,m.spill,m.relief]){
   assert(s.gain>=0&&s.gain<.44)
   assert(s.cut>70&&s.cut<17000)
   assert(Math.abs(s.pan)<.95)
