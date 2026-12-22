@@ -1,5 +1,6 @@
 import {snapshots} from './works/resonance.js'
 import {constructPlant} from './works/packet.js'
+import {colourBanks,colourBuffers} from './works/scanLayers.js'
 import { wardrobe as canines } from './hounds/packing.js'
 import { dressTile } from './counties/dress.js'
 import { vehicleParts } from './parkway/depot.js'
@@ -41,8 +42,17 @@ self.onmessage = ({ data }) => {
       return
     }
     if (data.landmark === 'works') {
+      // Decode alongside the survey. When OffscreenCanvas or WebP
+      // support differs between page and worker, retain the geometry
+      // and leave only the material packing to the foreground.
+      const layers = data.plates && colourBanks(data.plates,data.level).catch(()=>null)
       const {parts,buffers,bytes}=constructPlant(data.rigging)
-      self.postMessage({id,parts,bytes},buffers)
+      function send(bank) {
+        if(bank)buffers.push(...colourBuffers(bank))
+        self.postMessage({id,parts,bytes,bank},buffers)
+      }
+      if(layers)layers.then(send).catch(error=>self.postMessage({id,error:String(error)}))
+      else send(null)
       return
     }
     if (data.landmark === 'guild') {

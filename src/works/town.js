@@ -17,6 +17,7 @@ import {constructPlant} from './packet.js'
 import {sheet} from './sheet.js'
 import {decodeBanks} from './receivers.js'
 import {scanArray,plateImage,apparatus} from './scans.js'
+import {sourcePlates,canPack} from './scanLayers.js'
 import {shoreline} from './bounds.js'
 import {Casting} from './casting.js'
 import {M,colour} from './material.js'
@@ -24,7 +25,7 @@ import {slab} from './ramp.js'
 import {ground} from '../land.js'
 import {texturePlan} from '../texturePlan.js'
 
-const job=()=>new Promise((resolve,reject)=>{
+const job=(plates,level)=>new Promise((resolve,reject)=>{
  let source,worker,complete=false
  const end=()=>{
   if(source)URL.revokeObjectURL(source)
@@ -51,7 +52,7 @@ const job=()=>new Promise((resolve,reject)=>{
    end()
    resolve(data)
   }
-  worker.postMessage({id:'works',landmark:'works',rigging:riggingData})
+  worker.postMessage({id:'works',landmark:'works',rigging:riggingData,plates,level})
  }catch{fallback()}
 })
 export function preparePlant(){
@@ -59,7 +60,13 @@ export function preparePlant(){
    navigator.deviceMemory,window.matchMedia('(pointer: coarse)').matches)
  const url=n=>files[n]
  const u=Object.assign(worksUniforms(),{clock:U.clock,civicHour:U.civicHour,sun:U.sun,day:U.day,gold:U.gold,storm:U.storm})
- const loaded=Promise.all([job(),scanArray(url,plan.level),plateImage(url,plan.level),apparatus(url,plan.level),
+ // Full material banks require 134 MB of tiled data. Keep that job on
+ // the same worker as the millwork, off the page's input thread.
+ const workerSheets=canPack(plan.level)&&typeof WORKSHOP_SOURCE==='string'&&!location.search.includes('foreground')
+ const build=job(workerSheets?sourcePlates(url):null,plan.level)
+ const bank=workerSheets?build.then(result=>result.bank):Promise.resolve()
+ const loaded=Promise.all([build,bank.then(b=>scanArray(url,plan.level,b)),plateImage(url,plan.level),
+   bank.then(b=>apparatus(url,plan.level,b)),
    plateImage(url,Math.min(1,plan.level),'folio',2048,bedHeight),decodeBanks(url,sheet,null,u)])
  return async()=>{
   const [result,scans,plates,tools,leaves]=await loaded

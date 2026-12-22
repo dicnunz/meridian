@@ -25,10 +25,17 @@ for (let name of ['burnish', 'foundry', 'toolmark', 'salvage', 'rubbed', 'riggin
   const file = name + '.webp'
   data[file] = 'data:image/webp;base64,' + fs.readFileSync('assets/' + file).toString('base64')
 }
+const source =
+  (await pack('src/works/scanLayers.js')) +
+  `
+onmessage=async({data:{files,level}})=>{
+ const arrays=await plates.colourBanks(files,level)
+ postMessage(arrays,plates.colourBuffers(arrays))
+}`
 const dir = 'qa/works/tmp/tiles'
 fs.mkdirSync(dir, { recursive: true })
 const payload = '<script>const files=' + JSON.stringify(data) + ';<\/script>'
-const versions = prior ? [prior, 'src/works/scans.js'] : ['src/works/scans.js']
+const versions = [...(prior ? [prior] : []), 'src/works/scans.js', 'worker']
 process.env.MERIDIAN_MESA ??= '1'
 const browser = await chromium.launch(launchOptions())
 try {
@@ -36,15 +43,40 @@ try {
   for (const [v, file] of versions.entries()) {
     const page = await browser.newPage({ viewport: { width: 480, height: 256 } })
     const name = dir + '/tile-' + v + '.html'
-    fs.writeFileSync(name, '<!doctype html>' + payload + '<script>' + (await pack(file)) + '</script>')
+    const code = await pack(file === 'worker' ? 'src/works/scans.js' : file)
+    fs.writeFileSync(
+      name,
+      '<!doctype html>' +
+        payload +
+        '<script>' +
+        code +
+        ';window.workerSource=' +
+        JSON.stringify(file === 'worker' ? source : '') +
+        '</script>',
+    )
     const { root } = await oneFile(page, name)
     await page.goto(root)
     for (let level of levels.split(',').map(Number)) {
       const out = await page.evaluate(async (level) => {
         const time = performance.now()
-        const site = await window.plates.scanArray((key) => files[key], level)
+        let bank
+        if (window.workerSource && window.plates.canPack(level)) {
+          const url = URL.createObjectURL(new Blob([window.workerSource], { type: 'text/javascript' }))
+          const worker = new Worker(url)
+          try {
+            bank = await new Promise((resolve, reject) => {
+              worker.onmessage = ({ data }) => resolve(data)
+              worker.onerror = (err) => reject(Error(err.message))
+              worker.postMessage({ files, level })
+            })
+          } finally {
+            worker.terminate()
+            URL.revokeObjectURL(url)
+          }
+        }
+        const site = await window.plates.scanArray((key) => files[key], level, bank)
         const wall = performance.now()
-        const { kitSkin, kitPaint } = await window.plates.apparatus((key) => files[key], level)
+        const { kitSkin, kitPaint } = await window.plates.apparatus((key) => files[key], level, bank)
         const tools = performance.now()
         const digests = []
         let bytes = 0
@@ -55,11 +87,18 @@ try {
           digests.push(Array.from(new Uint8Array(digest), (n) => n.toString(16).padStart(2, '0')).join(''))
           t.dispose()
         }
-        return { wall: Math.round(wall - time), tools: Math.round(tools - wall), bytes, digests }
+        return {
+          background: !!bank,
+          wall: Math.round(wall - time),
+          tools: Math.round(tools - wall),
+          bytes,
+          digests,
+        }
       }, level)
       console.log(
         file,
         level,
+        out.background ? 'worker' : 'main',
         'site',
         out.wall,
         'tools',
@@ -68,6 +107,7 @@ try {
         out.bytes,
         out.digests.map((s) => s.slice(0, 8)),
       )
+      assert.equal(out.background, file === 'worker' && level < 2)
       assert.equal(out.bytes, 133824512 >> (level * 2))
       if (v) assert.deepEqual(out.digests, metric[level])
       metric[level] = out.digests
