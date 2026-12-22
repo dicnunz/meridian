@@ -1,23 +1,64 @@
 // Each ranch sits on a surveyed strip along the west side of its lane.
 // The motion is analytic so a herd never resets when it leaves the renderer.
+import { spineX } from './roads/verge.js'
+import { streets } from './roads/state.js'
+import { distance } from './roads/tiles.js'
 import { mod, hash, woods, shift, urban, ground, X, Z, clamp, smooth } from './land.js'
-const farms = new Map()
+const farms = new Map(),
+  reserves = new Map()
+export function resetPastures() {
+  farms.clear()
+  reserves.clear()
+}
+const idOf = (i, j) => mod(i, 64) * 64 + j + 31
+export function pastureOrigin(i, j) {
+  return i * X + (reserves.get(idOf(i, j)) || 0)
+}
+// Move the whole enclosure, its animals and the water trough together.
+// Fit the eastern fence to the most restrictive point on a bend, then
+// leave room for a gate and check the entire pen for a crossing arm.
+function grazingStrip(net, i, j) {
+  let west = Infinity,
+    east = -Infinity
+  for (let v = -48; v <= 24; v += 3) {
+    const z = Z * j - 180 + v
+    const d = spineX(i, z, net) - i * X - shift(z)
+    if (!Number.isFinite(d)) return null
+    west = Math.min(west, d)
+    east = Math.max(east, d)
+  }
+  if (east - west > 27) return null
+  const offset = Math.floor(west * 16) / 16
+  for (let v = -48; v <= 24; v += 4) {
+    const z = Z * j - 180 + v
+    const x = i * X + offset + shift(z)
+    for (let k = 0; k <= 9; k++) if (distance(net, x - 9.6 - k * (42 / 9), z, 8.5) < 7.71) return null
+  }
+  return offset
+}
 const tau = Math.PI * 2
 export function range(i, j) {
   if (j <= -32 || j > 32) return false
-  const key = mod(i, 64) * 64 + j + 31
+  const key = idOf(i, j)
   if (farms.has(key)) return farms.get(key)
   let found = (i & 63) === 0 && j === -16
-  if (!found && hash(i & 63, j, 5103) < 0.218 && !urban(i, j)) {
+  const net = streets()
+  if (!found && hash(i & 63, j, 5103) < (net ? 0.38 : 0.218) && !urban(i, j)) {
+    const dx = net ? grazingStrip(net, i, j) : 0
+    if (dx === null) {
+      farms.set(key, false)
+      return false
+    }
     found = true
     for (const u of [-10, -30, -52])
       for (const v of [-48, -12, 24]) {
         const z = Z * j - 180 + v,
-          x = X * i + shift(z) + u,
+          x = X * i + dx + shift(z) + u,
           h = ground(x, z)
         const slope = Math.hypot(ground(x + 2, z) - h, ground(x, z + 2) - h)
         if (h < 5.5 || h > 231 || slope > 0.554 || woods(x, z) > 0.553) found = false
       }
+    if (found) reserves.set(key, dx)
   }
   farms.set(key, found)
   return found
@@ -28,8 +69,9 @@ export function pasture(x, z, r = 0) {
   if (t < -48 - r || t > 24 + r) return false
   const laneOffset = x - shift(z)
   const i = Math.round(laneOffset / X)
-  const u = laneOffset - X * i
-  return u >= -51.6 - r && u <= -9.6 + r && range(i, j)
+  if (Math.abs(laneOffset - i * X) > 410 + r || !range(i, j)) return false
+  const u = laneOffset - pastureOrigin(i, j)
+  return u >= -51.6 - r && u <= -9.6 + r
 }
 export const grazers = [
   [-15.45, 1.13, 2.186, 0.86, 1.03, 0],
@@ -54,7 +96,7 @@ export function sampleGrazer(i, j, index, seconds) {
   const yaw = direction * arc + a
   const t = Z * j - 180 + v
   return {
-    x: X * i + shift(t) + u - direction * r * Math.cos(yaw),
+    x: pastureOrigin(i, j) + shift(t) + u - direction * r * Math.cos(yaw),
     z: t + direction * r * Math.sin(yaw),
     yaw,
     speed,
@@ -83,7 +125,7 @@ export function grazingCollision(x, y, z, r) {
 }
 export function paddock(B, i, j) {
   if (!range(i, j)) return
-  const x0 = i * X,
+  const x0 = pastureOrigin(i, j),
     z0 = j * Z - 180
   const at = (u, v, h) => {
     let z = z0 + v,
@@ -144,7 +186,7 @@ export function limbs(k) {
 export function atRails(x, y, z, r) {
   if (!pasture(x, z, r * 1.2 + 0.21)) return false
   const u = x - shift(z),
-    local = u - Math.round(u / X) * X
+    local = u - pastureOrigin(Math.round(u / X), Math.round((z + 180) / Z))
   const v = z + 180 - Math.round((z + 180) / Z) * Z
   const across = Math.abs(Math.abs(v + 12) - 36) < r + 0.074
   const east = Math.abs(local + 9.6) < r * 1.12 + 0.074 && (v < 4 + r + 0.074 || v > 8 - r - 0.074)

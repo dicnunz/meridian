@@ -2,7 +2,7 @@ import * as T from 'three'
 import { bovine } from './cattle.js'
 import { poseBovine } from './gait.js'
 import { jointObject } from './residents.js'
-import { range, grazers, sampleGrazer, livestock } from './range.js'
+import { pastureOrigin, range, grazers, sampleGrazer, livestock } from './range.js'
 import { X, Z, ground, shift } from './land.js'
 import { U, uni, shader } from './render.js'
 function material() {
@@ -129,9 +129,9 @@ export function stock() {
       j = Math.round((p.z + 180) / Z)
     const far = fast ? 81 : 246
     const dz = p.z - Z * j + 180
-    if (Math.abs(dz) > far + 54 || p.y > far + 263 || Math.abs(i * X - p.x) > far + 154 || !range(i, j))
+    if (Math.abs(dz) > far + 54 || p.y > far + 263 || Math.abs(i * X - p.x) > far + 462 || !range(i, j))
       return
-    U.enclosure.value.set(i * X, j * Z - 180)
+    U.enclosure.value.set(pastureOrigin(i,j), j * Z - 180)
     for (const v of U.beasts.value) v.set(1e6, 1e6, 0, 0)
     let nearest = 71,
       shadow = 0

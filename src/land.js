@@ -18,6 +18,7 @@ import { trailClearance, onOverlook, overlook } from './alder.js'
 import { labClearance, observatory, room, levelStands, standFloor } from './receiver.js'
 import { pillar, liftYard, atAccess } from './viaduct.js'
 import { harvestable } from './fields.js'
+import { resetPastures } from './range.js'
 import { garden, layOut, gardenGrade } from './parcels.js'
 import { park, nearPark, ballGround } from './ballpark.js'
 // Survey distances are in metres, +X around the hoop, -Z towards the north lock.
@@ -122,6 +123,7 @@ export function setHeightMap(p, {legacy=false,packet}={}) {
   pixels = p
   if(streets())buildGrade(streets(),raw)
   resetGlades()
+  resetPastures()
   clearSurvey()
   resetPlans()
   carve(raw)
