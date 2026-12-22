@@ -36,6 +36,7 @@ import { roadside } from './roads/furniture.js'
 import { marketLamps } from './market.js'
 import { stairGlass } from './stairwell.js'
 import { office } from './office.js'
+import { frontGlass, frontVertex } from './downtown/glass.js'
 import { roofingMaterial } from './roofing.js'
 import { rosette } from './pastry.js'
 import { clearCoat } from './chrome.js'
@@ -453,6 +454,9 @@ export function sheltered(p) {
   return !!p.roof || !!(p.plane && !p.plane.outside) || p.mode === 'rail' || !!p.tram || !!p.lift
 }
 export function architecture(mat = solid()) {
+  const elevations = shader(frontVertex, frontGlass, {
+    mask: 'void main(){gl_FragColor=vec4(1.);}',
+  })
   let fieldMaterial
   function painter() {
     if (!fieldMaterial) {
@@ -564,7 +568,8 @@ export function architecture(mat = solid()) {
           group = []
           for (let [g, far, tag] of parts || settlement(i, j, level)) {
             if (!g) continue
-            const ob = mesh(g, tag === 'trailInk' ? ink() : tag === 'millInk' ? painter() : mat, 0)
+            const material = tag === 'trailInk' ? ink() : tag === 'millInk' ? painter() : tag === 'elevations' ? elevations : mat
+            const ob = mesh(g, material, 0)
             if (level >= 1)
               trimBatch(
                 ob,

@@ -445,6 +445,7 @@ function needle(B, c, l) {
 const group = [classic, cascade, lighthouse, timepiece, conservatory, sail, lantern, needle]
 export function capital(B, c, level) {
   B.origin(c.x, c.y, c.z)
+  B.lease?.(c.key ^ 91832)
   const { w, d } = c
   const kind = c.family
   // Mechanical storey links curtain and roofline. Both the fins and

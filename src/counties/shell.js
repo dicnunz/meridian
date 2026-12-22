@@ -167,6 +167,7 @@ export function building(B, b, level) {
   const x = w * 0.5,
     z = d * 0.5
   place(B, b)
+  B.lease?.(seed)
   B.overview?.mass(
     b.x,
     b.min,

@@ -15,6 +15,7 @@ import { buildRow } from './doorplate.js'
 import { cottage } from './cottage.js'
 import { radioBase } from './kestrel.js'
 import { Batch } from './batch.js'
+import { District } from './downtown/envelope.js'
 import { kitchenGarden } from './potager.js'
 import { pegs } from './linen.js'
 import { pumpHouse } from './pump.js'
@@ -343,7 +344,7 @@ function solstice(B, x, z) {
 export function settlement(i, j, level, layout = atlas) {
   const blocks = new Map(),
     yards = []
-  let B = new Batch(level === 2),
+  let B = new District(level === 2),
     r = townSeed(i, j),
     x = i * X,
     z = j * Z
@@ -498,6 +499,8 @@ export function settlement(i, j, level, layout = atlas) {
   const shell = B.build()
   B.overview.finish(shell)
   const lots = [[shell, null], ...yards]
+  const glazing = B.bays.finish(shell)
+  if (glazing) lots.push([glazing, null, 'elevations'])
   for (let [close, shell] of blocks.values()) lots.push([buildRow(close), shell.build()])
   return lots
 }

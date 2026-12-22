@@ -184,11 +184,13 @@ function crown(B, w, d, h, key, level, selected) {
 export function highrise(B, frontages, lot, i, j, level, selected) {
   const { a, b, u, v, w, d, h, color } = lot
   const { key, type } = towerStyle(lot, i, j)
-  const atrium = level === 2 ? premise(i, j, u, v) : null
+  const lobbyPlan = premise(i, j, u, v)
+  const atrium = level === 2 ? lobbyPlan : null
   const lining = finish[(key >> 6) % 8],
     brick = masonry[(key >> 3) % 6]
   const y = ground(a, b) - 4
   B.origin(a, y, b)
+  B.lease?.(key, type, lobbyPlan ? lobbyPlan.floor + lobbyPlan.clear - y : 0)
   const trim = type === 0 ? limestone : type === 3 ? zinc : type === 1 ? graphite : chalk
   const tier = (x, z, lo, top, width, depth, shade, m, ledge = true) => {
     if (atrium && lo === 0) lo = atrium.floor + atrium.clear - y
