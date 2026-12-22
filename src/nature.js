@@ -1,3 +1,4 @@
+import { leader, splitAt, limbHeight } from './valley/leader.js'
 import { ribbonTrees } from './ribbon/stock.js'
 import { ribbonClearance, ribbonPaving } from './ribbon/survey.js'
 import { fieldHedges, coppice, approachWood } from './valley/belt.js'
@@ -114,7 +115,7 @@ export function stream(size, range, generate, mat, order, casts = true) {
 function spritemat() {
   return shader(
     farCrown +
-      treeRange +
+      treeRange + limbHeight +
       `
  attribute vec4 detail;
  varying vec3 leaf;
@@ -135,15 +136,18 @@ function spritemat() {
  float slope=elevationView*smoothstep(.05,.31,elevationView);
  vec3 p=position;
  vec2 aside=vec2(-dir.y,dir.x);
- formCrown(position.xz,aside,detail.w,length(rel));
+ float flip=sign(detail.w);
+ float lift=abs(detail.w)-1.;
+ formCrown(position.xz,aside,flip,length(rel));
  vec2 sweep=aside*(uv.x-.5)+dir*(uv.y-.5);
  p.xz+=(aside*(uv.x-.5)+dir*slope*(uv.y-.5))*size;
  p.y+=(.5+sqrt(max(.0,1.-slope*slope))*(uv.y-.5))*size;
+ p.y+=leaderRise(uv.y,lift)*(1.-slope);
  p.x+=sin(position.z*.76+clock*1.6)*uv.y*size*.005;
  vec2 tile=vec2(mod(detail.y,4.),2.-floor(detail.y*.25));
  vec2 panel=vec2(detail.w<.0?1.-uv.x:uv.x,uv.y);
  leaf=vec3((panel+tile)/vec2(4.,3.),detail.z);
- vec2 crown=vec2(detail.w*sweep.x,-sweep.y)+.5;
+ vec2 crown=vec2(flip*sweep.x,-sweep.y)+.5;
  // The margins of the overhead texture are transparent. Sample their
  // edge even for the outer corners of a rotated card.
  above=vec4((tile+panel+vec2(0.,3.))/vec2(4.,6.),(tile+crown)/vec2(4.,6.));
@@ -212,12 +216,13 @@ export function vegetation() {
         detail = [],
         indices = [],
         data = []
-      function add(a, b, w, type, planted = false, level, frontage = false) {
+      function add(a, b, w, type, planted = false, level, frontage = false, avenue = planted) {
         let h = level ?? ground(a, b)
+        const gap=roadGap(a,b)
         if (
           h < 1 ||
           Math.abs(b) > 49998 ||
-          roadGap(a,b) < (frontage ? 5.18 : 7.35)
+          gap < (frontage ? 5.18 : 7.35)
         )
           return
         if (setback(a, b, Math.min(8.85, w * 0.374), w, h)) return
@@ -226,14 +231,18 @@ export function vegetation() {
         let i = pts.length / 3,
           brightness = 0.72 + rnd() * 0.6
         const model = type + Math.floor(hash(wrap(a) * 16, b * 16, 4917) * 3) * 4
-        const flip = hash(wrap(a) * 4, b * 4, 17) < 0.5 ? -1 : 1
+        const lift = leader(model, w, gap, avenue)
+        const flip = (hash(wrap(a) * 4, b * 4, 17) < 0.5 ? -1 : 1) * (1+lift)
         data.push([a, h, b, w, model, brightness, flip])
-        for (let j = 0; j < 4; j++) {
+        for (let j = 0; j < (lift > 0 ? 6 : 4); j++) {
           pts.push(a, h - 0.16, b)
           detail.push(w, model, brightness, flip)
         }
         uv.push(0.001, 0, 0.999, 0, 0.999, 1, 0.001, 1)
-        indices.push(i, i + 1, i + 2, i, i + 2, i + 3)
+        if(lift>0){
+          uv.push(.001,splitAt,.999,splitAt)
+          indices.push(i,i+1,i+5,i,i+5,i+4, i+4,i+5,i+2,i+4,i+2,i+3)
+        }else indices.push(i, i + 1, i + 2, i, i + 2, i + 3)
       }
       for (let i = 0; i < 342; i++) {
         let a = x + rnd() * s,
@@ -264,7 +273,7 @@ export function vegetation() {
         if (a >= x && a < x + s && b >= z && b < z + s) add(a, b, w, t, true)
       }
       gardenTrees(x, z, s, (x, z, w, t) => {
-        if (safeOrchard(x, z, w)) add(x, z, w, t, true)
+        if (safeOrchard(x, z, w)) add(x, z, w, t, true, undefined, false, false)
       })
       // The boulevards have deliberate planting outside the road clearance.
       let j = Math.round((z + s * 0.5) / Z),
@@ -302,7 +311,7 @@ export function vegetation() {
         flank(i, j, x, z, s, add)
       }
       wardTrees(x, z, s, add)
-      commonOrchard(x, z, s, add)
+      commonOrchard(x, z, s, (x,z,w,t)=>add(x,z,w,t,true,undefined,false,false))
       harbourTrees(x, z, s, add)
       fieldHedges(x, z, s, add)
       coppice(x, z, s, add)

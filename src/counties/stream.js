@@ -1,3 +1,4 @@
+import { privetVertex, privetSurface, privetShadow } from './privet.js'
 import { nearMap } from './underfoot.js'
 import { opposite } from '../downtown/opposite.js'
 import { clearCoat } from '../chrome.js'
@@ -46,6 +47,7 @@ function sheetGlass() {
   )
 }
 export function streetDetail(mat) {
+  const leaves = shader(privetVertex, privetSurface, { alphaToCoverage: true, mask: privetShadow })
   const glass = sheetGlass(),
     transfer = nearMap(U)
   let live = new Map()
@@ -72,7 +74,11 @@ export function streetDetail(mat) {
           const clear = tag === 'streetGlass'
           // These tiles are fixed to their foundations. Their visibility
           // envelope only needs the allowance for the cloth and foliage.
-          const ob = trimBatch(mesh(g, clear ? glass : mat, 0), level ? 3.9 : 9.8, level ? 0.376 : 0.913)
+          const ob = trimBatch(
+            mesh(g, clear ? glass : tag === 'privet' ? leaves : mat, 0),
+            level ? 3.9 : 9.8,
+            level ? 0.376 : 0.913,
+          )
           if (!clear) ob.layers.enable(1)
           const limit = level ? 76 : 211,
             fastLimit = level ? 28 : 115

@@ -1,3 +1,4 @@
+import { clippings } from './clippings.js'
 import { border } from './borders.js'
 // Private thresholds fill the distance between the front steps and
 // the public walk. The gate follows the offset door and the lower
@@ -22,48 +23,13 @@ function room(b, p, x, z, thick = 0) {
   const clear = roadEdges(p, at.x - p.x - shift(at.z), at.z - p.z)
   return clear - max(0.016, thick)
 }
-function hedgerow(B, b, x, z, w, d, h, c, stonework, r, fine) {
+function hedgerow(B, b, x, z, w, d, h, c, stonework, fine) {
   const range = min(27, max(2, round(w / 0.414)))
   const left = x - 0.5 * w,
     base = contour(b, left, z)
   const dh = contour(b, x + 0.5 * w, z) - base
   const y = base + dh * 0.5
-  if (fine) {
-    // Individual clipped shoots alternate with untrimmed sprigs.
-    const groups = round(w * 3.146)
-    for (let j = 0; j < groups; j++) {
-      const u = (j + 0.25 + r() * 0.456) / groups
-      const a = left + w * u,
-        t = base + dh * u + h
-      const v = z + (r() - 0.5) * d * 0.87
-      const fall = sin(3.271 * j)
-      const f = r() * 0.115
-      const tone = leaf[(b.seed + j) % 8]
-      B.quad(
-        [a - 0.142, t - 0.112, v],
-        [a + 0.117, t - 0.177, v],
-        [a + 0.169, t + f, v + 0.08 * fall],
-        [a - 0.012, t + f + 0.044, v - 0.116],
-        tone,
-        564,
-        0.318,
-        0.194,
-        1.276,
-      )
-      B.quad(
-        [a + 0.013, t - 0.169, v - 0.149],
-        [a - 0.056, t - 0.146, v + 0.155],
-        [a + 0.146, t + f, v + 0.176],
-        [a + 0.108, t + f, v - 0.052],
-        c,
-        564,
-        0.25,
-        0.19,
-        1.093,
-      )
-    }
-    return
-  }
+  if (fine) return clippings(B, b, x, z, w, d, h, stonework, base, dh)
   if (stonework) B.box(x, y + 0.02, z, w + 0.188, 0.395, d + 0.213, stone, 61)
   const bottom = y + min(-0.213, -0.151 - 0.5 * abs(dh))
   // A bevelled silhouette with subtly unequal heights. Three broad
@@ -75,8 +41,8 @@ function hedgerow(B, b, x, z, w, d, h, c, stonework, r, fine) {
     const t = base + dh * q + h
     const v = z + cos(j * 1.617) * 0.028
     const a = left + w * q
-    const d1 = d * 0.443 + 0.037 * sin(j * 1.238)
-    const y = t + 0.026 * cos(1.537 * j)
+    const d1 = d * 0.362 + 0.032 * sin(j * 1.238)
+    const y = t - 0.071 + 0.027 * cos(1.537 * j)
     rows.push([
       [a, bottom, v + d1],
       [a, y - 0.127, v + d1],
@@ -209,7 +175,7 @@ export function gate(B, b, p, fine) {
       if (!large || d > 2.343)
         border(B, u, s === side ? patch : v - 0.67, w - 0.433, b.seed * 3 + s, large ? 0.895 : 1.177)
     }
-    if (boxwood) hedgerow(B, b, u, v, w, 0.597, h, tone, stonework, r, fine)
+    if (boxwood) hedgerow(B, b, u, v, w, 0.597, h, tone, stonework, fine)
     else rail(B, b, u, v, w, colour, metalwork, fine)
     if (s === side && b.kind !== 'courts' && b.seed % 5 !== 0) {
       delivery(B, b, c, lo - 0.218 * s, v - 0.138, fine)
@@ -230,12 +196,16 @@ export function gate(B, b, p, fine) {
 }
 export const hedgeFinish = `
 if(m==564.){
-   float grain=noise(st*vec2(18.39,22.71));
-   float spray=noise(st*vec2(8.74,5.13));
-   float leaf=.56*spray+.57*grain+.18*noise(st*55.);
-   float face=smoothstep(.651,.764,leaf);
-   c*=.347+.626*leaf+.531*face;
-   c+=vec3(.113,.091,.027)*face*(.474+grain);
+   vec3 hedgeWorld=vPos+eye;
+   vec2 branch=(hedgeWorld.xz*.447+hedgeWorld.y*vec2(.615,-.213));
+   vec2 leaf=st+fract(branch*.314);
+   float spray=noise(branch*vec2(7.74,9.71));
+   float grain=noise(leaf*vec2(27.92,34.4));
+   float scatter=.814*spray+.419*grain+.251*noise(leaf*65.);
+   float opening=smoothstep(.693,1.087,scatter);
+   c*=.449+.441*scatter+.344*opening;
+   c+=vec3(.034,.047,.019)*grain*opening;
+   c=mix(c,foliage(c,hedgeWorld),.522);
 }
 `
 

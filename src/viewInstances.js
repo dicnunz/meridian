@@ -1,3 +1,4 @@
+import { leaderHeight } from './valley/leader.js'
 import { visibleRepeat } from './repetition.js'
 import { InstancedBufferGeometry, Sphere, DynamicDrawUsage } from 'three'
 import { R } from './land.js'
@@ -47,6 +48,11 @@ function clipper(src, kind, tiles, origin, pier) {
   // Quayside casts share one location in harbour coordinates. The largest
   // of the three scaling factors bounds the whole design around its pivot,
   // including yaw, roll and pitch. Reserve room for fabric and moving doors.
+  // The leader curve is monotone for every managed crown. The
+  // bottom of the trunk stays fixed. Shift the sphere centre and
+  // extend its radius by half the additional height of the top.
+  const adjust = kind === 'sapling' && src.attributes.adjust.array
+  const crown = adjust ? 0.5 * leaderHeight(high, 0, 1) : 0
   const width = pier && src.attributes.axis.array,
     height = pier && src.attributes.clay.array
   const out = new InstancedBufferGeometry()
@@ -87,10 +93,11 @@ function clipper(src, kind, tiles, origin, pier) {
         : local
           ? 1
           : Math.abs(factors[scale.itemSize * i + at])
-      const y = coords[k + 1] + yShift * factor
+      const extra = adjust ? (Math.abs(adjust[k + 2]) - 1) * crown : 0
+      const y = coords[k + 1] + yShift * factor + extra
       const a = (coords[k] + x0) / R
       sphere.center.set((R - y) * Math.sin(a), R - eye.y - (R - y) * Math.cos(a), coords[k + 2] + z0)
-      sphere.radius = pier ? (baseSize * 1.006 + pier) * factor + 0.23 : baseSize * factor + pad
+      sphere.radius = pier ? (baseSize * 1.006 + pier) * factor + 0.23 : baseSize * factor + pad + extra
       // A walking body can bend a blade around its toe. Widen only
       // within reach, where displacement is larger than the normal wind.
       if(kind==='marsh'&&sphere.center.lengthSq()<69)sphere.radius+=factor*.917

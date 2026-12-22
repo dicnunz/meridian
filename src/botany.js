@@ -1,3 +1,4 @@
+import { limbHeight } from './valley/leader.js'
 import { twigLight, againstLight, treeRange } from './overstory.js'
 import { treeStock } from './crown.js'
 import * as T from 'three'
@@ -24,6 +25,7 @@ function closeMaterial() {
   return shader(
     twigLight +
       treeRange +
+      limbHeight +
       `
     attribute vec2 info;
     attribute vec4 plant,adjust;
@@ -34,7 +36,9 @@ function closeMaterial() {
       vec3 p=position*plant.w;
       vec3 norm=normal;
       mat2 spin=mat2(adjust.y,adjust.x,-adjust.x,adjust.y);
-      p.x*=adjust.z;norm.x*=adjust.z;
+      float flip=sign(adjust.z), lift=abs(adjust.z)-1.;
+      p.y+=leaderRise(position.y,lift);
+      p.x*=flip;norm.x*=flip;
       p.xz=spin*p.xz;norm.xz=spin*norm.xz;
       fade=changeover(plant.xyz);
       if(fade>.999){gl_Position=vec4(2.,2.,2.,1.);return;}
@@ -58,6 +62,7 @@ function closeMaterial() {
         p.y-=.22*(1.-smoothstep(.0,.019,position.y));
         float light=.59+.46*max(.0,facing)+.074*norm.y;
         st=uv*plant.w;
+        st.y+=leaderRise(position.y,lift);
         scatter=vec3(1.09,1.027,.97)*light;
       }
       project(plant.xyz+p);

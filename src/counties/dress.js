@@ -1,3 +1,4 @@
+import { hedgeMesh } from './clippings.js'
 import { streetside } from '../ribbon/stock.js'
 import { subdivision, ribbonTile } from '../ribbon/town.js'
 import { departments } from '../downtown/licenses.js'
@@ -110,5 +111,10 @@ export function dressTile(i, j, a, b, detail, Builder = StreetBatch) {
   }
   const parts = g ? [[g, null, detail ? 'porches' : 'verandas']] : []
   if (glass?.p.length) parts.push([glass.build(), null, 'streetGlass'])
+  if (B.leafy) {
+    const hedge = hedgeMesh(B)
+    if (Builder === StreetBatch) precut(hedge, 3.9)
+    parts.push([hedge, null, 'privet'])
+  }
   return parts
 }
