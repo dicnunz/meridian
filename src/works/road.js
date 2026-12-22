@@ -13,7 +13,9 @@ export function serviceWay(g,distant=false){
  function cross(section,dist,lift=.0){
    let x=section.x-section.v*dist,z=section.z+section.u*dist
    if(section.s<5)x+=Math.max(0,(1-section.s/5))*(shift(z)-shift(section.z)+.09)
-   let h=ground(x,z)-shoreline.y+.071+.021*Math.max(0,1-Math.abs(dist)/section.width)+lift
+   const crown=.071+.021*Math.max(0,1-Math.abs(dist)/section.width)
+   const blend=Math.min(1,(factoryWay.at(-1).s-section.s)/2.763)
+   let h=ground(x,z)-shoreline.y+.053+(crown-.053)*blend+lift
    return [x-shoreline.x,h,z-shoreline.z]
  }
  function strip(a,b,u,v,mat,lift){

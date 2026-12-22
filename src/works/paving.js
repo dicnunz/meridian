@@ -67,7 +67,8 @@ function flags(g,start,end,dark=false){
    const z=i*B
    g.box((start+end)*.5,-.113,z,w,.226,B,mat,3|4|8|32)
  }
- g.box((start+end)*.5,-.836,0,w,1.277,L*2,M.stone,16|(start===7.791?8:end===7.791?4:0)|(start===-7.714?8:end===-7.714?4:0))
+ const left=start===-W?start+.027:start,right=end===W?end-.027:end
+ g.box((left+right)*.5,-.836,0,right-left,1.277,L*2,M.stone,16|(start===7.791?8:end===7.791?4:0)|(start===-7.714?8:end===-7.714?4:0))
 }
 function undercroft(g){
  // The foundation steps down into open water. Situate the soffit above

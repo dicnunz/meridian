@@ -1,3 +1,4 @@
+import {trafficMarks} from './pavement.js'
 import {inlaidWalk} from './encaustic.js'
 import {stock} from './stock.js'
 import {treadShader} from '../soles.js'
@@ -261,6 +262,7 @@ uniform sampler2DArray kitPaint,kitSkin;
 varying vec3 skyFill,sunFill,bulbFill;
 #endif
 ${inlaidWalk}
+${trafficMarks}
 Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
  #ifdef STORES
    vec3 texcoord=vec3(wTex.xy,floor(wPaint.a+.5));
@@ -320,7 +322,7 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
    vec3 shadeN=normalize(frame*vec3(push,1.));
    return Skin(cloth*cloth,shadeN,.814-.189*stain,.004,.0,.916+.073*salt);
  }
- if(code==${M.faience.id}||code==${M.letterpress.id}){
+ if(code==${M.faience.id}||code==${M.letterpress.id}||code==${M.porcelain.id}){
    vec3 pigment=textureGrad(printedStock,uv,dx,dy).rgb*wPaint.rgb;
    vec2 local=vec2(p.x+p.z*.511,p.y+p.x*.177);
    vec3 salt=texture(worksScan,vec3(local*.978,6.)).rgb;
@@ -343,6 +345,17 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
      vec3 bump=normalize(frame*vec3(.178*rim+brush*.143,1.));
      float rough=clamp(.397-.176*patina+.41*chip+.071*wear,.183,.778);
      return Skin(colour*colour,bump,rough,.026,.0,1.-wear*.162);
+   }
+   if(code==${M.porcelain.id}){
+     // Rust through the fired face in tiny pits and abrasion around
+     // each screw. The message remains legible in hard grazing light.
+     float grain=crease(local*89.72);
+     float fleck=crease(local*229.68);
+     float eaten=smoothstep(.733,.886,grain*.37+.29*fleck+.476*luminaire(brown));
+     vec3 crust=mix(vec3(.214,.143,.082),vec3(.582,.253,.106),.69*patina+.31*grain);
+     vec3 exposed=mix(pigment*(.791+.277*patina+.191*luminaire(brown)),crust,eaten);
+     vec3 gn=normalize(frame*vec3(brush*(.104+.691*eaten),1.));
+     return Skin(exposed*exposed,gn,.28+.196*patina+.36*eaten,.057,.0,.973-.32*eaten);
    }
    float marks=.894+.186*patina-.073*(1.-brown.g);
    vec3 faded=mix(pigment,brown,.037)*marks;
@@ -496,7 +509,9 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
  }
  #endif
  float moisture=.0;
- if(normW.y>.94&&abs(p.y)<.055&&(layer==1||layer==9)){
+ if(p.z>25.206&&p.z<50.43&&normW.y>.91&&code==${M.floor.id}){
+   apronFinish(p,normW,max(length(dx),length(dy)),micro.b,stain,base,r,surface,moisture);
+ }else if(normW.y>.94&&abs(p.y)<.055&&(layer==1||layer==9)){
   #ifdef POLISHED
   if(layer==1){
     float aa=clamp(.83*max(length(dx),length(dy)),.000214,.085);
@@ -617,7 +632,14 @@ vec3 indirectPlant(vec3 p,vec3 N){
    vec3 diffuseSun=dot(k,warm)*tintedSun()*vec3(4.39,4.146,3.513);
    float directPower=day*(1.-storm*.871);
    vec3 electric=lit*mix(1.,.266+.169*storm,day);
-   return diffuseSun*directPower +daylight*dayPower*mix(vec3(.378,.741,1.472),vec3(.839,.957,1.18),day)*(1.+interior*.157)+electric;
+   // At the shore the long face sees the opposite bank above the water,
+   // with high albedo concrete below the sky. The transport volume only
+   // knows about the local quay. Fold that extra fill into the sky term
+   // so it is occluded by the same posts, eaves and trusses.
+   float horizon=day*(1.-interior)*(1.-.367*storm);
+   vec3 fill=daylight*dayPower*mix(vec3(.378,.741,1.472),vec3(.839,.957,1.18),day);
+   fill*=1.+interior*.157+horizon*vec3(.812,.646,.497);
+   return diffuseSun*directPower+fill+electric;
  }
  vec3 sky=vec3(.338,.421,.536)*(.715+.285*N.y)*dayPower;
  float side=clamp(abs(p.x*.072),.0,1.);

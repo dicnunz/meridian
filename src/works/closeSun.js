@@ -7,7 +7,8 @@ import {chooseSet} from './locker.js'
 // on a short, world-stabilised section. Keeping sash and roof shadows
 // on the broad source preserves their penumbra on the surfaces below.
 const fittings=new Set(['watchOffice','drill','switchgear','lockers','electrics','delivery','instruments',
-  'windfallSouth','windfallNorth','lighting','dropCord','raceScreens','workshop','repairLine','toolSteel','unloading','stores','wiping','steps','fenders'])
+  'windfallSouth','windfallNorth','lighting','dropCord','raceScreens','workshop','repairLine','toolSteel','unloading','stores','wiping','steps','fenders',
+  'entrance','gullies','screen','porte','dispatch','pipework','consignment','dressing'])
 export function closeSun(u,scene,objects,depth,size){
  const extent=3.15,grid=2*extent/Math.max(1,size)
  const bias=new T.Matrix4().makeScale(.5,.5,.5).setPosition(.5,.5,.5)
@@ -15,7 +16,7 @@ export function closeSun(u,scene,objects,depth,size){
  const last=new T.Vector3(1e4,0,0),direction=new T.Vector3()
  const offset=new T.Vector3(),basis=new T.Vector3()
  const eligible=objects.filter(o=>o.userData.options.custody||fittings.has(o.name))
- const relevant=eligible.filter(o=>!['lighting','raceScreens','delivery','fenders','windfallNorth','windfallSouth'].includes(o.name))
+ const relevant=eligible.filter(o=>!['lighting','raceScreens','delivery','fenders','windfallNorth','windfallSouth','dressing'].includes(o.name))
  const tested=new Set(eligible)
  const clip=new T.Frustum(),pm=new T.Matrix4()
  const stats={visits:0,passes:0,draws:0}
@@ -40,7 +41,7 @@ export function closeSun(u,scene,objects,depth,size){
    // In particular the first frame may open in a different building.
    u.closeRadius.value=0
    u.toolSun.value=u.quaySun.value
-   if(!size||u.day.value<=.0001||Math.abs(eye.z)>32||eye.y>8)return false
+   if(!size||u.day.value<=.0001||eye.z< -32||eye.z>43||eye.y>8)return false
    if(!relevant.some(o=>o.geometry.boundingBox?.distanceToPoint(eye)<3.94))return false
    if(!target){
      const depthTexture=new T.DepthTexture(size,size,T.UnsignedIntType)

@@ -1,3 +1,5 @@
+import {border} from './verges.js'
+import {bedHeight} from './folio.js'
 import {crop} from './sections.js'
 import {stationShadow} from './sun.js'
 import {eyeBox,spaceForMotion,roomMirror} from './sight.js'
@@ -18,7 +20,7 @@ import {scanArray,plateImage,apparatus} from './scans.js'
 import {shoreline} from './bounds.js'
 import {Casting} from './casting.js'
 import {M,colour} from './material.js'
-import {apron} from './paving.js'
+import {slab} from './ramp.js'
 import {ground} from '../land.js'
 import {texturePlan} from '../texturePlan.js'
 
@@ -58,7 +60,7 @@ export function preparePlant(){
  const url=n=>files[n]
  const u=Object.assign(worksUniforms(),{clock:U.clock,civicHour:U.civicHour,sun:U.sun,day:U.day,gold:U.gold,storm:U.storm})
  const loaded=Promise.all([job(),scanArray(url,plan.level),plateImage(url,plan.level),apparatus(url,plan.level),
-   plateImage(url,Math.min(1,plan.level),'folio',2048),decodeBanks(url,sheet,null,u)])
+   plateImage(url,Math.min(1,plan.level),'folio',2048,bedHeight),decodeBanks(url,sheet,null,u)])
  return async()=>{
   const [result,scans,plates,tools,leaves]=await loaded
   Object.assign(u,tools)
@@ -68,23 +70,17 @@ export function preparePlant(){
   spawn(result.parts,u,plan)
  }
 }
-function taper(g){
-  const {x,y,z}=shoreline
-  for(let i=0;i<36;i++){
-    const a=apron.west+(apron.east-apron.west)*i/36,b=apron.west+(apron.east-apron.west)*(i+1)/36
-    const h=x0=>ground(x+x0,z+50.43)+.053-y
-    g.face([a,0,apron.bottom],[a,h(a),50.43],[b,h(b),50.43],[b,0,apron.bottom],M.floor)
-    if(i===0||i===35){
-      const l=i?b:a
-      g.face([l,-3.412,apron.bottom],[l,0,apron.bottom],[l,h(l),50.43],[l,-3.412,50.43],M.stone)
-    }
-  }
-}
 function quayLanding(){
  const g=new Casting()
- g.batch('roadLanding',{noBake:true,siding:true},()=>taper(g))
  serviceWay(g)
- return g.finish()[0]
+ border(g,(x,z)=>ground(shoreline.x+x,shoreline.z+z)-shoreline.y)
+ // The road surface should never cast the shadow of the distant
+ // substitute onto its own high-detail surface.
+ g.batch('hillside',{proxy:true,deckOnly:true},()=>{
+   slab(g)
+   serviceWay(g,true)
+ })
+ return g.finish()
 }
 // A low-resolution silhouette is visible on the drive down the hill.
 // The detailed model is a continuous object on the same foundations.
@@ -92,8 +88,6 @@ function silhouette(){
  const g=new Casting()
  const brick=colour(M.masonry,0x793e2b)
  g.batch('stationDistant',{proxy:true},()=>{
-   taper(g)
-   serviceWay(g,true)
    g.box(-2.4,-2.32,4.26,36.01,4.651,72.22,M.stone,32)
    g.box(0,5.671,0,21.926,11.34,50.783,brick,32)
    g.box(0,13.189,0,7.664,5.77,50.664,M.verdigris,32)
@@ -186,7 +180,7 @@ function spawn(parts,u,plan){
   return mat
  }
  const canReflect=roomMirror(),screenBox=new T.Box3()
- parts.push(quayLanding(),silhouette())
+ parts.push(...quayLanding(),silhouette())
  for(let part of parts){
    const opts=part.options
    const key=opts.custody?'shop':opts.leaf?'leaf':opts.glass?'glass':opts.proxy?'far':opts.siding?'drive':opts.polished?'floor':opts.liquid?'water':'solid'
@@ -195,7 +189,7 @@ function spawn(parts,u,plan){
    const solid=mesh(geometry,material,opts.glass?1.77:.171)
    solid.name='Waterworks '+part.name
    const hull=spaceForMotion(geometry,opts)
-   if(opts.proxy)solid.userData.fixedShade='local'
+   if(opts.proxy&&!opts.deckOnly||opts.utility)solid.userData.fixedShade='local'
    solid.userData.bays=(eye,fast,frustum,sphere)=>{
      // The game frustum is in the tangent frame at the eye. Geometry
      // remains local to the intake for material and light precision.
@@ -205,7 +199,7 @@ function spawn(parts,u,plan){
      // shell casts there. The actual moving machinery and every leaf
      // have their own projection, including on the apron outside.
      const ocean=U.mirroring.value,far=rr>216*216||ocean
-     const casts=opts.proxy&&!ocean&&rr<(fast?159*159:195*195)
+     const casts=((opts.proxy&&!opts.deckOnly)||opts.utility)&&!ocean&&rr<(fast?159*159:195*195)
      let mask=casts?(fast?8:2):0
      if(rr<=2430*2430&&!!opts.proxy===far){
        if(frustum.intersectsBox(eyeBox(screenBox,dx,dy,dz,hull))&&crop(geometry,frustum,true,dx,dy,dz))mask|=1

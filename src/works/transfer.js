@@ -40,7 +40,7 @@ export function orthographicSun(size=3072){
  depth.name='Foundry sun'
  depth.compareFunction=T.LessEqualCompare
  depth.magFilter=depth.minFilter=T.LinearFilter
- const center=new T.Vector3(-2.4,6,2.1),point=new T.Vector3()
+ const center=new T.Vector3(-2.4,6,6.31),point=new T.Vector3()
  const bias=new T.Matrix4().makeScale(.5,.5,.5).setPosition(.5,.5,.5)
  function fit(dir,u){
    cam.position.copy(center).addScaledVector(dir,88)
@@ -48,7 +48,7 @@ export function orthographicSun(size=3072){
    cam.updateMatrixWorld()
    let x=0,y=0
    for(let i=0;i<8;i++){
-     point.set(i&1?19:-25,i&2?18:-6,i&4?41:-34)
+     point.set(i&1?19:-25,i&2?18:-6,i&4?51:-34)
      point.applyMatrix4(cam.matrixWorldInverse)
      x=Math.max(x,Math.abs(point.x));y=Math.max(y,Math.abs(point.y))
    }

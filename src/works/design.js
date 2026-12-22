@@ -1,3 +1,7 @@
+import {incline} from './ramp.js'
+import {stores} from './receiving.js'
+import {civic} from './civic.js'
+import {lodge} from './gates.js'
 import {inventory} from './inventory.js'
 import {pressureLine} from './line.js'
 import {gravelField} from './scree.js'
@@ -34,6 +38,10 @@ export function construct(){
  typography(g)
  circuits(g)
  rails(g)
+ lodge(g)
+ civic(g)
+ stores(g)
+ incline(g)
  gantry(g)
  benches(g)
  pressureLine(g)

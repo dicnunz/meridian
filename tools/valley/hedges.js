@@ -69,7 +69,7 @@ for(let j=0;j<data.length;j+=stride){
 let hubs=0
 for(let s of factoryWay.slice(2,-1))for(let d=-3;d<3;d+=.1){
  const x=s.x-s.v*d,z=s.z+s.u*d
- assert(sidingLift(x,z)>.07)
+ assert(sidingLift(x,z)>.052)
  hubs++
 }
 console.log('lane tests',hubs,'support',number,'absolute mean vertical error',mean/number,'peak',peak)

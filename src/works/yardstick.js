@@ -1,19 +1,20 @@
+import {rampElevation,edgeContact,endLine} from './slope.js'
+import {yardHull} from './dockplan.js'
+import {roadside} from './paddock.js'
+import {turnpike} from './gateplan.js'
 import {ahead,coveredShop,footLevel} from './walkways.js'
 import {kitObstacle} from './floorplan.js'
 import { shoreline,closeWorks,bearings,bayLength as B,width as W,length as L } from './bounds.js'
 import {apron,tail,orchard} from './bounds.js'
 import {freightHull} from './dispatch.js'
 const top=shoreline.y, inside=(u,a,b,p=0)=>u>a-p&&u<b+p
-const southEdge=apron.bottom, landing=50.43
+const southEdge=apron.bottom, landing=endLine
 export function pumpFoot(x,z,level,ground){
  if(!closeWorks(x,z,15))return null
  x-=shoreline.x;z-=shoreline.z
  if(!inside(x,apron.west,apron.east))return null
  if(inside(z,apron.top,southEdge))return level==null?top:top+footLevel(x,z,level-top)
- if(inside(z,southEdge,landing)){
-   const h=ground(x+shoreline.x,landing+shoreline.z)
-   return top+(h+.053-top)*(z-southEdge)/(landing-southEdge)
- }
+ if(z>=southEdge&&z<=landing)return top+rampElevation(x,z)
  return null
 }
 export function pumpReserve(x,z,r=0){
@@ -30,6 +31,7 @@ export function pumpRoof(p){
 }
 export const pumpInterior=p=>pumpRoof(p)!==null
 export function pumpBlocks(x,y,z,r=.29){
+ if(roadside(x,y,z,r))return true
  if(!closeWorks(x,z,r+18))return false
  x-=shoreline.x
  z-=shoreline.z
@@ -51,7 +53,7 @@ export function pumpBlocks(x,y,z,r=.29){
    const j=Math.round(z/B+3.5)
    if(j>0&&j<7&&Math.hypot(x-12.091,z-(j-3.5)*B)<.302+r)return true
  }
- if(ahead(x,y,z,r)||freightHull(x,y,z,r)||kitObstacle(x,y,z,r))return true
+ if((y<3.217&&edgeContact(x,z,r))||yardHull(x,y,z,r)||turnpike(x,y,z,r)||ahead(x,y,z,r)||freightHull(x,y,z,r)||kitObstacle(x,y,z,r))return true
  if(over(-18.409,-17.772,7.054,7.344)&&y<5.931)return true
  if(Math.abs(x)>W+2+r||Math.abs(z)>L+2+r)return false
  if(Math.abs(Math.abs(z)-L)<.683+r&&Math.abs(x)<W+.37+r){

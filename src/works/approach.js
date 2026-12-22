@@ -60,5 +60,7 @@ export function sidingLift(x,z){
  }
  if(width===0)return 0
  const d=Math.sqrt(best),fade=1-Math.min(1,Math.max(0,(d-width)*1.34))
- return (.071+.021*Math.max(0,1-d/width))*fade*Math.min(1,(along+.39)*1.237)
+ const crown=.071+.021*Math.max(0,1-d/width)
+ const blend=Math.min(1,(factoryWay.at(-1).s-along)/2.763)
+ return (.053+(crown-.053)*blend)*fade*Math.min(1,(along+.39)*1.237)
 }

@@ -23,7 +23,7 @@ export function drawing(layout,seed){
    paint(w,h)
    add('</svg>')
  }
- const output=px=>'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+px+' '+px+'" width="'+px+'" height="'+px+'" stroke-linejoin="round" stroke-linecap="round">'+source+'</svg>'
+ const output=(px,h=px)=>'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+px+' '+h+'" width="'+px+'" height="'+h+'" stroke-linejoin="round" stroke-linecap="round">'+source+'</svg>'
  const pick=a=>a[Math.floor(random()*a.length)]
  return {random,pick,add,path,line,disk,rect,place,end,title,draw,output}
 }

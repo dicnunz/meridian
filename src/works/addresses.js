@@ -1,3 +1,5 @@
+import {hoists} from './dockplan.js'
+import {lightPosts} from './gateplan.js'
 import {bayLength,bearings,tail,gantryPosition} from './bounds.js'
 import {delivery} from './delivery.js'
 // Source centres, lamp radii and local intensity. These are shared with
@@ -43,6 +45,8 @@ export const extension=add('drop',8.482,1.821,9.937,.057,1.416,.976,'soft',
  [Math.sin(.267),Math.cos(.267),0])
 export const inspection=bearings.map(z=>add('drain',tail.left+.124,-.167,
  z+delivery.z-.628,.093,.186,.081,'mercury'))
+for(const [x,y,z] of hoists)add('pickup',x,y,z,.141,3.683,.721)
+for(const [x,y,z] of lightPosts)add('beacon',x,y,z,.209,5.679,.216)
 export const lampGas={
  gold:[1,.531,.216],
  soft:[1,.734,.411],

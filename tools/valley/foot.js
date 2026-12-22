@@ -1,3 +1,4 @@
+import {factoryWay,sidingLift} from '../../src/works/approach.js'
 import {shoreline,loft} from '../../src/works/bounds.js'
 import {annex} from '../../src/works/walkways.js'
 // Issue actual forward/backward and run controls to the game. Only the
@@ -12,7 +13,18 @@ const desk=[[4.161,21.66],[-12.943,21.637],[annex.office,16.924],
  [4.762,-27.9],[4.73,-21.61],[4.691,21.66]]
 const terrace=[[-15.721,1.14],[-15.719,14.413,loft],[-13.328,14.48,loft],
  [-13.411,3.82,loft],[-15.71,3.862,loft],[-15.71,-14.451,loft],[annex.north,-14.425,loft],[annex.north,-1.447]]
-export const marches={lap,desk,terrace}
+const receiving=[[4.629,25.097],[3.922,29.739],[-7.901,29.843],[-13.448,28.421],
+ [-15.699,28.479],[-15.712,32.663],[-13.578,32.735],[-13.573,38.018],[-13.58,40.213]]
+const apron=[[-19.552,25.87],[-19.569,36.978],[-17.682,37.538],[-6.016,37.589],
+ [-1.246,32.676],[1.639,32.699],[2.602,38.791],[7.352,38.572],[7.398,31.041],
+ [12.498,31.384],[12.372,24.503],[12.621,19.484]]
+const approach=[]
+for(let j=4;j<=88;j+=4){
+ const a=factoryWay[j],x=a.x-.665*a.v,z=a.z+.665*a.u
+ approach.push([x-shoreline.x,z-shoreline.z,{lift:sidingLift(x,z)}])
+}
+approach.push([4.77,39.719],[4.779,32.947],[4.74,25.085],[4.679,19.246])
+export const marches={lap,desk,terrace,receiving,apron,approach}
 export async function walkTest(page,fast=false){
  const data=await page.evaluate(({shoreline:S,walks,fast})=>{
    const {p,keys,landAt,move,blocked}=check
@@ -26,7 +38,8 @@ export async function walkTest(page,fast=false){
      let frames=0,path=0,grounded=0,highest=0,change=0,delta=0,log=[],ok=true
      const t0=performance.now()
      for(let j=1;j<route.length&&ok;j++){
-       const [x,z,y=0]=route[j]
+       const [x,z,level=0]=route[j]
+       const y=typeof level==='object'?check.ground(x+S.x,z+S.z)+level.lift-S.y:level
        const start=pt()
        const distance=()=>Math.hypot(p.x-x-S.x,p.z-z-S.z)
        const limit=distance()/1.21+3

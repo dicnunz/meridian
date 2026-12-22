@@ -134,7 +134,7 @@ export function sideWindow(g,i,east){
  const doorWidth=sf?3.41:3.19,doorHeight=sf?3.94:3.29
  const sill=landing?7.247:sf?4.279:ground
  const leg=B*.5-r
- for(const t of sides)g.box(t*(r+leg/2),cap*.5,0,leg,cap,.636,mat,t>0?4:8)
+ for(const t of sides)g.box(t*(r+leg/2),(cap-.118)*.5,0,leg,cap+.118,.636,mat,t>0?4:8)
  if(landing){
   const h=6.954,w=1.123
   g.box(0,(loft-.112)*.5,0,2*r,loft-.112,.636,mat,12)
