@@ -1,3 +1,4 @@
+import {parcelSections} from './partition.js'
 import {windowGroups} from './sight.js'
 import {library} from '../archive.js'
 import {stockRoom} from './locker.js'
@@ -15,7 +16,9 @@ export function constructPlant(packet){
  if(!matches)throw Error('Rebuild Haven irradiance before using the edited drawings')
  const parts=[],buffers=[]
  let bytes=0
- for(let {name,indices,data,options} of windowGroups(verdure(geometry))){
+ for(let part of windowGroups(verdure(geometry))){
+  parcelSections(part)
+  const {name,indices,data,options}=part
   parts.push({name,indices,data,options})
   buffers.push(data.buffer)
   if(indices)buffers.push(indices.buffer)

@@ -79,5 +79,6 @@ export function stockRoom(words,where=kit){
 }
 export function chooseSet(geometry,detail){
  const level=geometry.userData.levels
+ if(level)geometry.userData.bank=detail
  if(level)geometry.setDrawRange(detail===2?level[0]+level[1]:detail===1?level[0]:0,level[detail])
 }

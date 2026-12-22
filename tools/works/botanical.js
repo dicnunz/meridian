@@ -26,13 +26,14 @@ for(let [j,part] of one.entries()){
    if(a[15]<0)assert(a[1]>0&&a[1]<.019&&a[9]===0)
  }
  num+=n
- for(let rich of [false,true]){
+ for(let rich of part.options.blade?[false,1,true]:[false,true]){
    detailLeaf(g,rich)
    const {start,count}=g.drawRange,indices=g.index.array
    for(let k=start;k<start+count;k+=3){
      const [a,b,c]=Array.from(indices.subarray(k,k+3),i=>new Vector3().fromBufferAttribute(pos,i))
      assert(b.sub(a).cross(c.sub(a)).z>0,'backwards or degenerate leaf triangle')
    }
+   if(rich===1)continue
    if(rich)full+=n*count/3
    else light+=n*count/3
  }

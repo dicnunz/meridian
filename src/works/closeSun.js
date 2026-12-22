@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {crop} from './sections.js'
 import {chooseSet} from './locker.js'
 
 // The site projection shares a texel across several centimetres at a
@@ -14,8 +15,9 @@ export function closeSun(u,scene,objects,depth,size){
  const last=new T.Vector3(1e4,0,0),direction=new T.Vector3()
  const offset=new T.Vector3(),basis=new T.Vector3()
  const eligible=objects.filter(o=>o.userData.options.custody||fittings.has(o.name))
- const relevant=eligible.filter(o=>!['lighting','raceScreens','delivery','fenders'].includes(o.name))
+ const relevant=eligible.filter(o=>!['lighting','raceScreens','delivery','fenders','windfallNorth','windfallSouth'].includes(o.name))
  const tested=new Set(eligible)
+ const clip=new T.Frustum(),pm=new T.Matrix4()
  const stats={visits:0,passes:0,draws:0}
  let target
  function fit(eye,sun){
@@ -54,13 +56,15 @@ export function closeSun(u,scene,objects,depth,size){
    u.closeRadius.value=1/size
    if(last.distanceToSquared(eye)<.34&&direction.distanceToSquared(sun)<3.1e-8)return false
    fit(eye,sun)
+   clip.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
    const states=[]
    for(const o of objects){
-     states.push([o.visible,o.material,o.geometry.drawRange.start,o.geometry.drawRange.count])
+     states.push([o.visible,o.material,o.geometry.drawRange.start,o.geometry.drawRange.count,o.geometry.userData.bank])
      o.visible=tested.has(o)&&o.geometry.boundingBox.distanceToPoint(eye)<6.2
      if(o.visible){
        o.material=depth
        if(o.userData.options.custody)chooseSet(o.geometry,0)
+       o.visible=crop(o.geometry,clip)
      }
    }
    const old=renderer.info.render.calls
@@ -73,7 +77,8 @@ export function closeSun(u,scene,objects,depth,size){
      last.copy(eye)
    }finally{
      objects.forEach((o,i)=>{
-       const [visible,material,start,count]=states[i]
+       const [visible,material,start,count,bank]=states[i]
+       o.geometry.userData.bank=bank
        o.visible=visible
        o.material=material
        o.geometry.setDrawRange(start,count)

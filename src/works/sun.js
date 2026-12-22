@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {fullRange} from './sections.js'
 import {chooseSet} from './locker.js'
 import {detailLeaf} from './leaves.js'
 
@@ -24,6 +25,7 @@ export function stationShadow(shadow,u,local,objects,depth,leafDepth,level){
      if(!o.visible)continue
      if(a.leaf)detailLeaf(o.geometry,false)
      if(a.custody)chooseSet(o.geometry,near?1:2)
+     else fullRange(o.geometry)
      o.material=a.leaf?leafDepth:depth
    }
    renderer.setRenderTarget(buffer)

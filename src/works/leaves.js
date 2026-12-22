@@ -48,12 +48,15 @@ const silver=(()=>{
  const k=shape.length/3
  shape.push(-.009,-.126,-.011,-.006,-.26,-.012,.006,-.26,-.012,.009,-.126,-.011)
  near.push(k,k+1,k+2,k+2,k+3,k)
+ const middle=[]
+ const outline=[1,3,5,8,11,12,14,16,19,21]
+ for(let i=0;i<outline.length;i++)middle.push(0,outline[i],outline[(i+1)%outline.length])
  const pos=new Float32Array(shape)
  const source=new T.BufferGeometry()
  source.setAttribute('position',new T.BufferAttribute(pos,3))
  source.setIndex(near)
  source.computeVertexNormals()
- return {points:pos,normals:source.attributes.normal.array,order:new Uint16Array(near.concat(reduced)),cut:near.length}
+ return {points:pos,normals:source.attributes.normal.array,order:new Uint16Array(near.concat(reduced,middle)),cut:near.length,medium:middle.length}
 })()
 export function hedgeGeometry(part){
  const g=new T.InstancedBufferGeometry()
@@ -63,6 +66,7 @@ export function hedgeGeometry(part){
  g.setAttribute('normal',new T.BufferAttribute(form.normals,3))
  g.setIndex(new T.BufferAttribute(form.order,1))
  g.userData.cut=form.cut
+ g.userData.medium=form.medium||0
  const groups=new T.InstancedInterleavedBuffer(part.data,16,1)
  for(const [i,key] of ['leafRoot','leafAxis','leafGuide','leafTint'].entries()){
     g.setAttribute(key,new T.InterleavedBufferAttribute(groups,4,i*4,false))
@@ -77,8 +81,9 @@ export function hedgeGeometry(part){
  return g
 }
 export function detailLeaf(geo,richly){
- const cut=geo.userData.cut
- geo.setDrawRange(richly?0:cut,richly?cut:geo.index.count-cut)
+ const {cut,medium}=geo.userData
+ if(medium&&richly===1)geo.setDrawRange(geo.index.count-medium,medium)
+ else geo.setDrawRange(richly?0:cut,richly?cut:geo.index.count-cut-medium)
 }
 
 // Wood and petioles evaluate the same field at a shared position.

@@ -1,6 +1,7 @@
 // Packing shared by the QA cameras, the habitat renderer and the light
 // solver. Local positions and normals remain unaffected by projection.
 import * as T from 'three'
+import {prepareSections} from './sections.js'
 import {stride} from './casting.js'
 export function worksGeometry(part){
  const g=new T.BufferGeometry()
@@ -13,6 +14,7 @@ export function worksGeometry(part){
    g.userData.levels=part.options.levels
    g.setDrawRange(0,part.options.levels[0])
  }
+ prepareSections(g,part.options)
  g.name=part.name
  return g
 }

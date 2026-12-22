@@ -1,3 +1,4 @@
+import {crop} from './sections.js'
 import {stationShadow} from './sun.js'
 import {eyeBox,spaceForMotion,roomMirror} from './sight.js'
 import {chooseSet} from './locker.js'
@@ -203,7 +204,7 @@ function spawn(parts,u,plan){
      const casts=opts.proxy&&!ocean&&rr<(fast?159*159:195*195)
      let mask=casts?(fast?8:2):0
      if(rr<=2430*2430&&!!opts.proxy===far){
-       if(frustum.intersectsBox(eyeBox(screenBox,dx,dy,dz,hull)))mask|=1
+       if(frustum.intersectsBox(eyeBox(screenBox,dx,dy,dz,hull))&&crop(geometry,frustum,true,dx,dy,dz))mask|=1
      }
      solid.layers.mask=mask
      solid.visible=mask!==0
@@ -220,6 +221,7 @@ function spawn(parts,u,plan){
    }
  }
  const contact=closeSun(u,local,covered,depth,[1792,1152,0][plan.level])
+ const waterView=new T.Frustum()
  const direct=stationShadow(shadow,u,local,covered,depth,leafDepth,plan.level)
  const lastPose=new T.Quaternion(),lastPosition=new T.Vector3(123,456,789)
  const aim=new T.Vector3(),eye=u.worksEye.value
@@ -259,6 +261,7 @@ function spawn(parts,u,plan){
     mirror.lookAt(aim.add(mirror.position))
     mirror.updateMatrixWorld()
     u.quayProject.value.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse)
+    waterView.setFromProjectionMatrix(u.quayProject.value)
     u.worksMirror.value=true
     eye.copy(mirror.position)
     u.basinImage.value=null
@@ -267,6 +270,7 @@ function spawn(parts,u,plan){
       o.visible=!opt.polished&&!opt.liquid
       if(opt.leaf)detailLeaf(o.geometry,false)
       if(opt.custody)chooseSet(o.geometry,fast?2:1)
+      if(o.visible)o.visible=crop(o.geometry,waterView)
     }
     renderer.getClearColor(prevColor)
     const alpha=renderer.getClearAlpha()
@@ -282,8 +286,12 @@ function spawn(parts,u,plan){
   for(const o of covered){
     if(o.userData.options.leaf){
       const near=o.geometry.boundingBox.distanceToPoint(eye)
-      const ranges=o.userData.options.blade?(fast?[6.36,4.91,3.27]:[12.7,8.9,5.11]):(fast?[12,9,6]:[21,17,10])
-      detailLeaf(o.geometry,near<ranges[plan.level])
+      const crown=!!o.userData.options.blade
+      // A closed silhouette is enough when the fine teeth subtend
+      // less than one pixel. Keep the crease and full area at all times.
+      const reach=crown?(fast?[2.47,1.8,1.23]:[4.98,3.64,2.38]):(fast?[5.47,3.74,2.43]:[9.47,6.78,4.54])
+      const middle=crown&&near<(fast?5.41:10.4)?1:0
+      detailLeaf(o.geometry,near<reach[plan.level]||middle)
     }
     if(o.userData.options.custody){
        const sphere=o.geometry.boundingSphere

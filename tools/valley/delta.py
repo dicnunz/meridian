@@ -3,6 +3,20 @@ import sys,json,pathlib,numpy as np
 from PIL import Image
 def reference(folder):
     p=pathlib.Path(folder)
+    if not (p/'report.json').exists():
+        rows={}
+        for frame in sorted(p.glob('*-cost.json')):
+            name=frame.name.removesuffix('-cost.json')
+            state=json.load(open(p/(name+'.json')))
+            assert not any(state[k] for k in ['lost','error','errorsInShader'])
+            pose=state['eye']+state['cam']+state['sun']
+            im=np.asarray(Image.open(p/(name+'.jpg')).convert('RGB'),dtype=float)
+            draws=[v for t in json.load(open(frame)) for v in t['rows'].values()]
+            calls=sum(a[0] for a in draws)
+            triangles=sum(a[1] for a in draws)
+            rows[name]=(im,triangles,calls,pose,state['timings'][-1][-1])
+        assert rows
+        return rows
     data=json.load(open(p/'report.json'))
     assert not data['errors']
     rows={}
