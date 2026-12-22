@@ -3,6 +3,7 @@
 // four intervals in each texel of an eight-tile sheet. A prefix sum runs
 // at the volume's resolution, then every solid sees its own true depth.
 import * as T from 'three'
+import {hotAir} from './scatter.js'
 const vertex=`
 varying vec2 vScreen;
 void main(){
@@ -28,9 +29,10 @@ uniform mat4 foundryFrame;
 uniform mat3 inverseFlight;
 uniform vec3 worksEye,sun;
 uniform vec4 siteMetric;
-uniform float clock;
+uniform float clock,day,storm;
 varying vec2 vScreen;
 ${shopMedium}
+${hotAir}
 float windSalt(vec2 p){
  vec3 c=fract(p.xyx*vec3(.1031,.1030,.0973));c+=dot(c,c.yzx+33.33);
  return fract((c.x+c.y)*c.z);
@@ -61,6 +63,9 @@ void main(){
  vec3 ray=1./max(vec3(.14),abs(sun));
  float front=(section*section)*${depth}.0/1024.;
  float sum=0.;
+ float daylight=day*(1.-.881*storm);
+ float artificial=.216*(1.-daylight);
+ float weight=daylight/(daylight+artificial);
  vec4 value=vec4(.0);
  for(int i=0;i<4;i++){
    float n=section+float(i+1);
@@ -74,7 +79,7 @@ void main(){
    if(m.x< -10.92)through=min(abs(m.x+14.1)+2.4,through+6.9);
    vec2 cone=solar*clamp(through,.0,18.);
    float dense=.0;
-   for(int j=0;j<QUALITY;j++){
+   if(daylight>.0001)for(int j=0;j<QUALITY;j++){
      float t=front+span*(float(j)+phase)/float(QUALITY);
      vec3 p=worksEye+D*t;
      vec3 s=a+b*t;
@@ -86,7 +91,9 @@ void main(){
      float dust=max(main*top,roomAir(p)*.817);
      dense+=dust*lo;
    }
-   sum+=sag*span*dense/float(QUALITY);
+   float gas=0.;
+   if(daylight<.9999)gas=lampDepth(m,D,span);
+   sum+=sag*mix(gas,span*dense/float(QUALITY),weight);
    value[i]=sum;
    phase=fract(phase+.381966+n*.174);
    front=back;
@@ -178,7 +185,7 @@ export function plantAtmosphere(u,width=304,height=174,quality=5,hdr=true){
  const layer=new T.ShaderMaterial({
    vertexShader:vertex,fragmentShader:phase,uniforms:{
      foundryFrame:u.foundryFrame,quaySun:u.quaySun,worksEye:u.worksEye,
-     clock:u.clock,sun:u.sun,siteMetric:u.siteMetric,hazeStep:step,inverseFlight:{value:inv}
+     clock:u.clock,day:u.day,storm:u.storm,sun:u.sun,siteMetric:u.siteMetric,hazeStep:step,inverseFlight:{value:inv}
    },defines:{...packing,QUALITY:quality},
    depthWrite:false,depthTest:false
  })

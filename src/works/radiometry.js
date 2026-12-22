@@ -1,3 +1,4 @@
+import {nightDesk,returnLine} from './scatter.js'
 import {electric} from './addresses.js'
 import {bayLength as B} from './bounds.js'
 const fixed=n=>Number(n).toFixed(4)
@@ -7,6 +8,8 @@ const by=(kind,side)=>vector(electric.find(a=>a.kind===kind&&Math.sign(a.x)===si
 // diffuse exchange. Evaluate the nearest span of each power circuit,
 // using a finite bulb even when the chrome is essentially perfect.
 export const blackbody=`
+${nightDesk}
+${returnLine}
 vec3 lampRay(vec3 vector,vec3 N,vec3 V,vec3 R,float rough,vec3 f0,float width,
  float focus,float power,vec3 tint,float moving,inout vec3 bounce){
  float d2=dot(vector,vector);
@@ -37,7 +40,14 @@ vec3 sheen(vec3 p,vec3 N,vec3 V,vec3 R,float rough,vec3 f0,inout vec3 bounce){
     vec3 position=vec3(bay.xy,z)-p;
     float fade=1.-smoothstep(1.71,3.233,abs(position.z));
     vec3 tint=vec3(1.,.711,.392)*(1.-day*(.748-.129*storm));
-    return lampRay(position,N,V,R,rough,f0,.112,bay.w,bay.z*fade,tint,drive,bounce);
+    ornament=lampRay(position,N,V,R,rough,f0,.112,bay.w,bay.z*fade,tint,drive,bounce);
+    if(office&&p.z>21.21){
+       vec3 to=drawingLamp.xyz-p;
+       float angle=dot(shadeAxis,to)*inversesqrt(.001+dot(to,to));
+       float shape=smoothstep(.596,.876,angle);
+       ornament+=lampRay(to,N,V,R,rough,f0,.032,.0,drawingLamp.w*shape,tint,drive,bounce);
+    }
+    return ornament;
  }
  float interval=${fixed(B)};
  float center=floor(p.z/interval+.5);
@@ -64,6 +74,12 @@ vec3 sheen(vec3 p,vec3 N,vec3 V,vec3 R,float rough,vec3 f0,inout vec3 bounce){
     vec3 to=vec3(target.xy,z)-p;
     float fade=1.-smoothstep(4.14,7.2,abs(to.z));
     if(abs(z)<24.&&fade>.002)ornament+=lampRay(to,N,V,R,rough,f0,.097,target.w,target.z*fade,warm,drive,bounce);
+ }
+ if(p.x>.401&&p.x<3.28&&p.y<.834){
+    vec3 to=railLight(p);
+    float fade=1.-smoothstep(.917,2.442,abs(to.z));
+    vec3 cool=vec3(.661,.828,1.)*(1.-day*.72);
+    ornament+=lampRay(to,N,V,R,rough,f0,.079,.0,firstLamp.w*fade,cool,drive,bounce);
  }
  // The copper fittings below the instrument hood pick up a line
  // highlight. Only the nearest service lamp can reflect into this zone.

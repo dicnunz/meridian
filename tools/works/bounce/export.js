@@ -13,10 +13,10 @@ const stock=fs.readFileSync('assets/rigging.dat')
 const parts=construct().concat(stockRoom(new Uint16Array(stock.buffer,stock.byteOffset,stock.byteLength/2)))
 const metadata=parcelLight(parts,+size,+density)
 console.log(metadata)
-const data=new Float32Array(8+(metadata.faces+metadata.vertices)*36+electric.length*10+2+metadata.facets*3)
+const data=new Float32Array(8+(metadata.faces+metadata.vertices)*36+electric.length*13+2+metadata.facets*3)
 let f=0
 const put=(...a)=>{data.set(a,f);f+=a.length}
-put(7925,metadata.faces+metadata.vertices,metadata.size,metadata.rows,electric.length,metadata.density,metadata.area,2)
+put(7925,metadata.faces+metadata.vertices,metadata.size,metadata.rows,electric.length,metadata.density,metadata.area,3)
 const check=new Uint8Array(metadata.size*metadata.rows)
 let used=0
 for(const g of parts){
@@ -58,7 +58,7 @@ for(const g of parts){
  }
 }
 assert.equal(used,metadata.area)
-for(const p of electric)put(p.x,p.y,p.z,p.r,p.p,p.focus,...lampGas[p.kelvin],0)
+for(const p of electric)put(p.x,p.y,p.z,p.r,p.p,p.focus,...lampGas[p.kelvin],0,...(p.axis||[0,0,0]))
 put(metadata.faces,metadata.facets)
 for(const g of parts)if(g.options.custody){
  for(let i=0;i<g.options.levels[0];i++)put(metadata.faces+g.first+g.indices[i])

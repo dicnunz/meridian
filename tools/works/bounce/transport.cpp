@@ -56,7 +56,7 @@ struct Form {
  V center;
  float area;
 };
-struct Lamp{V p;float radius,power,directivity;V radiance;};
+struct Lamp{V p;float radius,power,directivity;V radiance,axis;};
 struct Transfer {
  V sky, sun, lamp;
  Transfer operator+(const Transfer b)const{return {sky+b.sky,sun+b.sun,lamp+b.lamp};}
@@ -104,7 +104,7 @@ void readSource(const string& base){
  count=readFloat(in);width=readFloat(in);height=readFloat(in);
  lamps=readFloat(in);spacing=readFloat(in);samples=readFloat(in);
  const int version=int(readFloat(in));
- if((version!=1&&version!=2)||width>8192||height>8192||count<1)throw runtime_error("bad sheet");
+ if((version<1||version>3)||width>8192||height>8192||count<1)throw runtime_error("bad sheet");
  printf("%d faces, %dx%d sheet, %d receivers, %.1f samples/metre, %d lamps, %d threads\n",
  count,width,height,samples,spacing,lamps,omp_get_max_threads());
  form.resize(count);
@@ -132,9 +132,10 @@ void readSource(const string& base){
  for(auto& e:light){
   e.p=readV(in);e.radius=readFloat(in);e.power=readFloat(in);e.directivity=readFloat(in);
   e.radiance=readV(in);readFloat(in);
+  if(version>=3)e.axis=readV(in);
  }
  startOfEquipment=count;
- if(version==2){
+ if(version>=2){
     startOfEquipment=(unsigned)readFloat(in);
     const unsigned faces=(unsigned)readFloat(in);
     // Reuse the per-vertex positions above as the actual indexed
@@ -234,6 +235,10 @@ V electricAt(const Receiver& a,unsigned seed){
    float cosine=dot(a.n,d);
    if(cosine<=0.f)continue;
    float focus=1.f-l.directivity*(1.f-clamp01(d.y));
+   if(dot(l.axis,l.axis)>.5f){
+     const float t=clamp01((dot(d,l.axis)-.596f)*3.571429f);
+     focus=1.f-l.directivity*(1.f-t*t*(3.f-2.f*t));
+   }
    float strength=cosine*focus*l.power/(d2+2.f*l.radius*l.radius);
    if(strength<.0007f)continue;
    V q=unit(cross(d,abs(d.y)>.78f?V{1,0,0}:V{0,1,0}));

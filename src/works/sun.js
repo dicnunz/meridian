@@ -30,6 +30,9 @@ export function stationShadow(shadow,u,local,objects,depth,leafDepth,level){
    renderer.render(local,cam)
  }
  function update(renderer,now,fast,d){
+   // Initialise the shared comparison texture once even on a night
+   // start. No animated silhouette is needed without a solar source.
+   if(counts.moving&&u.day.value<=.0001&&u.worksState.value.z<.5)return false
    const near=d<(nearLast?58:55)
    const refresh=nearLast!==near||dir.distanceToSquared(u.sun.value)>7.32e-8
    const hz=!near?(d>110?1.38:4.6):fast?30:75

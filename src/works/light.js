@@ -1,3 +1,4 @@
+import {stock} from './stock.js'
 import {treadShader} from '../soles.js'
 import {leafProjector,bladeColour} from './leaves.js'
 import {flumeVertex,flumeFragment} from './flow.js'
@@ -117,6 +118,7 @@ float crease(vec2 p){
 float luminaire(vec3 col){return dot(col,vec3(.231,.693,.076));}
 float pow5w(float v){float k=v*v;return v*k*k;}
 float directPlant(vec3 pos,vec3 N,float diff){
+  if(day<=.0001&&worksState.z<.5)return .0;
   float nl=lim(diff);
   float offset=(.414+1.115*sqrt(max(.0,1.-nl*nl)))*siteMetric.z;
   vec3 loc=(foundryFrame*vec4(pos+N*offset,1.)).xyz;
@@ -164,11 +166,14 @@ vec3 siteMist(vec3 rgb,vec3 p,vec3 I,float d){
  float span=min(d,52.);
  float direction=lim(dot(I,sun));
  float depth=1.-exp(-.01028*span);
- float scatter=(.168+.712*direction+1.091*pow(direction,9.))*(1.-.881*storm);
- vec3 glowIn=vec3(.035,.048,.099)*(.264+.736*day);
+ float scatter=(.168+.712*direction+1.091*pow(direction,9.));
+ float daylight=day*(1.-.881*storm);
+ vec3 energy=tintedSun()*vec3(1.158,1.091,.826)*(daylight*scatter)
+    +vec3(1.,.567,.212)*(.216*(1.-daylight));
+ vec3 glowIn=mix(vec3(.012,.026,.061),vec3(.035,.048,.099),day);
  float thickness=densityThrough(I,d);
  float optical=thickness*.0181;
- vec3 halo=(1.-exp(-optical))*tintedSun()*vec3(1.158,1.091,.826)*day*scatter;
+ vec3 halo=(1.-exp(-optical))*energy;
  return rgb*(1.-depth*.803*envelope)+envelope*(glowIn*depth+halo);
 }
 mat3 plantFrame(vec3 N,vec3 dp,vec3 dq,vec2 dx,vec2 dy) {
@@ -455,7 +460,7 @@ vec3 restoreBank(vec3 encoded){
 }
 vec3 indirectPlant(vec3 p,vec3 N){
  float interior=insideWorks(p);
- float dayPower=mix(.024,1.,day)*(1.-.286*storm);
+ float dayPower=mix(.056,1.,day)*(1.-.286*storm);
  if(worksState.y>.0&&wTex.z>.0){
    #ifdef STORES
    vec3 daylight=skyFill,warm=sunFill,lit=bulbFill;
@@ -470,7 +475,7 @@ vec3 indirectPlant(vec3 p,vec3 N){
    vec3 diffuseSun=dot(k,warm)*tintedSun()*vec3(4.39,4.146,3.513);
    float directPower=day*(1.-storm*.871);
    vec3 electric=lit*mix(1.,.266+.169*storm,day);
-   return diffuseSun*directPower +daylight*dayPower*vec3(.839,.957,1.18)*(1.+interior*.157)+electric;
+   return diffuseSun*directPower +daylight*dayPower*mix(vec3(.378,.741,1.472),vec3(.839,.957,1.18),day)*(1.+interior*.157)+electric;
  }
  vec3 sky=vec3(.338,.421,.536)*(.715+.285*N.y)*dayPower;
  float side=clamp(abs(p.x*.072),.0,1.);
@@ -518,6 +523,17 @@ void main(){
  #endif
  vec3 skyLobe=reflected*fresnel*pow(1.-.83*rough,1.23)*skin.cavity;
  vec3 c=diffuse+coat+skyLobe;
+ #ifdef STORES
+ if(code==${120+stock.taskLight.slot}){
+   vec3 center=p-drawingLamp.xyz;
+   float axial=dot(center,shadeAxis);
+   float radius=length(center-axial*shadeAxis);
+   float heat=1.-smoothstep(.033,.037,radius);
+   heat*=1.-smoothstep(.024,.036,axial);
+   float rim=smoothstep(.2,.88,-dot(N,shadeAxis))*(1.-smoothstep(.049,.06,abs(axial)));
+   c+=vec3(1.,.703,.346)*(7.251*heat+.329*rim);
+ }
+ #endif
  if(code==${M.globe.id}||code==${M.lamp.id})c+=wPaint.rgb*wPaint.rgb*vec3(5.317,4.138,3.09);
  if(worksState.z>.5){
   if(worksState.z<1.5)c=.125*(1.+N);

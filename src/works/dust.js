@@ -3,6 +3,7 @@
 // through the lattice of shadows as the air circulates.
 import * as T from 'three'
 import {pseudo} from './casting.js'
+import {closestPendant} from './scatter.js'
 import {electric} from './addresses.js'
 import {shoreline} from './bounds.js'
 export function dustGeometry(level=0){
@@ -11,20 +12,22 @@ export function dustGeometry(level=0){
  g.index=form.index
  g.setAttribute('position',form.attributes.position)
  g.setAttribute('uv',form.attributes.uv)
- const n=[8921,5924,3361][level]
+ const hall=[8921,5924,3361][level]
+ const n=hall+[1446,886,496][level]
  const count=n+electric.length
  const seeds=new Float32Array(count*4)
  const drift=new Float32Array(count*4)
  const random=pseudo(94377)
  for(let i=0;i<n;i++){
    seeds.set([(random()-.5)*19.73,.327+9.034*random(),(random()-.5)*48.13,.734+1.818*random()**3],i*4)
+   if(i>=hall)seeds.set([-17.219+5.812*random(),.614+2.687*random(),(random()-.5)*48.089],i*4)
    drift.set([random()*6.2832,.57+2.356*random(),random()*6.2832,random()],i*4)
  }
  for(let [i,v] of electric.entries()){
    const j=(n+i)*4
    // A very faint suspended glow in front of a working filament.
    seeds.set([v.x,v.y-.03,v.z,-v.r],j)
-   drift.set([v.kelvin==='soft'?1:0,v.focus,0,v.p],j)
+   drift.set([v.kelvin==='soft'?1:0,v.focus,v.kelvin==='mercury'?1:0,v.p],j)
  }
  g.setAttribute('dSeed',new T.InstancedBufferAttribute(seeds,4))
  g.setAttribute('dDrift',new T.InstancedBufferAttribute(drift,4))
@@ -33,6 +36,7 @@ export function dustGeometry(level=0){
  return g
 }
 export const fleckVertex=`
+${closestPendant}
 precision highp sampler2DShadow;
 attribute vec4 dSeed,dDrift;
 uniform vec3 worksEye;
@@ -52,7 +56,7 @@ void main(){
  float rad;
  if(dust>.0){
    vec3 q=worksEye-p;
-   if(dot(q,q)>184.||day<.014||storm>.977){
+   if(dot(q,q)>184.){
      gl_Position=vec4(4.,4.,4.,1.);return;
    }
    vec4 s=dDrift;
@@ -63,18 +67,25 @@ void main(){
    vec3 ray=p-worksEye;
    float d=length(ray);
    vec3 st=(foundryFrame*vec4(p,1.)).xyz;
-   float visible=texture(quaySun,st);
+   float visible=day>.0001?texture(quaySun,st):.0;
    float f=smoothstep(.241,.692,d)*(1.-smoothstep(6.2,12.74,d));
    float toward=clamp(dot(ray/max(.021,d),sun),.0,1.);
    float glint=.32+.68*pow(.5+.5*cos(4.112*w+s.x),2.);
    float optic=.627+.74*toward+2.37*pow(toward,6.);
    float light=f*visible*day*(1.-storm*.981)*glint*optic;
+   if(day<.999||storm>.011){
+     vec4 bulb=canopyLight(p);
+     vec3 to=bulb.xyz-p;
+     float strength=(1.-day*(1.-storm*.911))*bulb.w/(.463+dot(to,to));
+     float back=clamp(dot(normalize(to),ray/max(.024,d)),.0,1.);
+     light+=strength*f*glint*smoothstep(-.213,1.257,to.y)*(.358+.869*back*back);
+   }
    light*=.198*(.57+s.w)*dust;
    if(light<.004){gl_Position=vec4(4.,4.,4.,1.);return;}
    float screen=d*motePlane.x;
    float physical=.00197+.0012*dust;
    rad=max(screen*1.061,physical)+.0044*(1.-smoothstep(.42,1.82,d));
-   emission=mix(vec3(1.,.939,.838),vec3(1.,.758,.493),gold);
+   emission=mix(vec3(1.,.939,.838),vec3(1.,.758,.493),max(1.-day,gold));
    emission*=light*min(1.,physical/max(.0004,screen));
    p+=transpose(mat3(viewMatrix))*vec3(position.xy*rad,0.);
    fibreSize=vec3(position.xy,.0);
@@ -82,11 +93,12 @@ void main(){
    float extent=-dust;
    float d=max(.052,length(worksEye-p));
    vec3 ray=(worksEye-p)/d;
-   p+=ray*(extent*.172);
+   p+=ray*(extent*.269);
    float visibility=(1.-smoothstep(27.,47.,d))*(1.-dDrift.y*smoothstep(.08,.67,ray.y));
    float crown=dDrift.w>2.?1.:.66;
-   float amount=mix(.529,.237,day)*visibility*crown;
+   float amount=mix(.782,.237,day)*visibility*crown;
    emission=mix(vec3(1.,.493,.149),vec3(.844,.677,.431),dDrift.x)*amount;
+   emission=mix(emission,vec3(.481,.867,1.)*amount,dDrift.z);
    rad=extent*3.069;
    p+=transpose(mat3(viewMatrix))*vec3(position.xy*rad,.0);
    fibreSize=vec3(position.xy,1.);

@@ -1,9 +1,12 @@
-import {bayLength,bearings} from './bounds.js'
+import {bayLength,bearings,tail} from './bounds.js'
+import {delivery} from './delivery.js'
 // Source centres, lamp radii and local intensity. These are shared with
 // their physical fittings and the off-line irradiance calculation.
 export const electric=[]
-const add=(kind,x,y,z,r,p,focus=0,kelvin='gold')=>{
- electric.push({kind,x,y,z,r,p,focus,kelvin})
+const add=(kind,x,y,z,r,p,focus=0,kelvin='gold',axis=null)=>{
+ const fixture={kind,x,y,z,r,p,focus,kelvin,axis}
+ electric.push(fixture)
+ return fixture
 }
 for(let i=-3;i<=3;i++){
  add('pendant',5.39,7.738,i*bayLength,.316,10.68,.844)
@@ -31,6 +34,12 @@ add('office',-14.729,3.157,21.292,.25,3.845,.592,'soft')
 add('rise',-15.71,6.26,12.427,.211,5.13,.618)
 add('gate',-18.351,3.243,.085,.188,3.282,.289)
 add('gate',-18.351,3.201,-21.517,.188,3.282,.289)
+// Fitted to the enamel shade and the filament in the survey mesh.
+// The axis points from the open rim toward the socket.
+export const task=add('task',-13.24959,1.60347,23.87606,.049,.881,.975,'soft',
+ [.47114567,.87689425,.09527976])
+export const inspection=bearings.map(z=>add('drain',tail.left+.124,-.167,
+ z+delivery.z-.628,.093,.186,.081,'mercury'))
 export const lampGas={
  gold:[1,.531,.216],
  soft:[1,.734,.411],

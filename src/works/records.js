@@ -153,6 +153,62 @@ function paperRoll(g,pos,axis,length,r,shade=paper){
  for(let u of [.219,.781])g.rod(plus(pos,axis,u*length-.009),
       plus(pos,axis,u*length+.009),r+.0018,M.copper,10,true)
 }
+// A lined writing surface under the watchkeeper's drawing. Its chart
+// follows the desk rather than the irregular triangles of its carcass.
+function pad(g){
+ const hide=colour(M.cork,0x504438),bronzebar=colour(M.brass,0x93713e)
+ const jade=colour(M.enamel,0x323931)
+ const h=.804
+ g.place([-13.792,h,23.866],()=>{
+   g.accuracy(5.5,()=>{
+     g.bevel(0,-.00608,0,1.956,.01216,.876,.0025,hide,32)
+   })
+   for(let k=0;k<2;k++){
+     const x=.95-.006*k,z=.411-.006*k,t=k?.001:.0025
+     for(let s of both){
+       g.box(s*x,.00019,0,t,.00044,z*2+t,bronzebar,47)
+       g.box(0,.00019,s*z,x*2-t,.00044,t,bronzebar,47)
+     }
+   }
+   for(let x of both)for(let z of both){
+     const p=[.937*x,.00028,.397*z]
+     g.ring(p,Y,.0048,.0011,.00024,M.brass,10)
+   }
+ })
+ // A cast counterweight, thumb switch and strain relief. The cloth
+ // covered flex falls off the back of the desk toward the skirting.
+ g.place([-13.102,h,24],()=>{
+   g.lathe([0,0,0],Y,[[0,.097],[.004,.1],[.009,.102,M.brass],[.013,.102],
+     [.021,.097],[.027,.08],[.032,.031],[.036,.028,black],[.036,0,black]],jade,26)
+   g.ring([0,.018,0],Y,.099,.002,.003,bronzebar,28)
+   g.lathe([.048,.023,-.023],Y,[[0,.014],[.01,.015],[.013,.011],
+    [.014,.007,black],[.024,.006,black],[.024,0,black]],M.brass,10)
+   g.rod([.002,.01,.079],[.002,.01,.122],.008,M.rubber,9,true,.005)
+   tube(g,[[.002,.01,.12],[.018,.005,.189],[-.004,.005,.247],[-.082,.005,.314],
+     [-.096,.005,.443],[-.108,.004,.513],[-.119,-.102,.518],[-.09,-.217,.539],
+     [-.024,-.328,.553],[.094,-.364,.574],[.237,-.347,.595],[.298,-.241,.612],
+     [.31,-.099,.641],[.318,-.01,.641],[.318,.011,.686]],.0049,M.rubber,.031,7,4)
+   g.bevel(.318,.011,.733,.095,.144,.049,.006,M.cream)
+   g.rod([.318,.011,.663],[.318,.011,.72],.028,jade,10,true)
+   for(let side of both)g.rod([.318,.011+.058*side,.706],[.318,.011+.058*side,.713],.004,M.brass,8,true)
+ })
+ // A glass inkwell, its brass cap and a couple of drafting nibs.
+ g.yaw([-13.197,h,23.625],-.153,()=>{
+    g.bevel(0,.009,0,.345,.018,.113,.006,wood,32)
+    g.box(-.008,.018,0,.308,.003,.093,trim,32)
+    for(let s of both)g.box(0,.021,s*.049,.333,.011,.007,wood)
+    g.lathe([-.118,.02,0],Y,[[0,.032],[.009,.034],[.037,.033],
+      [.046,.023],[.057,.021],[.059,.025,M.brass],[.068,.025,M.brass],
+      [.073,.021,bronzebar],[.073,.0,M.brass]],ink,10)
+    for(let side of both){
+      const p=[-.037,.025,.018*side]
+      g.yaw(p,side*.077,()=>{
+        g.lathe([0,0,0],X,[[0,.005],[.011,.0058],[.013,.005,M.brass],
+           [.112,.005],[.118,.006],[.135,.004,M.zinc],[.144,.0004,M.steel]],side===1?primrose:ink,8)
+      })
+    }
+ })
+}
 function recordOffice(g){
  files(g)
  board(g)
@@ -182,12 +238,13 @@ function recordOffice(g){
  })
  // Open space at the desk for writing, with a drawing weighted at the
  // back and a scratched enamel mug.
- g.yaw([-13.798,.7935,23.877],PI,()=>{
+ pad(g)
+ g.yaw([-13.798,.8055,23.877],PI,()=>{
    const rng=pseudo(7132)
-   g.yaw([-.022,.0,.094],.044,()=>{
+   g.accuracy(6.43,()=>g.yaw([-.022,.0,.094],.044,()=>{
      g.box(0,.0,0,.746,.003,.516,M.rail)
      stamp(g,[0,.002,0],[.74,0,0],[0,0,-.467],'plan')
-   })
+   }))
    paperRoll(g,[-.195,.031,-.239],X,.716,.03)
    paperRoll(g,[-.067,.026,-.31],X,.711,.025)
    porcelain(g,[.747,.001,-.198],white,-1.07)

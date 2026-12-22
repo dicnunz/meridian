@@ -1,3 +1,4 @@
+import {returnLine,closestPendant} from './scatter.js'
 import {M} from './material.js'
 import {delivery} from './delivery.js'
 import {rates,offset} from './crank.js'
@@ -69,6 +70,42 @@ void flume(inout vec3 p,inout vec3 n,vec2 st,vec4 tint,float time){
 `
 export const flumeFragment=`
 ${mathematics}
+${returnLine}
+${closestPendant}
+const vec3 lampWhite=vec3(.597,.879,1.013);
+float coolFalloff(vec3 l){
+ return firstLamp.w*(1.-smoothstep(2.63,4.731,abs(l.z)))/(.043+dot(l,l));
+}
+// Trace the ray back to the luminous line segment. The same volume
+// appears in both refractions, the reflection and the disturbed spray.
+vec3 stripReflection(vec3 l,vec3 ray,float blur){
+ float projected=dot(l.xy,ray.xy)/max(.00001,dot(ray.xy,ray.xy));
+ vec3 d=l;
+ d.z+=clamp(ray.z*projected-l.z,-.098,.098);
+ float t=max(.0,dot(d,ray));
+ vec3 off=d-t*ray;
+ float r=.047+t*blur;
+ float a=dot(off,off)/(r*r);
+ float fade=1.-smoothstep(2.753,4.798,abs(l.z));
+ return lampWhite*(fade*exp(-a*1.157)*(.00937/(r*r)));
+}
+vec3 pendantReflection(vec3 p,vec3 R,float rough){
+ // The reflected ray can see a different span from the one overhead.
+ vec3 probe=p+R*((7.738-p.y)/max(.051,R.y));
+ vec4 lamp=canopyLight(probe);
+ vec3 d=lamp.xyz-p;
+ float len=length(d);
+ float projected=max(.0,dot(d,R));
+ vec3 off=d-projected*R;
+ float width=.123+len*(.0138+.068*rough);
+ float inv=1./(width*width);
+ float lobe=exp(-dot(off,off)*inv);
+ float edge=d.x<.0?lipLeft:lipRight;
+ float lip=p.y+(edge-p.x)*d.y/(d.x+.0001);
+ // Four engines lie between the gallery circuit and the tailrace.
+ float open=smoothstep(.0,.198,lip)*mix(.33,1.,step(.0,d.x));
+ return vec3(1.,.661,.321)*(.0298*lamp.w*inv*lobe*open);
+}
 vec3 reflectedChannel(vec3 p,vec3 R,vec3 N,float lod){
  vec3 outColor=vec3(.031,.048,.063)*(.37+.63*day);
  if(R.y<.0001)return outColor;
@@ -214,10 +251,17 @@ vec3 channelLight(vec3 p,vec3 V,vec3 N,float d,float roar,float cap){
  vec3 floor=sediment*sediment*(.166+light*(.48+.871*caustic))*vec3(.598,.96,.772);
  vec3 scatter=vec3(.011,.056,.059)*(.568+light*.971)+vec3(.004,.003,.002);
  vec3 body=mix(scatter,floor,attenuation)*(.161+.839*day);
+ vec3 toLamp=railLight(p);
+ float reach=coolFalloff(toLamp);
+ float switchOn=1.-.791*day;
+ vec3 causticLamp=vec3(.027,.125,.144)*(.43+.814*caustic);
+ body+=causticLamp*(reach*switchOn)*(1.-attenuation);
+ reflection+=stripReflection(toLamp,R,.031+.138*rough)+pendantReflection(p,R,rough)*switchOn;
  float fresnel=.055+.936*pow5w(1.-ndv);
  vec3 c=mix(body,reflection,fresnel);
  c+=vec3(.009,.005,.003)*(1.-day);
  vec3 foam=vec3(.734,.86,.875)*(.028+.254*day)*(.714+.46*nl+.393*cap)+tintedSun()*(.889*light);
+ foam+=lampWhite*(reach*.676*switchOn+.014);
  return mix(c,foam,cap);
 }
 void main(){
@@ -240,6 +284,7 @@ void main(){
    vec3 c=vec3(.081,.107,.115)*(.063+.812*day);
    c+=vec3(.923,1.,1.071)*(.138*rad+.511*glint*glint)*(.043+.837*day);
    c+=tintedSun()*light*(.124+.476*rad+glint*1.236);
+   c+=lampWhite*(coolFalloff(railLight(p))*(.192+.92*glint)*(.982-.743*day));
    c*=.613+.69*wPaint.g;
    exposePlant(c,1.,-V,d);return;
  }
@@ -283,13 +328,17 @@ void main(){
    float transmitted=step(.1,dot(T,T));
    T=mix(reflect(inside,farN),T,transmitted);
    vec3 through=spoutTrace(farPoint,T,lod+.418);
+   vec3 toLamp=railLight(p);
+   reflection+=stripReflection(toLamp,R,.027);
+   through+=stripReflection(railLight(farPoint),T,.049);
+   float local=coolFalloff(toLamp)*(1.-day*.784);
    float foam=lim(.047+.098*h.x+.179*fibre.y+.128*mist.x+free*(.421+.546*fibre.y+.134*h.y+.273*mist.y));
    float fresnel=.049+.928*pow5w(1.-lim(dot(V,N)));
    vec3 attenuation=exp(-run*vec3(2.631,1.534,.986));
    vec3 scattering=vec3(.009,.017,.016)*(.17+.83*day);
    vec3 c=mix(through*attenuation+scattering,reflection,fresnel);
    c=mix(c,vec3(.183,.21,.222)*(.092+.908*day)+tintedSun()*(.316*shine),foam*.831);
-   c+=.077*reflection;
+   c+=.077*reflection+lampWhite*local*(.055+.291*foam+.039*free);
    float glint=lim(dot(R,sun));
    c+=tintedSun()*shine*(.023+.122*lim(N.y)+pow(glint,89.)*6.74);
    exposePlant(c,1.,-V,d);return;

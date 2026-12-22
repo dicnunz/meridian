@@ -85,10 +85,34 @@ function bench(g,z){
    g.rod([.814,.097,-.426],[.814,.028,-.426],.021,M.copper,8)
  })
 }
+// Armoured porcelain strip lights in the return. Leave the surface of
+// the water clear of the brass cage even at the highest crest.
+const milk=colour(M.globe,0x97c4d4)
+function trenchLight(g,x,y,z){
+ g.place([x,y,z],()=>{
+    g.bevel(-.094,0,0,.055,.137,.394,.011,shade)
+    g.bevel(-.058,0,0,.031,.12,.341,.008,M.iron)
+    g.lathe(O,Z,[[-.129,0],[-.123,.033],[-.098,.047],[.098,.047],
+      [.123,.033],[.129,0]],milk,14)
+    for(let sign of pair){
+      const cap=.145*sign
+      g.rod([0,0,cap-.034],[0,0,cap+.034],.063,shade,12,true)
+      g.ring([0,0,.113*sign],Z,.061,.006,.02,M.bronze,12)
+      g.rod([0,0,.179*sign],[0,0,.185*sign],.037,M.iron,8,true)
+      g.ring([0,0,.056*sign],Z,.055,.004,.009,M.brass,12)
+      nut(g,[.005,.001,.185*sign],[0,0,sign],.013,M.bronze)
+    }
+    for(let j of [-2,-1,0,1,2]){
+       const v=j*.662,a=Math.cos(v)*.058,b=Math.sin(v)*.058
+       g.rod([a,b,-.109],[a,b,.109],.0038,M.bronze,6)
+    }
+ })
+}
 export function circuits(g){
  g.batch('lighting',{sampling:.519},()=>{
   for(let {kind,x,y,z,kelvin} of electric){
     const bulb=kelvin==='soft'?white:night
+    if(kind==='drain')trenchLight(g,x,y,z)
     if(kind==='pendant')overhead(g,x,y,z,bulb)
     if(kind==='shop'||kind==='office'||kind==='rise'){
       const top=kind==='rise'?7.137:3.922
