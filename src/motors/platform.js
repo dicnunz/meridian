@@ -8,6 +8,14 @@ export const halfTrack = (variant) =>
 export const halfLength = (variant) =>
   [2.41, 2.68, 2.47, 2.19, 2.525, 2.438, 2.545, 2.446][variant] ?? 2.431
 export const halfWidth = (variant) => [0.995, 1.057, 1.01, 0.978, 1.061, 1.026, 1.022, 1.022][variant] ?? 1
+// Select the same geometry at the kerb, in a queue, or on a flyover.
+// Keep the expensive clear windows stable while starting and stopping.
+export const lensFactor = (fov) => Math.min(1, Math.max(0.201, fov / 61))
+export function detailAt(range, parked, fast) {
+  if (range < (parked ? 10.9 : 15.3)) return 2
+  const middle = fast ? (parked ? 40 : 59) : parked ? 76 : 113
+  return range < middle ? 1 : 0
+}
 export const roofHeight = (variant) => [1.49, 1.825, 1.63, 1.717, 1.94, 1.381, 1.536, 1.423][variant] ?? 1.6
 // Local coordinates for the glow just in front of the projector lens
 // and behind the brake light. Each model uses its own lens positions.

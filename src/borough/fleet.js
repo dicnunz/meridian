@@ -1,4 +1,4 @@
-import { axleStation, halfTrack, contactScale } from '../motors/platform.js'
+import { axleStation, halfTrack, contactScale, detailAt, lensFactor } from '../motors/platform.js'
 import { train } from '../platoon.js'
 import { vehiclesAbove } from '../parkway/procession.js'
 import * as T from 'three'
@@ -37,7 +37,7 @@ export function boulevard(cars, lights, spray) {
       const eye = U.eye.value
       const u = eye.x - bell.x,
         v = eye.z - bell.z
-      const zoom = min(1, max(0.239, camera.fov / 62))
+      const zoom = lensFactor(camera.fov)
       const split = Math.min(quick ? 301 : 566, (quick ? 132 : 231) / zoom)
       const splitSq = split * split
       candidates.length = 0
@@ -109,13 +109,13 @@ export function boulevard(cars, lights, spray) {
           contactScale(U.roadScale.value[U.autoCount.value], variant, y - eye.y)
           U.autoPose.value[U.autoCount.value++].set(x - eye.x, z - eye.z, where.s, -where.c)
         }
-        if (rank < (quick ? (car ? 12 : 6) : car ? 35 : 14)) {
+        const tier = detailAt(rank, !!where, quick)
+        if (tier === 2) {
           const body = cars.place(x, z, ang, y, style, d, travel, stop, -steer, steer * 0.086, !!where)
           body.userData.indicator = signal
           if (car) lights.vehicle(eye, body, ang, variant, d, stop)
           continue
         }
-        const tier = rank < (quick ? (car ? 48 : 31) : car ? 121 : 82) ? 1 : 0
         const dx = sin(ang),
           dz = cos(ang)
         const at = (h, j) => grade(x - bell.x + dx * h + dz * j, z - bell.z + dz * h - dx * j)

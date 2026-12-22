@@ -1,4 +1,4 @@
-import { axleStation, halfTrack, contactScale } from './motors/platform.js'
+import { axleStation, halfTrack, contactScale, detailAt, lensFactor } from './motors/platform.js'
 import { convoy } from './cays/convoy.js'
 import { portCompany } from './cays/voices.js'
 import { fairCompany } from './peach/ridership.js'
@@ -60,30 +60,8 @@ function motorPool(mat) {
     onRoad = null,
     build = null,
   ) {
-    const range = d * Math.min(1, Math.max(0.19, camera.fov / 60))
-    const tier = parked
-      ? U.fast.value
-        ? range < 6
-          ? 2
-          : range < 22
-            ? 1
-            : 0
-        : range < 14
-          ? 2
-          : range < 51
-            ? 1
-            : 0
-      : U.fast.value
-        ? range < 13
-          ? 2
-          : range < 54
-            ? 1
-            : 0
-        : range < 35
-          ? 2
-          : range < 124
-            ? 1
-            : 0
+    const range = d * lensFactor(camera.fov)
+    const tier = detailAt(range, parked, U.fast.value)
     const type = (id >> 4) & 7
     const shape = build || roadModel(type, tier, parked)
     let obj = cars[cursor]
@@ -237,7 +215,7 @@ export function life(cast) {
         angle,
         surface,
         id,
-        d,
+        0,
         p.wheelTravel || 0,
         p.braking,
         p.steer * 0.376,

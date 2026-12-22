@@ -1,4 +1,4 @@
-import { axleStation } from '../motors/platform.js'
+import { axleStation, lensFactor, detailAt } from '../motors/platform.js'
 import { localTraffic } from '../counties/flow.js'
 import * as T from 'three'
 import { wrap } from '../land.js'
@@ -61,7 +61,7 @@ export function vehiclesAbove(cars, lamps, spray, mat, batches) {
   return (p, t) => {
     const traffic = net.traffic
     const eye = U.eye.value
-    const zoom = min(1, max(0.22, camera.fov / 62))
+    const zoom = lensFactor(camera.fov)
     const quick = U.fast.value
     const night = U.day.value < 0.68
     stats.samples = stats.regular = stats.high = stats.bulk = stats.coach = stats.fleet = 0
@@ -89,7 +89,14 @@ export function vehiclesAbove(cars, lamps, spray, mat, batches) {
         z = u.z
       const y = u.y + 0.012
       const stop = u.brake || u.speed < 0.238
-      if (rank < (quick ? (large ? 23 : 13) : large ? 53 : 35)) {
+      const detail = large
+        ? rank < (quick ? 23 : 53)
+          ? 2
+          : rank < (quick ? 84 : 185)
+            ? 1
+            : 0
+        : detailAt(rank, false, quick)
+      if (detail === 2) {
         // Spend the dense geometry and the separate transparent
         // pass only where a driver or passenger is actually visible.
         const build = large ? load(v, 2) : null
@@ -112,8 +119,7 @@ export function vehiclesAbove(cars, lamps, spray, mat, batches) {
         lamps.vehicle(eye, body, angle, v, d, stop, u)
         stats.high++
       } else {
-        const tier = rank < (quick ? (large ? 84 : 47) : large ? 185 : 117) ? 1 : 0
-        const group = large ? mid(v, tier) : batches[v + 8 * tier]
+        const group = large ? mid(v, detail) : batches[v + 8 * detail]
         shell.position.set(x, y, z)
         shell.rotation.set(-atan(u.pitch), angle, -atan(u.camber) + lean, 'YXZ')
         if (d < 188) lamps.vehicle(eye, shell, angle, v, d, stop, u)
