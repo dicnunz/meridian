@@ -38,6 +38,8 @@ import { south } from './south.js'
 import { paving, reflections, mirrorStreet, reflectScene, restoreScene } from './paving.js'
 import { padShader } from './fairground.js'
 import { surveyBlocks } from './district.js'
+import { roadBook } from './roads/book.js'
+import { streets } from './roads/state.js'
 import { gardenSurvey } from './parcels.js'
 import { falls, ravineTile, shapeTile } from './ravine.js'
 import { surfaces } from './surfaces.js'
@@ -1014,7 +1016,7 @@ export function trimBatch(ob, span = 14, padding = 1.96, deck = null) {
   return ob
 }
 export function terrain() {
-  let t = new T.DataTexture(surveyBlocks(), 1024, 1024, T.RGBAFormat)
+  let t = new T.DataTexture(roadBook(streets(), surveyBlocks()), 2048, 2048, T.RGBAFormat)
   t.wrapS = T.RepeatWrapping
   t.needsUpdate = true
   uni('towns', t)
@@ -1102,6 +1104,9 @@ function makeGrid(n, min, levels, compact = false) {
    float dugout=${trenchDepth}*smoothstep(-1.,-.115,across)*(1.-smoothstep(3.39,5.862,across))*(1.-smoothstep(7.689,10.239,along));
    terr.x=mix(${park.y}+.254*mound-dugout,terr.x,smoothstep(101.,129.,radius));
  }
+ // Meet the next lattice at the unaltered outer edge. The fit
+ // is shared with the wheel support function on the CPU.
+ if(s>0.&&s<=16.)terr.x=mix(embankment(uvw,terr.x),terr.x,s>=16.?fade:0.);
  float altitude=max(0.,terr.x);
  if(terr.x<-.057&&abs(s)<12.1&&eye.y<313.){
    vec2 delta=uvw-eye.xz;
@@ -1154,13 +1159,13 @@ function makeGrid(n, min, levels, compact = false) {
  if(mirroring&&h<=0.&&d<970.)discard;
  vec4 mirrorCol=vec4(0.);
  float realReflection=0.;
- vec2 r=roads(p);
+ vec2 r=roads(p),waypoint=pavement(p);
  vec3 survey=aerial(p);
  vec3 clumps=canopyUV(p);
  vec2 detail=elevation(p);
  float indirect=townShade(p,r,d);
- if(d>1840.){finish(atmos(min(civilShade(p,detail.x,d),min(indirect,linenShade(vPos)))*distantLand(p,detail,r,survey,clumps,normal,ray,d)+nightRoutes(p,r,detail.x,d),vPos),1.);return;}
- float dist=min(abs(r.x),abs(r.y));
+ if(d>1840.){finish(atmos(min(civilShade(p,detail.x,d),min(indirect,linenShade(vPos)))*distantLand(p,detail,r,waypoint,survey,clumps,normal,ray,d)+nightRoutes(p,r,waypoint,detail.x,d),vPos),1.);return;}
+ float dist=min(abs(waypoint.x),abs(waypoint.y));
  float haze=noise(p*.00043+clock*.001);
  float n=noise(p*.012);
  float n2=noise(p*.002);
@@ -1179,7 +1184,7 @@ function makeGrid(n, min, levels, compact = false) {
  c=mix(c,survey*(.92+.16*n),smoothstep(55.,366.,d)*.955);
  c=cultivation(c,p,q,k,h,terr.y,dist,d,clumps);
  float season=autumn(p);
- if(abs(p.x-14655.)<340.&&abs(p.y+28125.)<340.&&abs(r.x)>13.&&abs(r.y)>14.)c=vec3(.79,.68,.35)*(.89+.22*n+.12*n2);
+ if(abs(p.x-14655.)<340.&&abs(p.y+28125.)<340.&&abs(waypoint.x)>13.&&abs(waypoint.y)>14.)c=vec3(.79,.68,.35)*(.89+.22*n+.12*n2);
  c=mix(c,c*vec3(1.28,.85,.67)+vec3(.049,.025,.0),season);
  c=wooded(c,p,detail,n,clumps,dist,d);
  float rock=smoothstep(225.,510.,h);
@@ -1209,7 +1214,7 @@ function makeGrid(n, min, levels, compact = false) {
  if(abs(r.x)<70.&&h>2.1)c=villageGround(p,r,c,grain,d);
  vec3 junctionTar=tar;
  tar*=.92+.14*smoothstep(.38,.77,abs(abs(dist-2.)-1.));
- float edgeAlpha=pave(tar,c,p,r,dist,aa,d,normal,ray);
+ float edgeAlpha=pave(tar,c,p,waypoint,dist,aa,d,normal,ray);
  c=mix(c,tar,edgeAlpha);
  c=bellMouth(c,junctionTar,p,r,d,aa,grain);
  c*=sunlit*(.68+.4*smoothstep(.2,.64,haze));
@@ -1305,7 +1310,7 @@ function makeGrid(n, min, levels, compact = false) {
  vec2 city=abs(r);
  float street=max(city.x,city.y);
  vec2 district=floor((p-vec2(laneShift(p.y),0.))/vec2(X,Z)+.5);
- float districtFlag=step(.5,texture2D(towns,(district+.5)/64.+.5).r);
+ float districtFlag=step(.5,siteAt((district+.5)/64.+.5).r);
  vec4 way=districtFlag>.5?boulevards(district,r,d):vec4(500.,500.,0.,-1.);
  float nearCity=way.w>0.?1.-smoothstep(7.23,8.73,max(city.x-352.,city.y-308.)):(1.-smoothstep(338.,390.,street))*districtFlag;
  vec2 blocks=abs(mod(r+vec2(64.,56.),vec2(64.,56.))-vec2(32.,28.));
@@ -1420,8 +1425,8 @@ function makeGrid(n, min, levels, compact = false) {
  if(wetMirror>.001&&h>2.)c=wetPaving(c,p,ray,normal,nearestStreet,nearCity,d,grain,h);
  if(d<89.)c*=wardContact(p);
  if(d<19.6)c+=wetRear(vPos);
- if(d>775.)c=mix(c,bridgeShade*distantLand(p,detail,r,survey,clumps,normal,ray,d),smoothstep(775.,1840.,d));
- finish(atmos(indirect*c+nightRoutes(p,r,detail.x,d),vPos),1.);
+ if(d>775.)c=mix(c,bridgeShade*distantLand(p,detail,r,waypoint,survey,clumps,normal,ray,d),smoothstep(775.,1840.,d));
+ finish(atmos(indirect*c+nightRoutes(p,r,waypoint,detail.x,d),vPos),1.);
  }`),
     ),
     -5,

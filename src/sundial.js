@@ -59,7 +59,7 @@ float townShade(vec2 p,vec2 r,float d){
  float shade=civicShade(p,light,aa);
  #ifndef ECONOMY
  vec2 cell=floor((p-vec2(laneShift(p.y),0.))/vec2(X,Z)+.5);
- float city=textureLod(towns,(cell+.5)/64.+.5,.0).r;
+ float city=siteAt((cell+.5)/64.+.5).r;
  if(abs(cell.y)<32.&&city>.5&&max(abs(r.x),abs(r.y))<713.&&shade<.98){
    float ratio=length(light);
    vec2 dir=light/ratio;
@@ -80,7 +80,7 @@ float townShade(vec2 p,vec2 r,float d){
      if(abs(ix)>6.)continue;
      float slot=64.+ix+6.+(iz+6.)*13.;
      vec2 page=(cell+32.)*16.+vec2(mod(slot,16.),floor(slot/16.));
-     vec3 lot=textureLod(towns,(page+.5)/1024.,.0).gba*vec3(31.875,36.42857143,255.);
+     vec3 lot=siteAt((page+.5)/1024.).gba*vec3(31.875,36.42857143,255.);
      if(lot.z<1.||lot.z>=249.)continue;
      vec2 delta=p-vec2(lane+64.*ix,z);
      float along=max(0.,-dot(delta,dir));

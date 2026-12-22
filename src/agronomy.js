@@ -104,7 +104,8 @@ vec3 lakeCrossing(vec3 lake,vec2 p,vec2 r,float width,float d){
    float gap=min(a.x,a.y);
    if(!fieldAtlas)return mix(lake,vec3(.456,.452,.42),.68*(1.-smoothstep(2.8,11.,gap)));
    float aa=clamp(width,1.613,88.);
-   if(gap>aa+44.)return lake;
+   if(gap>=36.)return lake;
+   vec3 original=lake;
    bool spine=a.x<a.y;
    float side=spine?r.x:r.y;
    float run=spine?p.y:p.x;
@@ -119,6 +120,6 @@ vec3 lakeCrossing(vec3 lake,vec2 p,vec2 r,float width,float d){
    float surface=.85+.15*smoothstep(1400.,8200.,d);
    lake=mix(lake,deck,clamp(surface*widthwise+.71*beam,.0,1.));
    lake+=vec3(.507,.482,.41)*railing;
-   return lake;
+   return mix(lake,original,smoothstep(26.,36.,gap));
 }
 `

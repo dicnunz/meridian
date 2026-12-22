@@ -77,8 +77,8 @@ void main(){
  float d=length(vPos);
  if(mirroring&&((h<=0.&&d<970.)||(wetMirror>.0&&d<260.)))discard;
  vec3 ray=vPos/max(.001,d);
- vec2 r=roads(p);
- float dist=min(abs(r.x),abs(r.y));
+ vec2 r=roads(p),waypoint=pavement(p);
+ float dist=min(abs(waypoint.x),abs(waypoint.y));
  float aa=clamp(fwidth(dist),.031,20.);
  vec3 c;
  vec3 extra=vec3(0.);
@@ -95,9 +95,9 @@ void main(){
    if(motionSurvey&&(h>.0||motionWater)){
      vec3 map=aerial(p);
      vec3 clumps=canopyUV(p);
-     vec3 far=distantLand(p,detail,r,map,clumps,normal,ray,d);
+     vec3 far=distantLand(p,detail,r,waypoint,map,clumps,normal,ray,d);
      float light=min(min(receiverShadow(vPos),civilShade(p,h,d)),min(townShade(p,r,d),linenShade(vPos)));
-     finish(atmos(light*far+nightRoutes(p,r,h,d),vPos),1.);
+     finish(atmos(light*far+nightRoutes(p,r,waypoint,h,d),vPos),1.);
      return;
    }
    if(h<=.0){
@@ -114,7 +114,7 @@ void main(){
      c=mix(c,vec3(.85,.91,.98),frost(h));
      c=mix(c,vec3(.66,.58,.41),1.-smoothstep(.2,5.,h));
      vec2 cell=floor((p-r)/vec2(X,Z)+.5)/64.+.5078125;
-     float flag=step(.5,texture2D(towns,cell).r);
+     float flag=step(.5,siteAt(cell).r);
      float city=(1.-smoothstep(175.,412.,length(r)))*flag;
      float block=hash(floor(p/36.));
      c=mix(c,vec3(.26,.265,.249)+.37*block,city);
@@ -124,7 +124,7 @@ void main(){
    }
    float road=1.-smoothstep(2.4,9.2,dist);
    c=mix(c,vec3(.357,.36,.348),.77*road);
-   finish(atmos(min(min(receiverShadow(vPos),civilShade(p,h,d)),min(townShade(p,r,d),linenShade(vPos)))*lit(c)+extra+nightRoutes(p,r,h,d),vPos),1.);
+   finish(atmos(min(min(receiverShadow(vPos),civilShade(p,h,d)),min(townShade(p,r,d),linenShade(vPos)))*lit(c)+extra+nightRoutes(p,r,waypoint,h,d),vPos),1.);
    return;
  }
  if(h<=0.||(motionWater&&h<=.296&&dist>4.62&&d<158.)){
@@ -224,7 +224,7 @@ void main(){
    c=mix(c,vec3(.85,.905,.976),frost(h))*(1.+grain*.83);
    vec2 coord=abs(r);
    vec2 cell=floor((p-vec2(laneShift(p.y),0.))/vec2(X,Z)+.5);
-   float cityFlag=step(.5,texture2D(towns,(cell+.5)/64.+.5).r);
+   float cityFlag=step(.5,siteAt((cell+.5)/64.+.5).r);
    vec4 way=cityFlag>.5?boulevards(cell,r,d):vec4(500.,500.,0.,-1.);
    float city=way.w>0.?1.-smoothstep(7.23,8.73,max(coord.x-352.,coord.y-308.)):(1.-smoothstep(338.,390.,max(coord.x,coord.y)))*cityFlag;
    float tar=.32;
@@ -271,7 +271,7 @@ void main(){
        tyreTracks(street,dist,normal,local,anchor,dFdx(uvw),dFdy(uvw),fade,noise(p*.231),frost(h),p);
        street*=.92+.14*smoothstep(.38,.77,abs(abs(dist-2.)-1.));
      }
-     float edgeAlpha=pave(street,c,p,r,dist,aa,d,normal,ray);
+     float edgeAlpha=pave(street,c,p,waypoint,dist,aa,d,normal,ray);
      if(city>.0&&d<112.){
        float crossAxis=coord.x>coord.y?r.y:r.x;
        float major=max(coord.x,coord.y);
@@ -319,7 +319,7 @@ void main(){
      extra+=(vec3(.36,.245,.154)*pool+.067)*city*(1.-day);
    }
  }
- finish(atmos(lit(c)+extra+wetRear(vPos)+nightRoutes(p,r,h,d),vPos),returnSignal);
+ finish(atmos(lit(c)+extra+wetRear(vPos)+nightRoutes(p,r,waypoint,h,d),vPos),returnSignal);
 }`
 
 export const quickSolid = `

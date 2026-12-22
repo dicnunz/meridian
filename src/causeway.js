@@ -1,7 +1,9 @@
 // Paint, asphalt and tire marks share the deck. Using the road coordinates
 // at the fragment avoids floating strips of paint and depth fighting at
 // distance. Both families of spans leave the same junction box clear.
+import { crossings } from './roads/tarmac.js'
 export const causeway = `
+${crossings}
 float roadStroke(float x,float halfWidth,float pixel){
   float w=max(.006,pixel*.52);
   return clamp((min(x+w,halfWidth)-max(x-w,-halfWidth))/(w*2.),.0,1.);
@@ -9,7 +11,7 @@ float roadStroke(float x,float halfWidth,float pixel){
 void deckSurface(inout vec3 paint,inout vec3 emission){
   float d=length(vPos);
   vec2 p=vec2(eye.x+R*atan(vPos.x,R-eye.y-vPos.y),eye.z+vPos.z);
-  vec2 r=roads(p);
+  vec2 r=pavement(p);
   bool north=abs(r.x)<abs(r.y);
   float lateral=north?r.x:r.y;
   float along=north?p.y:p.x;

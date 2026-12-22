@@ -316,7 +316,7 @@ vec3 winter(vec3 c,vec2 p){
 }
 // Far scenery re-samples the real survey instead of interpolating color,
 // beaches and streams across large triangles in the outer LOD rings.
-vec3 distantLand(vec2 p,vec2 relief,vec2 r,vec3 base,vec3 clumps,vec3 normal,vec3 ray,float d){
+vec3 distantLand(vec2 p,vec2 relief,vec2 r,vec2 waypoint,vec3 base,vec3 clumps,vec3 normal,vec3 ray,float d){
  float h=relief.x;
  float pixel=onGround(dFdx(uvw),dFdy(uvw));
  float n=noise(p*.0023);
@@ -328,16 +328,16 @@ vec3 distantLand(vec2 p,vec2 relief,vec2 r,vec3 base,vec3 clumps,vec3 normal,vec
  vec3 up=normalize(vec3(-vPos.x,R-vPos.y-eye.y,0.));
  if(h<=.0){
    c=highWater(p,h,up,ray,d,n,vein,light);
-   c=lakeCrossing(c,p,r,pixel,d);
+   c=lakeCrossing(c,p,waypoint,pixel,d);
  }else{
    if((d<6300.&&h<341.)||(fieldAtlas&&h<358.&&h>3.&&relief.y<.65&&pixel<121.&&d<53940.)){
      vec2 q=fieldGrid(p);
-     float k=fieldID(q), road=min(abs(r.x),abs(r.y));
+     float k=fieldID(q), road=min(abs(waypoint.x),abs(waypoint.y));
      if(d<6300.)base=cultivation(base,p,q,k,h,relief.y,road,d,clumps);
      if(fieldAtlas)base=smallholding(base,relief,q,k,road,n,vein,clumps,pixel,d);
    }
    c=winter(base,p);
-   c=wooded(c,p,relief,vein,clumps,min(abs(r.x),abs(r.y)),d);
+   c=wooded(c,p,relief,vein,clumps,min(abs(waypoint.x),abs(waypoint.y)),d);
    c*=.87+.21*vein+.076*noise(p*.061);
    float snow=frost(h+72.*(vein-.5)+58.*(n-.5));
    vec3 rough=vec3(.404,.428,.4)*(.77+.31*vein+.15*n);
@@ -345,9 +345,9 @@ vec3 distantLand(vec2 p,vec2 relief,vec2 r,vec3 base,vec3 clumps,vec3 normal,vec
    c=mix(c,vec3(.804,.867,.942)*(.855+.172*vein+.06*n),snow*.99);
    c=mix(c,vec3(.672,.602,.411),1.-smoothstep(.3,4.6,h+2.*(vein-.37)));
    vec2 coord=abs(r);
-   float dist=min(coord.x,coord.y);
-   float road=fieldAtlas?windrow(dist,5.62,clamp(pixel+2.392,4.768,93.)):(1.-smoothstep(1.9,10.,dist));
-   float habitat=step(.5,texture2D(towns,floor((p-r)/vec2(X,Z)+.5)/64.+.5078125).r);
+   float dist=min(abs(waypoint.x),abs(waypoint.y));
+   float road=fieldAtlas?windrow(dist,5.62,clamp(pixel+2.392,4.768,58.)):(1.-smoothstep(1.9,10.,dist));
+   float habitat=step(.5,siteAt(floor((p-r)/vec2(X,Z)+.5)/64.+.5078125).r);
    float center=length(r*vec2(.96,1.09));
    float density=1.-smoothstep(.41,1.,center/(329.+(n-.4)*223.+127.*vein));
    float city=density*habitat;
@@ -365,7 +365,7 @@ vec3 distantLand(vec2 p,vec2 relief,vec2 r,vec3 base,vec3 clumps,vec3 normal,vec
       c=mix(c,vec3(.449,.410,.343),path*.419);
       c*=1.-.24*suburb;
    }
-   float trees=(1.-smoothstep(9.8,26.4,coord.x))*smoothstep(4.7,9.1,coord.x);
+   float trees=(1.-smoothstep(9.8,26.4,dist))*smoothstep(4.7,9.1,dist);
    c=mix(c,vec3(.119,.204,.083)*(.51+1.46*clumps.r),trees*.68);
    if(habitat>.5&&max(coord.x,coord.y)<465.){
      vec2 yard;

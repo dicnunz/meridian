@@ -157,8 +157,9 @@ export function gardenGrade(x, z, h) {
   const base = raw(a.x, a.z)
   return base + (h - base) * v * v * (3 - 2 * v)
 }
+import { crossings } from './roads/tarmac.js'
 export const gardenSurvey = `
-uniform sampler2D towns;
+${crossings}
 vec3 plotAt(vec2 p,vec2 r){
    if(abs(r.x)>70.||abs(r.x)<6.)return vec3(0.);
    float k=floor(r.y/44.+.5);
@@ -167,7 +168,7 @@ vec3 plotAt(vec2 p,vec2 r){
    if(block.y<1.||block.y>63.)return vec3(0.);
    float slot=abs(k)-1.+(k<0.?16.:0.)+(r.x>0.?32.:0.);
    vec2 pixel=block*16.+vec2(mod(slot,16.),floor(slot/16.));
-   vec3 code=floor(texture2D(towns,(pixel+.5)/1024.).gba*255.+.5);
+   vec3 code=floor(siteAt((pixel+.5)/1024.).gba*255.+.5);
    if(code.z<.5)return vec3(0.);
    float dz=r.y-44.*k-(code.y-128.)*.0625;
    float dx=r.x+laneShift(p.y)-laneShift(p.y-dz)-sign(r.x)*(20.+.125*code.x);

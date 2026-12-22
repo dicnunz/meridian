@@ -69,7 +69,7 @@ vec3 buildingAt(vec2 p,vec2 r,out vec2 local){
   if(abs(ix)>6.||abs(iz)>6.||district.y>=32.||district.y< -31.)return vec3(.0);
   float slot=64.+(ix+6.)+(iz+6.)*13.;
   vec2 texel=(district+32.)*16.+vec2(mod(slot,16.),floor(slot/16.));
-  return texture2D(towns,(texel+.5)/1024.).gba*vec3(31.875,36.42857143,255.);
+  return siteAt((texel+.5)/1024.).gba*vec3(31.875,36.42857143,255.);
 }
 // Cross streets have their own gutters, bay marks and corner ramps. The
 // through route stays tangent to the shift of each strip of terrain.

@@ -5,7 +5,7 @@ export const avenueSurface = `
  ${pavingLight}
 vec3 crescentData(vec2 town,float slot){
    vec2 texel=(town+32.)*16.+vec2(mod(slot,16.),floor(slot/16.));
-   return texture2D(towns,(texel+.5)/1024.).gba*255.;
+   return siteAt((texel+.5)/1024.).gba*255.;
 }
 // Returns ring offset, secondary road distance, station and the
 // width of the secondary road. Negative width means country.

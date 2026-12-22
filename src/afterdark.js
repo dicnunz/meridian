@@ -198,7 +198,7 @@ export const distantTraffic = `
 // The alpha survey is a six-bit square-root encoding of local flux.
 // At street level, individual 3D windows and puddles carry the light.
 // At a distance, preserve the main sources and their diffuse glow.
-vec3 windowLight(vec2 p,vec2 r,float h,float d){
+vec3 windowLight(vec2 p,vec2 r,vec2 waypoint,float h,float d){
   float fade=smoothstep(332.,1625.,d)*(1.-smoothstep(.041,.829,day));
   if(fade<=0.)return vec3(.0);
   float e=textureLod(height,p/vec2(C,100000.)+.5+.5/2048.,.0).a;
@@ -218,7 +218,7 @@ vec3 windowLight(vec2 p,vec2 r,float h,float d){
   float direct=(.622*points+.088*k*k+.162*seed*seed)*peak;
   // Emission from actual streets and facades is more concentrated
   // than the scattered light over surrounding fields and open water.
-  float road=1.-smoothstep(32.,95.,abs(r.x));
+  float road=1.-smoothstep(14.,35.9,min(abs(waypoint.x),abs(waypoint.y)));
   float core=1.-smoothstep(185.,418.,max(abs(r.x),abs(r.y)));
   float scatterRange=smoothstep(2040.,7925.,d);
   float sources=max(road*.65,max(core*urban,smoothstep(.39,.643,e)));
@@ -231,7 +231,7 @@ vec3 windowLight(vec2 p,vec2 r,float h,float d){
   vec3 ambience=mix(vec3(1.,.421,.153),vec3(.794,.697,.56),hue);
   vec3 tint=mix(vec3(1.,.641,.242),vec3(.659,.841,1.),smoothstep(.532,.919,seed+.109*hue));
   vec3 light=ambience*glow+tint*direct;
-  if(urban>.001&&h>1.&&max(abs(r.x),abs(r.y))<464.&&textureLod(towns,(district+.5)/64.+.5,.0).r>.5){
+  if(urban>.001&&h>1.&&max(abs(r.x),abs(r.y))<464.&&siteAt((district+.5)/64.+.5).r>.5){
     vec2 road=abs(r);
     float edge=min(road.x,road.y);
     float radius=max(road.x,road.y);
@@ -256,13 +256,13 @@ vec3 windowLight(vec2 p,vec2 r,float h,float d){
   light*=mix(.608,1.,smoothstep(-.34,2.47,h));
   return strength*light;
 }
-vec3 nightRoutes(vec2 p,vec2 r,float h,float d){
+vec3 nightRoutes(vec2 p,vec2 districtChart,vec2 r,float h,float d){
   if(day>.91||d<121.)return vec3(0.);
-  vec3 settled=windowLight(p,r,h,d);
+  vec3 settled=windowLight(p,districtChart,r,h,d);
   if(d>27400.)return settled;
   float edge=min(abs(r.x),abs(r.y));
   float width=clamp(d*.000937,1.03,19.);
-  if(edge>width*2.71+15.)return settled;
+  if(edge>=min(36.,width*2.71+15.))return settled;
   float along=abs(r.x)<abs(r.y)?p.y:p.x;
   float across=abs(r.x)<abs(r.y)?r.x:r.y;
   float level=(1.-smoothstep(.04,.91,day))*(1.-smoothstep(10210.,27400.,d));
@@ -290,6 +290,6 @@ vec3 nightRoutes(vec2 p,vec2 r,float h,float d){
       result+=tint*strength;
     }
   }
-  return level*result+settled;
+  return level*result*(1.-smoothstep(26.,36.,edge))+settled;
 }
 `
