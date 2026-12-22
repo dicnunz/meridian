@@ -60,6 +60,10 @@ function mirror(d, s) {
     ]
   }
   const shell = (curve, colour, id, v0 = 0, v1 = 1, n = fine ? 24 : 10) => {
+    const tip = curve.at(-1)
+    const capped = tip[0] <= 0.005
+    const first = B.positions.length / 3
+    if (capped) curve = curve.slice(0, -1)
     B.patch(
       seq(n, v0, v1),
       curve.map((_, j) => j),
@@ -68,6 +72,7 @@ function mirror(d, s) {
       id,
       v0 === 0 && v1 === 1,
     )
+    if (capped) B.pole(first + (curve.length - 1) * (n + 1), n, sections(0, [0, 0, tip[2]]), colour, id)
   }
   if (!fine) {
     shell(

@@ -26,6 +26,10 @@ import { pierce, valance } from './pierce.js'
 // A polished slash and its return are repeated on the hub centres.
 export function hallmark(B, e, z, y, r = 0.051, n = 32) {
   const turn = (profile, col, id) => {
+    const first = B.positions.length / 3,
+      tip = profile.at(-1)
+    const cap = tip[0] === 0
+    if (cap) profile = profile.slice(0, -1)
     B.patch(
       n,
       profile.map((_, i) => i),
@@ -37,6 +41,7 @@ export function hallmark(B, e, z, y, r = 0.051, n = 32) {
       id,
       true,
     )
+    if (cap) B.pole(first + (profile.length - 1) * (n + 1), n, [0, y, z + e * tip[1]], col, id)
   }
   turn(
     [
@@ -62,7 +67,7 @@ export function hallmark(B, e, z, y, r = 0.051, n = 32) {
     [
       [0.822, -0.002],
       [0.537, 0.001],
-      [0.001, 0.002],
+      [0, 0.002],
     ],
     0x20262b,
     60,

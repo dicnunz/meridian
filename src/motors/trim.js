@@ -168,7 +168,7 @@ function rest(d, x, y, z, small = false) {
     sy = small ? 0.075 : 0.111,
     sz = small ? 0.085 : 0.087
   const path = [
-    [-1, 0.003],
+    [-1, 0],
     [-0.998, 0.71],
     [-0.932, 0.91],
     [-0.816, 0.973],
@@ -178,7 +178,7 @@ function rest(d, x, y, z, small = false) {
     [0.936, 0.802],
     [0.98, 0.678],
     [1, 0.332],
-    [1, 0.004],
+    [1, 0],
   ]
   const section = (u, j, h = 0) => {
     const [v, r] = path[j]
@@ -190,14 +190,10 @@ function rest(d, x, y, z, small = false) {
       z - 0.022 * v + (sz * r + h) * sign(b) * abs(b) ** 0.525,
     ]
   }
-  B.patch(
-    18,
-    path.map((_, i) => i),
-    section,
-    tint,
-    apron,
-    true,
-  )
+  const first = B.positions.length / 3
+  B.patch(18, path.map((_, i) => i).slice(1, -1), section, tint, apron, true)
+  B.pole(first, 18, [x, y - sy, z + 0.022], tint, apron, true)
+  B.pole(first + 19 * (path.length - 3), 18, [x, y + sy, z - 0.022], tint, apron)
   if (!small)
     for (const v of [0.108, 0.392]) {
       const line = path.slice(1, -1).map((p, j) => section(v, j + 1, 0.002))

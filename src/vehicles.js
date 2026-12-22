@@ -1,6 +1,7 @@
 // Parametric road vehicles. Body and glass are independent reusable
 // indexed surfaces. The reference wheelbase is adjusted by platform.js.
 import * as T from 'three'
+import { compactCar } from './motors/compact.js'
 import { coach } from './motors/coach.js'
 const PI = Math.PI,
   tau = PI * 2,
@@ -40,7 +41,7 @@ export class Panels {
         const point = fn(U[i], V[j])
         this.positions.push(point[0], point[1], point[2])
         this.tints.push(r, g, b, id)
-        this.uv.push(i / (n - 1), j / (V.length - 1))
+        this.uv.push(i / (n - 1 || 1), j / (V.length - 1 || 1))
         if (i && j) {
           const k = row + i
           this.index.push(k - n - 1, k - n, k, k - n - 1, k, k - 1)
@@ -87,20 +88,47 @@ export class Panels {
       true,
     )
   }
+  // Finish a surface of revolution at one shared centre. Leaving a
+  // very small circle makes a pinhole and creates sub-pixel slivers.
+  pole(first, steps, point, col, id, start = false) {
+    const k = this.positions.length / 3
+    this.positions.push(...point)
+    this.uv.push(0.5, start ? 0 : 1)
+    this.tints.push((col >> 16) / 255, ((col >> 8) & 255) / 255, (col & 255) / 255, id)
+    for (let i = 0; i < steps; i++) {
+      const j = first + i
+      if (start) this.index.push(k, j + 1, j)
+      else this.index.push(j, j + 1, k)
+    }
+    return k
+  }
   oval(x, y, z, w, h, d, col, id = 0, n = 9, m = 5) {
-    this.patch(
-      n,
-      m,
-      (u, v) => {
-        const t = (v - 0.5) * (PI - 0.014),
-          rad = cos(t),
-          a = tau * u
-        return [x + w * rad * cos(a), y + h * sin(t), z + d * rad * sin(a)]
-      },
-      col,
-      id,
-      true,
-    )
+    const cols = n + 1
+    const first = this.positions.length / 3
+    const r = (col >> 16) / 255,
+      g = ((col >> 8) & 255) / 255,
+      b = (col & 255) / 255
+    for (let j = 1; j < m; j++) {
+      const t = (j / m - 0.5) * PI
+      const rad = cos(t),
+        ny = sin(t) / h
+      for (let i = 0; i <= n; i++) {
+        const a = (tau * (i % n)) / n
+        const u = rad * cos(a),
+          v = rad * sin(a)
+        const k = this.positions.length / 3
+        this.positions.push(x + w * u, y + h * sin(t), z + d * v)
+        this.tints.push(r, g, b, id)
+        this.uv.push(i / n, j / m)
+        if (i && j > 1) this.index.push(k - cols - 1, k - cols, k, k - cols - 1, k, k - 1)
+        const nx = u / w,
+          nz = v / d
+        const len = -1 / Math.sqrt(nx * nx + ny * ny + nz * nz)
+        this.slopes.push(k, nx * len, ny * len, nz * len)
+      }
+    }
+    this.slopes.push(this.pole(first, n, [x, y - h, z], col, id, true), 0, 1, 0)
+    this.slopes.push(this.pole(first + cols * (m - 2), n, [x, y + h, z], col, id), 0, -1, 0)
   }
   bar(x, y, z, w, h, d, col, id = 0) {
     const ring = [
@@ -140,6 +168,7 @@ export class Panels {
   }
 }
 
-export function makeAuto(variant, tier, parked = false) {
-  return coach(new Panels(), new Panels(), variant, tier, parked)
+export function makeAuto(variant, tier, parked = false, compact = false) {
+  const shape = coach(new Panels(), new Panels(), variant, tier, parked)
+  return compact && tier === 2 ? compactCar(shape, variant, parked) : shape
 }

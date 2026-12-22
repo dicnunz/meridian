@@ -1,5 +1,5 @@
 import { shell as gameShell } from './tools/valley/shell.js'
-import { survey, archive } from './tools/encode.js'
+import { survey, archive, rawPacket } from './tools/encode.js'
 import { build } from 'esbuild'
 import fs from 'node:fs'
 const workshop = await build({
@@ -87,6 +87,8 @@ const html = shell.replace(
     JSON.stringify(clothes) +
     ';const castingData=' +
     JSON.stringify(archive('castings')) +
+    ';const coachLight=' +
+    JSON.stringify(rawPacket('coach.bin')) +
     ';const headData=' +
     JSON.stringify(head) +
     ';const courtData=' +

@@ -27,18 +27,36 @@ export const moving = `
         drive=controls.xyz;
         float steering=controls.w;
       #endif
-      vc=tint;st=uv;
-      vec3 q=position;
+      vec4 colourIn=tint;
+      st=uv;
+      vec3 rest=position;
+      float contact=.852;
+      float occluded=0.;
+      #ifndef PLATOON
+        // Near cars use packed fixed-point geometry. Lorries and the
+        // coach retain their original draw buffers and wheel annotations.
+        if(tint.w>255.){
+          st/=10500.;
+          rest=rest/vec3(24800.,31200.,12000.)+vec3(0.,.985,0.);
+          vec2 lo=mod(tint.xy,256.);
+          vec2 hi=floor(tint.xy/256.);
+          colourIn=vec4(vec3(lo.x,hi.x,lo.y)/255.,mod(tint.w,256.)+(tint.z-32768.)/65536.);
+          occluded=1.-hi.y/63.;
+          contact=(floor(tint.w/256.)+768.)*.001;
+        }
+      #endif
+      vc=colourIn;
+      vec3 q=rest;
       vec3 n=normal;
-      bool alloy=tint.w>=109.5&&tint.w<119.5;
-      float castingId=floor(tint.w+.5);
-      if(tint.w==55.||tint.w==61.||alloy){
-        bool truck=tint.w==61.;
-        vec2 axle=truck?uv:vec2(.37,sign(position.z)*(1.44+(alloy?tint.w-castingId:0.)));
+      bool alloy=colourIn.w>=109.5&&colourIn.w<119.5;
+      float castingId=floor(colourIn.w+.5);
+      if(colourIn.w==55.||colourIn.w==61.||alloy){
+        bool truck=colourIn.w==61.;
+        vec2 axle=truck?st:vec2(.37,sign(rest.z)*(1.44+(alloy?colourIn.w-castingId:0.)));
         if(!alloy)vc.a=55.;
         mat2 spin=mat2(drive.x,drive.y,-drive.y,drive.x);
         if(castingId!=114.&&castingId!=119.){
-          q.yz=axle+spin*(position.yz-axle);
+          q.yz=axle+spin*(rest.yz-axle);
           n.yz=spin*n.yz;
         }
         if(alloy&&q.y<.095){
@@ -46,30 +64,30 @@ export const moving = `
           q.y=max(.0005,q.y-.011*load);
           q.x+=load*sign(q.x)*smoothstep(.877,.94,abs(q.x))*.005;
         }
-        if(position.z>0.&&abs(steering)>.001){
+        if(rest.z>0.&&abs(steering)>.001){
           mat2 turn=mat2(cos(steering),sin(steering),-sin(steering),cos(steering));
-          vec2 hub=vec2(sign(position.x)*(truck?axle.x*2.1:.852),axle.y);
+          vec2 hub=vec2(sign(rest.x)*(truck?axle.x*2.1:contact),axle.y);
           q.xz=hub+turn*(q.xz-hub);
           n.xz=turn*n.xz;
         }
       }
-      if(tint.w>=149.5&&tint.w<=156.){
+      if(colourIn.w>=149.5&&colourIn.w<=156.){
         float phase=.731*enamel.w+.048*clock;
         float beat=mod(clock+.647*enamel.w,4.617);
         float blink=smoothstep(.047,.123,beat)*(1.-smoothstep(.154,.297,beat));
-        if(tint.w<150.5)q.y+=.03167*(tint.w-150.)*blink;
-        else if(tint.w==151.)q.z-=.00309*blink;
+        if(colourIn.w<150.5)q.y+=.03167*(colourIn.w-150.)*blink;
+        else if(colourIn.w==151.)q.z-=.00309*blink;
         float k=steering*.533+.031*sin(phase+clock*.631)+.014*sin(.813*phase-clock*1.28);
         mat2 turn=mat2(cos(k),sin(k),-sin(k),cos(k));
         vec2 axis=vec2(.392,-.039);
         q.xz=turn*(q.xz-axis)+axis;
         n.xz=turn*n.xz;
       }
-      if(tint.w==146.||tint.w==147.||tint.w==148.){
+      if(colourIn.w==146.||colourIn.w==147.||colourIn.w==148.){
         vec3 centre=vec3(.392,st);
         const mat3 frame=mat3(1.,0.,0.,0.,.904,.428,0.,-.428,.904);
         vec3 arm=(q-centre)*frame;
-        float weight=tint.w==148.?smoothstep(-.217,-.041,arm.z):1.;
+        float weight=colourIn.w==148.?smoothstep(-.217,-.041,arm.z):1.;
         float k=clamp(steering*1.431,-.661,.661)*weight;
         mat2 turn=mat2(cos(k),sin(k),-sin(k),cos(k));
         q=centre+frame*vec3(turn*arm.xy,arm.z);
@@ -77,7 +95,7 @@ export const moving = `
         n=frame*vec3(turn*a.xy,a.z);
       }
       #ifndef PLATOON
-      if(tint.w==79.){
+      if(colourIn.w==79.){
          const vec3 wheel=vec3(.587,1.984,5.419);
          const mat3 basis=mat3(1.,0.,0.,0.,.862,.507,0.,-.507,.862);
          vec3 p=(q-wheel)*basis;
@@ -88,6 +106,7 @@ export const moving = `
          n=basis*vec3(rot*axis.xy,axis.z);
       }
       #endif
+      vc.a=floor(vc.a+.5)+.31*occluded;
       local=q;
       #ifdef PLATOON
         worldN=swivel(n);
@@ -130,6 +149,7 @@ export const coating =
 
     void main(){
       float id=floor(vc.a+.5);
+      float crevice=clamp((vc.a-id)/.31,0.,1.);
       bool aboard=false;
       if(id==71.){
          id=51.;
@@ -249,6 +269,7 @@ export const coating =
            glint+=.136*solarVisibility*pow(heat,26.);
         }
         if(id==157.)sheen*=.224+.653*enamelMask;
+        sheen*=1.-.663*crevice;
         c*=1.-sheen;
         emission+=paint*sheen+glint*day*(1.-storm)*vec3(1.18,1.063,.856);
         if(glass){
@@ -392,6 +413,11 @@ export const coating =
         emission=c*.17*(1.-day);
       }
       float under=.582+.418*smoothstep(.004,.489,local.y);
+      // Short-range accessibility affects diffuse and bounced light.
+      // The sun still comes from the live moving shadow and the emitters
+      // remain bright when the deep end of a reflector is in shadow.
+      float skyFactor=1.-crevice*(.738-.271*solarWeight*incident*solarVisibility);
+      illumination*=skyFactor;
       if(id==58.)shade=.766+.234*shade;
       vec3 colour=lit(c)*illumination*under*shade+emission;
       if(id==160.||(id==117.&&st.x<0.)){

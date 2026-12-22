@@ -187,6 +187,12 @@ function sections(name, words) {
   return layout
 }
 
+export function rawPacket(name) {
+  const data = readFileSync('assets/' + name)
+  const packet = [pack(data), data.length, null]
+  verify(data, library(packet), name)
+  return packet
+}
 export function archive(name) {
   const data = readFileSync('assets/' + name + '.dat')
   const words = new Uint16Array(data.buffer, data.byteOffset, data.byteLength / 2)

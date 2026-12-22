@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export OMP_NUM_THREADS=${OMP_NUM_THREADS:-5}
+base=tools/valley/finish
+tmp=$(mktemp -d -p "${TMPDIR:-/tmp}" meridian-auto.XXXXXXXX)
+trap 'rm -f "$tmp/solve" "$tmp/dies" "$tmp/ambient";rmdir "$tmp"' EXIT
+g++ -Wall -Wextra -Wpedantic -O3 -std=c++20 -ffast-math -fopenmp -I"${EMBREE_INCLUDE:-/tmp/meridian-embree/usr/include}" "$base/irradiance.cpp" -o "$tmp/solve" -l:libembree4.so.4
+node "$base/dies.js" "$tmp/dies"
+"$tmp/solve" "$tmp/dies" "$tmp/ambient" "${1:-96}"
+cp "$tmp/ambient" "${2:-assets/coach.bin}"

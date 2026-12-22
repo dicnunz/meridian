@@ -104,7 +104,7 @@ export function fittingRoom() {
         finish()
       }
       timer = setTimeout(() => finish(), 47100)
-      worker.postMessage({ landmark: 'residents', headData, wardrobeData, houndData, fleet: true })
+      worker.postMessage({ landmark: 'residents', headData, wardrobeData, houndData, coachLight, fleet: true })
     } catch {
       finish()
     }

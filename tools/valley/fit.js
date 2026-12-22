@@ -21,7 +21,10 @@ function shape(g) {
     g.index.array.every((i) => i >= 0 && i < g.attributes.position.count),
     'invalid surface index',
   )
+  if (!g.boundingSphere) g.computeBoundingSphere()
   return {
+    bound: [...g.boundingSphere.center.toArray(), g.boundingSphere.radius],
+    metadata: g.userData,
     index: pack(g.index),
     data: Object.fromEntries(Object.entries(g.attributes).map(([k, a]) => [k, pack(a)])),
   }
@@ -60,11 +63,15 @@ export async function audit(page, o) {
     }, canvas)
     await canvas.dispose()
   }
+  if (o.compact) {
+    const { rawPacket } = await import('../encode.js?car-light=' + Date.now())
+    globalThis.coachLight = rawPacket(o.compact === true ? 'coach.bin' : o.compact)
+  }
   globalThis.headData ??= archive('heads')
   for (const car of o.models || [5]) {
     for (const parked of o.parked || [true]) {
       for (const level of o.levels || [2]) {
-        const model = makeAuto(car, level, parked)
+        const model = makeAuto(car, level, parked, o.compact)
         const { body, windows } = model
         const at = o.to ?? car
         const id = at + '-' + level + '-' + (parked ? 'p' : 'd')
@@ -113,7 +120,10 @@ export async function audit(page, o) {
               dst.attributes = attributes
               dst.setDrawRange(0, Infinity)
               dst.computeBoundingSphere()
-              dst.computeBoundingBox()
+              dst.boundingSphere.center.fromArray(spec.bound)
+              dst.boundingSphere.radius = spec.bound[3]
+              dst.userData = spec.metadata
+              dst.boundingBox = null
               tris.push(dst.index.count / 3)
             }
             if (o.radius) current.radius = o.radius

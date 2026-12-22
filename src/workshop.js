@@ -59,6 +59,7 @@ self.onmessage = ({ data }) => {
     if (tailoring) {
       globalThis.wardrobeData = data.wardrobeData
       globalThis.headData = data.headData
+      globalThis.coachLight = data.coachLight
     }
     const parts = tailoring
       ? wardrobeList()
