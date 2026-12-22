@@ -1,6 +1,7 @@
 import { chromium } from 'playwright'
 import { Matrix4, Euler, Vector3 } from 'three'
 import { launchOptions } from '../../chromium.js'
+import { form } from '../../../src/valley/people/proportions.js'
 import { drape, followHair } from '../../../src/valley/people/drape.js'
 import { citizen } from '../../../src/figure.js'
 import { contacts } from './shell.js'
@@ -127,7 +128,7 @@ const browser = await chromium.launch(launchOptions())
 try {
   const page = await browser.newPage({ offline: true })
   const output = await page.evaluate(
-    ({ drape, poses, points }) => {
+    ({ drape, poses, points, form }) => {
       const gl = document.createElement('canvas').getContext('webgl2')
       const p = gl.createProgram()
       function compile(kind, src) {
@@ -141,14 +142,17 @@ try {
         gl.VERTEX_SHADER,
         `
  ${drape}
+ ${form}
+ uniform vec4 shape;
  layout(location=0) in vec4 vertex;
  uniform mat4 head;
  uniform vec4 carry;
  out vec3 field;
  void main(){
  vec3 local=vertex.xyz;
- vec3 q=(head*vec4(local,1.)).xyz;
  vec3 n=vec3(0.,0.,-1.);
+ individual(local,n,shape);
+ vec3 q=(head*vec4(local,1.)).xyz;
  if(hanging(vertex.w,local))drapeHair(q,n,local,vec3(.0,.0,-1.),mat4(1.),vertex.w,carry);
  field=q;
  gl_Position=vec4(0.,0.,0.,1.);gl_PointSize=1.;
@@ -170,7 +174,11 @@ try {
       gl.bufferData(gl.TRANSFORM_FEEDBACK_BUFFER, data.byteLength, gl.DYNAMIC_READ)
       gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, out)
       gl.enable(gl.RASTERIZER_DISCARD)
-      return poses.map(({ M, lag }) => {
+      return poses.map(({ M, lag }, i) => {
+        gl.uniform4fv(
+          gl.getUniformLocation(p, 'shape'),
+          i === 0 ? [0, 0, 0, 0] : [1, 2, 4, 8].map((b) => (b & ((i * 7) % 16) ? 1 : -1)),
+        )
         gl.uniformMatrix4fv(gl.getUniformLocation(p, 'head'), false, M)
         gl.uniform4fv(gl.getUniformLocation(p, 'carry'), lag)
         gl.beginTransformFeedback(gl.POINTS)
@@ -181,7 +189,7 @@ try {
         return Array.from(data)
       })
     },
-    { drape, poses, points: data.flatMap((d) => d.pos) },
+    { drape, form, poses, points: data.flatMap((d) => d.pos) },
   )
   let tests = 0,
     intersections = 0,

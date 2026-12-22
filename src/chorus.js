@@ -1,3 +1,4 @@
+import { form } from './valley/people/proportions.js'
 import { sleeveChart } from './valley/people/forearm.js'
 import { lap, seatedFold } from './valley/people/lap.js'
 import { poseVisible } from './poseBounds.js'
@@ -42,6 +43,7 @@ ${upperLight}
 ${drape}
 ${fingerCurl}
 ${sleeveChart}
+${form}
 ${lap}
 attribute vec4 tint,alternate;
 attribute float joint;
@@ -60,6 +62,8 @@ void main(){
   mat4 limb=bone(slot,j);
   vec4 centrePose=fetchAt(slot,60);
   vec3 v=position,jointNormal=normal;
+  variation=fetchAt(slot,62);
+  if(j==2) individual(v,jointNormal,variation);
   graspItem(v,jointNormal,float(j),tint.w,centrePose.w);
   vec3 p=(limb*vec4(v,1.)).xyz;
   vec3 n=mat3(limb)*jointNormal;
@@ -89,7 +93,6 @@ void main(){
   if(j==2&&tint.w>=8.&&tint.w<14.)materialTint.rgb*=keySide(rot*mat3(limb),alternate);
   if(j!=2&&((tint.w>=1.&&tint.w<1.44)||tint.w==17.))materialTint.rgb*=swatch.rgb;
   portraitUV=uv;
-  variation=fetchAt(slot,62);
   outward=rot*n;
   vec3 delta=rot*p;
   float a=(centre.x-eye.x)/R;

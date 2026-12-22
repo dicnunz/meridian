@@ -1,3 +1,4 @@
+import { form } from './valley/people/proportions.js'
 import { sleeveChart, armLight } from './valley/people/forearm.js'
 import { lap, seatedFold } from './valley/people/lap.js'
 import { streetPortrait } from './valley/people/cartouche.js'
@@ -478,6 +479,7 @@ export function articulated() {
     ${motionShader}
     ${lap}
     ${sleeveChart}
+    ${form}
     uniform float lapFold;
     ${drape}
     uniform vec4 carryHair;
@@ -514,6 +516,11 @@ export function articulated() {
       portraitUV=uv;
       // Preserve submillimetre detail even at the opposite end of the cylinder.
       vec3 local=joint==2.?changeFace(position,tint.w):position;
+      if(joint==2.){
+        vec3 localNormal=normal;
+        individual(local,localNormal,variation);
+        outward=mat3(pose)*localNormal;
+      }
       if(tint.w==17.&&grasp!=.0){
         vec3 heldNormal=normal;
         graspItem(local,heldNormal,joint,tint.w,grasp);
