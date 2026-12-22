@@ -15,7 +15,9 @@ const ochre=colour(M.warn,0xd09537)
 const cable=colour(M.iron,0x343332)
 const enamel=colour(M.warn,0xcd791c)
 const sleeve=colour(M.iron,0x676569)
-export const gantryPosition={x:7.146,z:5.582,h:3.627,span:9.284}
+import {gantryPosition} from './bounds.js'
+import {troubleLight} from './drop.js'
+export {gantryPosition}
 function bridge(g){
  const half=gantryPosition.span
  for(let s of axes){
@@ -191,6 +193,7 @@ export function gantry(g){
      g.place([x,0,0],()=>{
        trolley(g)
        g.place([0,h,0],()=>tackle(g))
+       g.batch('dropCord',{sampling:.691},()=>troubleLight(g))
      })
    })
  })

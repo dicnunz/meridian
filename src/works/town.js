@@ -282,7 +282,8 @@ function spawn(parts,u,plan){
   for(const o of covered){
     if(o.userData.options.leaf){
       const near=o.geometry.boundingBox.distanceToPoint(eye)
-      detailLeaf(o.geometry,near<(fast?[12,9,6]:[21,17,10])[plan.level])
+      const ranges=o.userData.options.blade?(fast?[6.36,4.91,3.27]:[12.7,8.9,5.11]):(fast?[12,9,6]:[21,17,10])
+      detailLeaf(o.geometry,near<ranges[plan.level])
     }
     if(o.userData.options.custody){
        const sphere=o.geometry.boundingSphere

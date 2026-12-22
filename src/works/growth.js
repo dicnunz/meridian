@@ -1,6 +1,7 @@
 // Trained ivy in the lee of the piers, on the water side. Long laterals
 // follow the masonry. Their fingers trail into the translucent panes.
 // Each shoot carries its own colour, growth direction and live leaf ages.
+import {birches} from './birches.js'
 import {M,colour,tone} from './material.js'
 import {PI,TAU,X,Y,Z,add,sub,mul,plus,dot,cross,norm,mag,blend,pseudo} from './casting.js'
 import {bayLength as B} from './bounds.js'
@@ -180,6 +181,7 @@ function shoots(g,parts,seed){
  }}
 }
 export function growth(g){
+ birches(g)
  const train=[],yard=[],dead=[]
  g.batch('runners',{noBake:true},()=>{
     const shootsEast=shoots(g,train,3761)
@@ -204,7 +206,7 @@ export function growth(g){
 export function verdure(parts){
  const pass=[]
  for(let part of parts)if(part.foliage){
-   for(const [name,data] of part.foliage)pass.push({name,data,options:{leaf:true,noBake:true}})
+   for(const [name,data,blade] of part.foliage)pass.push({name,data,options:{leaf:true,noBake:true,blade}})
  }
  return parts.concat(pass)
 }

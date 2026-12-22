@@ -61,6 +61,7 @@ export const M = {
  spray: finish(9,0xdbdedb,.412,.132,0,.002),
  faience: finish(-1,0xddd9d0,.1825,.224,0,.0),
  letterpress: finish(-1,0xb2a67b,.556,.71,0,.0),
+ betula: finish(6,0xb5ad9c,.79,.744,0,.0038),
  canvas: finish(6,0xafa386,.317,.768,.0,.00217),
  drill: finish(6,0x486375,.317,.693,.0,.0016),
 }

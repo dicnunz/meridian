@@ -19,7 +19,7 @@ export function stationShadow(shadow,u,local,objects,depth,leafDepth,level){
  function render(renderer,buffer,fixed,near){
    for(const o of objects){
      const a=o.userData.options
-     const moves=a.animated||a.leaf
+     const moves=a.animated||a.leaf||a.sway
      o.visible=!a.transparent&&!a.liquid&&(fixed==null||fixed!==!!moves)
      if(!o.visible)continue
      if(a.leaf)detailLeaf(o.geometry,false)

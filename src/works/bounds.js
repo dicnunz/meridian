@@ -4,6 +4,13 @@ export const shoreline = Object.freeze({ x:39, y:2.96, z:-25831 })
 export const bayLength=7.2, bayCount=7
 export const width=10.8, length=25.2
 export const loft=4.26
+export const gantryPosition=Object.freeze({x:7.146,z:5.582,h:3.627,span:9.284})
+// Root coordinates and trunk length for the planted lee of the quay.
+export const orchard=[
+ [14.352,-20.093,7.14],[14.551,-10.34,5.87],[14.502,-1.282,8.362],
+ [14.49,2.087,6.902],[14.332,10.988,8.505],[14.554,19.676,7.916],
+ [14.482,24.781,5.623]
+]
 export const bearings=[-14.4,-4.8,4.8,14.4]
 export const threshold=3.8
 export const worksLocal=(x,z)=>[x-shoreline.x,z-shoreline.z]

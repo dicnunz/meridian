@@ -1,4 +1,4 @@
-import {bayLength,bearings,tail} from './bounds.js'
+import {bayLength,bearings,tail,gantryPosition} from './bounds.js'
 import {delivery} from './delivery.js'
 // Source centres, lamp radii and local intensity. These are shared with
 // their physical fittings and the off-line irradiance calculation.
@@ -38,6 +38,7 @@ add('gate',-18.351,3.201,-21.517,.188,3.282,.289)
 // The axis points from the open rim toward the socket.
 export const task=add('task',-13.24959,1.60347,23.87606,.049,.881,.975,'soft',
  [.47114567,.87689425,.09527976])
+export const portable=add('hand',gantryPosition.x,gantryPosition.h-1.391,gantryPosition.z,.069,1.758,.729,'soft',[0,1,0])
 export const extension=add('drop',8.482,1.821,9.937,.057,1.416,.976,'soft',
  [Math.sin(.267),Math.cos(.267),0])
 export const inspection=bearings.map(z=>add('drain',tail.left+.124,-.167,

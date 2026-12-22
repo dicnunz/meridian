@@ -1,7 +1,7 @@
 import {inlaidWalk} from './encaustic.js'
 import {stock} from './stock.js'
 import {treadShader} from '../soles.js'
-import {leafProjector,bladeColour} from './leaves.js'
+import {leafProjector,bladeColour,branchWind} from './leaves.js'
 import {flumeVertex,flumeFragment} from './flow.js'
 import {blackbody} from './radiometry.js'
 import {needles,instrumentResponse} from './readout.js'
@@ -9,13 +9,23 @@ import {machineTransform} from './crank.js'
 import {pigmentsGL,M} from './material.js'
 import {shoreline} from './bounds.js'
 import {sampleAir,shopMedium} from './atmosphere.js'
+const windSection=`
+${branchWind}
+void woodMotion(inout vec3 p,vec4 ink,float time){
+  if(p.x>11.977&&p.y>1.89&&(ink.a==${M.betula.id}.||ink.a==${M.timber.id}.))
+     p+=lakeBreeze(p,time);
+}
+`
 export const casterVertex=`
+${windSection}
+attribute vec4 pigment;
 attribute vec2 receipt;
 uniform float clock;
 ${machineTransform}
 void main(){
  vec3 p=position,n=normal;
  engineTrack(p,n,receipt,clock);
+ woodMotion(p,pigment,clock);
  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
 }
 `
@@ -27,6 +37,7 @@ export const pipeVertex=`
 ${leafProjector}
 #else
 ${machineTransform}
+${windSection}
 #endif
 #ifdef FLUME
 ${flumeVertex}
@@ -55,6 +66,7 @@ void main(){
     wTex=vec4(position.xy,leafGuide.w,leafTint.w);
   #else
   engineTrack(p,wNormal,receipt,clock);
+  woodMotion(p,pigment,clock);
   #ifdef FLUME
     flume(p,wNormal,uv,pigment,clock);
   #endif
@@ -417,6 +429,26 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
  if(code==${M.chart.id}){
    printChart(base,surface,r,frame,uv,dx,dy,p,stain);
    return Skin(max(vec3(.003),base*base),surface,r,.04,.0,.982);
+ }
+ if(code==${M.betula.id}){
+   // Horizontal lenticels, splits and strips of old silver bark.
+   // Grain stays local to a branch so it survives the first fork.
+   vec2 c=wTex.xy*.79;
+   vec2 e=fwidth(c);
+   float k=crease(c*vec2(16.1,4.3)+.227*stain);
+   float rip=crease(c*vec2(37.,11.9)+k*.52);
+   float age=1.-smoothstep(.92,2.59,p.y);
+   float scale=1.-smoothstep(.004,.021,e.y);
+   float paper=crease(c*vec2(7.11,46.)+.421*rip);
+   float slit=crease(c*vec2(14.,128.)+vec2(k*2.,paper*.23));
+   float lenticel=smoothstep(.75,.88,slit+.15*(rip-.55))*scale;
+   float scar=smoothstep(.66,.81,k*.714+rip*.347+age*.176);
+   vec3 rind=mix(base,vec3(.194,.134,.073),scar*.917);
+   rind*=.797+.35*paper+.082*rip;
+   rind=mix(rind,vec3(.151,.134,.128),lenticel*.914);
+   vec3 algae=vec3(.267,.3,.133);
+   rind=mix(rind,algae,age*smoothstep(.363,.657,stain+.113*paper)*.713);
+   return Skin(rind*rind,surface,.738+.186*scar,.0,.0,cavity*(1.-.173*lenticel));
  }
  if(layer==4||layer==7||layer==5||layer==10){
    float crust=texture(worksScan,vec3(uv*2.318,7.)).r;

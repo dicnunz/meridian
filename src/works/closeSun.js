@@ -6,7 +6,7 @@ import {chooseSet} from './locker.js'
 // on a short, world-stabilised section. Keeping sash and roof shadows
 // on the broad source preserves their penumbra on the surfaces below.
 const fittings=new Set(['watchOffice','drill','switchgear','lockers','electrics','delivery','instruments',
-  'lighting','raceScreens','workshop','repairLine','toolSteel','unloading','stores','wiping','steps','fenders'])
+  'windfallSouth','windfallNorth','lighting','dropCord','raceScreens','workshop','repairLine','toolSteel','unloading','stores','wiping','steps','fenders'])
 export function closeSun(u,scene,objects,depth,size){
  const extent=3.15,grid=2*extent/Math.max(1,size)
  const bias=new T.Matrix4().makeScale(.5,.5,.5).setPosition(.5,.5,.5)

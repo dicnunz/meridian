@@ -33,12 +33,36 @@ const normals=(()=>{
  return geo.attributes.normal.array
 })()
 
+// Narrow, folded, doubly toothed leaves for the birch. The silhouette
+// reduces to a four-facet kite without changing the root or colour.
+const ivy={points,normals,order,cut:rich.length}
+const silver=(()=>{
+ const half=[[0,-.142],[.129,-.087],[.277,.011],[.303,.179],[.277,.192],
+ [.296,.263],[.251,.27],[.246,.393],[.191,.444],[.147,.597],[.09,.658],[0,.971]]
+ const loop=half.concat(half.slice(1,-1).reverse().map(([x,y])=>[-x,y]))
+ const shape=[.0,.258,.081]
+ for(const [x,y] of loop)shape.push(x,y,.028*Math.sin(4.21*y)+.012*Math.sin(x*17.4))
+ const near=[],far=[1,4,9,12,15,20],reduced=[]
+ for(let i=0;i<loop.length;i++)near.push(0,i+1,(i+1)%loop.length+1)
+ for(let i=1;i+1<far.length;i++)reduced.push(far[0],far[i],far[i+1])
+ const k=shape.length/3
+ shape.push(-.009,-.126,-.011,-.006,-.26,-.012,.006,-.26,-.012,.009,-.126,-.011)
+ near.push(k,k+1,k+2,k+2,k+3,k)
+ const pos=new Float32Array(shape)
+ const source=new T.BufferGeometry()
+ source.setAttribute('position',new T.BufferAttribute(pos,3))
+ source.setIndex(near)
+ source.computeVertexNormals()
+ return {points:pos,normals:source.attributes.normal.array,order:new Uint16Array(near.concat(reduced)),cut:near.length}
+})()
 export function hedgeGeometry(part){
  const g=new T.InstancedBufferGeometry()
  g.name=part.name
- g.setAttribute('position',new T.BufferAttribute(points,3))
- g.setAttribute('normal',new T.BufferAttribute(normals,3))
- g.setIndex(new T.BufferAttribute(order,1))
+ const form=part.options.blade==='silver'?silver:ivy
+ g.setAttribute('position',new T.BufferAttribute(form.points,3))
+ g.setAttribute('normal',new T.BufferAttribute(form.normals,3))
+ g.setIndex(new T.BufferAttribute(form.order,1))
+ g.userData.cut=form.cut
  const groups=new T.InstancedInterleavedBuffer(part.data,16,1)
  for(const [i,key] of ['leafRoot','leafAxis','leafGuide','leafTint'].entries()){
     g.setAttribute(key,new T.InterleavedBufferAttribute(groups,4,i*4,false))
@@ -47,19 +71,36 @@ export function hedgeGeometry(part){
  g.boundingBox=new T.Box3()
  const pt=new T.Vector3()
  for(let i=0;i<part.data.length;i+=16)g.boundingBox.expandByPoint(pt.fromArray(part.data,i))
- g.boundingBox.expandByScalar(.552)
+ g.boundingBox.expandByScalar(part.options.blade?.693:.552)
  g.boundingSphere=g.boundingBox.getBoundingSphere(new T.Sphere())
  detailLeaf(g,true)
  return g
 }
 export function detailLeaf(geo,richly){
- geo.setDrawRange(richly?0:rich.length,richly?rich.length:simple.length)
+ const cut=geo.userData.cut
+ geo.setDrawRange(richly?0:cut,richly?cut:geo.index.count-cut)
 }
 
+// Wood and petioles evaluate the same field at a shared position.
+// Along the bank slow gusts cross several crowns before the finer
+// rustle catches the individual blades around their fixed stem.
+export const branchWind=`
+vec3 lakeBreeze(vec3 p,float t){
+  float h=max(.0,p.y-1.89);
+  float wave=t*.967+.516*p.z+.172*p.y;
+  float low=sin(wave)+.471*sin(.595*wave+1.473);
+  float tip=sin(2.185*t+1.144*p.z-.748*p.x+p.y);
+  float wake=cos(.651*t+.396*p.z-.426*p.x);
+  float weight=min(h*h*.000802,.071);
+  return weight*vec3(low+.316*tip,-.139*abs(low),.728*wake-.362*tip);
+}
+`
 export const leafProjector=`
+${branchWind}
 attribute vec4 leafRoot,leafAxis,leafGuide,leafTint;
 vec3 bladePoint(inout vec3 N){
  vec3 g=leafRoot.xyz;
+ if(g.x>11.977)g+=lakeBreeze(g,clock);
  vec3 a=leafAxis.xyz,b=leafGuide.xyz;
  vec3 z=cross(a,b);
  float var=leafGuide.w;

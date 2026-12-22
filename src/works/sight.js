@@ -22,6 +22,7 @@ export function spaceForMotion(geometry,options){
      b.expandByVector(new T.Vector3(.048,.18,.18))
    }else b.expandByVector(new T.Vector3(.048,1.53,.81))
  }
+ if(options.sway)b.expandByScalar(.154)
  if(options.liquid)b.expandByVector(new T.Vector3(.87,.53,.87))
  return b
 }
