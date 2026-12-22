@@ -1,3 +1,4 @@
+import { upperLight } from './valley/people/field.js'
 import { portraitLight, portraitPass } from './portraitLight.js'
 import { arcadeLight } from './cays/crosshall.js'
 import { common as peach, tent } from './peach/bearings.js'
@@ -393,6 +394,7 @@ export function articulated() {
   articulatedMaterial = shader(
     `
     ${motionShader}
+    ${upperLight}
     ${fingerCurl}
     attribute vec4 tint;
     attribute float joint;
@@ -411,6 +413,7 @@ export function articulated() {
       outward=mat3(pose)*normal;
       restPoint=position;
       materialTint=tint;
+      if(joint==2.&&tint.w>=8.&&tint.w<14.)materialTint.rgb*=keySide(mat3(pose),alternate);
       if(joint!=2.&&((tint.w>=1.&&tint.w<1.44)||tint.w==17.))materialTint.rgb*=skinMix;
       portraitUV=uv;
       // Preserve submillimetre detail even at the opposite end of the cylinder.

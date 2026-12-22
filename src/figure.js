@@ -7,6 +7,7 @@ import { expedition } from './gear.js'
 import { sew, outfit as wardrobeFit } from './wardrobe.js'
 import { bindExpression } from './expression.js'
 import { portrait } from './face.js'
+import { dressFace } from './valley/people/field.js'
 const tau = Math.PI * 2
 const skinTones = [
   0xc58157, 0xe6ab7b, 0x764435, 0xde9063, 0xc68b6b, 0x945838, 0xe9bd9a, 0xb37658, 0xcf8760, 0xa26143,
@@ -638,6 +639,7 @@ export function citizen(id, level, apron = false, outfit = null) {
   } else if (outfit && !outfit.pattern) expedition(B, cloth, outfit.cap, outfit.rider, !!outfit.brim)
   if (outfit?.cleats) outfit.cleats(B)
   const geo = B.finish()
+  dressFace(geo, split.vertices, id, level)
   if (!outfit && !apron) geo.userData.neck = split
   return geo
 }

@@ -3,6 +3,7 @@ import { poseVisible } from './poseBounds.js'
 // lives in slots, reassigned only when outfits or visible LODs change.
 // A pose occupies one row in an RGBA32F texture. The first 60 texels
 // hold the 15 individual transforms, the remaining four hold the root.
+import { upperLight } from './valley/people/field.js'
 import {
   BufferAttribute,
   BufferGeometry,
@@ -34,6 +35,7 @@ void graspItem(inout vec3 p,inout vec3 n,float node,float kind,float grip){
   n.xy=mix(n.xy,mat2(c,side*s,-side*s,c)*n.xy,k);
 }`
 export const ensembleShader = `
+${upperLight}
 ${fingerCurl}
 attribute vec4 tint,alternate;
 attribute float joint;
@@ -71,6 +73,7 @@ void main(){
   mat3 rot=mat3(t.x,.0,-t.y,.0,t.z,.0,t.y,.0,t.x);
   restPoint=position;
   materialTint=tint;
+  if(j==2&&tint.w>=8.&&tint.w<14.)materialTint.rgb*=keySide(rot*mat3(limb),alternate);
   if(j!=2&&((tint.w>=1.&&tint.w<1.44)||tint.w==17.))materialTint.rgb*=fetchAt(slot,63).rgb;
   portraitUV=uv;
   variation=fetchAt(slot,62);

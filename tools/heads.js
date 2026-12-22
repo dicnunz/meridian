@@ -1,6 +1,7 @@
 // Fixed poses with the production face mesh and material. Each row of
 // the contact sheet can be aligned without movement or weather changes.
 import { build } from 'esbuild'
+import { archive, rawPacket } from './encode.js'
 import { launchOptions } from './chromium.js'
 import { chromium } from 'playwright'
 import fs from 'node:fs'
@@ -51,7 +52,7 @@ const test = await build({
         U.eye.value.set(0,1.336,1.209)
       }
       let old=null
-      window.head=(id,b=0,s=.12,speak=0,az=0,eye=0,tilt=0,turn=0,lean=0)=>{
+      window.head=(id,b=0,s=.12,speak=0,az=0,eye=0,tilt=0,turn=0,lean=0,insert=null)=>{
         if(old)old.visible=false
         const g=identities[id]??=jointObject(citizen(id,${Number(process.argv[6] ?? 2)}),mat)
         old=g
@@ -68,6 +69,13 @@ const test = await build({
         }
         g.userData.face.set(whole?.05:b,s,speak,s*.4)
         g.userData.look.set(eye,0,.551,.566)
+        const lens=insert
+        if(lens){
+          const [x,y,z,f]=lens
+          camera.fov=f
+          camera.updateProjectionMatrix()
+          U.eye.value.set(x,1.456+y,z)
+        }
         const previous=gl.getError()
         if(previous) throw Error('Before draw '+previous)
         if(mat.defines.INVERSE_Z)renderer.state.buffers.depth.setReversed(true)
@@ -97,9 +105,11 @@ for (const name of ['grass_ground', 'aerial_grass_rock', 'asphalt_02', 'grey_roo
   const n = name + '.jpg'
   files[n] = 'data:image/jpeg;base64,' + base(n)
 }
+const heads = archive('heads')
+if (!process.env.FACE_FLAT) heads.push(rawPacket('portraits.bin'))
 const init =
   'const headData=' +
-  JSON.stringify(base('heads.dat')) +
+  JSON.stringify(heads) +
   ',wardrobeData=' +
   JSON.stringify(base('wardrobe.dat')) +
   ',files=' +
@@ -132,6 +142,21 @@ try {
     console.log(label, n)
   }
   for (let id of cases.split(',').map(Number)) {
+    if (cycles === 'macro') {
+      const jaw = [0, 0.061, 0.499, 12.5],
+        pupil = [0.028, 0.129, 0.433, 10.73]
+      const focus = (name, lens, blink = 0, s = 0.12, part = 0.0, eye = 0.0) =>
+        photo(name + '-' + id, [id, blink, s, part, 0, eye, 0, 0, 0, lens])
+      await focus('jaw', jaw)
+      await focus('speak', jaw, 0.084, 0.352, 0.927)
+      await focus('grin', jaw, 0.163, 0.774, 0.03)
+      await focus('iris', pupil)
+      await focus('look', pupil, 0.471, 0.198, 0.19, -0.167)
+      await focus('blink', pupil, 1)
+      await focus('hair', [0.027, 0.185, 0.499, 18.9])
+      await focus('neck', [0.026, -0.056, 0.511, 21.24])
+      continue
+    }
     await photo('face-' + id, [id])
     if (cycles === 'whole' || cycles === 'set') {
       await photo('walk-' + id, [id, 0.459, 0.11, 0, 0.631])
