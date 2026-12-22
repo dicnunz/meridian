@@ -14,12 +14,14 @@ const test = await build({
   stdin: {
     resolveDir: process.cwd(),
     contents: `
-    import {U,renderer,textures,camera,scene} from './src/render.js'
+    import {U,renderer,textures,camera,scene,uni} from './src/render.js'
     import {articulated,jointObject,stride,hospitality} from './src/residents.js'
     import {citizen} from './src/figure.js'
     import * as T from 'three'
     async function run(){
       await textures()
+      // Keep the inactive indoor volume samplers off the skin unit.
+      for(const key of ['shopLight','hallField','publicLight']) uni(key,null)
       const mat=articulated()
       const gl=renderer.getContext()
       const size=${+res}
@@ -66,6 +68,8 @@ const test = await build({
         }
         g.userData.face.set(whole?.05:b,s,speak,s*.4)
         g.userData.look.set(eye,0,.551,.566)
+        const previous=gl.getError()
+        if(previous) throw Error('Before draw '+previous)
         if(mat.defines.INVERSE_Z)renderer.state.buffers.depth.setReversed(true)
         renderer.render(scene,camera)
         if(mat.defines.INVERSE_Z)renderer.state.buffers.depth.setReversed(false)
@@ -74,7 +78,7 @@ const test = await build({
       }
       window.ready=true
     }
-    run().catch(e=>{console.error(String(e));window.ready='error'})
+    run().catch(e=>{console.error(String(e.stack||e));window.ready='error'})
   `,
   },
   target: 'es2020',
@@ -86,6 +90,12 @@ const files = {}
 const base = (n) => fs.readFileSync('assets/' + n).toString('base64')
 for (const n of ['complexion.webp', 'locks.webp', 'wardrobe.webp', 'creases.webp', 'brows.webp']) {
   if (fs.existsSync('assets/' + n)) files[n] = 'data:image/webp;base64,' + base(n)
+}
+// The live material library packs road and ground pairs when it
+// decodes images, including in the isolated wardrobe view.
+for (const name of ['grass_ground', 'aerial_grass_rock', 'asphalt_02', 'grey_roof_01']) {
+  const n = name + '.jpg'
+  files[n] = 'data:image/jpeg;base64,' + base(n)
 }
 const init =
   'const headData=' +
@@ -104,6 +114,7 @@ try {
     failures.push(String(e))
   })
   page.on('console', (m) => {
+    if (m.type() === 'warning') console.warn(m.text().slice(0, 1200))
     if (m.type() === 'error') {
       failures.push(m.text())
       console.error(m.text().slice(0, 800))
