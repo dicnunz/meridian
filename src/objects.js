@@ -1,5 +1,6 @@
 import { millPaint, leaf, print } from './mill/paint.js'
 import { hamlet } from './mill/plan.js'
+import { lookAcross } from './downtown/neighbours.js'
 import { horizon } from './counties/valley.js'
 import { nearbyBounds } from './nearbyBounds.js'
 import { footlights } from './downtown/paving.js'
@@ -496,6 +497,7 @@ export function architecture(mat = solid()) {
     shops = commercial(mat)
   const detail = streetDetail(mat)
   const views = horizon()
+  const neighbourhood = lookAcross(uni)
   let edges = stream(128, 3, roadside, mat, 0)
   let water = stream(512, 4, bridges, mat, 0, false)
   const bridgeRails=stream(128,2,bridgeDetail,mat,0)
@@ -523,7 +525,7 @@ export function architecture(mat = solid()) {
     prev = key
     dirty = false
     const jobs = []
-    let next = new Map()
+    let next = new Map(), central
     buildingShapes.reset()
     bounds.length = 0
     roofs.length = 0
@@ -610,6 +612,7 @@ export function architecture(mat = solid()) {
             roofs.push(...data.roofs)
           }
         next.set(id, group)
+        if (i === a && j === b) central = group
       }
     for (let [id, group] of cells)
       if (!next.has(id))
@@ -622,6 +625,7 @@ export function architecture(mat = solid()) {
     deferred = jobs.length > 0
     workshop.replace(jobs)
     cells = next
+    neighbourhood(a, b, central)
     views(cells)
   }
 }

@@ -4,6 +4,7 @@
 import { clearCoat } from '../chrome.js'
 import { finishes } from '../finishes.js'
 import { rooms } from '../borough/roomCards.js'
+import { opposite } from './opposite.js'
 import { tenancy } from '../valley/rental.js'
 
 const link = `
@@ -83,6 +84,7 @@ vec3 elevationStone(vec3 base,vec2 q,vec2 id,float close,float d,float width,flo
 #endif
    return mix(base,wall*(.969-.128*storm),close);
 }
+${opposite}
 vec3 reflectionDome(vec3 I,vec3 N,vec3 side,vec3 up,vec2 uv,float d,float salt,float r,float dim,vec3 tint){
    vec2 warp=vec2(salt-.5,r-.5)*.012;
    warp+=.014*(uv-.5)*sin(uv.y*3.168+2.633*r);
@@ -101,6 +103,7 @@ vec3 reflectionDome(vec3 I,vec3 N,vec3 side,vec3 up,vec2 uv,float d,float salt,f
    }
    float sunBeam=max(.0,dot(ray,sun));
    image+=vec3(1.238,1.146,.92)*day*(1.-storm)*dim*(.349*pow(sunBeam,21.)+1.713*pow(sunBeam,319.+461.*r));
+   image=oppositeSide(ray,d,image);
    return image*tint;
 }
 vec3 windowLight(vec2 uv,vec2 slope,vec2 floorId,vec2 landlord,float d,float facing,float r,float office,float shop,float dim,vec3 reflection){
@@ -128,7 +131,9 @@ vec3 windowLight(vec2 uv,vec2 slope,vec2 floorId,vec2 landlord,float d,float fac
       vec2 lane=mod(h,2.);
       float bank=4.*(lane.x+2.*lane.y);
       float place=bank+floor(hash(floorId+27.843)*4.);
-      if(office>.5)place=16.+bank*.5+mod(place,2.);
+      float rotate=floor(hash(landlord+96.271)*16.);
+      if(office>.5)place=16.+mod(bank*.5+mod(place,2.)+rotate,8.);
+      else place=mod(place+rotate,16.);
       if(shop>.5)place=24.+place;
       float running=max(awake,day*mix(.61,.84,office));
       vec3 image=cutaway(uv,slope,place,turn,seed,r,group,d,facing,shop,running,0.);
