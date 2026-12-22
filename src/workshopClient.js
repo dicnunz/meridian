@@ -1,3 +1,4 @@
+import { roadPacket } from './roads/table.js'
 import { receive } from './preparation.js'
 import { unloadCargo } from './cargo.js'
 export const workshopStats = {
@@ -88,6 +89,7 @@ export function districtQueue(pixels, refresh) {
       // Keep the renderable height texture in this context.
       worker.postMessage({
         field: pixels,
+        roads: roadPacket,
         supplies: (navigator.deviceMemory || 8) > 2 ? furnitureData : null,
       })
     } catch (error) {

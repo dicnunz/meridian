@@ -4,6 +4,7 @@ import { villageOf, byway, millEdge } from '../mill/plan.js'
 // have the same radius, nor the two halves the same depth. Everything
 // uses the same sheared street chart as the established town centre.
 import { X, Z, shift, raw, urban, hash, rng, mod } from '../land.js'
+import { streets, charter } from '../roads/state.js'
 import { pillar } from '../viaduct.js'
 
 const { max, min, floor, round, sqrt, sin, cos, abs, hypot, PI } = Math
@@ -206,6 +207,12 @@ export function suburbs(i, j) {
   if (j < -31 || j > 31) return null
   const key = i + j * 1024
   if (quarters.has(key)) return quarters.get(key)
+  if (streets()) {
+    const record = charter(i, j)
+    const survey = record?.q ? record : null
+    quarters.set(key,survey)
+    return survey
+  }
   const col = mod(i + 32, 64) - 32
   let plan = null
   // Keep the observation terraces, ball ground and the Northway's

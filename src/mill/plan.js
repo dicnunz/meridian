@@ -3,6 +3,7 @@
 // village green is optional. The street bends, house foundations,
 // agricultural boundaries and tyre noise use the same chart.
 import { X, Z, C, hash, rng, shift, ground, urban, woods } from '../land.js'
+import { streets, charter } from '../roads/state.js'
 import { woodlot } from '../wild.js'
 const { min, max, abs, sqrt, round, floor, sin, cos, PI } = Math
 const mem = new Map()
@@ -28,6 +29,10 @@ const except = new Set([
   '-13,5',
 ])
 function candidate(i, j) {
+  if (streets()) {
+    const record = charter(i, j)
+    return record?.mill ? record : false
+  }
   // Leave the full motorway reservations and approach strips intact,
   // including the bridge foundations built independently at startup.
   if (j < -28 || j > 28 || i === 11 || i === 12 || i === -16 || i === -15) return false

@@ -1,3 +1,4 @@
+import { roadTerrain } from './valley/roads/cache.js'
 import { stock } from '../src/works/stock.js'
 import { fillRidge } from '../src/bell/survey.js'
 // Offline-only reversible filters for the embedded geometry and terrain.
@@ -29,7 +30,7 @@ function verify(original, repeat, name) {
 
 // Decode the three unsigned data channels of the lossless survey PNG
 // without a browser, a display colour profile or a graphics application.
-export function surveyImage(path = 'assets/height.png') {
+export function surveyImage(path = 'assets/height.png', legacy = false) {
   const png = readFileSync(path)
   if (!png.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))) throw Error('Expected PNG survey')
   const width = png.readUInt32BE(16),
@@ -72,6 +73,7 @@ export function surveyImage(path = 'assets/height.png') {
     }
   }
   fillRidge(rgba)
+  if (!legacy && width === 2048 && height === 2048) roadTerrain(rgba)
   return { rgba, width, height }
 }
 export function survey(path, night = false) {

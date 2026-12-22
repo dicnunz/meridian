@@ -1,3 +1,4 @@
+import { useAlignment, streets, builtUp } from './roads/state.js'
 import {bySiding,sidingLift} from './works/approach.js'
 import {pumpFoot,pumpReserve} from './works/yardstick.js'
 import { harbourFloor } from './cays/book.js'
@@ -106,8 +107,9 @@ export function elevation(x, z) {
 }
 import { carve, reserve, sculpted, shadeForest, protectedLand, falls } from './ravine.js'
 let pixels
-export function setHeightMap(p) {
+export function setHeightMap(p, {legacy=false,packet}={}) {
   fillRidge(p)
+  useAlignment(legacy,packet)
   pixels = p
   resetGlades()
   clearSurvey()
@@ -217,6 +219,7 @@ export function ground(x, z) {
   return y + delta
 }
 export function urban(i, j) {
+  if(streets())return builtUp(i,j)
   return hash(mod(i, 64), j, 836) > 0.862 && ground(i * X + shift(j * Z), j * Z) > 9
 }
 // Keep the overhead atlas, peripheral scenery and walkable streets on one

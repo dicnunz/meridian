@@ -4,6 +4,14 @@ import { build } from 'esbuild'
 import fs from 'node:fs'
 const workshop = await build({
   entryPoints: ['src/workshop.js'],
+  // The district client receives a single survey with its heightfield.
+  // Keep the other workers small and omit a second copy from the page.
+  plugins:[{
+    name:'district-survey',
+    setup(b){
+      b.onLoad({filter:/\/roads\/table\.js$/},()=>({contents:'export const roadPacket=null'}))
+    },
+  }],
   bundle: true,
   write: false,
   minify: true,

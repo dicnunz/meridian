@@ -42,7 +42,7 @@ export const landmarks = new Set(
   ].map((p) => key(...p)),
 )
 export function initialise() {
-  setHeightMap(surveyImage().rgba)
+  setHeightMap(surveyImage(undefined, true).rgba, { legacy: true })
 }
 function profile(i, j) {
   const x = i * X + shift(j * Z),

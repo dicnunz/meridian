@@ -20,7 +20,7 @@ import { loadCargo } from './cargo.js'
 // bounds temporary memory and lets the foreground revise travel priorities.
 self.onmessage = ({ data }) => {
   if (data.field) {
-    setHeightMap(data.field)
+    setHeightMap(data.field,{packet:data.roads})
     self.postMessage({ ready: true })
     if (data.supplies) {
       try {

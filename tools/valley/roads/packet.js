@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { pitch, readNetwork, linkKey, makeNode, makeSpan } from '../../../src/roads/chain.js'
 import { initialise } from './basins.js'
 import { survey, select } from './routes.js'
+import { suburbs } from '../../../src/counties/form.js'
 import { align } from './alignment.js'
 const { abs, round, max, min } = Math
 const mm = (v) => round(v * 1000)
@@ -70,10 +71,10 @@ function prepare() {
       return { edge, samples, code: a.key * 4 + edge.basis, e }
     })
     .sort((a, b) => a.code - b.code)
-  return { spans, nodes }
+  return { spans, nodes, g }
 }
 export function save() {
-  const { spans, nodes } = prepare()
+  const { spans, nodes, g } = prepare()
   const total = spans.reduce((n, q) => n + q.samples.length, 0)
   const offset = 8 + nodes.length * 12 + spans.length * 6
   const packet = Buffer.alloc(offset + 2 * total)
@@ -119,7 +120,22 @@ export function save() {
   assert.equal(j, total)
   assert.equal(k, offset)
   const packed = deflateRawSync(packet, { level: 9 })
-  const data = [packed.toString('base64'), packet.length, null]
+  // The original districts were chosen using elevations on the old
+  // mountains. Retain their actual surveys when we widen a valley so
+  // we cannot silently create a shopfront away from an active road.
+  const charters = []
+  for (let n of nodes) {
+    const q = n.flags & 2 ? g.nodes.get(n.key).mill : n.flags & 1 ? suburbs(n.i, n.j) : null
+    if (q) charters.push([n.key, q])
+  }
+  const plans = Buffer.from(JSON.stringify(charters))
+  const book = deflateRawSync(plans, { level: 9 })
+  const data = [
+    packed.toString('base64'),
+    packet.length,
+    null,
+    [book.toString('base64'), plans.length, null],
+  ]
   const t = performance.now()
   const net = readNetwork(data)
   const sec = performance.now() - t
@@ -137,6 +153,8 @@ export function save() {
     total,
     delta: left,
     bytes: packed.length,
+    settlements: charters.length,
+    planBytes: book.length,
     restore: round(sec),
     length,
   })
