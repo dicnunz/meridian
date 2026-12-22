@@ -1,3 +1,4 @@
+import { sideWalk } from '../lanes/strollers.js'
 import { countryWalk } from '../ribbon/outing.js'
 import { heel, resident } from '../hounds/neighbours.js'
 import { streetCrowd } from '../downtown/walk.js'
@@ -32,11 +33,13 @@ export function afternoon(p, t, people, U) {
       borough: true,
       steered: !!block,
     })
-    pose.quiet = ds > 53
+    pose.quiet = ds > 53 || !!walk.crossing
+    pose.pause = !seated && walk.hold !== false
     if (!plan.roadside && ds < 12.43 && pose.local === undefined)
       pose.local = (block ? tradingTips : tip)(plan, x, z, actor.actor)
     const time = t + actor.early
     pose.look = seated ? 0.213 * sin(0.497 * time) : 0.253 * sin(0.674 * time) * max(0, cos(0.372 * time))
+    if (walk.look) pose.look = pose.look * (1 - walk.wait) + walk.look
     pose.grade = ds < (fast ? 184 : 790) ? gradient(x, z, angle, ground) : null
     pose.base = height - (seated ? 0 : 0.009)
     const who = actor.role
@@ -55,4 +58,5 @@ export function afternoon(p, t, people, U) {
   })
   streetCrowd(p, range, t, U.day.value, walkDelay, show)
   countryWalk(p, range, t, U.day.value, walkDelay, show)
+  sideWalk(p, range, t, U.day.value, walkDelay, show)
 }

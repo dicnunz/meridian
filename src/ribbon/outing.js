@@ -65,6 +65,9 @@ export function neighbours(d, row) {
   }
   const path = {
     roadside: true,
+    crossings: d.lanes?.crossroads[row.edge]?.filter(
+      (q) => q.side === row.side && q.t >= row.from && q.t <= row.to,
+    ),
     group,
     e: d.net.edges[row.edge],
     from,
@@ -96,12 +99,27 @@ export function walker(path, person, t, move = 0) {
     z = sign * sin(angle)
   const reach = max(0, min(1, (span - run) / 3, run / 3))
   const drift = reach * reach * (3 - 2 * reach) * 0.074 * sin(t * 0.746 + person.a)
-  const across = side * 6.833 - x * radius + drift
+  let across = side * 6.833 - x * radius + drift
+  let lateral = z
+  // Follow the outside of the painted crossing where people turn in
+  // from a side street. Both directions share the full sidewalk again
+  // after the turn. Include the taper in the direction of motion.
+  if (path.crossings)
+    for (const corner of path.crossings) {
+      const dx = along - corner.t
+      const distance = abs(dx)
+      if (distance >= 16.65) continue
+      const h = min(1, (16.65 - distance) / 9.13)
+      const delta = side * 0.428 + x * 0.115 - drift * 0.537
+      across += delta * h * h * (3 - 2 * h)
+      lateral -= (delta * x * Math.sign(dx) * 6 * h * (1 - h)) / 9.13
+      break
+    }
   const pos = metre(e, along, across)
   const forward = x * (1 - angular(e, pos.u) * across)
-  pos.angle = atan2(forward * pos.dx - z * pos.dz, forward * pos.dz + z * pos.dx)
+  pos.angle = atan2(forward * pos.dx - lateral * pos.dz, forward * pos.dz + lateral * pos.dx)
   pos.x += move
-  pos.speed = speed * sqrt(forward * forward + z * z)
+  pos.speed = speed * sqrt(forward * forward + lateral * lateral)
   pos.side = across
   pos.t = along
   return pos

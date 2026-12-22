@@ -174,15 +174,15 @@ export function walkDelay(seed, time) {
   if (s < 0 || s >= 27) return null
   const ramp = 0.68,
     total = 5.1
-  if (s < ramp) return { lag: (s * s) / (2 * ramp), speed: 1 - s / ramp }
-  if (s < total) return { lag: s - ramp / 2, speed: 0 }
+  if (s < ramp) return { start, lag: (s * s) / (2 * ramp), speed: 1 - s / ramp }
+  if (s < total) return { start, lag: s - ramp / 2, speed: 0 }
   if (s < total + ramp) {
     const f = (s - total) / ramp
-    return { lag: total - 0.5 * ramp * (1 - f) * (1 - f), speed: f }
+    return { start, lag: total - 0.5 * ramp * (1 - f) * (1 - f), speed: f }
   }
   const recovery = 27 - total - ramp
   const t = (s - total - ramp) / recovery
-  return { lag: total * (1 - t * t * (3 - 2 * t)), speed: 1 + (6 * total * t * (1 - t)) / recovery }
+  return { start, lag: total * (1 - t * t * (3 - 2 * t)), speed: 1 + (6 * total * t * (1 - t)) / recovery }
 }
 export function subjectKey(n, pose) {
   if (pose?.actor != null) return pose.actor

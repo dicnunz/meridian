@@ -125,7 +125,7 @@ function lengthRate(c, t) {
     scale = 6 * t * u
   return hypot(c.ux * base + c.vx * tip + c.dx * scale, c.uz * base + c.vz * tip + c.dz * scale)
 }
-function measure(c) {
+export function measure(c) {
   // Simpson integration is only needed once per turn. The arc table
   // stores the true spacing of successive tyre positions on the bend.
   const steps = Math.max(5, Math.ceil(11 * abs(c.delta)))
@@ -224,7 +224,7 @@ function returnLane(c, d, p) {
   p.turn = c
   return p
 }
-function roundTurn(c, d, p) {
+export function roundTurn(c, d, p) {
   if (c.dead) return returnLane(c, d, p)
   const t = parameter(c, d)
   const x = rise(0, c.dx, c.ux, c.vx, t),
