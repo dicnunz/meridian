@@ -452,7 +452,7 @@ export function sheltered(p) {
   }
   return !!p.roof || !!(p.plane && !p.plane.outside) || p.mode === 'rail' || !!p.tram || !!p.lift
 }
-export function architecture() {
+export function architecture(mat = solid()) {
   let fieldMaterial
   function painter() {
     if (!fieldMaterial) {
@@ -481,8 +481,7 @@ export function architecture() {
     }
     return trailMaterial
   }
-  let mat = solid(),
-    cells = new Map(),
+  let cells = new Map(),
     prev = ''
   let deferred = false,
     dirty = false

@@ -33,7 +33,7 @@ import { construct } from './bell/client.js'
 import { exchangeHall } from './bell/station.js'
 import { hallAir, underGlass } from './bell/survey.js'
 import { suspendedDust } from './motes.js'
-import { cascadeCache, firstView, primeViews, primeStop } from './render.js'
+import { cascadeCache, firstView, primeViews, primeStop, prepareHorizon } from './render.js'
 import { workshopStats } from './workshopClient.js'
 import { openStream } from './streaming.js'
 import { seaWalls } from './catwalks.js'
@@ -73,7 +73,7 @@ import * as THREE from 'three'
 import { structure } from './structure.js'
 import { life } from './life.js'
 import { undergrowth } from './undergrowth.js'
-import { architecture, sheltered } from './objects.js'
+import { architecture, sheltered, solid } from './objects.js'
 import { harvest, vegetation, meadow, clouds } from './nature.js'
 import { U, renderer, scene, camera, lens, draw, landscape, textures, terrain, sky } from './render.js'
 import { projectLights } from './valley/projection.js'
@@ -106,7 +106,7 @@ import { elevator } from './lookout.js'
 import { stormLevel } from './swell.js'
 import { harbour } from './harbour.js'
 import { takeLift } from './decks.js'
-import { framePresented } from './firstLight.js'
+import { framePresented, bindScene } from './firstLight.js'
 import { omitEmpty } from './emptyBatches.js'
 import { adaptation, movementClock, presentationScale, restPreview } from './quality.js'
 import { airCamera } from './winch.js'
@@ -129,6 +129,13 @@ async function init() {
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
     lastYield = performance.now()
   }
+  const params = new URLSearchParams(location.search)
+  const test = params.has('still')
+  const motion = !test && settings.scale === 'auto' && softwareGraphics()
+  const parallelLink =
+    (!test || params.has('prime')) && !params.has('sync') && renderer.extensions.has('KHR_parallel_shader_compile')
+  const defaultEntry = !params.has('site') && (!params.has('look') || params.get('look') === 'intake')
+  let walls
   const height = landscape()
   const openWorks = preparePlant()
   async function groundPlan() {
@@ -139,9 +146,13 @@ async function init() {
     // Assemble the junction clocks before the first moving frame.
     service(streetPlan())
     await showStage()
+    sky()
+    if (parallelLink && defaultEntry) {
+      walls = solid()
+      prepareHorizon(walls)
+    }
     outcrop()
     cascade()
-    sky()
     seaWalls()
   }
   const [workshop, cast, baseCity] = await Promise.all([
@@ -161,7 +172,7 @@ async function init() {
     banks = wetland(),
     blades = verge(),
     groundCover = undergrowth(),
-    town = architecture(),
+    town = architecture(walls),
     station = exchangeHall(workshop),
     streets = await placeCity(baseCity, showStage),
     letterBox = ruralPost(),
@@ -208,9 +219,6 @@ async function init() {
     frames = 0,
     scale = 1,
     rapid = false
-  const params = new URLSearchParams(location.search)
-  const test = params.has('still')
-  const motion = !test && settings.scale === 'auto' && softwareGraphics()
   const queue =
     test || params.get('queue') === 'full'
       ? null
@@ -460,7 +468,7 @@ async function init() {
       requestAnimationFrame(frame)
     }
   }
-  function world(manual, aim, collect = false, fit = null) {
+  function world(manual, aim, collect = null, fit = null) {
     if (aim) openStream(p, true)
     let elev = Math.cos(((settings.hour - 12.5) * Math.PI) / 12)
     U.day.value = smooth(-0.24, 0.29, elev)
@@ -623,7 +631,7 @@ async function init() {
       hall(p, clock, fast)
       terminal(p, clock, fast)
       if (aim) aim()
-      if (collect) return firstView(fast)
+      if (collect) return firstView(fast, collect)
       if (fit) {
         const job = primeStop()
         if (job) return job
@@ -682,25 +690,22 @@ async function init() {
       keys,
     }
   prepareEntry()
-  const parallel =
-    (!test || params.has('prime')) &&
-    !params.has('sync') &&
-    !p.pod &&
-    !p.dive &&
-    renderer.extensions.has('KHR_parallel_shader_compile')
+  const parallel = parallelLink && !p.pod && !p.dive
   const movingScale = Math.min(0.4, Math.sqrt(110000 / Math.max(1, innerWidth * innerHeight)))
   if (parallel) {
     await showStage('Preparing light and materials', 7)
     const passes = []
+    const geometry = new Set()
     if (motion) {
       scale = movingScale
       resize()
-      passes.push(world(undefined, undefined, true))
+      passes.push(world(undefined, undefined, geometry))
     }
     scale = 1
     resize()
-    passes.push(world(undefined, undefined, true))
+    passes.push(world(undefined, undefined, geometry))
     await primeViews(passes)
+    bindScene(renderer, camera, geometry)
   }
   // On software WebGL the first actual upload and movement draw can
   // still be costly even if linking has already completed.

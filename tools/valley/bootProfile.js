@@ -23,6 +23,27 @@ function monitor() {
   let active = -1,
     prev = 0
   const tick = () => performance.now()
+  // A driver may defer specialisation until an actual draw. Mark the
+  // first draw of each program with a nonblocking completion fence. Poll
+  // independently of rAF so a busy compositor cannot hide long gaps.
+  const tickets = []
+  const nextFence = proto.fenceSync
+  let batch = 0
+  const started = new Map()
+  log.activeCalls = []
+  const poll = function () {
+    while (tickets.length) {
+      const { gl, fence, program } = tickets[0]
+      if (gl.isContextLost()) break
+      if (gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED) {
+        setTimeout(poll, 33)
+        return
+      }
+      program.retired = f(tick())
+      gl.deleteSync(fence)
+      tickets.shift()
+    }
+  }
   const f = (x) => Math.round(x * 10) / 10
   for (let name of [
     'createShader',
@@ -118,19 +139,42 @@ function monitor() {
           }
           break
         }
+        case 'fenceSync':
+          batch++
+          break
         case 'useProgram':
           active = tags.get(args[0])?.id ?? -1
           break
         case 'bufferData':
         case 'bufferSubData': {
           const v = args[name === 'bufferData' ? 1 : 2]
-          a[3] += typeof v === 'number' ? v : v?.byteLength || 0
+          const length = typeof v === 'number' ? v : v?.byteLength || 0
+          a[3] += length
+          if (length >= 1048576 || dt >= 34)
+            put.push([
+              f(t),
+              active,
+              Math.round(length / 1024),
+              args[0] === this.ELEMENT_ARRAY_BUFFER ? 1 : 0,
+              f(dt),
+            ])
           break
         }
         default:
           if (name.startsWith('draw') && active >= 0) {
             const p = programs[active]
-            p.first ??= f(t)
+            if (started.get(p) !== batch) {
+              started.set(p, batch)
+              const marked = p.first == null ? p : { id: p.id }
+              marked.first = f(t)
+              marked.batch = batch
+              log.activeCalls.push(marked)
+              const fence = nextFence.call(this, this.SYNC_GPU_COMMANDS_COMPLETE, 0)
+              if (fence) {
+                tickets.push({ gl: this, program: marked, fence })
+                if (tickets.length === 1) setTimeout(poll, 33)
+              }
+            }
             p.last = f(finish)
             p.draws++
           }

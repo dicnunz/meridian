@@ -219,5 +219,9 @@ export function plantAtmosphere(u,width=304,height=174,quality=5,hdr=true){
  function dispose(){
    sections.dispose();haze.dispose();geom.dispose();layer.dispose();sum.dispose()
  }
- return {update,dispose}
+ function prepare(sun){
+   sun.set(layer,geom)
+   sun.set(sum,geom)
+ }
+ return {update,prepare,dispose}
 }

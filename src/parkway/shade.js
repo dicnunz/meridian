@@ -189,6 +189,12 @@ export function longShadows(region, renderer, U) {
     good = false
   })
   let position
+  function ensurePosition() {
+    if (position) return
+    position = new T.BufferAttribute(new Float32Array(3 * 65536), 3)
+    position.setUsage(T.DynamicDrawUsage)
+    geom.setAttribute('position', position)
+  }
   const stats = { frames: 0, rebuilds: 0, passes: 0, peak: 0 }
   function draw(fast) {
     const sun = U.sun.value,
@@ -203,11 +209,7 @@ export function longShadows(region, renderer, U) {
       star.copy(sun)
       penumbraMatrix(site, star, eye, projection)
       plane.setFromProjectionMatrix(projection)
-      if (!position) {
-        position = new T.BufferAttribute(new Float32Array(3 * 65536), 3)
-        position.setUsage(T.DynamicDrawUsage)
-        geom.setAttribute('position', position)
-      }
+      ensurePosition()
       let count = penumbra(region, site, plane, position.array, star)
       if (count > position.array.length) {
         geom.dispose()
@@ -242,5 +244,12 @@ export function longShadows(region, renderer, U) {
       U.longWeight.value = 0.477 * U.day.value * (1 - 0.803 * U.storm.value) * min(1, sun.y * 5)
     }
   }
-  return { draw, stats }
+  function prepare(sun) {
+    if (enabled && U.eye.value.y <= 3390 && U.day.value >= 0.081 && U.sun.value.y >= 0.021 && U.storm.value <= 0.97) {
+      // The presence of a position attribute enters Three's program key.
+      ensurePosition()
+      sun.set(support, geom)
+    }
+  }
+  return { draw, prepare, stats }
 }

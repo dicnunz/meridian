@@ -9,7 +9,7 @@ import {seesWater} from './valley/lakes.js'
 import { deckBottom, trimMirror } from './mirrorGate.js'
 import { texturePlan, decodeMaps, fitMap } from './texturePlan.js'
 import { shaderLibrary } from './shaderLibrary.js'
-import { visiblePrograms, preflight } from './firstLight.js'
+import { visiblePrograms, shadowPrograms, gatherEye, queuePrograms, preflight } from './firstLight.js'
 import { beamProfile } from './valley/lowBeam.js'
 import { lampUniforms, reflectors } from './valley/projection.js'
 import { dippedLights } from './dipped.js'
@@ -560,7 +560,7 @@ const lowBeams = reflectors(renderer, scene, camera, U, instanceView)
 scene.userData.reflectors = lowBeams.stats
 const movingShadows = staticLighting(renderer, scene, camera, U, cascadeCache)
 const polish = streetReflections(U, camera, scene, renderer, visibility)
-export function firstView(fast) {
+export function firstView(fast, data = null) {
   fine.visible = !fast
   coarse.visible = fast
   U.fast.value = fast
@@ -568,14 +568,38 @@ export function firstView(fast) {
   if (!fast) alignLight()
   camera.layers.set(0)
   visibility(fast)
+  const sun = shadowPrograms(scene, fast)
+  scene.userData.valley?.prepare(sun)
+  scene.userData.pumphouse?.prepare(sun)
+  if (!fast) planar(null, null, sun)
   if (U.instanceCull.value) instanceView.select(frustum, U.eye.value, 0, cityScreen(U))
   try {
     scene.onBeforeRender(renderer, scene, camera, null)
-    return { ...visiblePrograms(scene, fast), fast }
+    return { ...visiblePrograms(scene, fast, sun, data), fast }
   } finally {
     scene.onAfterRender(renderer, scene, camera)
     instanceView.restore()
   }
+}
+// The waterline and the pressure vessel are present at every outdoor
+// arrival. Start linking them as soon as the terrain is available. Never
+// query program status or texture locations here. The next step can
+// immediately continue to build buildings and plant streets on the CPU.
+export function prepareHorizon(walls) {
+  const view = new Map([
+    [fine.userData.complete, fine.geometry],
+    [backdrop.userData.complete, backdrop.geometry],
+    [walls, fine.geometry],
+  ])
+  // The lake below the intake always uses the compact world for its
+  // mirror, even when moving at full quality on a discrete graphics card.
+  const sun = new Map([
+    [walls.caster, fine.geometry],
+    [coarse.userData.reduced, coarse.geometry],
+    [backdrop.userData.reduced, backdrop.geometry],
+    [walls.economy, fine.geometry],
+  ])
+  queuePrograms(renderer, camera, [{ view, sun }], inverseZ, true)
 }
 export function primeViews(lists) {
   const volume = U.volume.value > 0
@@ -695,72 +719,8 @@ export function draw(fast = false, balanced = false, driver = null) {
   U.casting.value = false
   U.shade.value = shadow.depthTexture
   U.detailShade.value = U.hasDetail.value ? detailMap.depthTexture : headlights ? lowBeams.draw(fast) : null
-  let eye = U.eye.value
-  const atrium = !fast && inGarden(eye.x, eye.z, 12) && eye.y > bell.top + 0.225 && eye.y < bell.top + 15
-  // Reuse the one planar pass while beside the raised model basin.
-  // Its water level stays horizontal across the slope of the towpath.
-  const pond = (!fast && scene.userData.basinReflection?.(eye)) || 0
-  const wetRoad = fast || atrium || pond ? 0 : mirrorStreet(eye, U.storm.value)
-  const terminal =
-    !fast &&
-    Math.abs(eye.x - south.x) < 93 &&
-    Math.abs(eye.z - south.z) < 54 &&
-    eye.y > south.top + 0.251 &&
-    eye.y < south.top + 18
-  if (pond || terminal || atrium || wetRoad || (!fast && eye.y < 13 && ground(eye.x, eye.z) < 11 && (!U.lakeCull.value || seesWater(eye,frustum)))) {
-    // A local tangent-plane mirror is accurate at the dock. Fade back to
-    // the curved-surface sky reflection as the water bends away.
-    const ratio = Math.min(0.69, 1024 / U.pixels.value.x, 768 / U.pixels.value.y)
-    mirror.setSize(
-      Math.max(1, Math.round(U.pixels.value.x * ratio)),
-      Math.max(1, Math.round(U.pixels.value.y * ratio)),
-    )
-    const crop = atrium && !pond && eye.y > bell.top + 0.94 && U.mirrorCrop.value
-    hideCabin()
-    U.mirroring.value = true
-    U.fast.value = true
-    U.wetMirror.value = wetRoad || atrium ? 1 : 0
-    U.pondMirror.value = pond
-    reflectScene(
-      eye,
-      camera,
-      pond || (atrium ? bell.top : terminal ? south.top : wetRoad),
-      !!pond || terminal || atrium,
-    )
-    fine.visible = false
-    coarse.visible = true
-    let bottom = 0
-    if (crop) {
-      camera.updateMatrixWorld()
-      bottom = deckBottom(camera, mirror.height)
-    }
-    mirror.scissorTest = bottom > 0
-    mirror.scissor.set(0, bottom, mirror.width, mirror.height - bottom)
-    if (bottom < mirror.height) {
-      renderer.setRenderTarget(mirror)
-      visibility(true, bottom / mirror.height)
-      // From below a lake the tangent-plane view can miss the curved
-      // shoreline altogether. Preserve coverage, including fine silhouettes
-      // and the filtered edge of the horizon, for the water shader.
-      const clearAlpha = renderer.getClearAlpha()
-      if (!pond && !terminal && !wetRoad && !atrium) renderer.setClearAlpha(0)
-      if (U.instanceCull.value) instanceView.select(frustum, U.eye.value, 0, atrium ? cityScreen(U) : null)
-      renderer.render(scene, camera)
-      instanceView.restore()
-      renderer.setClearAlpha(clearAlpha)
-    }
-    if (atrium) U.wetMirror.value = 0
-    restoreScene(eye, camera)
-    showCabin()
-    U.mirroring.value = false
-    U.fast.value = false
-    fine.visible = true
-    coarse.visible = false
-    U.mirrorMap.value = bottom < mirror.height ? mirror.texture : null
-    U.deckMirror.value = bottom < mirror.height && (terminal || atrium)
-    if (!pond && !wetRoad && !terminal && !atrium) U.reflectance.value = Math.min(1, (13 - eye.y) / 5)
-    visibility(false)
-  }
+  const eye = U.eye.value
+  if (!fast) planar(hideCabin, showCabin)
   if (fast) U.shade.value = movingShadows.draw() || shadow.depthTexture
   if (U.guildWindow?.value > 0) scene.userData.guildMirror?.(frustum, inverseZ && !fast, fast)
   const motionPass = fast && (U.volume.value > 0 || U.motionResolve.value)
@@ -791,6 +751,90 @@ export function draw(fast = false, balanced = false, driver = null) {
     U.floorEye.value = 0
     U.coverage.value = false
   } else if (!fast) lens.resolve()
+}
+// The real and preparatory passes must agree on visibility, including
+// the sky and shoreline behind the eye. Compiling a missing proxy while
+// drawing a mirror would force a readback of the whole preceding frame.
+function planar(hideCabin, showCabin, collect = null) {
+  const eye = U.eye.value
+  const atrium = inGarden(eye.x, eye.z, 12) && eye.y > bell.top + 0.225 && eye.y < bell.top + 15
+  // Reuse the one planar pass while beside the raised model basin.
+  // Its water level stays horizontal across the slope of the towpath.
+  const pond = scene.userData.basinReflection?.(eye) || 0
+  const wetRoad = atrium || pond ? 0 : mirrorStreet(eye, U.storm.value)
+  const terminal =
+    Math.abs(eye.x - south.x) < 93 &&
+    Math.abs(eye.z - south.z) < 54 &&
+    eye.y > south.top + 0.251 &&
+    eye.y < south.top + 18
+  if (pond || terminal || atrium || wetRoad || (eye.y < 13 && ground(eye.x, eye.z) < 11 && (!U.lakeCull.value || seesWater(eye,frustum)))) {
+    // A local tangent-plane mirror is accurate at the dock. Fade back to
+    // the curved-surface sky reflection as the water bends away.
+    const width = collect ? renderer.domElement.width : U.pixels.value.x
+    const height = collect ? renderer.domElement.height : U.pixels.value.y
+    const ratio = Math.min(0.69, 1024 / width, 768 / height)
+    const mirrorHeight = Math.max(1, Math.round(height * ratio))
+    if (!collect) mirror.setSize(Math.max(1, Math.round(width * ratio)), mirrorHeight)
+    const crop = atrium && !pond && eye.y > bell.top + 0.94 && U.mirrorCrop.value
+    hideCabin?.()
+    U.mirroring.value = true
+    U.fast.value = true
+    U.wetMirror.value = wetRoad || atrium ? 1 : 0
+    U.pondMirror.value = pond
+    reflectScene(
+      eye,
+      camera,
+      pond || (atrium ? bell.top : terminal ? south.top : wetRoad),
+      !!pond || terminal || atrium,
+    )
+    fine.visible = false
+    coarse.visible = true
+    let bottom = 0
+    if (crop) {
+      camera.updateMatrixWorld()
+      bottom = deckBottom(camera, mirrorHeight)
+    }
+    if (bottom < mirrorHeight) {
+      if (!collect) {
+        mirror.scissorTest = bottom > 0
+        mirror.scissor.set(0, bottom, mirror.width, mirrorHeight - bottom)
+        renderer.setRenderTarget(mirror)
+      }
+      visibility(true, bottom / mirrorHeight)
+      // From below a lake the tangent-plane view can miss the curved
+      // shoreline altogether. Preserve coverage, including fine silhouettes
+      // and the filtered edge of the horizon, for the water shader.
+      if (U.instanceCull.value) instanceView.select(frustum, U.eye.value, 0, atrium ? cityScreen(U) : null)
+      if (collect) {
+        try {
+          scene.onBeforeRender(renderer, scene, camera, null)
+          gatherEye(scene, collect)
+        } finally {
+          scene.onAfterRender(renderer, scene, camera)
+        }
+      } else {
+        const clearAlpha = renderer.getClearAlpha()
+        if (!pond && !terminal && !wetRoad && !atrium) renderer.setClearAlpha(0)
+        renderer.render(scene, camera)
+        renderer.setClearAlpha(clearAlpha)
+      }
+      instanceView.restore()
+    }
+    if (atrium || collect) U.wetMirror.value = 0
+    if (collect) U.pondMirror.value = 0
+    restoreScene(eye, camera)
+    showCabin?.()
+    U.mirroring.value = false
+    U.fast.value = false
+    fine.visible = true
+    coarse.visible = false
+    if (!collect) {
+      U.mirrorMap.value = bottom < mirror.height ? mirror.texture : null
+      U.deckMirror.value = bottom < mirror.height && (terminal || atrium)
+      if (!pond && !wetRoad && !terminal && !atrium) U.reflectance.value = Math.min(1, (13 - eye.y) / 5)
+    }
+    visibility(false)
+  }
 }
 const vert =
   base +

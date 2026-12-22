@@ -231,6 +231,23 @@ function spawn(parts,u,plan){
  const prevColor=new T.Color()
  let lastImage=-233
  const closePose=new T.Vector3()
+ function prepare(sun){
+   closePose.copy(U.eye.value).sub(origin)
+   const distance=closePose.length()
+   if(distance>223)return
+   const {x,y,z}=closePose
+   if(x> -18.345&&x<13.6&&Math.abs(z)<31.47&&y<16.)fog.prepare(sun)
+   const reflect=distance<64&&y>-.12&&canReflect(camera,closePose)
+   // The workroom and the window trees share a local reflection scene.
+   // Their camera has its own depth convention. Use the actual local
+   // materials, including the two different vertex layouts casting onto
+   // the tiled floor. Nothing is drawn or moved by this preparation.
+   for(const o of covered){
+     const opt=o.userData.options
+     if(!opt.transparent&&!opt.liquid)sun.set(opt.leaf?leafDepth:depth,o.geometry)
+     if(reflect&&!opt.polished&&!opt.liquid)sun.set(o.userData.base,o.geometry)
+   }
+ }
  function draw(fast){
   const pos=U.eye.value
   eye.copy(pos).sub(origin)
@@ -305,5 +322,5 @@ function spawn(parts,u,plan){
   renderer.setRenderTarget(previous)
   if(indoors)fog.update(renderer,camera)
  }
- scene.userData.pumphouse={draw,all,covered,sheet,shadow,fog,direct,contact}
+ scene.userData.pumphouse={draw,prepare,all,covered,sheet,shadow,fog,direct,contact}
 }

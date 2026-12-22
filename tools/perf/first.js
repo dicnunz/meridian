@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict'
-import { visiblePrograms, framePresented } from '../../src/firstLight.js'
+import {
+  bindScene,
+  visiblePrograms,
+  framePresented,
+  shadowPrograms,
+  gatherEye,
+} from '../../src/firstLight.js'
 import { Mesh, Scene, BufferGeometry, InstancedBufferGeometry, ShaderMaterial } from 'three'
 
 const scene = new Scene()
@@ -29,6 +35,49 @@ assert.deepEqual([...full.view.keys()], [a, b])
 assert.deepEqual([...compact.sun.keys()], [b.caster, d.caster])
 assert.deepEqual([...full.sun.keys()], [a.caster, b.caster, c])
 
+// The eye culler can hide an entire batch for a single projection.
+// Keep those casters. A mirror may in turn discover a different facade.
+const tree = scene.children[0]
+const saved = shadowPrograms(scene, false)
+tree.visible = false
+const after = visiblePrograms(scene, false, saved)
+assert.deepEqual([...after.view.keys()], [b])
+assert.deepEqual([...after.sun.keys()], [a.caster, b.caster, c])
+tree.visible = true
+tree.geometry.instanceCount = 0
+assert.deepEqual([...gatherEye(scene, new Map()).keys()], [b])
+tree.geometry.instanceCount = 1
+const mirror = gatherEye(scene, saved)
+assert.equal(mirror.get(a), tree.geometry)
+assert.equal(mirror.get(a.caster), tree.geometry)
+
+// Index preparation must not reset the ranges selected by the
+// streamers, even when a WebGL restore interrupts the submission.
+const stash = new Set()
+gatherEye(scene, new Map(), stash)
+assert.equal(stash.size, 2)
+tree.geometry.setDrawRange(21, 36)
+const screen = {}
+const renderer = {
+  sortObjects: true,
+  current: screen,
+  getRenderTarget() {
+    return this.current
+  },
+  setRenderTarget(t) {
+    this.current = t
+  },
+  render(group) {
+    assert.equal(group.children.length, 2)
+    assert.equal(tree.geometry.drawRange.count, 0)
+    assert.equal(this.sortObjects, false)
+    throw Error('interrupted')
+  },
+}
+assert.throws(() => bindScene(renderer, {}, stash), /interrupted/)
+assert.equal(renderer.current, screen)
+assert.equal(renderer.sortObjects, true)
+assert.deepEqual(tree.geometry.drawRange, { start: 21, count: 36 })
 let n = 0
 const prev = globalThis.requestAnimationFrame
 globalThis.requestAnimationFrame = (fn) => queueMicrotask(() => fn(n++))

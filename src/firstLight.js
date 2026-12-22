@@ -1,31 +1,44 @@
-import { Group, Mesh, WebGLRenderTarget } from 'three'
+import { Group, Mesh, ShaderMaterial, WebGLRenderTarget } from 'three'
 
 // Three's scene-wide compile visits invisible meshes too. On a city block
 // those include faraway hangars, the other end of the cylinder, all LODs
 // of every sign and the inside of the aircraft. Collect representatives
-// only after the camera, streamers and compact instance lists have run.
-export function visiblePrograms(scene, fast) {
-  const view = new Map(),
-    sun = new Map()
+// after the camera and streamers have positioned their batches.
+// The sun and the eye see different sets of instances. A canopy behind
+// the camera can project a shadow across the road. Gather these before
+// instance compaction removes it, with the actual caster material.
+export function shadowPrograms(scene, fast) {
+  const sun = new Map()
   for (const o of scene.children) {
     if (!o.visible || !o.geometry || !o.material) continue
-    const g = o.geometry
-    if (o.layers.isEnabled(0) && (!g.isInstancedBufferGeometry || g.instanceCount)) view.set(o.material, g)
     const fixed = o.userData.fixedShade
     const casts = fast ? fixed && (fixed !== 'local' || o.layers.isEnabled(3)) : o.layers.isEnabled(1)
-    if (casts) {
-      const base = o.userData.complete
-      const m = base?.caster || (!fast && base)
-      if (m && !sun.has(m)) sun.set(m, g)
+    if (!casts) continue
+    const base = o.userData.complete
+    const m = base?.caster || (!fast && base)
+    if (m && !sun.has(m)) sun.set(m, o.geometry)
+  }
+  return sun
+}
+export function gatherEye(scene, view, data) {
+  for (const o of scene.children) {
+    if (!o.visible || !o.geometry || !o.material || !o.layers.isEnabled(0)) continue
+    const g = o.geometry
+    if (!g.isInstancedBufferGeometry || g.instanceCount) {
+      view.set(o.material, g)
+      if (data) data.add(g)
     }
   }
-  return { view, sun }
+  return view
+}
+export function visiblePrograms(scene, fast, sun = shadowPrograms(scene, fast), data) {
+  return { view: gatherEye(scene, new Map(), data), sun }
 }
 
 // Keep the real world attached to its scene. Compile a one-object sample
 // for each material, using the same output colour space and depth scheme as
 // the upcoming pass. The scratch target contains no city or shadow data.
-export async function preflight(renderer, camera, lists, inverse, motionTarget) {
+export function queuePrograms(renderer, camera, lists, inverse, motionTarget) {
   const before = renderer.getRenderTarget()
   const depth = renderer.state.buffers.depth
   const reversed = depth.getReversed()
@@ -52,6 +65,12 @@ export async function preflight(renderer, camera, lists, inverse, motionTarget) 
     renderer.setRenderTarget(before)
     target.dispose()
   }
+  renderer.getContext().flush()
+  return jobs
+}
+
+export async function preflight(renderer, camera, lists, inverse, motionTarget) {
+  const jobs = queuePrograms(renderer, camera, lists, inverse, motionTarget)
   // Asking for attribute and sampler locations in the middle of the
   // first draw also synchronises with all earlier draws. Complete those
   // queries before the first batch starts. Check the tail of the queue
@@ -59,7 +78,6 @@ export async function preflight(renderer, camera, lists, inverse, motionTarget) 
   // can otherwise stall until all the subsequent commands have completed.
   const next = () => new Promise(requestAnimationFrame)
   const gl = renderer.getContext()
-  gl.flush()
   const submitted = performance.now()
   for (const program of Array.from(jobs.keys()).reverse()) {
     while (program.program && !program.isReady()) {
@@ -94,6 +112,46 @@ export async function preflight(renderer, camera, lists, inverse, motionTarget) 
       await next()
       start = performance.now()
     }
+  }
+}
+
+// A buffer uploaded halfway through a long queue can force the main
+// thread to wait for every earlier draw. Bind the first geometry while
+// the queue is still short, ahead of the first visible frame. Three
+// registers indices at binding time and attributes at projection time.
+// Use a zero-element range, so this causes no raster work or reads of
+// the world uniforms. Preserve dynamic draw ranges across the operation.
+export function bindScene(renderer, camera, geometries) {
+  if (!geometries.size) return
+  const samples = new Group()
+  const blank = new ShaderMaterial({
+    vertexShader: 'void main(){gl_Position=vec4(0.,0.,0.,1.);}',
+    fragmentShader: 'void main(){gl_FragColor=vec4(0.);}',
+    colorWrite: false,
+    depthWrite: false,
+  })
+  const undo = []
+  const previous = renderer.getRenderTarget()
+  const target = new WebGLRenderTarget(1, 1, { depthBuffer: false })
+  const sort = renderer.sortObjects
+  try {
+    for (const g of geometries) {
+      if (g.isInstancedBufferGeometry && !g.instanceCount) continue
+      const o = new Mesh(g, blank)
+      o.frustumCulled = false
+      samples.add(o)
+      undo.push([g, g.drawRange.start, g.drawRange.count])
+      g.setDrawRange(0, 0)
+    }
+    renderer.setRenderTarget(target)
+    renderer.sortObjects = false
+    renderer.render(samples, camera)
+  } finally {
+    renderer.sortObjects = sort
+    renderer.setRenderTarget(previous)
+    for (const [g, start, count] of undo) g.setDrawRange(start, count)
+    blank.dispose()
+    target.dispose()
   }
 }
 
