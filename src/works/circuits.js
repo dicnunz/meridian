@@ -31,6 +31,72 @@ function bell(g,scale,bulb,cover=true){
    }
  }
 }
+// An expanding work light attached to the back rail of the vise bench.
+// The cord is routed over the knuckles of the lazy tongs, with slack
+// in the loops to let the arm open without straining the terminals.
+function dropLight(g,x,y,z,bulb){
+ const pole=9.157,bar=1.069
+ const bronze=colour(M.bronze,0xb18c4d)
+ const blue=colour(M.iron,0x254140)
+ g.roll([x,y,z],-.267,()=>{
+   bell(g,.318,bulb,false)
+   g.lathe(O,Y,[[.096,.021],[.115,.021],[.12,.015],[.169,.016],[.182,.021],[.196,.019],[.199,0]],M.coal,12)
+   g.rod([0,.148,0],[0,.206,.157],.008,M.bronze,9)
+   g.rod([0,.205,.156],[0,.217,.208],.016,rubber,9,true,.022)
+ })
+ const root=[pole,bar,z]
+ g.bevel(pole,bar+.008,z,.061,.016,.193,.005,blue)
+ for(let u of pair)nut(g,[pole,bar+.016,z+u*.072],Y,.011,bronze)
+ g.lathe(root,Y,[[.014,.03],[.036,.03],[.052,.022],[.487,.022],[.495,.026,bronze],
+  [.523,.026,bronze],[.532,.015,bronze],[1.019,.015],[1.026,.025],[1.038,.025],[1.043,0]],M.iron,12)
+ const h=y+.188*Math.cos(.267),nose=x+.188*Math.sin(.267),rise=.123
+ const step=(pole-nose)/3
+ function pin(x,y,l){
+    g.rod([x,y,z-l],[x,y,z+l],.009,M.steel,9)
+    for(let sign of pair)nut(g,[x,y,z+sign*l],[0,0,sign],.011,bronze)
+ }
+ for(let j=0;j<=3;j++){
+    const a=pole-step*j
+    for(let s of pair){
+       pin(a,h+s*rise,.046)
+       if(j===3||j===0)continue
+       g.rod([a,h+s*rise,z-.026],[a,h+s*rise,z+.026],.014,M.coal,8)
+    }
+    if(j===3){
+       pin(a,h,.026)
+       for(let s of pair)g.box(a,h,z+s*.021,.024,.275,.009,blue)
+       break
+    }
+    pin(a-.5*step,h,.045)
+    for(let s of pair)for(let side of pair){
+       const zz=z+side*(.027+s*.007)
+       g.girder([a+.005,h+s*(rise+.006),zz],[a-step-.005,h-s*(rise+.006),zz],.009,.028,blue,Z)
+    }
+ }
+ const mid=k=>[pole-step*k,h+rise+.012,z-.046]
+ const flex=[ [nose,h+.007,z-.008], [nose-.027,h+.065,z-.033], [nose-.022,h+.115,z-.043],mid(3)]
+ for(let j=3;j>0;j--){
+   for(let i=1;i<=9;i++){
+     const t=i/9
+     flex.push(plus(mid(j-t),Y,-.044*Math.sin(t*PI)))
+   }
+ }
+ flex.push([pole+.029,h+rise-.003,z-.046],[pole+.049,h+.096,z-.044],
+   [pole+.052,h-.013,z-.043],[pole+.061,1.326,z-.025],[pole+.064,1.154,z-.021],
+   [pole+.066,.971,z-.026],[pole+.068,.765,z-.029],[pole+.073,.548,z-.048],
+   [pole+.081,.298,z-.061],[pole+.097,.138,z-.089],[pole+.137,.048,z-.142],
+   [pole+.208,.015,z-.197],[pole+.281,.007,z-.237],[9.59,.007,9.654],
+   [9.724,.007,9.646],[9.893,.007,9.621],[10.014,.021,9.583],[10.082,.063,9.544],
+   [10.121,.158,9.491],[10.157,.341,9.459],[10.173,.433,9.439],
+   [10.197,.502,9.441],[10.22,.522,9.458],[10.25,.525,9.464])
+ g.sweep(flex,.0068,rubber,7)
+ g.yaw([10.379,.525,9.464],-PI/2,()=>{
+   g.bevel(0,0,.023,.131,.198,.09,.011,M.iron)
+   g.rod([0,0,.038],[0,0,.088],.046,M.ivory,12,true)
+   g.rod([0,0,.087],[0,0,.149],.036,rubber,12,true,.018)
+   for(let i of pair)nut(g,[0,i*.072,.068],Z,.01,bronze)
+ })
+}
 function overhead(g,x,y,z,bulb){
  const s=Math.sign(x)
  const hanger=s*9.284
@@ -112,6 +178,7 @@ export function circuits(g){
  g.batch('lighting',{sampling:.519},()=>{
   for(let {kind,x,y,z,kelvin} of electric){
     const bulb=kelvin==='soft'?white:night
+    if(kind==='drop')dropLight(g,x,y,z,bulb)
     if(kind==='drain')trenchLight(g,x,y,z)
     if(kind==='pendant')overhead(g,x,y,z,bulb)
     if(kind==='shop'||kind==='office'||kind==='rise'){

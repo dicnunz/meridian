@@ -1,4 +1,4 @@
-import {electric,task,inspection} from './addresses.js'
+import {electric,task,inspection,extension} from './addresses.js'
 import {bayLength} from './bounds.js'
 const glsl=n=>Number(n).toFixed(6)
 const pick=(kind,sign)=>electric.find(f=>f.kind===kind&&Math.sign(f.x)===sign)
@@ -6,6 +6,8 @@ const literal=a=>'vec'+a.length+'('+a.map(glsl).join(',')+')'
 const filament=f=>literal([f.x,f.y,f.z,f.p])
 export const nightDesk=`
 const vec4 drawingLamp=${filament(task)};
+const vec4 repairLamp=${filament(extension)};
+const vec3 repairAxis=${literal(extension.axis)};
 const vec3 shadeAxis=${literal(task.axis)};
 `
 export const returnLine=`
@@ -57,6 +59,7 @@ float lampDepth(vec3 p,vec3 D,float span){
   }else if(abs(p.x)>5.54&&p.y<7.){
     vec4 side=p.x<.0?${filament(pick('bay',-1))}:${filament(pick('bay',1))};
     side.z+=14.4*round((p.z-side.z)/14.4);
+    if(p.x>5.54&&abs(p.z-repairLamp.z)<3.6)d+=bulbLight(repairLamp.xyz-p,D,span,.072,repairLamp.w,.455,repairAxis);
     if(abs(side.z)<24.)d+=bulbLight(side.xyz-p,D,span,.208,side.w,.417,vec3(.0,1.,.0));
   }
   return d;

@@ -76,6 +76,8 @@ export function pumpBlocks(x,y,z,r=.29){
      if(y<3.05&&over(-.921,1.324,c+3.049,c+3.461))return true
    }
  }
+ // The raised end of the regulator hose hangs against the tank.
+ if(y<2.34&&over(7.838,8.504,-1.278,-1.066))return true
  if(y<2.81&&over(8.028,9.188,8.161,11.317))return true
  if(y>.9&&y<10.273&&over(7.981,8.165,5.513,5.673))return true
  if(y<2.52&&over(.314,.722,-5.277,-4.516))return true

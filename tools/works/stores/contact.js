@@ -11,11 +11,16 @@ import assert from 'node:assert/strict'
 const src='tools/works/stores/contact.cpp',target=join(tmpdir(),'meridian-shelf-support')
 if(!existsSync(target)||statSync(target).mtimeMs<statSync(src).mtimeMs)
  execFileSync('g++',['-O3','-Wall','-Wextra','-std=c++20','-I'+(process.env.EMBREE_INCLUDE||'/tmp/meridian-embree/usr/include'),src,'-o',target,'-l:libembree4.so.4'])
-const rooms=construct().filter(p=>!p.options.liquid)
+const parts=construct().filter(p=>!p.options.liquid)
+// Test the small fittings in both directions. A socket or a shim can
+// pass entirely through the middle of a low-poly supporting surface
+// without ever contacting one of that surface's three edges.
+const handheld=parts.filter(p=>['toolSteel','repairLine'].includes(p.name))
+const rooms=parts.filter(p=>!handheld.includes(p))
 const bytes=readFileSync('assets/rigging.dat')
 const stock=new Uint16Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/2)
 const groups=kit.flatMap(([name,list])=>list.map((a,i)=>[name+'-'+a[0]+i,[a]]))
-const goods=stockRoom(stock,groups)
+const goods=stockRoom(stock,groups).concat(handheld)
 const all=rooms.concat(goods)
 const data=[Buffer.from(new Uint32Array([all.length,rooms.length]).buffer)]
 for(let [i,m] of all.entries()){

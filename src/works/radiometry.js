@@ -75,6 +75,13 @@ vec3 sheen(vec3 p,vec3 N,vec3 V,vec3 R,float rough,vec3 f0,inout vec3 bounce){
     float fade=1.-smoothstep(4.14,7.2,abs(to.z));
     if(abs(z)<24.&&fade>.002)ornament+=lampRay(to,N,V,R,rough,f0,.097,target.w,target.z*fade,warm,drive,bounce);
  }
+ if(p.x>5.836&&abs(p.z-repairLamp.z)<2.868&&p.y<2.14){
+    vec3 to=repairLamp.xyz-p;
+    float angle=dot(repairAxis,to)*inversesqrt(.0005+dot(to,to));
+    float shape=smoothstep(.596,.876,angle)*(1.-smoothstep(4.1,6.64,dot(to,to)));
+    vec3 flux=vec3(1.,.744,.437)*(1.-day*(.714-.134*storm));
+    ornament+=lampRay(to,N,V,R,rough,f0,.046,.0,repairLamp.w*shape,flux,drive,bounce);
+ }
  if(p.x>.401&&p.x<3.28&&p.y<.834){
     vec3 to=railLight(p);
     float fade=1.-smoothstep(.917,2.442,abs(to.z));

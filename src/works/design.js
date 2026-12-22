@@ -1,3 +1,5 @@
+import {inventory} from './inventory.js'
+import {pressureLine} from './line.js'
 import {freight} from './freight.js'
 import {publicArt} from './artwork.js'
 import {electrics} from './electrics.js'
@@ -33,6 +35,8 @@ export function construct(){
  rails(g)
  gantry(g)
  benches(g)
+ pressureLine(g)
+ inventory(g)
  publicArt(g)
  freight(g)
  growth(g)

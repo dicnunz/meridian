@@ -7,7 +7,7 @@ import {stockRoom} from '../../src/works/locker.js'
 import {parcelLight} from '../../src/works/charts.js'
 import {sheet} from '../../src/works/sheet.js'
 import {kit} from '../../src/works/floorplan.js'
-import {task,electric,inspection} from '../../src/works/addresses.js'
+import {task,electric,inspection,extension} from '../../src/works/addresses.js'
 import {tail,bearings} from '../../src/works/bounds.js'
 import {M} from '../../src/works/material.js'
 import {execFileSync} from 'node:child_process'
@@ -76,3 +76,25 @@ assert(mass>0)
 const report={lamps:electric.length,shells,widths,drawing:ink/plan,periphery:edge/hits,centre:centre/mass}
 console.log(JSON.stringify(report))
 assert(report.drawing>.36&&report.drawing>1.42*report.periphery,'drawing lost its pool of illumination')
+
+// The scissor lamp stands by the rear rail and points towards the
+// jaws of the vise. Test actual table samples against the light cone.
+const oak=parts.find(p=>p.name==='workshop')
+let at=0,out=0,low=0,high=0
+for(let i=0;i<oak.count;i++){
+ const v=oak.data,o=i*4*stride
+ if(v[o+11]!==M.timber.id||v[o+4]<.99||Math.abs(v[o+1]-.916)>.0002)continue
+ const [x,y,w,h,r]=oak.regions.subarray(i*5,i*5+5)
+ if(w*h<23)continue
+ for(let b=0;b<h;b++)for(let a=0;a<w;a++){
+   const j=3*(x+(r?b:a)+sheet.size*(y+(r?a:b)))
+   const mix=k=>v[o+k]+(v[o+stride+k]-v[o+k])*a/(w-1)+(v[o+3*stride+k]-v[o+k])*b/(h-1)
+   const D=[extension.x-mix(0),extension.y-mix(1),extension.z-mix(2)]
+   const cosine=D.reduce((p,n,k)=>p+n*extension.axis[k],0)/Math.hypot(...D)
+   const power=.231*decode(rgb[j]/255)+.693*decode(rgb[j+1]/255)+.076*decode(rgb[j+2]/255)
+   if(cosine>.90){high+=power;at++}
+   if(cosine<.59){low+=power;out++}
+ }
+}
+console.log('scissor lamp',at,high/at,out,low/out)
+assert(at>=20&&out>=20&&high/at>.25&&high/at>1.8*low/out,'lamp misses the vise')
