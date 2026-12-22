@@ -1,9 +1,10 @@
 import * as T from 'three'
+import {stockRoom,chooseSet} from '../../src/works/locker.js'
 import {verdure} from '../../src/works/growth.js'
 import {hedgeCaster,hedgeGeometry,detailLeaf} from '../../src/works/leaves.js'
 import {dustGeometry,fleckVertex,fleckFragment} from '../../src/works/dust.js'
 import { construct } from '../../src/works/design.js'
-import { scanArray,plateImage } from '../../src/works/scans.js'
+import { scanArray,plateImage,apparatus } from '../../src/works/scans.js'
 import { worksGeometry,worksUniforms,orthographicSun } from '../../src/works/transfer.js'
 import {decodeBanks} from '../../src/works/receivers.js'
 import { plantAtmosphere } from '../../src/works/atmosphere.js'
@@ -22,7 +23,9 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
  const fog=plantAtmosphere(u,quality?194:344,quality?114:194,quality?3:6,!packed)
  const url=file=>'https://works.test/assets/'+file
  const maps=scanArray(url,quality),plates=plateImage(url,quality)
- const source=construct()
+ const tools=apparatus(url,quality)
+ const stock=new Uint16Array(await (await fetch(url('rigging.dat'))).arrayBuffer())
+ const source=construct().concat(stockRoom(stock))
  const banks=sheet?decodeBanks(url,sheet,source,u):null
  const defs={ TEST_PLANT:1,...(quality?{ECONOMY:1}:{}) }
  const materials=new Map()
@@ -37,11 +40,11 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
  const mirror=new T.PerspectiveCamera()
  for(let part of verdure(source)){
   const options=part.options
-  const key=options.leaf?'leaf':options.glass?'glass':options.polished?'floor':options.liquid?'liquid':'solid'
+  const key=options.custody?'shop':options.leaf?'leaf':options.glass?'glass':options.polished?'floor':options.liquid?'liquid':'solid'
   let mat=materials.get(key)
   if(!mat){
    mat=new T.ShaderMaterial({
-     uniforms:u,defines:{...defs,...(options.leaf?{VINE:1}:{}),...(options.liquid?{FLUME:1}:{}),...(options.polished?{POLISHED:1}:{})},
+     uniforms:u,defines:{...defs,...(options.leaf?{VINE:1}:options.custody?{STORES:1}:{}),...(options.liquid?{FLUME:1}:{}),...(options.polished?{POLISHED:1}:{})},
      side:T.DoubleSide,vertexShader:pipeVertex,fragmentShader:options.leaf?workLeaf:options.glass?workGlass:options.liquid?workLiquid:workSurface,
      transparent:!!options.transparent,depthWrite:!options.transparent,
      forceSinglePass:true,
@@ -62,6 +65,7 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
  grain.userData.options={transparent:true,liquid:true}
  grain.renderOrder=1.88
  env.add(grain);things.push(grain)
+ Object.assign(u,await tools)
  u.worksScan.value=await maps
  u.foundryType.value=await plates
  if(banks)await banks
@@ -98,6 +102,7 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
       p.visible=!opt.transparent&&!opt.liquid
       if(!p.visible)continue
       if(opt.leaf)detailLeaf(p.geometry,!quality)
+      if(opt.custody)chooseSet(p.geometry,1)
       p.material=opt.leaf?leafDepth:depth
     }
     renderer.setRenderTarget(shadow.target)
@@ -126,11 +131,13 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
   for(const p of things){
     p.visible=!p.userData.options.polished&&!p.userData.options.liquid
     if(p.userData.options.leaf)detailLeaf(p.geometry,false)
+    if(p.userData.options.custody)chooseSet(p.geometry,1)
   }
   renderer.render(env,mirror)
   for(const p of things){
     p.visible=true
     if(p.userData.options.leaf)detailLeaf(p.geometry,!quality)
+    if(p.userData.options.custody)chooseSet(p.geometry,Math.min(2,quality))
   }
   u.worksMirror.value=false
   u.worksEye.value.copy(cam.position)

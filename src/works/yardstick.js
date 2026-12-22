@@ -1,3 +1,4 @@
+import {kitObstacle} from './floorplan.js'
 import { shoreline,closeWorks,bearings,bayLength as B,width as W,length as L } from './bounds.js'
 import {apron,tail} from './paving.js'
 const top=shoreline.y, inside=(u,a,b,p=0)=>u>a-p&&u<b+p
@@ -59,6 +60,8 @@ export function pumpBlocks(x,y,z,r=.29){
      if(y<3.05&&over(-.921,1.324,c+3.049,c+3.461))return true
    }
  }
+ if(y<2.81&&over(8.028,9.188,8.161,11.317))return true
+ if(kitObstacle(x,y,z,r))return true
  if(y>.9&&y<10.273&&over(7.981,8.165,5.513,5.673))return true
  if(y<2.52&&over(.314,.722,-5.277,-4.516))return true
  if(y<3.46&&over(tail.left-.203,tail.right+.197,-L,L)){

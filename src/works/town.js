@@ -1,3 +1,4 @@
+import {chooseSet} from './locker.js'
 import {hedgeCaster,hedgeGeometry,detailLeaf} from './leaves.js'
 import {dustGeometry,fleckVertex,fleckFragment} from './dust.js'
 import {serviceWay} from './road.js'
@@ -9,7 +10,7 @@ import {plantAtmosphere} from './atmosphere.js'
 import {constructPlant} from './packet.js'
 import {sheet} from './sheet.js'
 import {decodeBanks} from './receivers.js'
-import {scanArray,plateImage} from './scans.js'
+import {scanArray,plateImage,apparatus} from './scans.js'
 import {shoreline} from './bounds.js'
 import {Casting} from './casting.js'
 import {M,colour} from './material.js'
@@ -28,7 +29,7 @@ const job=()=>new Promise((resolve,reject)=>{
   if(complete)return
   complete=true
   end()
-  try{resolve(constructPlant())}catch(e){reject(e)}
+  try{resolve(constructPlant(riggingData))}catch(e){reject(e)}
  }
  if(typeof Worker!=='function'||typeof WORKSHOP_SOURCE!=='string'||location.search.includes('foreground')){
   fallback()
@@ -44,7 +45,7 @@ const job=()=>new Promise((resolve,reject)=>{
    end()
    resolve(data)
   }
-  worker.postMessage({id:'works',landmark:'works'})
+  worker.postMessage({id:'works',landmark:'works',rigging:riggingData})
  }catch{fallback()}
 })
 export function preparePlant(){
@@ -52,9 +53,10 @@ export function preparePlant(){
    navigator.deviceMemory,window.matchMedia('(pointer: coarse)').matches)
  const url=n=>files[n]
  const u=Object.assign(worksUniforms(),{clock:U.clock,civicHour:U.civicHour,sun:U.sun,day:U.day,gold:U.gold,storm:U.storm})
- const loaded=Promise.all([job(),scanArray(url,plan.level),plateImage(url,plan.level),decodeBanks(url,sheet,null,u)])
+ const loaded=Promise.all([job(),scanArray(url,plan.level),plateImage(url,plan.level),apparatus(url,plan.level),decodeBanks(url,sheet,null,u)])
  return async()=>{
-  const [result,scans,plates]=await loaded
+  const [result,scans,plates,tools]=await loaded
+  Object.assign(u,tools)
   u.foundryType.value=plates
   u.worksScan.value=scans
   spawn(result.parts,u,plan)
@@ -149,6 +151,7 @@ function spawn(parts,u,plan){
    })
    mat.uniforms=mat.economy.uniforms=siteUniforms
    if(mat.caster)mat.caster.uniforms=siteUniforms
+   if(opts.custody)mat.defines.STORES=mat.economy.defines.STORES=1
    if(opts.leaf){
      mat.defines.VINE=mat.economy.defines.VINE=1
      if(mat.caster)mat.caster.defines.VINE=1
@@ -159,10 +162,10 @@ function spawn(parts,u,plan){
    return mat
  }
  const localMat=opts=>{
-  const key=opts.leaf?'leaf':opts.glass?'glass':'solid'
+  const key=opts.custody?'shop':opts.leaf?'leaf':opts.glass?'glass':'solid'
   if(reflectionMaterials.has(key))return reflectionMaterials.get(key)
   const mat=new T.ShaderMaterial({side:T.DoubleSide,vertexShader:pipeVertex,
-   fragmentShader:opts.leaf?workLeaf:opts.glass?workGlass:workSurface,defines:{TEST_PLANT:1,ECONOMY:1,...(opts.leaf?{VINE:1}:{})},
+   fragmentShader:opts.leaf?workLeaf:opts.glass?workGlass:workSurface,defines:{TEST_PLANT:1,ECONOMY:1,...(opts.leaf?{VINE:1}:opts.custody?{STORES:1}:{})},
    transparent:!!opts.glass,depthWrite:!opts.glass,forceSinglePass:true,uniforms:u})
   reflectionMaterials.set(key,mat)
   return mat
@@ -171,7 +174,7 @@ function spawn(parts,u,plan){
  parts.push(quayLanding(),silhouette())
  for(let part of parts){
    const opts=part.options
-   const key=opts.leaf?'leaf':opts.glass?'glass':opts.proxy?'far':opts.polished?'floor':opts.liquid?'water':'solid'
+   const key=opts.custody?'shop':opts.leaf?'leaf':opts.glass?'glass':opts.proxy?'far':opts.polished?'floor':opts.liquid?'water':'solid'
    const geometry=opts.leaf?hedgeGeometry(part):worksGeometry(part)
    const material=shade(key,opts)
    const solid=mesh(geometry,material,opts.glass?1.77:.171)
@@ -230,6 +233,7 @@ function spawn(parts,u,plan){
       const opt=o.userData.options
       o.visible=!opt.transparent&&!opt.liquid
       if(opt.leaf)detailLeaf(o.geometry,!fast&&plan.level===0)
+      if(opt.custody)chooseSet(o.geometry,near?1:2)
       o.material=opt.leaf?leafDepth:depth
     }
     renderer.setRenderTarget(shadow.target)
@@ -260,6 +264,7 @@ function spawn(parts,u,plan){
       const opt=o.userData.options
       o.visible=!opt.polished&&!opt.liquid
       if(opt.leaf)detailLeaf(o.geometry,false)
+      if(opt.custody)chooseSet(o.geometry,fast?2:1)
     }
     renderer.getClearColor(prevColor)
     const alpha=renderer.getClearAlpha()
@@ -272,7 +277,14 @@ function spawn(parts,u,plan){
     eye.copy(closePose)
     lastImage=now;lastPosition.copy(eye);lastPose.copy(camera.quaternion)
   }
-  for(const o of covered)if(o.userData.options.leaf)detailLeaf(o.geometry,plan.level<2&&distance<43)
+  for(const o of covered){
+    if(o.userData.options.leaf)detailLeaf(o.geometry,plan.level<2&&distance<43)
+    if(o.userData.options.custody){
+       const sphere=o.geometry.boundingSphere
+       const dist=Math.max(.01,eye.distanceTo(sphere.center)-sphere.radius)
+       chooseSet(o.geometry,dist>(fast?19:34)?2:dist>(fast?7.27:13.39)?1:0)
+    }
+  }
   renderer.setRenderTarget(previous)
   if(indoors)fog.update(renderer,camera)
  }

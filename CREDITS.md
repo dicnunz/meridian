@@ -240,3 +240,40 @@ The surface library uses photographic scans from [Poly Haven](https://polyhaven.
 - [Concrete Floor Damaged 01](https://polyhaven.com/a/concrete_floor_damaged_01) by Rob Tuytel
 - [Worn Concrete Floor](https://polyhaven.com/a/worn_concrete_floor) by Dimitrios Savva
 - [Peeling Painted Wall](https://polyhaven.com/a/peeling_painted_wall) by Dimitrios Savva
+
+### Maintenance stores and equipment
+
+The following [Poly Haven](https://polyhaven.com/license) models and material maps are released under CC0. The station uses locally packed geometry with three levels of detail and physically based surface maps.
+
+- [Portable Welding Cart](https://polyhaven.com/a/portable_welding_cart) by Georgii Gorbunov
+- [Old Drill Press](https://polyhaven.com/a/old_drill_press) by Harsh Vardhan Singh
+- [Industrial Storage Cart](https://polyhaven.com/a/industrial_storage_cart) by Jule Bielitz
+- [Tool Cart](https://polyhaven.com/a/tool_cart) by Savva Zakharov
+- [Metal Toolbox](https://polyhaven.com/a/metal_toolbox) by Mateusz Sadek
+- [Metal Tool Chest](https://polyhaven.com/a/metal_tool_chest) by Yann Kervran and John Hutcheson
+- [Worn Metal Rack](https://polyhaven.com/a/worn_metal_rack) by Luca B
+- [Old Military Compressor](https://polyhaven.com/a/old_military_compressor) by Brian Speight
+- [Bench Vice 01](https://polyhaven.com/a/bench_vice_01) by Yann Kervran and Antanas Kep
+- [Cross Pein Hammer](https://polyhaven.com/a/cross_pein_hammer) by Tics
+- [Adjustable Wrench](https://polyhaven.com/a/adjustable_wrench) by Mateusz Sadek
+- [Combination Wrench](https://polyhaven.com/a/combination_wrench) by BKS
+- [Pipe Wrench](https://polyhaven.com/a/pipe_wrench) by Will Evarts
+- [Small Oil Can 01](https://polyhaven.com/a/small_oil_can_01) by Raven van de Werken
+- [Oil Tin](https://polyhaven.com/a/oil_tin) by Niklas
+- [Garden Hose Wall Mounted 01](https://polyhaven.com/a/garden_hose_wall_mounted_01) by Kuutti Siitonen
+- [Metal Jerrycan Green](https://polyhaven.com/a/metal_jerrycan_green) by Ulan Cabanilla
+- [Metal Stool 01](https://polyhaven.com/a/metal_stool_01) by Ulan Cabanilla
+- [Rubber Boots](https://polyhaven.com/a/rubber_boots) by L
+- [Garden Gloves 01](https://polyhaven.com/a/garden_gloves_01) by Satyaki Mandal
+- [Wooden Crate 01](https://polyhaven.com/a/wooden_crate_01) by James Ray Cock
+- [Wooden Broom](https://polyhaven.com/a/wooden_broom) by Balen
+- [Wooden Bucket 01](https://polyhaven.com/a/wooden_bucket_01) by James Ray Cock
+- [Power Box 01](https://polyhaven.com/a/power_box_01) by Rico Cilliers and Yann Kervran
+- [Portable Generator](https://polyhaven.com/a/portable_generator) by James Ray Cock
+- [Metal Office Desk](https://polyhaven.com/a/metal_office_desk) by Ulan Cabanilla
+- [Desk Lamp Arm 01](https://polyhaven.com/a/desk_lamp_arm_01) by Yann Kervran and Kuutti Siitonen
+- [Binder Notebook](https://polyhaven.com/a/binder_notebook) by DaDrood
+- [Vintage Electric Kettle](https://polyhaven.com/a/vintage_electric_kettle) by SV Garip
+- [Painted Wooden Chair 01](https://polyhaven.com/a/painted_wooden_chair_01) by Kuutti Siitonen
+- [Vintage Telephone Wall Clock](https://polyhaven.com/a/vintage_telephone_wall_clock) by Adrian C
+- [Barrel 03](https://polyhaven.com/a/barrel_03) by Serhii Khromov

@@ -26,7 +26,7 @@ try{
   const bank=/^\/assets\/irradiance([0-2])\.webp$/.exec(path)
   if(light&&bank)return route.fulfill({path:directory+'/bank'+bank[1]+'.webp'})
   if(path==='/')return route.fulfill({contentType:'text/html',body:'<meta charset="utf-8"><title>Works</title>'})
-  if(/^\/assets\/[a-zA-Z0-9_-]+\.(jpg|webp|png|bin)$/.test(path))return route.fulfill({path:'.'+path})
+  if(/^\/assets\/[a-zA-Z0-9_-]+\.(jpg|webp|png|dat|bin)$/.test(path))return route.fulfill({path:'.'+path})
   return route.abort()
  })
  await page.goto('https://works.test/')

@@ -73,3 +73,51 @@ export async function plateImage(url,level=0){
   texture.needsUpdate=true
   return texture
 }
+
+// The paint and the surface response have independent mip chains.
+// Ambient occlusion goes with the paint, while gloss and conductivity
+// travel with the tangent normal. A page samples only two textures.
+export async function apparatus(url,level=0){
+ const work=document.createElement('canvas'),context=work.getContext('2d',{alpha:false,willReadFrequently:true})
+ const load=async (path,w)=>{
+    const im=new Image()
+    im.src=url(path+'.webp')
+    await im.decode()
+    if(im.width!==8*w||im.height!==4*w)throw Error('Invalid '+path+' material bank')
+    return im
+ }
+ const arm=await load('salvage',224)
+ async function transfer(code,w,normal=false){
+   const im=await load(code,w)
+   const size=w>>level
+   work.width=work.height=size
+   const n=size*size*4
+   const dst=new Uint8Array(n*32)
+   function read(image,tile){
+     const r=image.width/8
+     context.drawImage(image,tile%8*r,(tile>>3)*r,r,r,0,0,size,size)
+     return context.getImageData(0,0,size,size).data
+   }
+   for(let j=0;j<32;j++){
+     const q=read(im,j),a=read(arm,j)
+     if(normal){
+       for(let i=0;i<n;i+=4){q[i+2]=a[i+1];q[i+3]=a[i+2]}
+     }else for(let i=0;i<n;i+=4)q[i+3]=a[i]
+     dst.set(q,j*n)
+   }
+   im.removeAttribute('src')
+   const tex=new T.DataArrayTexture(dst,size,size,32)
+   tex.wrapS=tex.wrapT=T.RepeatWrapping
+   tex.magFilter=T.LinearFilter
+   tex.minFilter=T.LinearMipmapLinearFilter
+   tex.anisotropy=level===0?6:3
+   tex.generateMipmaps=true
+   tex.needsUpdate=true
+   return tex
+ }
+ const paint=await transfer('rigging',480)
+ const skin=await transfer('rubbed',352,true)
+ work.width=work.height=1
+ arm.removeAttribute('src')
+ return {kitSkin:{value:skin},kitPaint:{value:paint}}
+}

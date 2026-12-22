@@ -34,7 +34,7 @@ self.onmessage = ({ data }) => {
   const { id, i, j, level } = data
   try {
     if (data.landmark === 'works') {
-      const {parts,buffers,bytes}=constructPlant()
+      const {parts,buffers,bytes}=constructPlant(data.rigging)
       self.postMessage({id,parts,bytes},buffers)
       return
     }

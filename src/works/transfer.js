@@ -9,6 +9,10 @@ export function worksGeometry(part){
  put('position',3,0);put('normal',3,3);put('uv',2,6);put('pigment',4,8);put('receipt',2,12)
  g.setIndex(new T.BufferAttribute(part.indices,1))
  g.computeBoundingBox();g.computeBoundingSphere()
+ if(part.options.levels){
+   g.userData.levels=part.options.levels
+   g.setDrawRange(0,part.options.levels[0])
+ }
  g.name=part.name
  return g
 }

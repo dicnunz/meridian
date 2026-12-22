@@ -1,3 +1,4 @@
+import { stock } from '../src/works/stock.js'
 import { fillRidge } from '../src/bell/survey.js'
 // Offline-only reversible filters for the embedded geometry and terrain.
 import { readFileSync } from 'node:fs'
@@ -130,7 +131,13 @@ function sections(name, words) {
     table(n, 1, 0)
     return values
   }
-  if (['props', 'woodland', 'market', 'furnishings'].includes(name)) {
+  if (name === 'rigging') {
+    for (const item of Object.values(stock)) {
+      if (cursor !== item.word) throw Error('Misaligned maintenance library')
+      table(item.count, 7)
+      for (const n of item.tri) table(n * 3)
+    }
+  } else if (['props', 'woodland', 'market', 'furnishings'].includes(name)) {
     while (cursor < words.length) {
       const [count, a, near, b, far, c] = header(12)
       table(count + a * 65536, 7)

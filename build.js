@@ -90,6 +90,7 @@ const upholstered = archive('furnishings')
 const hides = archive('deer')
 const forest = archive('woodland')
 const props = archive('props')
+const rigging = archive('rigging')
 const trees = archive('trees')
 const score = fs.readFileSync('assets/acre.mp3').toString('base64')
 const market = archive('market')
@@ -223,6 +224,8 @@ const html = shell.replace(
     JSON.stringify(hides) +
     ';const forestData=' +
     JSON.stringify(forest) +
+    ';const riggingData=' +
+    JSON.stringify(rigging) +
     ';const propData=' +
     JSON.stringify(props) +
     ';const treeData=' +

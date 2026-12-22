@@ -1,3 +1,4 @@
+import {stockRoom} from '../../../src/works/locker.js'
 import {construct} from '../../../src/works/design.js'
 import {stride} from '../../../src/works/casting.js'
 import {surfaces,M} from '../../../src/works/material.js'
@@ -8,13 +9,14 @@ import fs from 'node:fs'
 import assert from 'node:assert/strict'
 const [base='qa/works/lux',density=defaultDensity,size=atlasSize]=process.argv.slice(2)
 fs.mkdirSync(base,{recursive:true})
-const parts=construct()
+const stock=fs.readFileSync('assets/rigging.dat')
+const parts=construct().concat(stockRoom(new Uint16Array(stock.buffer,stock.byteOffset,stock.byteLength/2)))
 const metadata=parcelLight(parts,+size,+density)
 console.log(metadata)
-const data=new Float32Array(8+metadata.faces*36+electric.length*10)
+const data=new Float32Array(8+(metadata.faces+metadata.vertices)*36+electric.length*10+2+metadata.facets*3)
 let f=0
 const put=(...a)=>{data.set(a,f);f+=a.length}
-put(7925,metadata.faces,metadata.size,metadata.rows,electric.length,metadata.density,metadata.area,1)
+put(7925,metadata.faces+metadata.vertices,metadata.size,metadata.rows,electric.length,metadata.density,metadata.area,2)
 const check=new Uint8Array(metadata.size*metadata.rows)
 let used=0
 for(const g of parts){
@@ -38,8 +40,27 @@ for(const g of parts){
    put(x,y,w,h,r,a[q+8]**2*shine,a[q+9]**2*shine,a[q+10]**2*shine,emit,code,0,0)
  }
 }
+for(const g of parts){
+ if(!g.options.custody)continue
+ for(let i=0;i<g.count;i++){
+    const a=g.data,s=i*stride
+    const x=Math.floor(a[s+12]*metadata.size),y=Math.floor(a[s+13]*metadata.size)
+    const t=y*metadata.size+x
+    assert(t<check.length&&!check[t],'invalid vertex receiver')
+    check[t]=1
+    used++
+    for(let j=0;j<4;j++)put(a[s],a[s+1],a[s+2],a[s+3],a[s+4],a[s+5])
+    // A diffuse reflection estimate for the metal, timber and rubber
+    // in the shop. The viewer evaluates the detailed physical maps.
+    put(x,y,1,1,0,.166*a[s+8],.147*a[s+9],.124*a[s+10],0,120+a[s+11],0,0)
+ }
+}
 assert.equal(used,metadata.area)
 for(const p of electric)put(p.x,p.y,p.z,p.r,p.p,p.focus,...lampGas[p.kelvin],0)
+put(metadata.faces,metadata.facets)
+for(const g of parts)if(g.options.custody){
+ for(let i=0;i<g.options.levels[0];i++)put(metadata.faces+g.first+g.indices[i])
+}
 assert.equal(data.length,f)
 assert(!data.some(x=>!Number.isFinite(x)))
 const out=Buffer.from(data.buffer)

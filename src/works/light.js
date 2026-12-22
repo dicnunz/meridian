@@ -28,6 +28,16 @@ ${machineTransform}
 #ifdef FLUME
 ${flumeVertex}
 #endif
+#ifdef STORES
+uniform vec4 worksState;
+uniform sampler2D foundryBounce,foundryGas,foundryLamp;
+varying vec3 skyFill,sunFill,bulbFill;
+vec3 stockFlux(sampler2D target,vec2 addr){
+   vec3 encoded=textureLod(target,addr,.0).rgb;
+   vec3 c=encoded*encoded;
+   return .227*c/max(vec3(.023),1.-c);
+}
+#endif
 attribute vec4 pigment;
 attribute vec2 receipt;
 varying vec3 wPoint,wNormal;
@@ -47,6 +57,12 @@ void main(){
   #endif
   wPaint=pigment;
   wTex=vec4(uv,receipt);
+  #endif
+  #ifdef STORES
+    vec2 addr=receipt*vec2(1.,worksState.y);
+    skyFill=stockFlux(foundryBounce,addr);
+    sunFill=stockFlux(foundryGas,addr);
+    bulbFill=stockFlux(foundryLamp,addr);
   #endif
   wPoint=p;
   #ifdef TEST_PLANT
@@ -186,7 +202,24 @@ struct Skin{
  float water;
  float cavity;
 };
+#ifdef STORES
+uniform sampler2DArray kitPaint,kitSkin;
+varying vec3 skyFill,sunFill,bulbFill;
+#endif
 Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
+ #ifdef STORES
+   vec3 texcoord=vec3(wTex.xy,floor(wPaint.a+.5));
+   vec4 paint=texture(kitPaint,texcoord);
+   vec4 bumps=texture(kitSkin,texcoord);
+   mat3 frame=plantFrame(normW,dFdx(p),dFdy(p),dFdx(wTex.xy),dFdy(wTex.xy));
+   vec2 xy=(bumps.xy-.50196)*1.758;
+   vec3 shadeN=normalize(frame*vec3(xy,sqrt(max(.033,1.-dot(xy,xy)))));
+   vec3 dye=paint.rgb*wPaint.rgb;
+   float rough=clamp(bumps.z*.961+.027,.086,.968);
+   float metal=lim(bumps.a*.967);
+   float cavity=mix(.272,1.,paint.a);
+   return Skin(max(vec3(.002),dye*dye),shadeN,rough,metal,.0,cavity);
+ #else
  vec4 ink=inks[code];
  int layer=clamp(int(ink.x+.5),0,11);
  vec2 uv=wTex.xy;
@@ -271,6 +304,7 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
   r=mix(r,.088+.148*tex.a,moisture);
  }
  return Skin(max(vec3(.003),base*base),surface,r,metal,moisture,cavity);
+ #endif
 }
 vec3 ggxCoat(vec3 N,vec3 V,vec3 L,float roughness,vec3 F){
   vec3 H=normalize(L+V);
@@ -323,10 +357,14 @@ vec3 indirectPlant(vec3 p,vec3 N){
  float interior=insideWorks(p);
  float dayPower=mix(.024,1.,day)*(1.-.286*storm);
  if(worksState.y>.0&&wTex.z>.0){
+   #ifdef STORES
+   vec3 daylight=skyFill,warm=sunFill,lit=bulbFill;
+   #else
    vec2 address=wTex.zw*vec2(1.,worksState.y);
    vec3 daylight=restoreBank(texture2D(foundryBounce,address).rgb);
    vec3 warm=restoreBank(texture2D(foundryGas,address).rgb);
    vec3 lit=restoreBank(texture2D(foundryLamp,address).rgb);
+   #endif
    float blend=clamp(sun.x*1.166,-1.,1.);
    vec3 k=vec3(max(.0,-blend),1.-abs(blend),max(.0,blend));
    vec3 diffuseSun=dot(k,warm)*tintedSun()*vec3(3.83,3.448,3.09);
@@ -353,6 +391,9 @@ void main(){
  vec3 n=normalize(wNormal);
  n*=dot(n,V)<.0?-1.:1.;
  int code=int(wPaint.a+.5);
+ #ifdef STORES
+ code+=120;
+ #endif
  Skin skin=siteSample(p,n,V,d,code);
  vec3 N=skin.normal;
  float cosSun=dot(n,sun);

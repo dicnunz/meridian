@@ -80,6 +80,8 @@ vector<Form> form;
 vector<Lamp> light;
 vector<Receiver> surface;
 vector<unsigned> indexMap;
+unsigned startOfEquipment;
+vector<Row> kit;
 vector<Transfer> direct,previous,flux;
 vector<unsigned> connections;
 vector<float> localAO;
@@ -101,7 +103,8 @@ void readSource(const string& base){
  if(int(readFloat(in))!=7925)throw runtime_error("incorrect format");
  count=readFloat(in);width=readFloat(in);height=readFloat(in);
  lamps=readFloat(in);spacing=readFloat(in);samples=readFloat(in);
- if(int(readFloat(in))!=1||width>8192||height>8192||count<1)throw runtime_error("bad sheet");
+ const int version=int(readFloat(in));
+ if((version!=1&&version!=2)||width>8192||height>8192||count<1)throw runtime_error("bad sheet");
  printf("%d faces, %dx%d sheet, %d receivers, %.1f samples/metre, %d lamps, %d threads\n",
  count,width,height,samples,spacing,lamps,omp_get_max_threads());
  form.resize(count);
@@ -129,6 +132,21 @@ void readSource(const string& base){
  for(auto& e:light){
   e.p=readV(in);e.radius=readFloat(in);e.power=readFloat(in);e.directivity=readFloat(in);
   e.radiance=readV(in);readFloat(in);
+ }
+ startOfEquipment=count;
+ if(version==2){
+    startOfEquipment=(unsigned)readFloat(in);
+    const unsigned faces=(unsigned)readFloat(in);
+    // Reuse the per-vertex positions above as the actual indexed
+    // triangles in the BVH. Degenerate receiver placeholders vanish.
+    if(startOfEquipment>(unsigned)count||faces>2*((unsigned)count-startOfEquipment))throw runtime_error("indexed capacity");
+    kit.resize(faces);
+    for(unsigned k=0;k<faces;k++){
+       const unsigned a=readFloat(in),b=readFloat(in),c=readFloat(in);
+       if(max(a,max(b,c))>=(unsigned)count||min(a,min(b,c))<startOfEquipment)throw runtime_error("vertex index");
+       kit[k]={a,b,c};
+       indices[startOfEquipment*2+k]={a*4,b*4,c*4};
+    }
  }
  if(getc(in)!=EOF)throw runtime_error("trailing geometry");
  fclose(in);
@@ -228,6 +246,11 @@ V electricAt(const Receiver& a,unsigned seed){
  return out;
 }
 unsigned nearest(unsigned primitive,float a,float b){
+ if(primitive>=startOfEquipment*2){
+   const Row v=kit[primitive-startOfEquipment*2];
+   const unsigned which=a>1.f-a-b?(a>b?v.y:v.z):(b>1.f-a-b?v.z:v.x);
+   return indexMap[indexOf(form[which].m,0,0)];
+ }
  const Material& f=form[primitive/2].m;
  const float u=primitive&1?a:a+b;
  const float v=primitive&1?a+b:b;
@@ -274,7 +297,7 @@ void buildGraph(){
        const auto& h=hit.hit;
        const auto& r=hit.ray;
        if(r.tfar<.991f)occlusion+=(1.f-r.tfar)*(.978f-r.tfar*.797f);
-       if(h.primID/2!=a.index&&dot(d,{h.Ng_x,h.Ng_y,h.Ng_z})<0.f)
+       if((h.primID/2>=startOfEquipment||h.primID/2!=a.index)&&dot(d,{h.Ng_x,h.Ng_y,h.Ng_z})<0.f)
          connections[start+j]=nearest(h.primID,h.u,h.v);
      }
    }

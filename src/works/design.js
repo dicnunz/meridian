@@ -1,3 +1,4 @@
+import {benches} from './furniture.js'
 import {gantry} from './gantry.js'
 import {rails} from './rails.js'
 import {growth} from './growth.js'
@@ -21,6 +22,7 @@ export function construct(){
  circuits(g)
  rails(g)
  gantry(g)
+ benches(g)
  growth(g)
  const parts=g.finish()
  prepareMotion(parts)

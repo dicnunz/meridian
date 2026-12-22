@@ -1,0 +1,73 @@
+// Room drawings in metres. The final arguments are yaw and optional
+// rotation about the transverse and longitudinal axes, in degrees.
+// Individual hand tools rest at the height of the actual worktop or tray.
+import {stock} from './stock.js'
+const locations=[]
+export const madeToFit=[]
+export const kit=locations
+export function furnish(name,cells){
+ locations.push([name,cells])
+ for(let [key,x,y,z,yaw=0,pitch=0,roll=0,tint,solid=true] of cells){
+    if(solid===false)continue
+    const [w,h,d]=stock[key].extent
+    if(Math.max(w,h,d)<.42)continue
+    const angle=yaw*Math.PI/180
+    madeToFit.push([x,z,h+y,Math.cos(angle),Math.sin(angle),w*.5,d*.5,y])
+ }
+}
+// Equipment around the third engine was disconnected for repair before
+// the end of the shift. There is an uninterrupted through-lane beside it.
+furnish('block',[
+ ['trolley',7.129,.002,5.835,-54],
+ ['stillson',7.04,.904,5.667,33,90],
+ ['gloves',7.388,.905,6.126,-27],
+ ['oiler',6.773,.904,5.534,-26],
+ ['jerry',7.272,.201,5.992,-54],
+ ['welder',8.628,.002,6.716,-116],
+ ['pail',8.064,.003,7.483,21],
+])
+furnish('repairs',[
+ ['vice',8.193,.8317,10.076,-90,0,0,null,false],
+ ['hammer',8.721,.917,9.573,12,90],
+ ['spanner',8.501,.917,9.451,7,90],
+ ['toolbox',8.553,.917,8.819,-83],
+ ['tin',8.913,.917,8.677,-118],
+ ['stool',7.675,.002,9.309,-12],
+ ['drawers',8.667,.002,11.851,-78],
+ ['broom',9.653,.005,11.865,-74,10],
+ ['ringKey',8.537,.917,10.696,-17],
+ ['chest',8.635,.178,9.176,-90],
+])
+furnish('backWall',[
+ ['shelf',9.821,.002,20.243,-90],
+ ['tin',9.833,.926,20.46,-87],
+ ['chest',9.811,.434,20.248,-90],
+ ['oiler',9.668,1.416,20.464,-76],
+ ['fuses',9.829,1.689,17.953,-90],
+ ['boots',8.628,.003,19.968,-112],
+ ['dolly',8.233,.003,22.267,119],
+ ['drum',-2.479,.004,23.816,-36],
+ ['drum',-1.789,.004,23.532,-18,0,0,0xd2d2c9],
+])
+furnish('transfer',[
+ ['compressor',8.617,.003,-2.11,-13],
+ ['unit',7.859,.002,-3.66,-44],
+ ['hose',10.185,.993,-8.9,-90],
+ ['pail',9.162,.003,-9.348,118,0,0,0x958481],
+ ['drum',9.416,.004,-10.876,80],
+ ['shelf',9.718,.002,-20.368,-90,0,0,0x8fa4a5],
+ ['pail',9.716,.004,-19.327,-66],
+ ['tin',9.832,.926,-20.554,-93],
+ ['tin',9.757,.926,-20.714,-84],
+ ['toolbox',9.603,1.416,-20.357,-90],
+])
+export function kitObstacle(x,y,z,r){
+ for(let i=0;i<madeToFit.length;i++){
+   const v=madeToFit[i],a=x-v[0],b=z-v[1]
+   if(Math.abs(a)>1.37+r||Math.abs(b)>1.37+r||y-1.76>v[2]||y+.19<v[7])continue
+   const u=Math.max(0,Math.abs(a*v[3]-b*v[4])-v[5])
+   const w=Math.max(0,Math.abs(a*v[4]+b*v[3])-v[6])
+   if(u*u+w*w<=r*r)return true
+ }
+ return false
+}

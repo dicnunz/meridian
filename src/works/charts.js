@@ -14,7 +14,7 @@ export function parcelLight(parts,size=atlasSize,density=defaultDensity,strict=t
  const units=[]
  let area=0,peak=0
  for(const part of parts){
-  if(part.options.noBake||part.options.glass||part.options.liquid||part.options.animated)continue
+  if(part.options.custody||part.options.noBake||part.options.glass||part.options.liquid||part.options.animated)continue
   const data=part.data,chart=part.chart
   const square=densityByRun[part.name]||part.options.sampling||1
   const entries=new Uint16Array(part.count*5)
@@ -89,6 +89,24 @@ export function parcelLight(parts,size=atlasSize,density=defaultDensity,strict=t
     shelf.x+=width
    }
  }
+ const start=y
+ // The indexed tools reuse the same vertices at every detail level.
+ // Allocate each vertex one texel, sampled before interpolation.
+ let vertices=0,facets=0
+ for(const part of parts){
+    if(!part.options.custody)continue
+    part.first=vertices
+    facets+=part.options.levels[0]/3
+    for(let k=0;k<part.count;k++){
+      const idx=k*stride+12
+      part.data[idx]=(vertices%size+.5)/size
+      part.data[idx+1]=(start+Math.floor(vertices/size)+.5)/size
+      ++vertices
+    }
+ }
+ y+=Math.ceil(vertices/size)
+ area+=vertices
+ overflow=overflow||y>size
  if(overflow&&strict) throw Error('Light sheet '+size+' needs '+y+' rows at '+density+' /m')
- return {faces:units.length,area,rows:y,empty:y*size-area,overflow,size,density}
+ return {faces:units.length,vertices,facets,area,rows:y,empty:y*size-area,overflow,size,density}
 }
