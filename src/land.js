@@ -1,3 +1,4 @@
+import { homeZ, shift } from './roads/frame.js'
 import { widening } from './roads/headland.js'
 import { distance as streetGap } from './roads/tiles.js'
 import { skyline } from './downtown/zoning.js'
@@ -62,7 +63,7 @@ export function noise(x, z, k, s = 92) {
     v,
   )
 }
-export const homeZ = -16 * Z - 180
+export { homeZ, shift }
 export const piers = [
   { name: 'Haven Pier', x: 100, z: homeZ - 616, yaw: 0, u: 0, v: -1 },
   { name: 'Aurora Quay', x: -21396, z: 29722, yaw: Math.PI * 0.5, u: 1, v: 0 },
@@ -84,10 +85,6 @@ export function jetty(x, z, margin = 0) {
       return d
   }
   return null
-}
-export function shift(z) {
-  let t = z - homeZ
-  return 57 * Math.sin(t * 0.0027) + 16 * Math.sin(t * 0.009) + 7 * Math.sin(t * 0.017)
 }
 export const lane = (x, z) => x - shift(z) - X * Math.round((x - shift(z)) / X)
 // Distance to any arm, including diagonals, stub ends and reversing

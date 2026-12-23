@@ -110,7 +110,7 @@ export function commitBody(p, b) {
   w.yawRate = clamp(b.omega, -4.68, 4.68)
   velocity(p, w)
 }
-export function advanceGround(p, dt, blocked, road) {
+export function rollGround(p, dt, blocked, road) {
   const w = p.dynamics
   const b = vehicle((w.hull ??= {}), p.model, p.x, p.z, p.heading, p.v, w.lateral, w.yawRate)
   place(b, p.x, p.z, p.heading - w.turn)
@@ -123,5 +123,15 @@ export function advanceGround(p, dt, blocked, road) {
   )
   if (road) road(p, b, dt, blocked)
   commitBody(p, b)
-  ride(p, w, dt, fleet[p.model].softness)
+}
+// The height solver runs between the contact solve and the damper step.
+// Resolving the spring at the previous height amplifies the next change
+// of grade, particularly at low speeds over a small pavement lip.
+export function settleGround(p, dt) {
+  ride(p, p.dynamics, dt, fleet[p.model].softness)
+}
+// Standalone chassis trials supply ground height before calling.
+export function advanceGround(p, dt, blocked, road) {
+  rollGround(p, dt, blocked, road)
+  settleGround(p, dt)
 }

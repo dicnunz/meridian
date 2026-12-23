@@ -74,3 +74,9 @@ The car tests the white delineators separately from rails, chevrons, lamp standa
 - `node tools/valley/turnTrial.js yardProof --posts` runs two departures in Chromium using the same input stream with a different delay after entering. The first clears the markers. The second crosses three and stops just short of the road.
 - The studio audit `{"audit":"flex","out":"spring","frozen":true}` repeats the second drive and reads back the displacements of the six tops from the rendered fencing mesh.
 - `node tools/valley/roads/edges.js 1 --strict` checks road furniture along the survey. Power spans use the pole placement rules at both ends, including near the two ends of the habitat.
+
+## Joining the county road
+
+As you turn out of the yard, the flared edge at the T follows the bend of the main road. The top surface and the wheel-height query share the same cross sections. The dampers act after the car finds its new ground height. A single simulation step of lag used to increase the shock over a short change of grade.
+
+Run `node tools/valley/roads/tarmacSeam.js` for the wheel plane, mesh and chart joins. For the two routes through moving traffic, use `node tools/valley/trafficMile.js --all`. It uses the normal start beside the car and takes the same inputs as the Departure recording until the first stop. A test driver then feeds the analogue steering and pedal axes, follows another car beyond a mile, and repeats the drive without reacting to the vehicle ahead. The second run must strike that same car, mark the front and rear bumpers on the correct vehicles, and carry the other car forward while the driver brakes. The seven step rates apply to the drive from the junction. The test driver is absent from the game.

@@ -20,7 +20,7 @@ import { startStep, advanceStep } from './motors/step.js'
 import { roadStep, resetRoad, passingBy } from './motors/physical.js'
 import { occupiesIncident, incidents } from './motors/claims.js'
 import { passage } from './motors/residue.js'
-import { throttle, advanceGround } from './motors/contact.js'
+import { throttle, rollGround, settleGround } from './motors/contact.js'
 import { coachBoard, nextChange, leaveCoach, walkAisle } from './parkway/windowSeat.js'
 import { engageHighway, highwayDrive, settleInto, placeCar } from './parkway/pilot.js'
 import { onLine } from './parkway/alignment.js'
@@ -738,7 +738,7 @@ export function move(dt) {
     }
   }
   let r = drive ? 1 : 0.28
-  if (drive && !p.cruise && p.dynamics) advanceGround(p, dt, driveBlock, roadStep)
+  if (drive && !p.cruise && p.dynamics) rollGround(p, dt, driveBlock, roadStep)
   else if (hiking) glide(p, hiking, wrap(x - p.x), z - p.z, clearOnFoot, wrap)
   else {
     if (p.deck ? onDeck(p.deck, x, p.z, p.y) : fly || p.cruise || !blocked(x, p.y, p.z, r)) p.x = x
@@ -801,8 +801,10 @@ export function move(dt) {
       p.vy = 0
     }
   }
-  if (drive && !p.cruise && p.dynamics && p.mode === 'drive')
+  if (drive && !p.cruise && p.dynamics && p.mode === 'drive') {
+    settleGround(p, dt)
     passage.step(p, dt, surface, tyreSurface)
+  }
   if (p.deck?.suite && p.vy > 0) {
     const ceil = suiteCeiling(p.deck, p.x, p.z, p.y) - 0.244
     if (p.y > ceil) {

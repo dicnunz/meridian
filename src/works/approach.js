@@ -1,4 +1,5 @@
 import {shoreline} from './bounds.js'
+import {shift} from '../roads/frame.js'
 // The front elevation faces the road from the farm. This approach carries
 // timber and pump components down a shallow S and turns onto the apron.
 // Easing the last bend gives a delivery truck room to reverse straight in.
@@ -43,12 +44,49 @@ export function bySiding(x,z,pad=0){
 }
 export const roadEnd=shoreline.z+50.43
 
+// The last few metres follow the curved edge of the main road. Keep
+// the rendered mesh and tyre sampler on the same cross sections.
+export function sectionX(e,dist,z) {
+ const x=e.x-e.v*dist
+ return e.s<5?x+(1-e.s/5)*(shift(z)-shift(e.z)+.09):x
+}
+
+// Tie the approach crown into the county road. Project onto the first
+// tangent even on the far side of the end section, where along is clamped
+// to zero. Reach level pavement before the chart clip at x = -39.
+export function junctionBlend(x,z){
+ if(x>=-34)return 1
+ const p=factoryWay[0]
+ const s=(x-p.x)*p.u+(z-p.z)*p.v
+ const t=Math.max(0,Math.min(1,(s+1.46)/2.59))
+ return t*t*(3-2*t)
+}
+
 // Each wheel samples the same crown used to dress the approach. Interpolate
 // along the segment for the widening at the junction and on the last turn.
 export function sidingLift(x,z){
  if(x< -39||x>50||z<roadEnd||z> -25743)return 0
  let best=78.1,along=0,width=0
- for(let i=0;i<factoryWay.length-1;i++){
+ // The flare tapers rapidly and the course of the centre line changes
+ // at each section. Projecting to the nearest segment would skip part
+ // of that taper when the closest point changes sides of a joint.
+ if(x<-21){
+   let a=factoryWay[0],d=(z-a.z)/a.u
+   let left=sectionX(a,d,z)
+   for(let i=1;i<=18;i++){
+     const b=factoryWay[i],r=(z-b.z)/b.u
+     const right=sectionX(b,r,z)
+     if(right>=x){
+       const t=Math.max(0,(x-left)/(right-left))
+       const across=d+(r-d)*t
+       width=a.width+(b.width-a.width)*t
+       best=across*across
+       along=a.s+(b.s-a.s)*t
+       break
+     }
+     a=b; d=r; left=right
+   }
+ }else for(let i=0;i<factoryWay.length-1;i++){
    const e=factoryWay[i],u=x-e.x,v=z-e.z
    if(Math.abs(u)>9.4||Math.abs(v)>9.4)continue
    const k=Math.max(0,Math.min(1,(u*e.dx+v*e.dz)*e.lengthInv))
@@ -59,8 +97,13 @@ export function sidingLift(x,z){
    along=e.s+(factoryWay[i+1].s-e.s)*k
  }
  if(width===0)return 0
- const d=Math.sqrt(best),fade=1-Math.min(1,Math.max(0,(d-width)*1.34))
+ // The gravel overlaps the last seven centimetres of the bitumen.
+ // Ease both ends so a turning wheel does not pick up a sharp slope
+ // change just as it leaves the flare.
+ const d=Math.sqrt(best)
+ const edge=Math.max(0,Math.min(1,(d-width+.071)/1.061))
+ const fade=1-edge*edge*(3-2*edge)
  const crown=.071+.021*Math.max(0,1-d/width)
  const blend=Math.min(1,(factoryWay.at(-1).s-along)/2.763)
- return (.053+(crown-.053)*blend)*fade*Math.min(1,(along+.39)*1.237)
+ return (.053+(crown-.053)*blend)*fade*junctionBlend(x,z)
 }

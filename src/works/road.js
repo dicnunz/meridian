@@ -1,6 +1,6 @@
-import {ground,shift} from '../land.js'
+import {ground} from '../land.js'
 import {shoreline} from './bounds.js'
-import {factoryWay} from './approach.js'
+import {factoryWay,junctionBlend,sectionX} from './approach.js'
 import {M,colour,tone} from './material.js'
 import {pseudo} from './casting.js'
 // Use ruled strips for the crown and each shoulder. At the flare,
@@ -11,11 +11,10 @@ export function serviceWay(g,distant=false){
  const gravel=colour(M.floor,0x756553),concrete=tone(M.keystone,.792)
  const paint=colour(M.enamelWay,0xe2d5b5)
  function cross(section,dist,lift=.0){
-   let x=section.x-section.v*dist,z=section.z+section.u*dist
-   if(section.s<5)x+=Math.max(0,(1-section.s/5))*(shift(z)-shift(section.z)+.09)
+   const z=section.z+section.u*dist, x=sectionX(section,dist,z)
    const crown=.071+.021*Math.max(0,1-Math.abs(dist)/section.width)
    const blend=Math.min(1,(factoryWay.at(-1).s-section.s)/2.763)
-   let h=ground(x,z)-shoreline.y+.053+(crown-.053)*blend+lift
+   let h=ground(x,z)-shoreline.y+(.053+(crown-.053)*blend)*junctionBlend(x,z)+lift
    return [x-shoreline.x,h,z-shoreline.z]
  }
  function strip(a,b,u,v,mat,lift){
