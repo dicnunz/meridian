@@ -1,5 +1,6 @@
 import {dress,stitches} from './belting.js'
 import {valveUniforms} from './admission.js'
+import {glazing} from './glassRain.js'
 import {glassFeed} from './oilFeed.js'
 import {enamelField} from './enamelField.js'
 import {rose,waterGlass} from './refraction.js'
@@ -1096,6 +1097,7 @@ void main(){
 }
 `
 const glass=`
+${glazing}
 void main(){
  vec3 p=wPoint;
  vec3 delta=p-worksEye;
@@ -1108,10 +1110,10 @@ void main(){
  vec3 cloud=texture(worksScan,vec3(u,3.)).rgb;
  vec3 dust=texture(worksScan,vec3(u*1.717,6.)).rgb;
  float age=clamp(1.24-1.481*luminaire(cloud),.061,.838);
- vec2 coord=wTex.zw-vec2(.05,.0);
+ float phase=floor(.5*wTex.z);
+ vec2 coord=wTex.zw-vec2(2.*phase+.05,.0);
  vec2 pane=min(coord,1.-coord);
- float margin=wTex.z>.02?min(pane.x,pane.y):1.;
- float wet=storm;
+ float margin=phase>.5?min(pane.x,pane.y):1.;
  float line=crease(vec2(u.x*83.2,u.y*2.84));
  float oxide=crease(u*53.31);
  float border=1.-smoothstep(.019,.139+.081*age,margin);
@@ -1137,17 +1139,10 @@ void main(){
    c+=vec3(.046,.049,.019)*flecks*day;
    c=mix(c,skyImage*wPaint.rgb,(1.-behind)*(.286+.472*high));
    opaque+=border*(.138+.174*oxide)+.137*flecks;
-   if(wet>.04&&d<16.&&abs(N.y)<.19){
-     vec2 q=u*vec2(133.,34.);
-     q.y+=clock*.574;
-     q.y-=crease(vec2(floor(q.x),.42))*31.;
-     vec2 m=fract(q)-.5;
-     float lane=grit(floor(q));
-     float head=1.-smoothstep(.021,.213,length(m*vec2(1.,3.41)));
-     float drip=smoothstep(.831,.918,lane)*(head+.347*(1.-smoothstep(.0,.115,abs(m.x))));
-     wet*=1.-smoothstep(6.,15.,d);
-     c+=vec3(.316,.377,.414)*drip*wet*day;
-     opaque+=wet*(.073+.171*drip);
+   if(behind>.02&&d<16.&&abs(N.y)<.95&&!worksMirror){
+      float returnWeight=behind*(1.-smoothstep(8.,16.,d));
+      vec3 image=metalReflection(p,ray,.111+.224*grime,returnWeight,vec3(.0));
+      c+=image*(.167+.763*high)*(1.-.677*grime);
    }
  }else{
    c=vec3(.029,.039,.037)*(.11+.91*day)+tone*.213*grime;
@@ -1157,6 +1152,12 @@ void main(){
  ${waterGlass}
  if(worksMirror){gl_FragColor=vec4(c,opaque);return;}
  exposePlant(c,opaque,I,d);
+ #ifndef TEST_PLANT
+ if(mirroring||casting)return;
+ #endif
+ if(!inner&&paneLevel.x>.0){
+    gl_FragColor=waterLens(gl_FragColor,p,N,I,d,phase,behind,coord,margin,wPaint.rgb,grime);
+ }
 }
 `
 export const workSurface=site+film+material

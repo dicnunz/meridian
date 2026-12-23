@@ -65,7 +65,12 @@ export function construct(){
  for(const part of parts)if(part.options.glass){
     for(let j=0;j<part.count*4;j++){
        const i=j%4,offset=j*14
-       part.data[offset+12]=i===1||i===2?1.05:.05
+       // Phase the rain independently per rectangular pane. Keep
+       // triangulated fan lights on one continuous sheet.
+       const a=(j-i)*14
+       const fan=part.data[a]===part.data[a+42]&&part.data[a+1]===part.data[a+43]&&part.data[a+2]===part.data[a+44]
+       const id=part.name==='leaded'&&!fan?1+((j>>2)%4093):0
+       part.data[offset+12]=id*2+(i===1||i===2?1.05:.05)
        part.data[offset+13]=i>=2?1:0
     }
  }

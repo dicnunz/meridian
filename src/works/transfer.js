@@ -1,6 +1,7 @@
 // Packing shared by the QA cameras, the habitat renderer and the light
 // solver. Local positions and normals remain unaffected by projection.
 import * as T from 'three'
+import {paneInputs} from '../valley/rainGlass.js'
 import {gauges} from './admission.js'
 import {prepareSections} from './sections.js'
 import {registerCurve} from './journal.js'
@@ -34,7 +35,7 @@ export function worksUniforms(){
   worksState:new T.Vector4(1,0,0,1), // exposure, bake weight, debug, local density
   switchTime:0, foundryBounce:null, foundryGas:null, foundryLamp:null
  }
- return Object.assign(gauges(),Object.fromEntries(Object.entries(u).map(([key,value])=>[key,{value}])))
+ return Object.assign(gauges(),paneInputs(),Object.fromEntries(Object.entries(u).map(([key,value])=>[key,{value}])))
 }
 export function orthographicSun(size=3072){
  const cam=new T.OrthographicCamera(-40,40,40,-40,4,150)

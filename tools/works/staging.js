@@ -1,4 +1,5 @@
 import {admissions,readGauges} from '../../src/works/admission.js'
+import {sashes} from '../../src/works/wetSashes.js'
 import {bedWidth,bedHeight} from '../../src/works/folio.js'
 import * as T from 'three'
 import {stockRoom,chooseSet} from '../../src/works/locker.js'
@@ -80,6 +81,7 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
   let object=new T.Mesh(options.leaf?hedgeGeometry(part):worksGeometry(part,curves),mat)
   object.userData.base=mat
   object.name=part.name
+  if(part.name==='leaded')sashes(object,u,quality)
   env.add(object)
   object.userData.options=options
   things.push(object)

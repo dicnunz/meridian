@@ -1,4 +1,5 @@
 import {readGauges} from './admission.js'
+import {sashes} from './wetSashes.js'
 import {border} from './verges.js'
 import {bedWidth,bedHeight} from './folio.js'
 import {crop} from './sections.js'
@@ -216,6 +217,7 @@ function spawn(parts,u,plan,water){
   reflectionMaterials.set(key,mat)
   return mat
  }
+ let lights
  const canReflect=roomMirror(),screenBox=new T.Box3()
  parts.push(...quayLanding(),silhouette())
  for(let part of parts){
@@ -225,6 +227,7 @@ function spawn(parts,u,plan,water){
    const material=shade(key,opts)
    const solid=mesh(geometry,material,opts.glass?1.77:.171)
    solid.name='Waterworks '+part.name
+   if(part.name==='leaded')lights=sashes(solid,siteUniforms,plan.level)
    solid.userData.lampCaster=opts.proxy||opts.glass||opts.liquid||opts.siding||opts.polished?false:(eye,volume)=>{
      let dx=shoreline.x-eye.x,dz=shoreline.z-eye.z,dy=shoreline.y-eye.y
      if(dx*dx+dy*dy+dz*dz>191*191)return false
@@ -291,6 +294,7 @@ function spawn(parts,u,plan,water){
   const pos=U.eye.value
   eye.copy(pos).sub(origin)
   const distance=eye.length()
+  if(distance>58&&u.rainFilm.value)lights.release()
   if(distance>223)return
   const previous=renderer.getRenderTarget(),now=U.clock.value
   readGauges(u,now)
