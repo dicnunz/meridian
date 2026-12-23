@@ -1,3 +1,4 @@
+import {pressLenses} from './lenses.js'
 import {dressStone} from './arris.js'
 import {forge} from './forge.js'
 import {parcelSections} from './partition.js'
@@ -19,6 +20,7 @@ export function constructPlant(packet){
  const parts=[],buffers=[]
  let bytes=0
  for(let part of windowGroups(verdure(geometry))){
+  if(part.spin)pressLenses(part)
   parcelSections(part)
   const {name,indices,options}=part
   const streams=options.leaf?{data:part.data}:forge(part)

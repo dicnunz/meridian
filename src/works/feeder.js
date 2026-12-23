@@ -50,7 +50,13 @@ float pilotLamp(vec3 p,vec3 paint,vec3 n,vec3 V){
  float band=length(vec2(abs(x)-.2115,p.y-1.347));
  float core=1.-smoothstep(.006,.034,band);
  float disc=abs(dot(n,V));
- float sparkle=.5+.5*cos(band*1551.);
- return on*(.092+.13*disc+.481*core+1.371*core*core)*(.783+.217*sparkle);
+ // The moulded ribs resolve on approach. Integrate their brightness
+ // across a pixel when the instrument is seen from the shop door.
+ float phase=band*1535.;
+ float aa=1.-smoothstep(1.14,4.37,fwidth(phase));
+ float light=.871+.129*aa*cos(phase);
+ float rim=smoothstep(.023,.028,band)*(1.-smoothstep(.029,.033,band));
+ float stem=1.-smoothstep(.002,.011,length(vec2(abs(x)-.2115,p.y-1.352)));
+ return on*light*(.069+.119*disc+.332*core+.862*core*core+.298*rim+.423*stem);
 }
 `

@@ -26,6 +26,7 @@ const greenBulb=colour(M.lamp,0x42ad70)
 const tin=colour(M.iron,0x797267)
 
 function brush(g,p,color,on){
+ (g.current.spin??=[]).push({centre:g.p(p),begin:g.current.count,n:10,rows:6})
  g.lathe(p,Z,[[0,.051],[.016,.051],[.029,.038],[.038,.036,color],
     [.048,.032,color],[.053,.016,color],[.054,0,color]],on?M.bronze:dark,10)
 }

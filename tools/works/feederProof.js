@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {Casting,stride} from '../../src/works/casting.js'
+import {pressLenses} from '../../src/works/lenses.js'
 import {electrics} from '../../src/works/electrics.js'
 import {stationOrder,gauges,readGauges} from '../../src/works/admission.js'
 import {switchbank,powerFactor} from '../../src/works/feeder.js'
@@ -48,6 +49,31 @@ for(let [i,a] of banks.entries()){
  assert.equal(a.V,feeder?160:0)
  assert.equal(a.kW,feeder?160:0)
 }
+// The re-pressed lenses must stay on the exact turned profile, never
+// tilt the bank, introduce a zero area triangle, or move the chart corners.
+const spin=p.spin,original=p.data
+assert.equal(spin.length,24)
+const before=p.indices.length/3
+pressLenses(p)
+assert.equal(p.triangles-before,7920)
+assert(p.data.subarray(0,original.length).every((v,i)=>v===original[i]))
+let delta=0
+for(let i=original.length;i<p.data.length;i+=stride){
+  const [x,y,z,nx,ny,nz]=p.data.subarray(i,i+6)
+  const j=(i-original.length)/stride
+  const id=Math.floor(j/360),row=Math.floor(j%360/60)+(j%2)
+  const [,yy,zz]=spin[id].centre
+  const radius=[.051,.051,.038,.036,.032,.016,0][row]
+  delta=Math.max(delta,Math.abs(radius-Math.hypot(y-yy,z-zz)))
+  assert(Math.abs(Math.hypot(nx,ny,nz)-1)<.00001)
+}
+assert(delta<.000003)
+for(let i=0;i<p.indices.length;i+=3){
+  const [a,b,c]=p.indices.subarray(i,i+3)
+  assert(a!==b&&a!==c&&b!==c)
+  assert(c<p.data.length/stride)
+}
+console.log({lenses:spin.length,arcs:40,added:p.triangles-before,delta})
 const bank=stationOrder(),u=gauges()
 const volts=[Infinity,-Infinity],load=[Infinity,-Infinity]
 const epochs=[[1,1],[1.05,0],[1.37,3],[2.25,1],[3.79,0],[7.94,3],[13.12,1],[16.733,1],[20.001,3],[20.427,0],[20.938,1],[30,1],[30,3],[30,0]]
