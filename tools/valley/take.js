@@ -78,6 +78,32 @@ export const handle={
   ]
 }
 
+// Anticipate the turn to the instruments a fraction earlier. Filter
+// only the intended stick motion, leaving the foot and eye free to
+// respond to a step, a wall or the valve handle in the actual game.
+export const waterworks={
+  ...handle,glance:.08333333333,
+  aim:handle.aim.map(row=>({
+    9.092:[8.938,-.817,-.159],9.564:[9.566,.026,-.427],
+    12.307:[12.258,.238,-.005],13.489:[13.548,-1.345,.114]
+  }[row[0]]||row))
+}
+function easeLook(samples,sigma,seconds){
+ const raw=track(samples)
+ if(!sigma)return raw
+ const taps=Array.from({length:49},(_,i)=>[(i-24)*sigma/10,Math.exp(-.5*((i-24)/10)**2)])
+ return t=>{
+   let x=0,y=0,s=0
+   for(let [shift,w] of taps){
+     let [a,b]=raw(Math.max(0,Math.min(seconds,t+shift)))
+     x+=w*a
+     y+=w*b
+     s+=w
+   }
+   return [x/s,y/s]
+ }
+}
+
 // Monotone Hermite interpolant for movement intentions and eye turns.
 // Avoid cutting a corner through a column as a cubic cardinal spline can.
 export function track(samples){
@@ -103,7 +129,7 @@ export function track(samples){
 
 export function instructions(plan,rate){
  const steps=Math.round(plan.seconds*rate)
- const path=track(plan.path),aim=track(plan.aim)
+ const path=track(plan.path),aim=easeLook(plan.aim,plan.glance,plan.seconds)
  const list=[]
  for(let k=0;k<=steps;k++){
    const t=k/rate

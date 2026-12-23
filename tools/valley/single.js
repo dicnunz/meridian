@@ -97,10 +97,14 @@ async function openWalk(page,plan,rate,list,scale,dry){
      if(faults.length)throw Error('Bad program in frame '+k)
      const image=cv.toDataURL(png?'image/png':'image/jpeg',.975).split(',')[1]
      const local=U.eye.value
+     const film=c.lens?.uniforms
+     const shutter=film?.shutterTime?.value||0
+     const temporal=film?.historyWeight?.value||0
+     const native=!!film?.nativeExposure?.value
      const id=actions.at(-1)?.[2]??1
      const rack=['wheelClosure','steamCut','governorLoss','streamCut'].map(name=>uniforms[name].value[id])
      if(actions.length&&p.now-actions.at(-1)[0]>1.1&&rack[0]<.98)throw Error('Spindle did not close')
-     return {k,t:k/rate,rack,grip:U.fieldGear.value.y,clock:p.now,eye:[local.x-ox,local.y-oy,local.z-oz],yaw:p.yaw,pitch:p.pitch,
+     return {k,t:k/rate,shutter,temporal,native,fov:camera.fov,rack,grip:U.fieldGear.value.y,clock:p.now,eye:[local.x-ox,local.y-oy,local.z-oz],yaw:p.yaw,pitch:p.pitch,
        error:stride.at(-1)?.[8]||0,metres:length,cam:camera.matrixWorld.elements,
        lamp:settings.lamp,width:cv.width,height:cv.height,fast:U.fast.value,
        calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,
