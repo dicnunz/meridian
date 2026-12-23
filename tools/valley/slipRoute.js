@@ -2,6 +2,7 @@
 // gate, board at the real pier, climb out on the other side of C, cast
 // off, steer, look down at the gauges and come to a stop. The only
 // absolute positioning after spawn is the direction of the camera.
+import { elevation } from '../../src/valley/keel/lookout.js'
 import { dock, eastGate } from './slipTrial.js'
 import { shoreline as origin } from '../../src/works/bounds.js'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -68,6 +69,7 @@ export async function audit(
           mode: p.mode,
           prompt,
           view: !!p.boat?.view,
+          outlook: p.boat?.outlook ?? null,
           delay: p.slip?.span || 0,
           held: [...keys],
           hidden: document.getElementById('use').hidden,
@@ -141,7 +143,12 @@ export async function audit(
     assert(r.tri > 5000)
     if (r.mode === 'boat' && !r.delay) {
       assert(r.boat.some(([s]) => s === 'skiff-hands'))
-      assert(r.boat.some(([s, shadow]) => s === 'skiff-sailor' && shadow !== r.view))
+      // C changes the target immediately. The eye must clear the cap before
+      // it appears in the main view, even if C reverses the camera mid-swing.
+      const travel = elevation({ boat: r }, r.now)
+      const outside = travel >= 0.181
+      assert(r.boat.some(([s, shadow]) => s === 'skiff-sailor' && shadow !== outside))
+      if (name === 'rope') assert.equal(travel, 1)
     }
     return r
   }
@@ -180,7 +187,17 @@ export async function audit(
   assert.equal(joined.prompt, 'Moor')
   await capture('seat')
   await key.press('c')
-  assert((await here()).view)
+  const turn = await here()
+  assert(turn.view)
+  const initial = await capture('lift')
+  if (turn.outlook) {
+    const duration = turn.outlook.end - turn.now
+    assert(duration > 0 && duration < 2)
+    await run(duration * 0.49)
+    const middle = await capture('shoulder')
+    if (middle && initial) assert(Math.hypot(...middle.eye.map((x, i) => x - initial.eye[i])) > 0.24)
+    await run(duration * 0.53)
+  }
   await capture('rope', -0.61, -0.373)
   await key.press('e')
   const leaving = await here()
