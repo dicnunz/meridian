@@ -41,7 +41,7 @@ vec3 portraitBounce(vec3 col,vec3 n,vec3 cam,vec3 pt,float id,vec2 tex,vec4 iden
     vec2 axis=eyeAxis(sign(pt.x));
     vec2 centre=h-.0147*axis;
     float wetted=smoothstep(-.00031,.0012,min(line.x,line.y));
-    float iris=1.-smoothstep(.00543,.0061+pixel,length(centre));
+    float iris=1.-smoothstep(.00569,.00626+pixel,length(centre));
     vec3 reflected=reflect(-cam,n);
     float roof=smoothstep(.031,.46,reflected.y);
     float post=.621+.379*smoothstep(.026,.103,abs(fract(reflected.x*4.73)-.5));
@@ -50,15 +50,23 @@ vec3 portraitBounce(vec3 col,vec3 n,vec3 cam,vec3 pt,float id,vec2 tex,vec4 iden
     float keyPoint=pow(max(.0,dot(reflected,key)),227.);
     float cap=1.-smoothstep(.413,.872,expression.x);
     float irisLight=portraitPatch(centre,vec2(.00033,-.00283),vec2(.00361,.00231));
-    vec3 indirect=vec3(.086,.062,.027)*iris*irisLight;
+    vec3 indirect=vec3(.084,.061,.031)*iris*irisLight;
     vec2 focusSpot=h-.0051*axis;
     float horizontal=portraitPatch(focusSpot,vec2(-.00194,.0017),vec2(.00245,.00097));
-    float spark=portraitPatch(focusSpot,vec2(-.00191,.00182),vec2(.00041+pixel*.37,.00048+pixel*.159));
+    // The small rectangular glint of a divided pane moves a little
+    // with the eye. The reflected sky above it follows the head.
+    vec2 lobe=focusSpot-vec2(-.00192,.001861);
+    vec2 aperture=vec2(.00067,.00057);
+    vec2 sd=abs(lobe)-aperture;
+    float pane=1.-smoothstep(-.00012-pixel*.481,.00019+pixel*.58,max(sd.x,sd.y));
+    float rail=smoothstep(.000041,.000137+pixel*.42,min(abs(lobe.x+.000061),abs(lobe.y-.00018)));
+    float spark=portraitPatch(lobe,vec2(-.000121,.000086),vec2(.00039+pixel*.43,.000422+pixel*.237));
+    spark=.649*spark+.692*pane*(.359+.641*rail);
     float water=portraitPatch(focusSpot,vec2(.00239,.00105),vec2(.00029+pixel*.4,.00038+pixel*.21));
     float crescent=(1.-smoothstep(.000065,.000327+.311*pixel,abs(line.x-.000078)))*smoothstep(.0008,.004,line.y);
     float sideLight=smoothstep(.14,.62,reflected.x*.613+reflected.z*.316+.264);
-    vec3 film=vec3(.146,.206,.268)*(.723*horizontal+post*(roof*.361+top*.438));
-    film+=vec3(1.,.974,.898)*(.45*spark+.84*glare+.37*keyPoint+.265*water);
+    vec3 film=vec3(.146,.206,.268)*(.781*horizontal+post*(roof*.364+top*.291));
+    film+=vec3(1.,.974,.898)*(.593*spark+.86*glare+.404*keyPoint+.26*water);
     film+=vec3(.234,.263,.292)*(.22+sideLight)*crescent*(1.-smoothstep(.00015,.0014,pixel));
     film*=.382+.618*wetted;
     result+=(indirect+film)*cap*fill*(.317+.683*focus);

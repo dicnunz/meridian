@@ -51,6 +51,7 @@ struct Character {
       auto [a,b,c]=faces[h.hit.primID];
       float t=h.ray.tfar/limit, opacity=1;
       unsigned m=kind[a];
+      if(m==10)opacity=.714f;
       if(m==11||m==12||m==13){
         auto interp=[&](float p,float q,float r){
           return clamp(int(2048.f*(p+h.hit.u*(q-p)+h.hit.v*(r-p))),0,2047);
@@ -182,7 +183,7 @@ int main(int argc,char **argv){
       continue;
     }
     fprintf(stderr,"%u.%02u",level,id);
-    for(unsigned kind:{9,8,11,12,13})skull.measure(out,kind,rays);
+    for(unsigned kind:{9,8,11,12,13,10})skull.measure(out,kind,rays);
     fprintf(stderr,"\n");
   }
   assert(fgetc(in)==EOF);

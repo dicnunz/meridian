@@ -12,6 +12,8 @@ export function bite(B, id) {
   const size = 0.917 + 0.042 * hash(id, 4, 983) + 0.061 * Math.min(1.6, w / 0.024)
   const curve = (z - at(530, 2)) / (w * w)
   const sides = 8
+  const uv = []
+  B.motion.layers.push({ begin: B.pos.length / 3, uv })
   function tooth(side, j, low) {
     const half = (low ? [0.00278, 0.00286, 0.00322] : [0.00407, 0.00332, 0.00354])[j] * size
     const x0 = side * size * (low ? [0.002846, 0.00861, 0.014821] : [0.004156, 0.011651, 0.018616])[j]
@@ -20,7 +22,7 @@ export function bite(B, id) {
     const line =
       opening +
       (low ? -0.00161 : 0.00063) +
-      0.0004 * (seed - 0.5) +
+      0.00051 * (seed - 0.5) +
       (low ? -1 : 1) * [0, 0.000604, 0.000115][j]
     const sign = low ? -1 : 1
     const material = low ? 6.177 : 6.047
@@ -38,10 +40,11 @@ export function bite(B, id) {
         const a = ((i + 0.5) * Math.PI * 2) / sides
         const fair = (v) => Math.sign(v) * Math.pow(Math.abs(v), 0.561)
         const u = fair(Math.sin(a))
-        const x = x0 + u * half * span * 1.041
+        const x = x0 + u * half * span * 1.061
+        uv.push(Math.round(32767.5 * (u + 1)), Math.round((65535 * (offset + 0.00008)) / 0.00808))
         const y = line + sign * (offset + 0.000143 * (u * u + 0.374 * u * side))
         const front = root + 0.00283 * depth * fair(Math.cos(a)) - curve * x * x * 0.834
-        const k = B.vertex(x, y, front, 0xf2e3c6, material, tone * (1 - 0.106 * j))
+        const k = B.vertex(x, y, front, 0xf2e3c6, material, tone * (1 - 0.106 * j) * (0.923 + 0.096 * seed))
         if (!row) continue
         const q = k + (i === sides - 1 ? 1 - sides : 1)
         if (sign === 1) B.index.push(k - sides, q - sides, k, q - sides, q, k)
@@ -68,14 +71,26 @@ export const enunciate = `
 `
 export const enamel = `
       else if(id==6.){
-        float part=smoothstep(.079,.871,expression.z+.184*expression.y);
-        float falloff=1.-.714*smoothstep(.007,.022,abs(restPoint.x));
+        float part=smoothstep(.038,.956,expression.z+.269*expression.y);
+        float falloff=1.-.753*smoothstep(.0051,.021,abs(restPoint.x));
         float lower=step(6.1,materialTint.w);
         float enamel=1.-step(6.2,materialTint.w);
-        float exposed=(.083+.811*part)*(.947-.226*lower);
-        c*=max(.027,exposed)*falloff*mix(.564,.964,enamel);
-        gloss=.158*enamel*falloff*exposed;
-        directLight*=.356;
+        float exposed=(.102+.938*part)*(.981-.218*lower);
+        float visible=max(.027,exposed)*falloff;
+        float u=2.*portraitUV.x-1.,v=portraitUV.y;
+        // Ivory is warmer at the neck. Along the biting edge the
+        // dentin falls away and the enamel transmits part of the light.
+        float edge=smoothstep(.674,1.,abs(u));
+        float shadow=smoothstep(.206,.688,v);
+        float clear=1.-smoothstep(.015,.201,v);
+        float glint=exp(-65.*pow(abs(u-.233+restPoint.x*6.4),2.));
+        vec3 dentin=mix(vec3(1.067,1.051,1.096),vec3(.779,.642,.509),shadow);
+        dentin*=1.-.307*edge-.269*shadow-.131*clear;
+        dentin+=vec3(.024,.039,.081)*clear+vec3(.094,.096,.112)*glint*(1.-shadow);
+        vec3 soft=vec3(.717,.438,.421)*(.682+.393*max(.0,n.y));
+        c*=visible*mix(soft,dentin,enamel);
+        gloss=.182*enamel*visible*(1.-.731*edge);
+        directLight*=.413;
       }
 `
 

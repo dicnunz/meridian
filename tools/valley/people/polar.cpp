@@ -98,17 +98,18 @@ struct Character {
     float fold=.947f+.133f*n.y+.089f*dot(n,w);
     rgb=rgb*fold;
    }else if(tag==6){rgb=rgb*.104f;form=false;}
+   else if(tag==10){rgb=rgb*(.87f+.173f*v);opacity=.893f;}
    else if(tag==5){
     if(a.code>5.166f&&a.code<5.284f) rgb=mix(rgb,P{.23f,.32f,.37f},.261f+(p.y>.128f?.23f:0));
     else rgb=rgb*1.06f;
     form=false;
    }else if(tag==8){
-    float dist=hypotf(fabsf(p.x)-.0315f,p.y-.12f-(a.code-8.f)/64.f)/.0059f;
+    float dist=hypotf(fabsf(p.x)-.0315f,p.y-.12f-(a.code-8.f)/64.f)/.00602f;
     float upper=(v-.5f)*.052f,lower=(u-.5f)*.052f;
     P iris=rgb*(1.033f-.631f*smooth(.739f,.99f,dist));
     iris=mix(P{.044f,.038f,.033f},iris,smooth(.286f,.471f,dist));
-    rgb=mix(iris,P{.792f,.727f,.692f},smooth(.86f,1.14f,dist));
-    rgb=rgb*((.446f+.513f*smooth(0,.0046f,upper))*(.79f+.21f*smooth(-.0007f,.0022f,lower)));
+    rgb=mix(iris,P{.731f,.709f,.681f},smooth(.86f,1.14f,dist));
+    rgb=rgb*((.423f+.521f*smooth(0,.0046f,upper))*(.79f+.21f*smooth(-.0007f,.0022f,lower)));
    }else if(tag==11||tag==12||tag==13||tag==14){
     if(tag==11||tag==14){
      if(p.y<.073f&&p.z<-.104f)continue;

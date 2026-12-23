@@ -3,7 +3,7 @@
 // A camera can circle a resident while an eyelid, fringe or ear is in
 // shade. The material stays anchored to the resident through those turns.
 import { meshBytes } from '../../archive.js'
-const materials = [9, 8, 11, 12, 13]
+const materials = [9, 8, 11, 12, 13, 10]
 let actors
 export function readFaces(data) {
   const bytes = meshBytes(data)

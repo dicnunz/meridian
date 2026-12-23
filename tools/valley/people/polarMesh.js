@@ -27,7 +27,7 @@ for (let i = 0; i < 24; i++) {
   const tri = g.index.array
   for (let k = g.userData.neck.indices; k < tri.length; k += 3) {
     const type = Math.round(tint.getW(tri[k]))
-    if (![5, 6, 8, 9, 11, 12, 13, 14].includes(type)) continue
+    if (![5, 6, 8, 9, 10, 11, 12, 13, 14].includes(type)) continue
     if (type === 5 && position.getY(tri[k]) > 0.153) continue
     for (let j = 0; j < 3; j++) faces.push(tri[k + j] - start)
   }

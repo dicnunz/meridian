@@ -73,9 +73,18 @@ export function easeMouth(B, table) {
       0.14 * ((gap[k - 1] || a) + (gap[k + 2] || b)) +
       0.42 * Math.max(gap[k - 1] || 0, a, b, gap[k + 2] || 0)
     const correction = w * g * 0.5
-    if (Math.abs(correction) > 0.00001) {
+    // Let the projected lower lip unroll across the incisors. Without
+    // this the single vertex below the philtrum is pulled into a V
+    // during an open vowel. Apply it to both copies of the seam.
+    let lift = 0
+    if (w > 0 && u < 32) {
+      const centre = Math.exp(-((u / 7.3) ** 2))
+      const pad = Math.exp(-(((u - 13.5) / 8.9) ** 2))
+      lift = (0.000479 * centre - 0.000205 * pad) * w
+    }
+    if (Math.abs(correction) > 0.00001 || Math.abs(lift) > 0.00001) {
       p[3 * (begin + i) + 1] += correction
-      delta.push([3 * (begin + i) + 1, Math.round((correction * 1e4) / 1.58)])
+      delta.push([3 * (begin + i) + 1, Math.round(((correction - lift) * 1e4) / 1.58)])
     }
   }
 }

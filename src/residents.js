@@ -227,6 +227,17 @@ export function articulated() {
            gloss=.006;
         }
       }${enamel}
+      else if(id==10.&&materialTint.w>10.12){
+        // Cluster of short bristles, filtered across the strand.
+        float freq=min(1.,fwidth(portraitUV.x));
+        float twist=.092*sin(4.9*portraitUV.y+restPoint.x*1637.);
+        float fibre=fract(2.71*(portraitUV.x+twist));
+        float divide=smoothstep(.016,.426,abs(fibre-.5));
+        c*=.807+.311*portraitUV.y+(.5-divide)*.576*(1.-smoothstep(.143,.518,freq));
+        c+=vec3(.029,.018,.011);
+        directLight=.367+.617*directLight;
+        gloss=.091;
+      }
       else if(id==2.||id==10.){
         c*=.74+.24*max(.0,n.y);
         float kind=materialTint.w-2.;

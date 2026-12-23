@@ -14,7 +14,7 @@ export function localPose(g, blink, smile, open, brows) {
     let code = T.getW(i),
       k = Math.round(code)
     let a = i * 3
-    if (k === 9 || k === 13)
+    if (k === 9 || k === 13 || (code > 10.12 && code < 10.46))
       for (let j = a; j < a + 3; j++)
         v[j] +=
           0.0001 * (L.array[j] * blink + S.array[j] * smile + O.array[j] * open * 1.58 + B.array[j] * brows)

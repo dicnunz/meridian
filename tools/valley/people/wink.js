@@ -16,7 +16,9 @@ for (let id = 0; id < 24; id++) {
     lash = []
   for (let i = g.userData.neck.vertices; i < t.count; i++) {
     const x = t.getW(i)
-    if (8.5 < x && x < 9) rim.push(i * 3)
+    // Submaterial 8.955–9 is the short undercoat on the jaw. The
+    // two wet rims remain in 8.569–8.833.
+    if (8.5 < x && x < 8.9) rim.push(i * 3)
     if (Math.round(x) === 13) lash.push(i * 3)
   }
   assert.equal(rim.length, 56)

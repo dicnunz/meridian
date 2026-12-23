@@ -82,8 +82,8 @@ export function orbit(B, side, iris) {
   }
   B.motion.orbits ??= []
   B.motion.orbits.push({ begin, uv, sample })
-  // Negative offsets within material 9 carry the meniscus. Keep the
-  // positive range free for the joint blend at the base of the neck.
+  // 8.569–8.833 carries the meniscus, 8.955–9 the jaw undercoat.
+  // Positive offsets blend the joint at the base of the neck.
   for (let k = 0; k < ring.length; k++) {
     const f = k < 2 || k > 25 ? 0.431 : k <= 13 ? 0.167 : 0.377
     B.tint[(ring[k] + j) * 4 + 3] = 9 - f
@@ -116,31 +116,49 @@ vec3 irisColor(vec3 iris,vec3 point,float d,vec2 st){
   // The pupil and stroma share a turning optical axis. The oblique
   // diameter contracts as the eye turns away from the viewer.
   pt+=.5*dot(pt,ray)*ray;
-  float r=length(pt)/.00591;
+  float radius=.00598+.000184*fixation.w;
+  float r=length(pt)/radius;
   float aa=clamp(fwidth(r)*.619,.023,.542);
   float expose=(1.-smoothstep(2.7,7.,d))*(1.-smoothstep(.153,.41,aa));
   float pupil=.339+.192*(1.-day)+.095*fixation.w;
   float angle=atan(pt.y,pt.x+1.e-9);
   float u=(r-pupil)/max(.01,1.-pupil);
-  float rays=sin(31.*angle+2.37*r+2.4*sin(11.*angle));
-  float twig=sin(57.*angle+.78*rays+u*4.12);
-  float fold=.5+.5*sin(12.*angle+1.29*twig);
-  float filament=.941+.117*rays+.125*twig+.197*fold;
-  float limbus=smoothstep(.748-aa*.38,.972,r);
-  float ring=1.-smoothstep(.023,.168+aa,abs(u-.233+twig*.047));
+  // The collarette is a broken, scalloped line. Separate thin radial
+  // spokes from the longer outer furrows so they fade independently.
+  float seed=2.61*fixation.w+2.3*iris.x+.23*side;
+  float rays=sin(31.*angle+2.37*r+2.4*sin(11.*angle+seed)+seed);
+  float twig=sin(57.*angle+.78*rays+u*4.12-seed);
+  float fold=.5+.5*sin(12.*angle+1.29*twig+seed);
+  float filament=.896+.117*rays+.139*twig+.206*fold;
+  float limbus=smoothstep(.786-aa*.39,.998,r);
+  float ring=1.-smoothstep(.023,.183+aa,abs(u-.233+twig*.047+(fold-.5)*.142));
   vec3 fibres=mix(iris,iris*vec3(1.148,1.094,1.073)+vec3(.032,.019,.007),.67*ring);
-  fibres*=mix(1.,filament,expose)*(.73+.428*(1.-u))*(1.-.657*limbus);
-  fibres+=vec3(.048,.033,.014)*ring;
-  vec3 base=mix(vec3(.042,.035,.026),max(vec3(.009),fibres),smoothstep(pupil-aa,pupil+aa,r));
+  #if !defined(STREET_CAST) && !defined(ECONOMY)
+  float zoom=1.-smoothstep(.021,.088,aa);
+  float lace=sin(angle*92.+twig*1.39+3.87*fold+u*2.31)+.621*cos(angle*143.-1.9*rays-5.617*u);
+  float margin=smoothstep(.417,.831,u)*(1.-limbus);
+  float furrow=sin(57.24*u+1.684*fold+.415*twig+.561*sin(angle*8.));
+  float grain=noise(vec2(cos(angle),sin(angle))*19.76+u*1.51+seed);
+  float breaks=smoothstep(.633,.956,grain)*(1.-.84*margin);
+  filament+=zoom*(.136*lace+.231*(grain-.439)+.089*margin*furrow-.441*breaks);
+  fibres+=vec3(.113,.050,.011)*zoom*breaks*ring;
+  #endif
+  fibres*=mix(1.,filament,expose)*(.842+.417*(1.-u))*(1.-.631*limbus);
+  fibres+=vec3(.053,.027,.009)*ring;
+  float border=smoothstep(pupil-aa,pupil+aa,r);
+  vec3 base=mix(vec3(.029,.021,.016),max(vec3(.009),fibres),border);
+  base*=1.-.49*border*(1.-smoothstep(pupil+.011,pupil+.086+aa,r));
   // A pale, vascular margin under the corners of the lids.
-  float pink=smoothstep(.0068,.0131,abs(q.x));
+  float pink=smoothstep(.0071,.01394,abs(q.x));
   float rim=1.-smoothstep(.00043,.0031,min(ledge.x,ledge.y));
-  float vessel=sin(2361.*q.y+.93*sin(q.x*1308.)+sin(576.*q.x+1.641));
-  float thread=(1.-smoothstep(.059,.404,abs(vessel)))*expose*pink;
-  vec3 white=mix(vec3(.853,.831,.789),vec3(.689,.402,.346),clamp(.891*pink+.163*rim+.231*thread,.0,1.));
-  vec3 rgb=mix(base,white,smoothstep(1.-aa,1.+aa,r));
-  float lid=.536+.503*smoothstep(-.00052,.0046,ledge.y);
-  float recess=.783+.217*smoothstep(-.00069,.0022,ledge.x);
+  float vessel=sin(2711.*q.y+.84*sin(q.x*1308.)+sin(576.*q.x+1.641)+seed);
+  float thread=(1.-smoothstep(.077,.353,abs(vessel)))*expose*pink;
+  vec3 white=mix(vec3(.782,.765,.731),vec3(.701,.464,.385),clamp(.771*pink+.141*rim+.281*thread,.0,1.));
+  float shadow=smoothstep(.72,1.31,r)*(1.-smoothstep(1.24,1.92,r));
+  white*=1.-.081*shadow;
+  vec3 rgb=mix(base,white,smoothstep(.976-aa,1.017+aa,r));
+  float lid=.413+.536*smoothstep(-.00052,.0046,ledge.y);
+  float recess=.736+.264*smoothstep(-.00069,.0022,ledge.x);
   rgb*=lid*recess;
   return mix(vec3(.133,.055,.039),rgb,1.-smoothstep(.428,.919,expression.x));
 }`

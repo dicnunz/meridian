@@ -1,3 +1,4 @@
+import { rootMotion } from './valley/people/stubble.js'
 import { bindBrows } from './valley/people/arch.js'
 import { closeLids } from './valley/people/orbit.js'
 import * as T from 'three'
@@ -27,6 +28,7 @@ export function bindExpression(g, shape) {
   }
   for (const layer of shape.orbits ?? []) uv.set(layer.uv, layer.begin * 2)
   for (const layer of shape.layers ?? []) uv.set(layer.uv, layer.begin * 2)
+  if (shape.whiskers) uv.set(shape.whiskers.uv, shape.whiskers.begin * 2)
   g.setAttribute('uv', new T.Uint16BufferAttribute(uv, 2, true))
   if (!a) return
   for (let k = 0; k < channels.length; k++) {
@@ -52,6 +54,7 @@ export function bindExpression(g, shape) {
     g.attributes.partDelta.array.set(grain, 3 * begin)
   }
   bindBrows(g, shape.brows)
+  rootMotion(g, shape.whiskers, channels)
 }
 
 // Blinks have a fast closure, a short hold, then a slower release.
@@ -128,7 +131,7 @@ attribute vec3 lidDelta,smileDelta,partDelta,browDelta;
 uniform vec4 expression;
 vec3 changeFace(vec3 p,float code){
   float id=floor(code+.5);
-  if(id==9.||id==13.){
+  if(id==9.||id==13.||(code>10.12&&code<10.46)){
     vec3 delta=lidDelta*expression.x+smileDelta*expression.y+
       partDelta*expression.z*1.58+browDelta*expression.w;
     p+=.0127*delta;

@@ -1,3 +1,4 @@
+import { whiskers } from './valley/people/stubble.js'
 import { sphere } from './valley/people/cartouche.js'
 import { middleHead } from './valley/people/distance.js'
 import { browSurface } from './valley/people/arch.js'
@@ -89,6 +90,13 @@ function joinShoulders(B, table, start, skin) {
     prev = cur
   }
 }
+// Match the distant projections to each resident. A second pass
+// varies the fine fibres and diameter as the eye catches the light.
+const pigments = [
+  0x513a28, 0x566664, 0x382320, 0x5e4325, 0x48291f, 0x473323, 0x4a5660, 0x634528, 0x574435, 0x402821,
+  0x494932, 0x686644, 0x39231c, 0x485869, 0x553826, 0x412b1e, 0x586751, 0x47311f, 0x534523, 0x3f291f,
+  0x54412f, 0x5a5438, 0x523221, 0x65432d,
+]
 function features(B, id, skin, hair, build) {
   const table = tables()[B.level === 2 ? 0 : 1]
   const { count, indices, colors, mesh } = table
@@ -154,6 +162,7 @@ function features(B, id, skin, hair, build) {
   for (let i of indices) B.index.push(start + i)
   if (B.garments && table.collar) joinShoulders(B, table, start, skin)
   if (B.detailedHead || table.proxy) throat(B, start, build)
+  whiskers(B, id, blend(hair, 0xaaa69e, 0.53 * age), build, table, start)
   const front = B.detailedHead || table.proxy ? browSurface(B.pos, start, indices) : null
   return { front, age, mixShape: { a, b, age, weight, width, depth } }
 }
@@ -162,7 +171,7 @@ export function portrait(B, id, skin, hair, hat, build, clearEyes = false, publi
   B.joint = 2
   const level = B.level,
     near = level === 2
-  const iris = [0x3a3223, 0x475655, 0x37221d, 0x56442e][id % 4]
+  const iris = pigments[id % pigments.length]
   if (!level) {
     sphere(B, id, skin)
     const age = id % 11 === 8 || id % 8 === 6 ? 0.88 : hash(id, 12, 643) * 0.28

@@ -17,6 +17,8 @@ const test = await build({
     contents: `
     import {U,renderer,textures,camera,scene,uni} from './src/render.js'
     import {articulated,jointObject,stride,hospitality} from './src/residents.js'
+    import {performanceAt} from './src/expression.js'
+    import {hash} from './src/land.js'
     import {citizen} from './src/figure.js'
     import * as T from 'three'
     async function run(){
@@ -52,7 +54,7 @@ const test = await build({
         U.eye.value.set(0,1.336,1.209)
       }
       let old=null
-      window.head=(id,b=0,s=.12,speak=0,az=0,eye=0,tilt=0,turn=0,lean=0,insert=null)=>{
+      window.head=(id,b=0,s=.12,speak=0,az=0,eye=0,tilt=0,turn=0,lean=0,insert=null,visit=null)=>{
         if(old)old.visible=false
         const g=identities[id]??=jointObject(citizen(id,${Number(process.argv[6] ?? 2)}),mat)
         old=g
@@ -69,6 +71,11 @@ const test = await build({
         }
         g.userData.face.set(whole?.05:b,s,speak,s*.4)
         g.userData.look.set(eye,0,.551,.566)
+        if(visit){
+           const [identity,time,attention,role,direction,rise]=visit
+           g.userData.variation.set(hash(identity,23,111)*2-1,hash(identity,83,912)*2-1,hash(identity,93,217)*2-1,hash(identity,9,762)*2-1)
+           performanceAt(g.userData.face,g.userData.look,Math.abs(identity%96563),time,attention,direction,rise,role,U.day.value)
+        }
         const lens=insert
         if(lens){
           const [x,y,z,f]=lens
@@ -151,6 +158,30 @@ try {
     console.log(label, n)
   }
   for (let id of cases.split(',').map(Number)) {
+    if (cycles === 'rehearse') {
+      // Sample the moving street performance. Look in from human eye
+      // height and leave the animation control of lids, lips and gaze.
+      const scene = (tag, seed, t, role, amount, turn, pitch, az) =>
+        photo(tag + '-' + id, [
+          id,
+          0,
+          0,
+          0,
+          az,
+          0,
+          pitch,
+          turn,
+          0,
+          [0, 0.101, 0.921, 26],
+          [seed, t, amount, role, -turn - az, pitch],
+        ])
+      const actor = 10237 + id * 7359
+      await scene('wait', actor, 48.119, '', 0, 0, -0.029, 0.0)
+      await scene('talk', actor, 36.85, 'chat', 0.86, -0.14, 0.047, 0.308)
+      await scene('pass', actor + 27599, 211.066, '', 0.31, 0.314, 0.021, -0.716)
+      await scene('hear', actor + 921, 109.907, 'listen', 0.812, 0.069, -0.086, 0.013)
+      continue
+    }
     if (cycles === 'groom') {
       const frame = (tag, y, yaw, pitch = 0, f = 24.7, z = 0.819, x = 0, turn = 0) =>
         photo(tag + '-' + id, [id, 0.054, 0.193, 0, yaw, 0, pitch, turn, 0, [x, y, z, f]])

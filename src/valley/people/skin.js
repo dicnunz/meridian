@@ -68,8 +68,22 @@ export const skinLight = `
         float density=smoothstep(-.547,.819,identity.y+.074*identity.z);
         beard=room*density*max(collar*border,.493*reach)*(1.-smoothstep(.076,.66,lips));
         whiskers=beard*(.196*fleck(plane*461.,seed,pixel*315.)+.107*noise(vec2(plane.x*1394.,plane.y*794.)));
+        // Each guide tuft carries a much finer coat of short hairs in
+        // the same chart. Their rake changes above the mouth.
+        float pile=clamp((9.-materialTint.w)*22.22,.0,1.);
+        pile*=(1.-smoothstep(.088,.105,q.y))*room*(1.-.85*lips);
+        float spread=1.-smoothstep(.00021,.00083,pixel);
+        vec2 comb=chart.yx-vec2(510.31,389.);
+        float upper=(1.-smoothstep(29.,39.,abs(comb.x)))*(1.-smoothstep(-9.,1.,comb.y));
+        float rake=sign(comb.x)*mix(-.087,.734,upper);
+        float across=comb.x-rake*comb.y+.641*cloud+.376*sin(comb.y*.42);
+        vec2 silk=vec2(across*2.83,comb.y*.26)+seed;
+        float split=noise(silk)+.617*noise(silk*1.713+sin(silk.y));
+        float vein=.616+.384*noise(comb*vec2(.714,.159));
+        soft+=pile*(-.19+.114*cloud+.192*grain+.673*spread*(split-.814)*vein);
+        whiskers*=1.-.719*pile;
+        beard=max(beard,pile*.39);
       }
-
 
       float ageLines=.079+.32*age+.19*expression.w+.097*identity.y;
       float lift=forehead*ageLines*(.26+1.17*noise(q*vec2(53.,121.)));
