@@ -7,7 +7,7 @@ import {worksUniforms} from '../../src/works/transfer.js'
 import assert from 'node:assert/strict'
 const v=(...args)=>new THREE.Vector3(...args)
 function check(size){
- const u={...worksUniforms(),day:{value:1}}
+ const u={...worksUniforms(),day:{value:1},clock:{value:0}}
  u.quaySun.value={station:true}
  const solar=v(.685,.482,-.34).normalize()
  const point=v(8.6,.92,10.08)
@@ -33,9 +33,17 @@ function check(size){
  const depth={caster:true},sample=v(),previous=v(),counts={calls:0}
  const renderer={
    info:{render:counts},
-   setRenderTarget(t){assert(t.width===size&&t.height===size)},
+   setRenderTarget(t){assert(t.width===(size||832)&&t.height===(size||832))},
    render(children,cam){
      assert(children===scene&&cam.isOrthographicCamera)
+     if(u.arcLight.value.w>0){
+       assert(!glass.visible&&motor.visible&&present.visible&&tools.visible)
+       assert.equal(present.geometry.drawRange.count,9)
+       assert.equal(present.material,depth)
+       assert.equal(motor.material,depth)
+       counts.calls+=3
+       return
+     }
      assert(!glass.visible&&!motor.visible&&present.visible&&tools.visible)
      assert.equal(present.geometry.drawRange.count,18)
      assert.equal(present.material,depth)
@@ -76,7 +84,41 @@ function check(size){
  assert.equal(u.toolSun.value,u.quaySun.value)
  assert.equal(u.closeRadius.value,0)
  checkSaved()
- console.log({size,frames:steps,refreshes:n,draws:map.stats.draws})
+ const flash=new THREE.Vector4(213,1718,-2418,.587)
+ for(let i=0;i<143;i++){
+   const turn=i*.618
+   const t=8*i
+   flash.set(Math.sin(turn)*2400,1718,Math.cos(turn)*2400,.512)
+   u.clock.value=t
+   assert(map.update(renderer,point,solar,flash,depth,false))
+   const tex=u.toolSun.value
+   assert.equal(tex.image.width,size||832)
+   assert(u.closeRadius.value===0)
+   assert(u.arcLight.value.w===flash.w)
+   const frame=u.detailFrame.value.clone()
+   for(let j=0;j<8;j++){
+      const a=v(j&1?19:-25,j&2?18:-6,j&4?51:-34).applyMatrix4(frame)
+      for(const p of ['x','y','z'])assert(a[p]>0&&a[p]<1)
+   }
+   u.clock.value=t+.013
+   assert(!map.update(renderer,point,solar,flash,depth))
+   assert(u.detailFrame.value.equals(frame))
+   u.clock.value=t+.116
+   assert(map.update(renderer,point,solar,flash,depth))
+   checkSaved()
+   u.clock.value=t+.971
+   u.day.value=1
+   assert.equal(map.update(renderer,point,solar),!!size)
+   assert.equal(u.arcLight.value.w,0)
+   if(size){
+     assert(!u.detailFrame.value.equals(frame))
+     assert.equal(u.toolSun.value,tex)
+   }
+   u.day.value=0
+   checkSaved()
+ }
+ assert.equal(map.stats.arcs,286)
+ console.log({size,frames:steps,refreshes:n,draws:map.stats.draws,arcs:map.stats.arcs})
  map.dispose()
 }
 for(let s of [1792,1152,0])check(s)

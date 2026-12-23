@@ -28,6 +28,7 @@ export function worksGeometry(part,curves){
 export function worksUniforms(){
  const u={
   foundryType:null, angularField:null, printedStock:null, worksScan:null, quaySun:null, basinImage:null,
+  arcLight:new T.Vector4(0,1,0,0),arcMetric:new T.Vector4(1/1792,1/1792,.043,0),
   detailFrame:new T.Matrix4(),toolSun:null,closeRadius:0,
   foundryFrame:new T.Matrix4(),quayProject:new T.Matrix4(),
   worksEye:new T.Vector3(),worksMirror:false,

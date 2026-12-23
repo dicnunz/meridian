@@ -23,7 +23,9 @@ float roomAir(vec3 p){
 const depth=62
 export const volumeSection=`
 precision highp sampler2DShadow;
-uniform sampler2DShadow quaySun;
+uniform sampler2DShadow quaySun,toolSun;
+uniform vec4 arcLight,arcMetric;
+uniform mat4 detailFrame;
 uniform vec4 hazeStep;
 uniform mat4 foundryFrame;
 uniform mat3 inverseFlight;
@@ -65,7 +67,10 @@ void main(){
  float sum=0.;
  float daylight=day*(1.-.881*storm);
  float artificial=.216*(1.-daylight);
- float weight=daylight/(daylight+artificial);
+ float electric=arcLight.w*1.055;
+ float solarWeight=daylight+electric;
+ vec3 arcA=(detailFrame*vec4(worksEye,1.)).xyz;
+ vec3 arcB=mat3(detailFrame)*D;
  vec4 value=vec4(.0);
  for(int i=0;i<4;i++){
    float n=section+float(i+1);
@@ -78,19 +83,23 @@ void main(){
    float through=min(min(edge.x,edge.y),edge.z);
    if(m.x< -10.92)through=min(abs(m.x+14.1)+2.4,through+6.9);
    vec2 cone=solar*clamp(through,.0,18.);
+   // Weight photon density by the radiance of both light paths. Use
+   // the common dust at each sample, not another volume or full pass.
    float dense=.0;
-   if(daylight>.0001)for(int j=0;j<QUALITY;j++){
+   if(solarWeight>.0001)for(int j=0;j<QUALITY;j++){
      float t=front+span*(float(j)+phase)/float(QUALITY);
      vec3 p=worksEye+D*t;
      vec3 s=a+b*t;
      offset=rotate*offset;
-     // A weathered pane passes a clear image and diffuses a second,
-     // wider lobe. Preserve the narrow slats next to the window but
-     // let the reflected light reach the dust behind a sash.
      float u=fract(phase+float(j)*.618034);
      float ring=j==0?12.63:(j==1&&QUALITY>4?4.163:1.469);
      s.xy+=offset*cone*(ring*sqrt(u));
-     float lo=texture(quaySun,s);
+     float lo=texture(quaySun,s)*daylight;
+     if(electric>.0){
+       vec3 r=arcA+arcB*t;
+       r.xy+=offset*arcMetric.xy*(.73+2.167*u);
+       lo+=texture(toolSun,r)*electric;
+     }
      float main=(1.-smoothstep(10.38,11.22,abs(p.x)))*(1.-smoothstep(24.78,25.98,abs(p.z)));
      float top=1.-smoothstep(10.9,12.46,p.y-.43*(10.8-abs(p.x)));
      float dust=max(main*top,roomAir(p)*.817);
@@ -98,7 +107,7 @@ void main(){
    }
    float gas=0.;
    if(daylight<.9999)gas=lampDepth(m,D,span);
-   sum+=sag*mix(gas,span*dense/float(QUALITY),weight);
+   sum+=sag*(gas*artificial+span*dense/float(QUALITY))/(solarWeight+artificial);
    value[i]=sum;
    phase=fract(phase+.381966+n*.174);
    front=back;
@@ -189,6 +198,7 @@ export function plantAtmosphere(u,width=304,height=174,quality=5,hdr=true){
  const inv=new T.Matrix3()
  const layer=new T.ShaderMaterial({
    vertexShader:vertex,fragmentShader:volumeSection,uniforms:{
+     arcLight:u.arcLight,arcMetric:u.arcMetric,detailFrame:u.detailFrame,toolSun:u.toolSun,
      foundryFrame:u.foundryFrame,quaySun:u.quaySun,worksEye:u.worksEye,
      clock:u.clock,day:u.day,storm:u.storm,sun:u.sun,siteMetric:u.siteMetric,hazeStep:step,inverseFlight:{value:inv}
    },defines:{...packing,QUALITY:quality},

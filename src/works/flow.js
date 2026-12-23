@@ -287,6 +287,12 @@ vec3 channelLight(vec3 p,vec3 V,vec3 N,float d,float roar,float cap){
  c+=vec3(.009,.005,.003)*(1.-day);
  vec3 foam=vec3(.734,.86,.875)*(.028+.254*day)*(.714+.46*nl+.393*cap)+tintedSun()*(.889*light);
  foam+=lampWhite*(reach*.676*switchOn+.014);
+ if(arcLight.w>.0){
+   vec3 a=strikeLight(p,vec3(.0,1.,.0));
+   float reflectionK=lim(dot(R,arcLight.xyz));
+   c+=a*(scatter+fresnel*(.643*pow(reflectionK,22.)+7.431*pow(reflectionK,227.)));
+   foam+=a*(.64+.679*lim(dot(N,arcLight.xyz)));
+ }
  #ifndef TEST_PLANT
  vec3 torchlight=photometric(vPos);
  c+=torchlight*(.261*mix(scatter,sediment,.068+.324*attenuation)+.111*pow(lim(dot(V,R)),37.));

@@ -271,6 +271,7 @@ function spawn(parts,u,plan,water){
  const direct=stationShadow(shadow,u,local,covered,depth,leafDepth,plan.level)
  const lastPose=new T.Quaternion(),lastPosition=new T.Vector3(123,456,789)
  const aim=new T.Vector3(),eye=u.worksEye.value
+ let reflectedArc=0
  const prevColor=new T.Color()
  let lastImage=-233
  const closePose=new T.Vector3()
@@ -313,9 +314,10 @@ function spawn(parts,u,plan,water){
   u.worksState.value.x=.698+.362*Math.max(T.MathUtils.smoothstep(inside,-4.117,2.96),
      T.MathUtils.smoothstep(shop,-.4,1.52))
   direct.update(renderer,now,fast,distance)
-  contact.update(renderer,eye,u.sun.value)
+  contact.update(renderer,eye,u.sun.value,U.stormPulse.value,leafDepth,fast)
+  const arc=u.arcLight.value.w
   if(distance<64&&eye.y>-.12&&canReflect(camera,eye)&&(
-    !fast||now<lastImage||now-lastImage>.101||lastPosition.distanceToSquared(eye)>.21||
+    !fast||Math.abs(arc-reflectedArc)>.089||now<lastImage||now-lastImage>.101||lastPosition.distanceToSquared(eye)>.21||
     1-Math.abs(lastPose.dot(camera.quaternion))>.0013)){
     const width=fast?[608,512,384][plan.level]:[1264,864,576][plan.level]
     const height=Math.round(width/Math.max(.435,camera.aspect))
@@ -343,13 +345,13 @@ function spawn(parts,u,plan,water){
     renderer.getClearColor(prevColor)
     const alpha=renderer.getClearAlpha()
     renderer.setRenderTarget(rt)
-    renderer.setClearColor(new T.Color(.617,.752,.864).multiplyScalar(.013+.97*u.day.value),1)
+    renderer.setClearColor(new T.Color(.617,.752,.864).multiplyScalar(.013+.97*u.day.value+.746*arc),1)
     renderer.render(local,mirror)
     renderer.setClearColor(prevColor,alpha)
     u.basinImage.value=rt.texture
     u.worksMirror.value=false
     eye.copy(closePose)
-    lastImage=now;lastPosition.copy(eye);lastPose.copy(camera.quaternion)
+    reflectedArc=arc;lastImage=now;lastPosition.copy(eye);lastPose.copy(camera.quaternion)
   }
   for(const o of covered){
     if(o.userData.options.leaf){

@@ -218,6 +218,14 @@ void main(){
  vec3 thin=colour*vec3(.921,1.03,.545)*(1.-dried*.834);
  vec3 solar=key*(colour*(2.56*lim(forward)+.121)+thin*back*(1.074+through*2.623));
  vec3 rgb=fold*(solar+colour*irradiance)+specTint*key*glossy;
+ if(arcLight.w>.0){
+    float along=dot(N,arcLight.xyz);
+    vec3 strike=strikeLight(wPoint,along>.0?N:-N);
+    vec3 translucent=along<.0?thin*1.613:colour*2.768;
+    float wet=pow(lim(dot(reflect(-arcLight.xyz,N),V)),25.);
+    rgb+=fold*(translucent*(abs(along)+.127)*strike+colour*arcTint*(.214+.291*outdoors)*arcLight.w)
+       +specTint*strike*(wet*.379);
+ }
  float rim=pow5w(1.-ndv)*.117;
  rgb+=vec3(.75,.834,1.)*rim*irradiance;
  #ifndef TEST_PLANT

@@ -38,7 +38,7 @@ try{
   const pose=key==='custom'?JSON.parse(process.env.POSE):[...views[key]]
   if(process.env.HOUR)pose[3]=+process.env.HOUR
   const time=(+process.env.MOMENT||1.411)+(+process.env.SPAN||0)*index
-  const {jpg,...info}=await page.evaluate(p=>paint(p),{pose,level:+process.env.EXP||1,weather:+process.env.WEATHER||0,time})
+  const {jpg,...info}=await page.evaluate(p=>paint(p),{pose,pulse:process.env.PULSE?JSON.parse(process.env.PULSE):null,level:+process.env.EXP||1,weather:+process.env.WEATHER||0,time})
   if(process.env.SPAN)key+=String(index).padStart(3,'0')
   index++
   console.log(key,info.gl,info.triangles,info.calls,info.time.map(Math.round))

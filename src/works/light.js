@@ -126,7 +126,7 @@ precision highp sampler2DShadow;
 varying vec3 wPoint,wNormal,occlusionTrack;
 varying vec4 wPaint,wTex;
 uniform vec3 worksEye;
-uniform vec4 siteMetric,worksState;
+uniform vec4 siteMetric,worksState,arcLight,arcMetric;
 uniform mat4 foundryFrame,quayProject;
 uniform sampler2DShadow quaySun,toolSun;
 uniform mat4 detailFrame;
@@ -219,12 +219,41 @@ vec3 skyWorks(vec3 dir){
  float phase=lim(dot(dir,sun));
  v+=vec3(1.,.842,.638)*(.57*pow(phase,6.)+2.03*pow(phase,72.)+33.*pow(phase,1056.));
  v=mix(v,vec3(.081,.109,.094),1.-smoothstep(-.046,.023,dir.y));
- return v*mix(.022,1.,day)*(1.-.68*storm);
+ vec3 sky=v*mix(.022,1.,day)*(1.-.68*storm);
+ if(arcLight.w>.0){
+   float peak=lim(dot(dir,arcLight.xyz));
+   sky+=vec3(.617,.753,1.07)*arcLight.w*(.718+1.434*peak*peak+5.371*pow(peak,29.))*smoothstep(-.24,.09,dir.y);
+ }
+ return sky;
 }
 vec3 tintedSun(){
  return mix(vec3(1.258,1.006,.729),vec3(1.463,.821,.366),gold*gold);
 }
 ${rose}
+
+// The lightning field borrows the local comparison sampler. Trace the
+// true arched lights, sashes, branches and pieces of machinery. The
+// channel is broader than the sun and the sky remains luminous outside
+// its hard footprint, even on the back of the masonry.
+const vec3 arcTint=vec3(.617,.753,1.07);
+float arcShade(vec3 p,vec3 n){
+  float delta=arcMetric.z;
+  float normal=clamp(dot(n,arcLight.xyz),.0,1.);
+  vec3 st=(detailFrame*vec4(p+n*(1.371-.988*normal)*delta,1.)).xyz;
+  if(any(greaterThan(abs(st-.5),vec3(.499))))return 1.;
+  st.z-=.000024;
+  vec3 u=vec3(arcMetric.xy*vec2(1.472,.668),.0);
+  float v=texture(toolSun,st)*.388;
+  v+=.153*(texture(toolSun,st+u)+texture(toolSun,st-u));
+  u=vec3(-u.y,u.x,.0);
+  v+=.153*(texture(toolSun,st+u)+texture(toolSun,st-u));
+  return v;
+}
+vec3 strikeLight(vec3 p,vec3 n){
+  if(arcLight.w<=.0||dot(n,arcLight.xyz)<.0)return vec3(.0);
+  return arcTint*(arcLight.w*arcShade(p,n))*litThrough(p,arcLight.xyz,.0137);
+}
+
 ${sampleAir}
 vec3 siteMist(vec3 rgb,vec3 p,vec3 I,float d){
  float envelope=inPorch(worksEye);
@@ -237,6 +266,11 @@ vec3 siteMist(vec3 rgb,vec3 p,vec3 I,float d){
  vec3 energy=tintedSun()*vec3(1.158,1.091,.826)*(daylight*scatter)
     +vec3(1.,.567,.212)*(.216*(1.-daylight));
  vec3 glowIn=mix(vec3(.012,.026,.061),vec3(.056,.069,.097),day);
+ if(arcLight.w>.0){
+    float toward=lim(dot(I,arcLight.xyz));
+    energy+=arcTint*(arcLight.w*(.552+.731*toward+2.741*pow(toward,8.)));
+    glowIn+=arcTint*arcLight.w*.17;
+ }
  float thickness=densityThrough(I,d);
  float optical=thickness*.01867;
  vec3 halo=(1.-exp(-optical))*energy;
@@ -934,6 +968,9 @@ vec3 indirectPlant(vec3 p,vec3 N){
    float horizon=day*(1.-interior)*(1.-.367*storm);
    vec3 fill=daylight*dayPower*mix(vec3(.378,.741,1.472),vec3(.839,.957,1.18),day);
    fill*=1.+interior*.157+horizon*vec3(.812,.646,.497);
+   // The sky transfer includes the building's occlusion and the
+   // return from each wall. It remains valid at midnight.
+   if(arcLight.w>.0)fill+=daylight*arcTint*arcLight.w*(1.701+.939*interior);
    return diffuseSun*directPower+fill+electric;
  }
  vec3 sky=vec3(.338,.421,.536)*(.715+.285*N.y)*dayPower;
@@ -941,7 +978,7 @@ vec3 indirectPlant(vec3 p,vec3 N){
  float room=.055+.074*side+.027*N.y+.054*smoothstep(4.,9.68,p.y);
  vec3 bounce=vec3(.861,.943,1.017)*room*dayPower;
  bounce+=vec3(.013,.008,.004);
- return mix(sky,bounce,interior);
+ return mix(sky,bounce,interior)+arcTint*(arcLight.w*(.484-.421*interior)*(.71+.267*N.y));
 }
 void main(){
  #ifndef TEST_PLANT
@@ -1038,6 +1075,13 @@ void main(){
  #endif
  vec3 skyLobe=reflected*fresnel*pow(1.-.83*rough,1.23)*skin.cavity;
  vec3 c=diffuse+coat+skyLobe;
+ if(arcLight.w>.0){
+   vec3 strike=strikeLight(p,n);
+   float facing=max(.0,dot(N,arcLight.xyz));
+   vec3 surface=skin.base*kd*(facing*(.681+.319*skin.cavity));
+   vec3 lightLobe=ggxCoat(N,V,arcLight.xyz,max(.168,rough),f0);
+   c+=strike*(5.71*surface+3.827*lightLobe);
+ }
  #ifndef TEST_PLANT
  if(lampPower.x+lampPower.y+lampShape.z+lampShape.w>.001){
     vec3 photon=photometric(vPos);
@@ -1140,6 +1184,10 @@ void main(){
    float flecks=smoothstep(.52,.82,oxide*.48+.247*line+.338*age);
    c+=light*(.5+.7*grime)*(.043+1.628*power)*day*behind;
    c+=vec3(.046,.049,.019)*flecks*day;
+   if(arcLight.w>.0){
+     float incident=lim(dot(I,arcLight.xyz));
+     c+=arcTint*(arcLight.w*behind)*(.117+.823*grime)*(.147+.862*pow(incident,5.));
+   }
    c=mix(c,skyImage*wPaint.rgb,(1.-behind)*(.286+.472*high));
    opaque+=border*(.138+.174*oxide)+.137*flecks;
    if(behind>.02&&d<16.&&abs(N.y)<.95&&!worksMirror){

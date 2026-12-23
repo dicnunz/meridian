@@ -141,7 +141,9 @@ vec2 discharge(int id,float age,bool water){
  return vec2(phase,1.-loss);
 }
 uniform sampler3D cloudNoise;
-uniform sampler2DShadow quaySun;
+uniform sampler2DShadow quaySun,toolSun;
+uniform mat4 detailFrame;
+uniform vec4 arcLight;
 uniform mat4 foundryFrame;
 uniform vec3 worksEye;
 uniform vec4 worksState;
@@ -268,6 +270,11 @@ void main(){
  vec3 spectral=mix(vec3(1.024,.978,.911),vec3(1.353,.748,.305),gold*gold);
  vec3 glint=spectral*(openAir*through*(1.161+.74*beam+1.674*pow(beam,9.)));
  vec3 radiance=glint+mix(vec3(.019,.035,.052),vec3(.185,.212,.231),day);
+ if(arcLight.w>.0){
+    float path=texture(toolSun,(detailFrame*vec4(vapourPos,1.)).xyz);
+    float backlit=max(.0,dot(arcLight.xyz,direction));
+    radiance+=vec3(.617,.753,1.07)*arcLight.w*(.16+path*(1.31+backlit*(.61+backlit*1.38)));
+ }
  if(exhaust.w>3.5)radiance+=vec3(.148,.095,.043)*(.764+.431*day);
  vec3 lamp=railLight(vapourPos);
  radiance+=vec3(1.,.531,.227)*(.113+.877*(1.-through))/(.42+dot(lamp,lamp));

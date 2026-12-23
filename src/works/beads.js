@@ -97,7 +97,9 @@ precision highp sampler2DShadow;
 attribute vec4 dropSite,dropSpeed;
 uniform vec3 worksEye;
 uniform mat4 foundryFrame;
-uniform sampler2DShadow quaySun;
+uniform sampler2DShadow quaySun,toolSun;
+uniform mat4 detailFrame;
+uniform vec4 arcLight;
 uniform vec2 motePlane;
 varying vec4 beadUV;
 varying vec3 beadFlux;
@@ -123,6 +125,10 @@ void main(){
  vec3 sunlight=mix(vec3(1.31,1.276,1.167),vec3(1.573,.879,.572),gold);
  vec3 light=mix(vec3(.151,.178,.21),vec3(.567,.719,.807),day);
  beadFlux=light+visible*day*(1.-storm*.936)*sunlight*(.7+.653*max(.0,dot(normalize(ray),sun)));
+ if(arcLight.w>.0){
+   float hit=texture(toolSun,(detailFrame*vec4(p,1.)).xyz);
+   beadFlux+=vec3(.717,.853,1.17)*arcLight.w*(.15+hit*(1.31+max(0.,dot(normalize(ray),arcLight.xyz))));
+ }
  vec2 plane=dx*r*position.x+dy*reach*position.y;
  p+=transpose(mat3(viewMatrix))*vec3(plane,.0);
  beadUV=vec4(position.xy,blur/r,gain);

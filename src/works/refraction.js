@@ -5,24 +5,27 @@
 import {length as L} from './bounds.js'
 export const rose=`
 vec2 camePoint(vec2 p){return .5+vec2(p.x,8.22-p.y)/8.24;}
-vec3 throughGlass(vec3 p){
- float side=-sun.z;
+vec3 litThrough(vec3 p,vec3 source,float radiusAtOne){
+ float side=-source.z;
  float d=p.z+${L.toFixed(5)};
- if(side<=.0||d<.0||d>32.||day<.002)return vec3(1.);
+ if(side<=.0||d<.0||d>32.)return vec3(1.);
  float span=d/side;
- vec2 position=p.xy+sun.xy*span;
+ vec2 position=p.xy+source.xy*span;
  vec2 offset=position-vec2(.0,8.22);
  if(dot(offset,offset)>16.4)return vec3(1.);
  // As the disc moves off axis, its image elongates. Approximate it
- // using a two-axis filter with an angular diameter of 0.53 degrees.
+ // using a two-axis filter with the apparent width of the light.
  vec2 uv=camePoint(position);
- float radius=.00465*span/8.24;
- vec2 extension=vec2(sun.x,-sun.y)*(radius/max(.041,side));
- vec2 normal=vec2(-sun.y,-sun.x)*radius;
+ float radius=radiusAtOne*span/8.24;
+ vec2 extension=vec2(source.x,-source.y)*(radius/max(.041,side));
+ vec2 normal=vec2(-source.y,-source.x)*radius;
  vec3 piece=textureGrad(worksScan,vec3(uv,26.),extension*1.673,normal*1.673).rgb;
  // A sliver of achromatic scatter from the pebbled surface.
  vec3 power=piece*piece;
  return vec3(.038)+power*vec3(.946,1.007,1.034);
+}
+vec3 throughGlass(vec3 p){
+ return day<.002?vec3(1.):litThrough(p,sun,.00465);
 }
 `
 export const waterGlass=`

@@ -135,7 +135,7 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
  const two=target.getContext('2d',{alpha:false})
  two.imageSmoothingQuality='high'
  for(let [id,t] of turns)if(!admissions[id]?.set(t))throw Error('Inaccessible cock '+id)
- globalThis.paint=({pose,time=2.2,weather=0,level=1,contrast=debug})=>{
+ globalThis.paint=({pose,pulse=null,time=2.2,weather=0,level=1,contrast=debug})=>{
   const [eye,aim,fov,hour]=pose
   const t=(hour-12.5)*Math.PI/12
   u.sun.value.set(Math.sin(t),Math.max(.14,Math.cos(t)*.76),-.48).normalize()
@@ -179,7 +179,7 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
     previousHour=hour
   }
   cam.position.fromArray(eye)
-  contact.update(renderer,cam.position,u.sun.value)
+  contact.update(renderer,cam.position,u.sun.value,pulse?new T.Vector4(...pulse):null,leafDepth)
   cam.fov=fov
   cam.lookAt(v3(aim))
   cam.updateMatrixWorld()
@@ -195,7 +195,7 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
   u.worksEye.value.copy(mirror.position)
   u.basinImage.value=null
   renderer.setRenderTarget(reflection)
-  clear.setRGB(.867,.952,1.072).multiplyScalar(u.day.value)
+  clear.setRGB(.867,.952,1.072).multiplyScalar(u.day.value+.746*u.arcLight.value.w)
   renderer.setClearColor(clear)
   for(const p of things){
     p.visible=!p.userData.options.polished&&!p.userData.options.liquid

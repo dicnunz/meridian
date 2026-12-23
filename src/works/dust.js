@@ -53,7 +53,9 @@ precision highp sampler2DShadow;
 attribute vec4 dSeed,dDrift;
 uniform vec3 worksEye;
 uniform mat4 foundryFrame;
-uniform sampler2DShadow quaySun;
+uniform sampler2DShadow quaySun,toolSun;
+uniform mat4 detailFrame;
+uniform vec4 arcLight;
 uniform vec2 motePlane;
 varying vec3 fibreColor;
 varying vec3 fibreSize;
@@ -129,6 +131,11 @@ void main(){
      cool=inCup(point)*glint*f*(2.58/(.49+.062*dot(point,point)));
    }
    #endif
+   if(arcLight.w>.0){
+     float hit=texture(toolSun,(detailFrame*vec4(p,1.)).xyz);
+     float forward=clamp(dot(ray/max(.021,d),arcLight.xyz),.0,1.);
+     cool+=f*hit*arcLight.w*glint*(.695+.78*forward+2.38*pow(forward,5.));
+   }
    float scatter=.198*(.57+s.w)*dust;
    if((light+cool)*scatter<.004){gl_Position=vec4(4.,4.,4.,1.);return;}
    float screen=d*motePlane.x;
