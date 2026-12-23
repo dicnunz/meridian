@@ -76,7 +76,13 @@ def prepare(name, trims=(0,-1.96,1.75,2.93), target=-16):
     root, info, stems = open_sound(name)
     rate = info['sampleRate']
     launch=info['pairs']==['intake','soles','air','lake','engine']
-    if launch:
+    turnout=bool(info.get('panel'))
+    if turnout:
+        assert launch and [a[0] for a in info['panel']]==[1,2,3,4]
+        # The sharp double catch on the door shares the dry contacts
+        # bus with the walker. Balance it against a close motor.
+        trims=(2.12,-7.36,4.8,8.3,0)
+    elif launch:
         trims=(0,2.93,-.32,6.84,0)
     else:
         assert info['pairs']==['intake','soles','air','lake']

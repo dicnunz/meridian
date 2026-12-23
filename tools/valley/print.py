@@ -80,7 +80,7 @@ def source(name,sound,parts=0):
         assert 0<parts<=len(reel)
         reel=reel[:parts]
     else:
-        check='scanWake' if script['plan'].get('kind')=='runabout' else 'scanTake'
+        check={'turnout':'scanRoad','runabout':'scanWake'}.get(script['plan'].get('kind'),'scanTake')
         subprocess.run(['node','tools/valley/'+check+'.js',name],check=True)
     proof=read(mix/'stereo.json')
     src=mix/'stereo.wav'
@@ -120,7 +120,7 @@ def render(args):
     h=args.height or first['height']
     w=round(first['width']*h/first['height'])
     assert h<=first['height'] and w%2==h%2==0
-    title='Launch' if kind=='runabout' else 'Waterworks'
+    title={'turnout':'Departure','runabout':'Launch'}.get(kind,'Waterworks')
     label='proof' if args.proof else title
     path=folder/(label+'.mp4')
     temp=path.with_suffix('.encoding.mp4')

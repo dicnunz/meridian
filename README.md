@@ -59,7 +59,7 @@ The cylinder is 100 km long with a 15 km radius and a circumference of about 94.
 - `node tools/valley/fromDoor.js` checks that both direct entrances are free of obstacles and that a driver can leave either berth.
 - [The two piers](tools/valley/marine/README.md) covers boarding, the pilot, the camera and the launch.
 - [Faces](tools/valley/PORTRAITS.md), [weather](tools/valley/WEATHER.md) and [camera response](tools/valley/EXPOSURE.md) cover the individual rendering and motion checks.
-- [Gameplay recording](tools/valley/INTAKE.md) describes both continuous takes. Their simulation clocks advance at a fixed rate. Video cadence is independent of device performance.
+- [Gameplay recording](tools/valley/INTAKE.md) describes the three continuous takes. Their simulation clocks advance at a fixed rate. Video cadence is independent of device performance.
 - [Credits](CREDITS.md) are included in the game, along with the library licenses.
 
 The two Glass Quarter documents in `reports` describe the earlier edition. Its controls, maps, guided activities and package names are historical.

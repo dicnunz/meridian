@@ -18,9 +18,9 @@ const walkFile=readFileSync(path+'walk.json')
 const {stride,contacts,summary}=JSON.parse(walkFile)
 const {plan,rate}=JSON.parse(readFileSync(path+'take.json'))
 let headTrack=null
-if(plan.kind==='runabout'&&summary.frames){
-  // Audio outside the boat hears the scene at the chase camera, even
-  // through the arc over the skipper. Keep only the listener's pose.
+if(['runabout','turnout'].includes(plan.kind)&&summary.frames){
+  // On land and at sea, track the moving camera through the change
+  // in viewpoint. The motor uses the physical state of the vehicle.
   headTrack=JSON.parse(readFileSync(path+'frames.json')).map(({k,eye,cam})=>[k,...eye,Math.atan2(-cam[8],cam[10])])
   assert.equal(headTrack.length,summary.frames)
 }

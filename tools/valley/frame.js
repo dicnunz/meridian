@@ -1,5 +1,5 @@
-export function expose(page,v,scale,passes){
- return page.evaluate(async({v,scale,passes})=>{
+export function expose(page,v,scale,passes,lossless=false){
+ return page.evaluate(async({v,scale,passes,lossless})=>{
    const {settings:s,stand,p,mode,frame,renderer:r}=window.check
    const cv=r.domElement,gl=r.getContext()
    stand(v)
@@ -51,12 +51,13 @@ export function expose(page,v,scale,passes){
       focus=[(q[0]*256+q[1])/16383.75,(q[2]*256+q[3])/16383.75]
      }
    }
-   const image=cv.toDataURL('image/jpeg',.964).slice(23)
+   const data=cv.toDataURL(lossless?'image/png':'image/jpeg',.964)
+   const image=data.slice(data.indexOf(',')+1)
    return {name:v.slug,meter,focus,mode:p.mode,pose:[p.x,p.y,p.z,p.yaw,p.pitch,p.now],w:cv.width,h:cv.height,timings,
     calls:r.info.render.calls,triangles:r.info.render.triangles,programs:r.info.programs.length,
     mean:total/vals.length,black:black/vals.length,white:white/vals.length,percentile,
     cam:check.camera.matrixWorld.elements,eye:check.U.eye.value.toArray(),sun:check.U.sun.value.toArray(),
     errorsInShader:r.info.programs.filter(x=>x.diagnostics&&!x.diagnostics.runnable).length,
     error:gl.getError(),lost:gl.isContextLost(),image}
-  },{v,scale,passes})
+  },{v,scale,passes,lossless})
 }

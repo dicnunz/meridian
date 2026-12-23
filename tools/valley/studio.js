@@ -171,17 +171,25 @@ try{
         await installMeter(page)
         await collecting(page,true,o.profile==='sync')
       }
-      const result=await expose(page,v,o.scale||1,o.passes||2)
+      const result=await expose(page,v,o.scale||1,o.passes||2,!!o.lossless)
       if(o.profile){
          const frames=await collecting(page,false)
          console.log('profile',tally(frames))
          writeFileSync(dir+'/'+v.slug+'-cost.json',JSON.stringify(frames))
       }
       const {image,...log}=result
-      writeFileSync(dir+'/'+v.slug+'.jpg',Buffer.from(image,'base64'))
+      const file=Buffer.from(image,'base64')
+      const ext=o.lossless?'.png':'.jpg'
+      if(o.lossless){
+        assert(file.toString('hex',0,8)==='89504e470d0a1a0a','Missing PNG header')
+        assert(file.readUInt32BE(16)===log.w&&file.readUInt32BE(20)===log.h,'Wrong canvas size')
+      }
+      log.sha256=createHash('sha256').update(file).digest('hex')
+      log.source=app.hash
+      writeFileSync(dir+'/'+v.slug+ext,file)
       writeFileSync(dir+'/'+v.slug+'.json',JSON.stringify(log))
       console.log(folder,v.slug,log.timings.at(-1),log.percentile,log.calls,log.triangles,log.error,log.lost,log.errorsInShader)
-      assert(!log.error&&!log.lost,'Bad WebGL state')
+      assert(!log.error&&!log.lost&&!log.errorsInShader,'Bad WebGL state')
     }
    }
    console.log('ok',errors.length)

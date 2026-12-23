@@ -12,6 +12,8 @@ import {shoeSound} from '../../src/shoeSound.js'
 import {setHeightMap} from '../../src/land.js'
 import {Driveline} from '../../src/motors/voices.js'
 import {marineSensors} from '../../src/valley/audio/propeller.js'
+import {sensors} from '../../src/motors/onboard.js'
+import {panel} from './keySound.js'
 
 let pairs,channels
 const {min,max,round}=Math
@@ -30,7 +32,9 @@ function studio(ctx){
     return input
  })
 }
-function motorTrack(ctx,dest,stride,rate,start,head){
+function motorTrack(ctx,dest,stride,rate,start,head,car){
+ const listen=car?sensors():null
+ let sample,last=-1
  const sr=ctx.sampleRate
  const drum=new Driveline(sr)
  const reel=ctx.createBuffer(2,ctx.length,sr)
@@ -41,10 +45,20 @@ function motorTrack(ctx,dest,stride,rate,start,head){
  for(let a=head;a<ctx.length;a+=128){
    const t=(a-head)/sr
    const i=min(stride.length-1,Math.floor(t*rate))
-   const v=stride[i],boat=v[10]
-   if(!boat)continue
-   const sample=marineSensors({boat,yaw:v[4],v:v[7],heading:v[11],roll:v[12]},start+t)
-   drum.update(sample)
+   const v=stride[i],vehicle=v[10]
+   if(!vehicle)continue
+   if(car){
+      if(last!==i){
+        const p={...vehicle,now:start+t,mode:'drive',yaw:v[4],v:v[7]}
+        sample=listen(p,start+t,false)
+        if(!sample||!Number.isFinite(sample.rpm))throw Error('Missing motor speed')
+        drum.update(sample)
+        last=i
+      }
+   }else{
+      sample=marineSensors({boat:vehicle,yaw:v[4],v:v[7],heading:v[11],roll:v[12]},start+t)
+      drum.update(sample)
+   }
    drum.process(L.subarray(a,a+128),R.subarray(a,a+128))
    if(!samples)started=t
    samples+=min(128,ctx.length-a)
@@ -58,7 +72,8 @@ function motorTrack(ctx,dest,stride,rate,start,head){
 }
 window.takeSound=async ({sampleRate,plan,rate,stride,contacts,summary,headTrack})=>{
  const seconds=plan.seconds,lead=2,tail=.25
- const launch=plan.kind==='runabout'
+ const car=plan.kind==='turnout'
+ const launch=plan.kind==='runabout'||car
  setHeightMap(new Uint8Array(await (await fetch('/height')).arrayBuffer()))
  pairs=['intake','soles','air','lake']
  if(launch)pairs.push('engine')
@@ -67,10 +82,12 @@ window.takeSound=async ({sampleRate,plan,rate,stride,contacts,summary,headTrack}
  head=lead*sampleRate
  const ctx=new OfflineAudioContext(channels,head+length+round(tail*sampleRate),sampleRate)
  const [machine,feet,air,lake,engine]=studio(ctx)
- const auxiliary=launch?motorTrack(ctx,engine,stride,rate,plan.start,head):null
+ const auxiliary=launch?motorTrack(ctx,engine,stride,rate,plan.start,head,car):null
  const stage=await acoustics(ctx,machine,feet,snapshots(sampleRate))
  const step=shoeSound(ctx,feet),snap=switches(ctx,feet)
- const ambient=atmosphere(ctx,air,airTape(ctx))
+ const tape=airTape(ctx)
+ const latch=car?panel(ctx,feet,tape):null
+ const ambient=atmosphere(ctx,air,tape)
  const arrivals=[]
  const kit=instruments(ctx,audioFrames())
  const shore=waterEar(ctx,lake,kit,a=>arrivals.push(a))
@@ -92,10 +109,17 @@ window.takeSound=async ({sampleRate,plan,rate,stride,contacts,summary,headTrack}
    p.now=time;p.sheltered=inside;p.yaw=yaw;p.pitch=pitch;p.bob=bob;p.v=speed
    if(launch){
      const a=stride[clamp(i-1,0,stride.length-1)]
-     p.boat=a[10]
-     p.mode=p.boat?'boat':'walk'
-     p.heading=a[11]
-     p.roll=a[12]
+     if(car){
+       p.mode=a[10]?'drive':'walk'
+       p.heading=a[10]?.heading??p.yaw
+       p.driveCam=a[10]?.driveCam??0
+       latch.update(t,a[10])
+     }else{
+       p.boat=a[10]
+       p.mode=p.boat?'boat':'walk'
+       p.heading=a[11]
+       p.roll=a[12]
+     }
      if(headTrack?.length){
        while(pose+1<headTrack.length&&headTrack[pose+1][0]<=i)pose++
        const l=headTrack[pose],r=headTrack[min(pose+1,headTrack.length-1)]
@@ -130,7 +154,7 @@ window.takeSound=async ({sampleRate,plan,rate,stride,contacts,summary,headTrack}
  if(k!==contacts.length||n!==events.length||q!==plan.light.length||bird!==flights.length)throw Error('Incomplete sound cues')
  const output=await ctx.startRendering()
  waves=pairs.flatMap((_,j)=>[output.getChannelData(j*2),output.getChannelData(j*2+1)])
- return {pairs,channels,length,lead,tail,drive,auxiliary,arrivals,gauges,contacts:k,actions:events,torches:q}
+ return {pairs,channels,length,lead,tail,drive,auxiliary,panel:latch?.events,arrivals,gauges,contacts:k,actions:events,torches:q}
 }
 window.printSound=(start,n)=>{
  const data=new Float32Array(n*channels)

@@ -64,3 +64,13 @@ node tools/valley/padTrial.js
 ```
 
 The first command samples the powered car models at 12 polling frequencies from 10 to 240 Hz, with exceptions and rejected promises for missing actuators. The second exercises the actual browser poll, controller entry, the walk-to-boat contact at Haven Pier, analog trigger travel, a simulated fender strike, pause, resume, reduced motion and disconnect. Both capture actuator commands on simulated controllers. A physical controller will vary in throw and latency.
+
+## Yielding roadside markers
+
+The car tests the white delineators separately from rails, chevrons, lamp standards, signs, fences and bridge edges. Those still stop the car. A low bumper contact bends a light marker in the direction the bumper was travelling. The foot stays fixed, even while the cap lies under a parked car. Reverse and sideways hits work from the same velocity field. After the rear bumper clears the tip the spring overshoots, then settles. Geometry in newly arrived road tiles picks up the motion in progress. The sound has a short stereo click at the reflector and a second lower sound as the plastic folds. Their separation depends on impact speed. A hard collision on the same frame keeps priority on the controller.
+
+- `node tools/valley/guideposts.js 720` checks a sample of road tiles and all six at the works. It checks pedestrians, rigid obstacles, forward, reverse, parking, streaming, the cylinder seam, both vertex layouts, the release and the restored normals.
+- `node tools/valley/reflectorSound.js` checks impact side, delayed contact, level, expiry and one event per hit from 22.05 through 96 kHz.
+- `node tools/valley/turnTrial.js yardProof --posts` runs two departures in Chromium using the same input stream with a different delay after entering. The first clears the markers. The second crosses three and stops just short of the road.
+- The studio audit `{"audit":"flex","out":"spring","frozen":true}` repeats the second drive and reads back the displacements of the six tops from the rendered fencing mesh.
+- `node tools/valley/roads/edges.js 1 --strict` checks road furniture along the survey. Power spans use the pole placement rules at both ends, including near the two ends of the habitat.

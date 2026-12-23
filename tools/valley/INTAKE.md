@@ -48,7 +48,7 @@ The film encoder converts the consecutive full-range RGB sources to a single HD 
 Start a new instance with the desired horizontal sample count, such as 1920. Use the same game and the same explicit clock. Submit this line for a second continuous take.
 
 ```json
-{"audit":"runabout","out":"wake","stream":"rgb4","contacts":1,"fps":30,"partSize":60,"frozen":true}
+{"audit":"runabout","out":"wake","stream":"rgb4","contacts":1,"fps":30,"partSize":30,"frozen":true}
 ```
 
 The walk starts on the pier. The E action reaches for the helm. The right stick glances down as the boat accelerates and follows a moving sailboat off the port side. C takes the camera over the pilot's shoulder and the stick follows the wake. The pitch, roll, spray, pilot, engine and the pursuit arm all come from play.
@@ -60,15 +60,48 @@ OPENBLAS_NUM_THREADS=1 python3 tools/valley/press.py wakeMix
 python3 tools/valley/print.py wake wakeMix launchCinema
 ```
 
-The validator chooses the launch trace using the recorded plan. It checks the actual moments of boarding, sitting down and operating the camera. It also measures the closest approach to a raised sail and rejects frame repetitions and camera jumps. The engine uses a fifth stereo pair in this take. The camera's world position and heading feed the listener through the movement out of the cockpit. The output files are `launchCinema/Launch.mp4` and `launchCinema/Launch.json` under `qa/works/tmp`.
+The validator chooses the launch trace using the recorded plan. It checks the actual moments of boarding, sitting down and operating the camera. It also measures the closest approach to a raised sail and rejects frame repetitions and camera jumps. The engine uses a fifth stereo pair in this take. An alarmed bird triggers its sound on the approach frame that caused it to lift from its perch. The launch recording keeps the frame index and the audio pass uses the same spatial cue as play. The camera's world position and heading feed the listener through the movement out of the cockpit. The output files are `launchCinema/Launch.mp4` and `launchCinema/Launch.json` under `qa/works/tmp`.
+
+## The road from the visitor bay
+
+Start in a fresh studio. Keep the yard's normal starting time and let the driver settle before touching the gas. Applying power while the engine is still spinning up changes the exit line enough to brush three guideposts. The second test starts 0.6 seconds earlier to exercise their contact response. Run this motion check independently of the film.
+
+```sh
+node tools/valley/turnTrial.js yardProof --posts
+node tools/valley/scanRoad.js yardProof --motion
+```
+
+The full check starts from the same walkable position as `?look=yard`. It uses a key press to enter, steers twice to clear the gate, pushes through a bend, switches back into the driving seat and stops. The two changes of camera have to land on the recorded C presses. The rest of the trace has continuous positions and view directions, including the step into the car. Use the same studio commands as the launch with the following line.
+
+```json
+{"audit":"turnout","out":"departure","stream":"rgb4","contacts":1,"fps":30,"partSize":30,"frozen":true}
+```
+
+The catch, fabric and door impact use the easing values of the operating door. The dry road, tyre, induction and exhaust signals come from the actual suspension, slip, gas, engine and transmission states. The scene uses the same five stereo buses as the launch and separate gain settings for the latch and the wind.
+
+```sh
+node tools/valley/scanRoad.js departure
+node tools/valley/dub.js departure departureMix
+OPENBLAS_NUM_THREADS=1 python3 tools/valley/press.py departureMix
+python3 tools/valley/print.py departure departureMix roadCinema
+```
 
 ## Check the decoded films
 
-Keep the selected original PNG frames and the stereo prints until these checks finish. The script takes a full size print from the two commands above. It uses FFmpeg with zimg, Python 3.11, NumPy, Pillow and SciPy.
+Keep the selected original PNG frames and the stereo prints until these checks finish. Use the line for the selected recording. It uses FFmpeg with zimg, Python 3.11, NumPy, Pillow and SciPy.
 
 ```sh
 OPENBLAS_NUM_THREADS=1 python3 tools/valley/verifyPrint.py qa/works/tmp/cinema/Waterworks.mp4 masterMix
 OPENBLAS_NUM_THREADS=1 python3 tools/valley/verifyPrint.py qa/works/tmp/launchCinema/Launch.mp4 wakeMix
+OPENBLAS_NUM_THREADS=1 python3 tools/valley/verifyPrint.py qa/works/tmp/roadCinema/Departure.mp4 departureMix
 ```
 
 Compare each decoded stereo channel against the pre-encode waveform without shifting either. The best correlation should land at zero samples of delay. The picture check hashes a scaled luma copy of every decoded presentation frame. Each must be distinct. At each retained frame it reads back full resolution RGB, matches the source hash to the recorded frame and computes Rec. 709 luma error and mean bias. Keep the resulting `.decoded.json` with the film receipt.
+
+## Lossless location checks
+
+Give the studio a comma-separated list of camera names from `angles.js`. Use `frozen` to keep the loaded shaders unchanged. For a wider survey it can help to split the list into several requests or empty the initial shader watch list. Each frame is taken directly from the active gameplay canvas at the requested time of day. The adjacent JSON contains the camera pose, dimensions, GL errors, exposure readings and SHA-256 of the saved picture. JPEG remains the default for quick comparisons.
+
+```json
+{"shots":"intake,pier,yard,green,ridge,rain","out":"locationCheck","frozen":true,"lossless":true,"passes":2}
+```
