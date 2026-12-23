@@ -85,6 +85,7 @@ import {
   mode,
   cruise,
   move,
+  look,
   p,
   groundPitch,
   motorwayTrip,
@@ -725,6 +726,8 @@ async function init() {
       U,
       lens,
       move,
+      look,
+      analog,
       takeLift,
       keys,
     }
