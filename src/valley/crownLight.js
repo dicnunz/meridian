@@ -116,5 +116,5 @@ export const crownSurface = `    varying vec3 scatter,grainNormal,thicket;
         c=bark(n,ray,d)+vec3(.019,.027,.036)*indirect;
       }
       if(!coverage){if(opacity<.39)discard;opacity=1.;}
-      finish(atmos(lit(c)*shade+streetBounce(c),vPos),opacity);
+      finish(atmos(lit(c)*shade+streetFace(c,n,kind>=.0?.58:.126),vPos),opacity);
     }`

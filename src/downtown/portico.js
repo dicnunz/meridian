@@ -1,3 +1,4 @@
+import { flagstone } from '../counties/flagstones.js'
 import { shift } from '../land.js'
 import { facePoint, slope } from './blocks.js'
 import { course, set, ebony, linen } from './materials.js'
@@ -128,6 +129,15 @@ function paving(B, t, wall, p, c, fine) {
   const length = deep ? p.howFar : p.depth + 0.673
   const material = p.style === 2 ? 60 : p.style === 1 ? 58 : 61
   const col = p.style === 2 ? 0xb69b7a : p.style === 1 ? 0x969595 : p.style === 4 ? 0xacaba1 : 0xb6aea4
+  const span = {
+    tint: col,
+    seed: p.seed,
+    material: p.style === 2 ? 3 : p.style === 4 ? 4 : 1,
+    width: 2 * x,
+    centre: 0,
+    base: 0.056,
+    shelter: Math.max(0, (c.awning ? p.depth : p.lip) - 0.056),
+  }
   const N = max(2, ceil(length / 1.587)),
     M = max(2, ceil(p.w / 1.679))
   const lane = (u, k) => {
@@ -139,6 +149,8 @@ function paving(B, t, wall, p, c, fine) {
   function strip(u0, u1, c0, m, offset) {
     let a = lane(u0, 0),
       b = lane(u1, 0)
+    const left = lane(u0, 1)[2],
+      right = lane(u1, 1)[2]
     a[1] += offset
     b[1] += offset
     for (let v = 1; v <= N; v++) {
@@ -146,17 +158,19 @@ function paving(B, t, wall, p, c, fine) {
         e = lane(u1, v / N)
       d[1] += offset
       e[1] += offset
-      B.quad(
-        d,
-        e,
-        b,
-        a,
-        c0,
-        m,
-        u1 - u0,
-        (e[2] - b[2] + d[2] - a[2]) * 0.5,
-        0.864 + 0.104 * sin(4.631 * v + u0),
-      )
+      if (!fine) flagstone(B, span, d, e, b, a, left, right)
+      else
+        B.quad(
+          d,
+          e,
+          b,
+          a,
+          c0,
+          m,
+          u1 - u0,
+          (e[2] - b[2] + d[2] - a[2]) * 0.5,
+          0.864 + 0.104 * sin(4.631 * v + u0),
+        )
       a = d
       b = e
     }

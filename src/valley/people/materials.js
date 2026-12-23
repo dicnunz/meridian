@@ -287,6 +287,7 @@ void main(){
    vec3 glint=light*specTint*spark*keyPower;
    vec3 rgb=lit(ao*(face+rim+wet+glint));
    rgb*=1.-.079*room*(1.-sunlit);
+   rgb+=streetFace(c,n,.176)*(1.-room)*ao;
    rgb+=room*vec3(.019,.013,.008)*ao;
    // The diffuse light coming back from a nearby floor and the
    // frosted seal around the lens follow the very same moving hand.

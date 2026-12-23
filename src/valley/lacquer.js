@@ -677,7 +677,7 @@ export const coating =
          colour=(colour+bounce)*occlusion;
       }
       #endif
-      colour+=streetBounce(c)*.79+trafficLight(vPos,n,reflection,c,true);
+      colour+=streetFace(c,n,.083)*under*skyFactor+trafficLight(vPos,n,reflection,c,true);
       #ifndef PLATOON
       if(joint){
         // Integrate the strip over a pixel. The narrow lips pick up

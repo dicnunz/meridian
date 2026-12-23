@@ -391,7 +391,7 @@ export function articulated() {
         vec3 lamp=normalize(vec3(-.217,.625,.407));
         float ceiling=.593+.417*max(.0,dot(lamp,n));
         colour+=c*vec3(.993,.799,.617)*ceiling*(.309+.581*(1.-day));
-      }else colour+=streetBounce(c)*.94;
+      }else colour+=streetFace(c,n,.214)*.94;
       if(abs(vPos.z+eye.z+19299.)<62.&&abs(vPos.x+eye.x+4287.)<82.)colour+=c*(1.-day)*.562;
       if(abs(local.y-1057.3)<2.&&aboard<.5)colour+=c*vec3(.613,.484,.37)*(.08+.717*(1.-day));
       if(abs(local.y-4561.)<4.&&abs(local.z-49930.)<46.){

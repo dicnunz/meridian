@@ -229,14 +229,13 @@ vec3 millPaving(vec3 base,MillWay way,vec2 p,float d,float width,float grain,vec
 vec3 millGlow(MillWay a,float d,float grain){
    if(a.edge>26.||day>.88)return vec3(.0);
    float live=streetLights.x>1.5?1.-smoothstep(40.,80.,d):0.;
-   float wet=smoothstep(.593,.946,storm)*smoothstep(-.54,.496,grain);
    float nearLamp=mod(a.chain+7.63,mix(22.35,14.18,a.horizontal))-7.27;
    float across=a.edge+1.52*a.horizontal;
    float pool=exp(-.037*(nearLamp*nearLamp+.817*across*across));
    float haze=exp(-.0094*a.edge*a.edge);
    vec3 sunlight=vec3(1.,.627,.282);
    float fade=1.-smoothstep(.014,.873,day);
-   return a.limit*((1.-live)*sunlight*(.169*pool+.054*haze)*fade+kerbSpill(d,wet));
+   return a.limit*((1.-live)*sunlight*(.169*pool+.054*haze)*fade);
 }
 vec3 millLong(vec3 c,vec2 p,vec2 r,vec2 cell,float d,float width,inout vec3 lights){
    if(d>20000.)return c;

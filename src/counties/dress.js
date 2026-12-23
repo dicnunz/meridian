@@ -1,3 +1,4 @@
+import { pavingBed } from './flagstones.js'
 import { hedgeMesh } from './clippings.js'
 import { streetside } from '../ribbon/stock.js'
 import { subdivision, ribbonTile } from '../ribbon/town.js'
@@ -110,6 +111,11 @@ export function dressTile(i, j, a, b, detail, Builder = StreetBatch) {
     map.publish(g)
   }
   const parts = g ? [[g, null, detail ? 'porches' : 'verandas']] : []
+  if (B.stones) {
+    const bed = pavingBed(B.stones)
+    if (Builder === StreetBatch) precut(bed, 9.8)
+    parts.push([bed, null, 'flagstones'])
+  }
   if (glass?.p.length) parts.push([glass.build(), null, 'streetGlass'])
   if (B.leafy) {
     const hedge = hedgeMesh(B)

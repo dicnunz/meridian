@@ -965,21 +965,6 @@ uniform int beamCount;
 uniform vec2 streetLights;
  ${illuminated}
  ${dippedLights}
-vec3 streetBounce(vec3 rgb){
- if(streetLights.x<.5||day>.9||abs(vPos.y+eye.y-streetLights.y)>28.)return vec3(0.);
- vec2 r=abs(roads(vPos.xz+eye.xz));
- float near=min(r.x,r.y);
- float h=vPos.y+eye.y-streetLights.y;
- float range=(1.-smoothstep(12.,28.,h))*(1.-smoothstep(9.,47.,near));
- float glare=(.57+.56*smoothstep(0.,4.,h))*range*(1.-smoothstep(.0,.89,day));
- vec3 district=(vec3(.025,.026,.034)+rgb*vec3(.62,.458,.347))*glare;
- if(streetLights.x>1.5){
-    float reach=(1.-smoothstep(9.,28.,h))*(1.-smoothstep(45.,163.,length(vPos)));
-    vec3 wash=vec3(.048,.034,.022)*reach*(1.-day);
-    district+=(wash+kerbSpill(length(vPos),0.))*(.33+.83*rgb);
- }
- return district;
-}
 void finish(vec3 rgb,float a){
  if(mirroring&&vPos.y+eye.y<max(.013,pondMirror))discard;
  #if !defined(ECONOMY) && !defined(INVERSE_Z)
@@ -1480,7 +1465,15 @@ function makeGrid(n, min, levels, compact = false) {
  }
  if(village.edge<26.&&h>1.)c+=millGlow(village,d,grain);
  if(atFair(p))c+=fairSpill(p,d,grain);
- if(abs(p.y)>49840.&&h>1.)c+=kerbSpill(d,rainAir.y)*(.34+.765*unlit);
+ // A kerb lamp casts across boundaries between plots, towns and
+ // farm roads. Count the actual pool once, even at a junction.
+ if(day<.89&&streetLights.x>.5&&d<96.&&h>1.){
+   float wet=rainAir.y*smoothstep(-.39,.51,grain*3.+noise(p*vec2(.62,1.27))-.44);
+   vec3 local=kerbSpill(d,wet);
+   float guard=1.-.78*nearCity*(1.-smoothstep(6.,21.,min(abs(r.x),abs(r.y))));
+   if(abs(p.y)>49840.)guard=1.;
+   c+=guard*local*(.128+.904*unlit);
+ }
  if(way.w>0.&&h>1.)c+=pavementSpill(way,p,d,grain,unlit);
  if(districtFlag>.5&&city.x<444.&&city.y<390.&&h>1.)c+=downtownSpill(way,p,r,d,grain,unlit);
  if(wetMirror>.001&&h>2.)c=wetPaving(c,p,ray,normal,nearestStreet,nearCity,d,grain,h);

@@ -1,6 +1,7 @@
 // Nothing is axis-aligned here. Dimensions are in metres, still local
 // to the street door. A building on the inside of a bend will have a
 // wedge-shaped garden, narrower on the kerb than at the front steps.
+import { flagstone } from './flagstones.js'
 import { enamelBoard } from '../downtown/composing.js'
 import { ground, shift } from '../land.js'
 import { roadEdges } from './form.js'
@@ -46,15 +47,33 @@ function pavement(B, b, town, u, v, w, c, material = 61) {
     const q = v + (z - v) * t
     return [x, level(b, x, q) + 0.034, q]
   }
+  const home = material === 61
+  const span = {
+    tint: c,
+    seed: b.seed,
+    material: home ? 2 : material === 15 ? 0 : b.seed & 32 ? 3 : 1,
+    width: home ? w : b.w,
+    centre: home ? u : 0,
+    base: v,
+    shelter: home
+      ? b.kind === 'villa' && b.seed & 8
+        ? 1.88
+        : 0.34
+      : material === 58
+        ? b.seed & 8
+          ? 1.73
+          : 1.812
+        : 0.34,
+  }
   let a = at(lo, left, 0),
     d = at(hi, right, 0)
   for (let i = 1; i <= n; i++) {
     const e = at(lo, left, i / n),
       f = at(hi, right, i / n)
-    B.quad(e, f, d, a, c, material, w, ((left + right - 2 * v) * 0.5) / n, 1 + (i & 1) * 0.043)
+    flagstone(B, span, e, f, d, a, left, right)
     const low = (p) => [p[0], p[1] - 0.326, p[2]]
-    B.quad(low(a), low(e), e, a, zinc, 14, 1.68, 0.326, 0.82)
-    B.quad(low(f), low(d), d, f, zinc, 14, 1.68, 0.326, 0.82)
+    if (home || u < 0) B.quad(low(a), low(e), e, a, zinc, 14, 1.68, 0.326, 0.82)
+    if (home || u > 0) B.quad(low(f), low(d), d, f, zinc, 14, 1.68, 0.326, 0.82)
     if (i === n) B.quad(low(e), low(f), f, e, zinc, 14, w, 0.326, 0.812)
     a = e
     d = f

@@ -70,33 +70,63 @@ export function streetSources(p, U, put) {
 }
 export const illuminated = `
 uniform vec4 streetEmitters[8];
-// Pool radii reflect the mounting height. A wet stone catches the near
-// lamp as a narrow reflection tapering away from the base of the post.
-vec3 kerbSpill(float d,float wet){
-   vec3 fill=vec3(0.);
-   if(streetLights.x<1.5||day>=.9||d>98.)return fill;
+// The lamps are fixed to their sockets. The upward lobe is small and
+// the pool widens with the height of the shade. Use the same flux for
+// foliage, passing people, body panels and the street under their feet.
+vec3 pools(float d,float wet,vec3 n,float wrap){
+   if(streetLights.x<.5||day>=.89||d>96.)return vec3(.0);
    vec3 p=eye+vPos;
    vec2 tangent=normalize(vPos.xz+vec2(.0001,.0));
-   float spec=0.;
-   float light=0.;
+   float spec=.0, warm=.0, pale=.0;
    for(int i=0;i<8;i++){
       vec4 o=streetEmitters[i];
       if(o.w<=.01)continue;
       vec3 q=o.xyz-p;
-      float r=dot(q.xz,q.xz);
-      if(r>511.||abs(q.y)>20.)continue;
-      float down=smoothstep(-.48,3.26,q.y);
-      float fall=(.31+.69*down)*exp(-r*.0178-.00576*abs(q.y-4.1)*abs(q.y-4.1));
+      float r2=dot(q,q);
+      if(r2>942.)continue;
+      float dist=inversesqrt(.063+r2);
+      float down=q.y*dist;
+      float angle=clamp((dot(q,n)*dist+wrap)/(1.+wrap),.0,1.);
+      float gate=.048+.952*smoothstep(-.19,.581,down);
+      float fall=gate*(1.-smoothstep(196.,942.,r2));
       float rating=o.w*.357;
-      light+=fall*rating;
-      if(wet>.0){
+      float height=clamp(.133*o.w+.546,.48,1.12);
+      float strength=rating*fall/(.409+r2*(.0143/height));
+      float direct=strength*(.073+.927*sqrt(angle));
+      float colour=smoothstep(2.411,3.21,o.w);
+      warm+=direct*(1.-colour);
+      pale+=direct*colour;
+      if(wet>.001){
          float width=dot(tangent,vec2(-q.z,q.x));
          float far=dot(q.xz,tangent);
-         spec+=smoothstep(-1.,1.,far)*wet*exp(-1.391*width*width-.164*abs(far))*rating;
+         float area=exp(-1.46*width*width-.137*abs(far));
+         spec+=smoothstep(-2.,1.2,far)*area*rating*wet*gate;
       }
    }
-   vec3 diffuse=vec3(.527,.356,.192)*light;
-   return (diffuse+vec3(.931,.639,.339)*spec)*(1.-smoothstep(.04,.87,day))*(1.-smoothstep(50.,97.,d));
+   float power=(1.-smoothstep(.04,.887,day))*(1.-smoothstep(43.,96.,d));
+   vec3 light=vec3(.543,.369,.193)*warm+vec3(.572,.472,.334)*pale;
+   return power*(light+vec3(.619,.475,.311)*spec);
+}
+vec3 kerbSpill(float d,float wet){
+   return pools(d,wet,vec3(.0,1.,.0),.15);
+}
+vec3 streetFace(vec3 rgb,vec3 n,float wrap){
+   if(streetLights.x<.5||day>=.89)return vec3(.0);
+   float h=vPos.y+eye.y-streetLights.y;
+   if(abs(h)>29.)return vec3(.0);
+   float d=length(vPos);
+   vec3 lamps=pools(d,.0,n,wrap);
+   vec2 r=abs(roads(vPos.xz+eye.xz));
+   float near=min(r.x,r.y);
+   float band=(1.-smoothstep(10.,29.,abs(h)))*(1.-smoothstep(17.,53.,near));
+   float reach=band*(1.-smoothstep(.0,.89,day));
+   float glow=.093+.13*smoothstep(39.,148.,d);
+   float ambient=glow*(.82+.165*n.y)*reach;
+   vec3 diffuse=(rgb+.009)*vec3(.895,.714,.488)*ambient;
+   return diffuse+lamps*(rgb*.965+.009);
+}
+vec3 streetBounce(vec3 rgb){
+   return streetFace(rgb,vec3(.0,.628,.0),.34);
 }
 `
 export const pavingLight = `
@@ -109,9 +139,6 @@ float civicPool(vec2 r,vec2 offset){
    vec2 local=r-offset-parcel*stepSize;
    return exp(-.021*dot(local,local));
 }
-float overlapSpill(vec4 way){
-    return way.w>0.&&min(way.y-way.w,abs(way.x)-4.35)<=28.?1.:0.;
-}
 vec3 downtownSpill(vec4 way,vec2 p,vec2 r,float d,float g,vec3 albedo){
    if(day>=.86||min(abs(r.x),abs(r.y))<15.||d>1285.)return vec3(0.);
    float fade=1.-smoothstep(.007,.86,day);
@@ -123,10 +150,6 @@ vec3 downtownSpill(vec4 way,vec2 p,vec2 r,float d,float g,vec3 albedo){
      pools=civicPool(r,side)+civicPool(r,-side)+civicPool(r,crossing)+civicPool(r,-crossing);
    }
    vec3 lit=vec3(.461,.319,.17)*fade*(1.-live)*pools;
-   if(live>.0&&overlapSpill(way)<.5){
-      float wet=rainAir.y*smoothstep(-.39,.51,g*3.+noise(p*vec2(.62,1.27))-.44);
-      lit+=kerbSpill(d,wet);
-   }
    return lit*(.494+.895*albedo.r)*edge*(1.-smoothstep(760.,1280.,d));
 }
 vec3 pavementSpill(vec4 way, vec2 p, float d, float g,vec3 albedo){
@@ -140,9 +163,7 @@ vec3 pavementSpill(vec4 way, vec2 p, float d, float g,vec3 albedo){
    float distance=mod(t+5.613,25.471)-12.735;
    float along=exp(-distance*distance*.026)*exp(-.041*lawn*lawn);
    float burn=1.-smoothstep(4.35,24.,lawn);
-   float wet=rainAir.y*smoothstep(-.39,.51,g*3.+noise(p*vec2(.62,1.27))-.44);
-   vec3 light=kerbSpill(d,wet);
    vec3 glow=vec3(.071,.059,.046)*burn+vec3(.174,.104,.051)*along*(1.-live);
-   return (glow*fade+light)*(.494+.895*albedo.r);
+   return (glow*fade)*(.494+.895*albedo.r);
 }
 `
