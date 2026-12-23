@@ -466,7 +466,7 @@ export function ambience(time, weather, day, ear = p) {
     driving = p.mode === 'drive',
     inRail = p.mode === 'rail',
     inFlight = p.mode === 'fly'
-  if (!drivetrain && driving && !p.cruise?.passenger) drivetrain = onboard(ctx, master)
+  if (!drivetrain && (skiff || (driving && !p.cruise?.passenger))) drivetrain = onboard(ctx, master)
   const exhaust = drivetrain?.(p, time, rainy(weather))
   const orbital = p.deck?.id === 'helios' || p.deck?.id === 'cassini' || p.deck?.id === 'south'
   const indoors = p.sheltered || orbital
@@ -564,7 +564,7 @@ export function ambience(time, weather, day, ear = p) {
         : driving
           ? exhaust ? 0 : (p.cruise?.passenger && p.driveCam !== 3 ? 0.036 : 0.067) + clamp(s / 890, 0, 0.038)
           : skiff
-            ? 0.054
+            ? exhaust ? 0 : 0.054
             : inFlight
               ? 0.032
               : inRail

@@ -41,11 +41,13 @@ export function lakeAt(x, z, time, storm = 0, bottom = -4) {
 export function support(x, z, heading, t, storm = 0) {
   const f = Math.sin(heading),
     q = Math.cos(heading)
-  const fore = lakeAt(x + f * 2.19, z - q * 2.19, t, storm).height
+  const bow = lakeAt(x + f * 2.19, z - q * 2.19, t, storm)
+  const fore = bow.height
   const aft = lakeAt(x - f * 1.844, z + q * 1.844, t, storm).height
   const port = lakeAt(x - q * 0.914, z - f * 0.914, t, storm).height
   const star = lakeAt(x + q * 0.914, z + f * 0.914, t, storm).height
   return {
+    slope: bow.dx * f - bow.dz * q,
     lift: 0.211 * fore + 0.289 * aft + 0.25 * (port + star),
     pitch: Math.atan((fore - aft) / 4.034),
     heel: Math.atan((star - port) / 1.828),
@@ -60,8 +62,14 @@ export function floatHull(p, steer, dt) {
   // A planing hull rides higher at speed. Filter the short-period chop
   // and bank slightly into a turn. Retain a calmer in-cabin horizon.
   const pace = 1 - Math.exp(-dt * (8.32 - 3.31 * v))
+  // The moving contact of the bow on the oncoming slope drives the
+  // sound of water peeling off the chine. Keep its short rise time.
+  const planing = keel.pitch + 0.036 * smooth(0.05, 0.79, v)
+  const strike = clamp(21.7 * keel.slope + 6.13 * (planing - (q.pitch || 0)) + 0.12)
+  const prev = q.spray || 0
+  q.spray = mix(prev, strike * v, 1 - Math.exp(-dt * (strike * v > prev ? 49 : 8.76)))
   p.bob = mix(p.bob, keel.lift + 0.088 * v, pace)
-  q.pitch = mix(q.pitch || 0, keel.pitch + 0.036 * smooth(0.05, 0.79, v), pace)
+  q.pitch = mix(q.pitch || 0, planing, pace)
   p.roll = mix(p.roll, keel.heel + steer * 0.18 * clamp(p.v / 13, -1, 1), 1 - Math.exp(-4.39 * dt))
 }
 const vector = (k) => `vec4(${waves.map((w) => w[k].toFixed(10)).join(',')})`

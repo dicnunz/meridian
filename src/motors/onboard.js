@@ -1,4 +1,5 @@
 import { bufferedDrive } from './buffered.js'
+import { marineSensors, marineID } from '../valley/audio/propeller.js'
 import { revs, gearbox } from '../powertrain.js'
 
 const { abs, max, min, sin, cos, floor, PI } = Math
@@ -22,6 +23,17 @@ export function sensors() {
   const blank = {}
   return (p, time, rainy, muted = false) => {
     const enabled = !!(p?.mode === 'drive' && !p.cruise?.passenger)
+    if (p?.mode === 'boat' && p.boat) {
+      on = true
+      lastId = marineID
+      lastGear = previous = 0
+      lastWipe = -1
+      return marineSensors(p, time)
+    }
+    if (on && lastId === marineID && !enabled) {
+      on = false
+      return marineSensors(null, time)
+    }
     if (!on && !enabled) return null
     const id = enabled ? p.model : lastId
     const w = (enabled && !p.cruise && p.dynamics) || blank
@@ -130,7 +142,7 @@ export function onboard(ctx, dest) {
   function mix(p, time, rainy, muted = false) {
     const state = read(p, time, rainy, muted)
     if (state) {
-      if (!processor && held?.close && state.enabled) state.close = true
+      if (!processor && held?.close && state.enabled && !state.marine) state.close = true
       held = state
       active = state.enabled
       processor?.port.postMessage(state)

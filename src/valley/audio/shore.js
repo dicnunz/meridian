@@ -23,7 +23,7 @@ function washSource(ctx,master,buffer,t,o){
     const {d,pan,forward,range}=aim
     const wave=lakeAt(x,z,time,storm)
     const lift=clamp(.5+wave.height*7.1+.39*sin(time*3.41+.53*o.id))
-    const target=.24*(.216+o.speed*.246)*open*range*(.68+.57*lift)/(1+(d/12.64)**1.471)
+    const target=.319*(.216+o.speed*.246)*open*range*(.68+.57*lift)/(1+(d/12.64)**1.471)
     const radial=dist===null?0:clamp((dist-d)/max(t-last,.008),-45,45)
     const doppler=343/(343-radial)
     side.pan.setTargetAtTime(pan,t,.04)
@@ -84,6 +84,7 @@ export function waterEar(ctx,master,kit,report=null){
       }
     }
     function start(type,x,y,z,when,amp,rate,index,radius,reach){
+       if(type!=='bumper')amp*=1.331
        const q=picture(ear,yaw,open,x,y,z,amp,radius,reach)
        if(!q||q.gain<.0039||playing.length>=16)return
        const b=kit[type][index]

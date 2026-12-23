@@ -35,6 +35,8 @@ const designs = [
     1.21,
   ],
   ['011001', [0.868, 0.627, 1.18, 0.61, 1.09, 0.743], 2.106, 0.542, 1.057, 0.089, 0.935, 568, 0.83],
+  // The runabout has six short primaries and a water-jacketed elbow.
+  ['010101', [0.373, 0.421, 0.419, 0.513, 0.391, 0.528], 1.341, 0.392, 0.931, 0.097, 0.063, 359, 1.37],
 ]
 export const engineSizes = designs.map(([banks]) => banks.length)
 const limit = (x) => x / (1 + abs(x))

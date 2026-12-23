@@ -126,7 +126,7 @@ export function aviaryEar(ctx,master,bank,report=null){
      const bird=search(ear,time,water)
      if(bird){
         const r=hash(bird.key,water,3284)
-        issue('gull',bird,floor(r*3),.912+.117*hash(bird.key,20),.154,24,107)
+        issue('gull',bird,floor(r*3),.912+.117*hash(bird.key,20),.226,24,107)
         lake=t+7.81+9.024*hash(bird.key,water++,6939)
      }else lake=t+.622
    }
@@ -153,7 +153,7 @@ export function aviaryEar(ctx,master,bank,report=null){
      const pitch=.913+.148*hash(key,0,9567)+.042*phase
      const power=clamp(scene.grass*1.291,.43,1)*(p.street?.52:1)
      if(night)issue('insect',actor,floor(w*2),pitch,.068*power,14,57)
-     else issue('song',actor,floor(w*5),pitch,.091*power,15.74,61)
+     else issue('song',actor,floor(w*5),pitch,.142*power,15.74,61)
      recent=key
      permit=t+(night?2.3+4.3*phase:3.7+7.4*phase)
      sequence++

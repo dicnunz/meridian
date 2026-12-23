@@ -134,7 +134,9 @@ export function sail(p, dt, f, s, boost, brake) {
   let steer = s * clamp(p.v / 3.2, -1, 1) * (0.88 - 0.47 * clamp(Math.abs(p.v) / 24))
   // Use the bow thruster at walking pace in the small basins. It is
   // possible to turn around between the packet and the end of a pier.
+  p.boat.thruster = 0
   if (s && !f && !brake && Math.abs(p.v) < 2.1 && inlet(p.x, p.z, 8)) {
+    p.boat.thruster = s * (1 - Math.abs(p.v) / 2.1)
     steer = mix(s * 0.697, steer, Math.abs(p.v) / 2.1)
   }
   const before = p.heading

@@ -1,5 +1,6 @@
 import { PowerUnit } from './combustion.js'
 import { Metal } from './crumple.js'
+import { Screw } from '../valley/audio/propeller.js'
 import { Tyres } from './tyres.js'
 const { abs, sign } = Math
 function protect(v) {
@@ -14,6 +15,7 @@ export class Driveline {
     this.rate = sr
     this.metal = new Metal(sr)
     this.tyres = new Tyres(sr)
+    this.screw = new Screw(sr)
     this.power = null
     this.frame = null
     this.age = 0
@@ -48,7 +50,8 @@ export class Driveline {
     if (this.age > this.rate * 2.6) u.enabled = false
     if (this.tail > 0) {
       this.power.render(left, right, 0, n, u)
-      this.tyres.render(left, right, 0, n, u)
+      if (u.marine) this.screw.render(left, right, n, u, this.power.rpm)
+      else this.tyres.render(left, right, 0, n, u)
       if (!u.enabled) this.tail -= n
     }
     if (this.metal.len) this.metal.render(left, right, 0, n)
