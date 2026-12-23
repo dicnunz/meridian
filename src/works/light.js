@@ -388,6 +388,18 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
  vec2 uv=wTex.xy;
  vec2 dx=dFdx(uv),dy=dFdy(uv);
  mat3 frame=plantFrame(normW,dFdx(p),dFdy(p),dx,dy);
+ // An engraved plate has a dedicated sheet. Its -1 layer must be
+ // handled before clamping to the masonry and randomising each brick's
+ // coordinates. The clock hands use these same unmodified addresses.
+ if(code==${M.chart.id}){
+   vec2 local=vec2(p.x+.279*p.z,p.y-.321*p.x+.592*p.z);
+   float age=luminaire(texture(worksScan,vec3(local*vec2(.173,.191),3.)).rgb);
+   vec2 worn=texture(worksScan,vec3(local*1.563,18.)).rg-.5;
+   vec3 base=vec3(1.),surface=normalize(frame*vec3(worn*.117,1.));
+   float r=.356;
+   printChart(base,surface,r,frame,uv,dx,dy,p,age);
+   return Skin(max(vec3(.003),base*base),surface,r,.04,.0,.982);
+ }
  #ifndef POLISHED
  #ifndef SIDING
  ${stitches}
@@ -706,10 +718,6 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
  float aging=.775+.364*stain;
  float cavity=clamp(.754+.41*micro.b,.656,1.);
  base*=mix(1.,aging,ink.z>.801?.414:1.);
- if(code==${M.chart.id}){
-   printChart(base,surface,r,frame,uv,dx,dy,p,stain);
-   return Skin(max(vec3(.003),base*base),surface,r,.04,.0,.982);
- }
  if(code==${M.rack.id}){
     // Backing board centres use a 34 mm pitch. Filter the small holes
     // through a pixel footprint so distant rows cannot scintillate.
