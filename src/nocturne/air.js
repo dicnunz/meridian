@@ -94,6 +94,7 @@ function group(rig, venue, lamp, close) {
 }
 
 export function evening() {
+  uni('underLights', false)
   uni('lightingScore', [new Vector4(), new Vector4()])
   uni(
     'flightKeys',

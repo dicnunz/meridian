@@ -29,7 +29,6 @@ varying vec2 st;
 uniform sampler2D colour,light,volumeColor,depthMap;
 uniform vec2 volumeTexel;
 uniform float volume;
-uniform bool underLights;
 uniform vec2 texel;
 uniform float gold,storm,bloom,filterEdge;
 uniform vec3 spray;
@@ -78,9 +77,6 @@ void main(){
           texture2D(volumeColor,st+vec2(-u.x,u.y))+texture2D(volumeColor,st+vec2(u.x,-u.y)));
     float eyeDepth=decodeZ(texture2D(depthMap,src).r);
     float mask=smoothstep(3.,76.,eyeDepth);
-    // In front of the first cloud shell, emitters painted into the
-    // sky carry their own subpixel coverage in the unused alpha channel.
-    if(underLights&&eyeDepth>412.)mask*=clamp(image.a,.0,1.);
     c=c*(1.-over.a*mask)+over.rgb*mask;
   }
   ${opticalResolve}
@@ -184,7 +180,6 @@ export function optics(renderer, U, floatDepth = false) {
     volume: U.volume,
     motionFilter: U.motionResolve,
     motionClouds: U.motionClouds,
-    underLights: U.underLights,
     motionHarbour: U.motionHarbour,
     motionWater: U.motionWater,
     movingLens: U.movingLens,

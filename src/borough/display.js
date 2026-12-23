@@ -1,4 +1,3 @@
-import { evening } from '../nocturne/air.js'
 import { prepareStreets, cityScreen } from './occlusion.js'
 import { installPaintings } from './signshop/wall.js'
 import { installElevations } from './upstairs/view.js'
@@ -183,7 +182,6 @@ export async function placeCity(parts, yieldToPage) {
   const dry = surveyRoofs(works, uni, U)
   await yieldToPage('Planting the public gardens')
   const parkStep = await installParks(works, signs, yieldToPage)
-  const overTown = evening()
   await yieldToPage('Opening the streets')
   publicPlaces(kit)
   registerSurvey(collection.stock, plots, trading(), works.fairfield, stopPins)
@@ -197,7 +195,6 @@ export async function placeCity(parts, yieldToPage) {
   return function cityStep(p, clock, fast, settings) {
     dry(p)
     parkStep(p, clock)
-    overTown(p, clock, settings)
     U.cloth.value = layTable(p, clock, settings.hour)
     U.marketHour.value = settings.hour
     stores(p, clock, fast)

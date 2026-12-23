@@ -362,7 +362,6 @@ export function lightOrgan(session) {
   concertSound?.(audio.on ? session : null)
 }
 export function ambience(time, weather, day, ear = p) {
-  if (concertSound || p.pastime?.concert) lightOrgan(p.pastime?.concert)
   if (!audio.on) {
     if (p.pastime?.throwing) p.pastime.sounds.length = 0
     intake?.(ctx?.currentTime ?? 0, time, null, 0)
