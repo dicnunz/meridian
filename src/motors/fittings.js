@@ -1,7 +1,9 @@
+import { shut } from './shut.js'
 import { doors as frontSeams } from './openings.js'
 import {
   sin,
   cos,
+  PI,
   tau,
   abs,
   max,
@@ -16,7 +18,6 @@ import {
   metal,
   carbon,
   polished,
-  seam,
   lens,
   blend,
   plus,
@@ -160,7 +161,7 @@ function mirror(d, s) {
     bead(B, stripe, 0.0028, 0x787b80, metal, 5)
   }
 }
-function handle(d, s, z, t) {
+function handle(d, s, z, t, lock = false) {
   const { B, waist, gt, sport, lux, high, variant } = d
   const xShift = gt ? 0.029 : high ? 0.044 : 0.04
   const at = (u, v, h) => {
@@ -181,11 +182,88 @@ function handle(d, s, z, t) {
     sport || lux ? metal : paint,
   )
   for (const s of sides) B.patch(12, 1, (u, v) => blend(grip(u, s), at(u * 2 - 1, s, 0.001), v), trim, 60)
-  B.patch(1, 2, (u, v) => plus(grip(0.81 + 0.016 * u, 2 * v - 1), s * 0.001, 0, 0), trim)
-  if (high || lux) {
-    const p = grip(0.917, 0.115)
-    B.oval(...p, 0.005, 0.008, 0.008, 0xd3cdaa, metal, 10, 4)
-    B.bar(...plus(p, 0.004 * s, 0, 0), 0.004, 0.007, 0.0015, soot)
+  // Close the two returns at the ends of the grip. The dark seal
+  // lies underneath the polished upper casting on all four doors.
+  for (const end of [0, 1]) {
+    B.patch(8, 2, (u, v) => blend(grip(end, 2 * u - 1), at(end * 2 - 1, 2 * u - 1, 0.0004), v), trim, 60)
+  }
+  B.patch(2, 8, (u, v) => plus(grip(0.81 + 0.013 * u, 2 * v - 1), s * 0.00094, 0, 0), rubber)
+  // Two narrow raised ribs in the thumb recess catch a moving glint.
+  // They and the satin inset follow the double curvature of the grip.
+  const finger = (u, v, h = 0) => plus(grip(0.142 + 0.121 * u, (v - 0.5) * 0.716), s * (0.00129 + h), 0, 0)
+  B.patch(5, 3, (u, v) => finger(u, v), 0x292a2b, 60)
+  for (const start of [0.287, 0.619])
+    B.patch(
+      4,
+      4,
+      (u, v) => finger(start + 0.089 * u, 0.1 + 0.8 * v, 0.00018 + 0.00064 * sin(PI * u)),
+      0x727373,
+      polished,
+    )
+  if (lock) {
+    // The driver's key barrel sits in a swept socket. Each lip is
+    // a distinct shallow cone. Keep the dust shutter just behind the
+    // face and end the key slot in a rounded notch.
+    const core = (u, v, h) => plus(grip(0.899 + 0.0357 * u, 0.331 * v), s * h, 0, 0)
+    const turn = (cuts, colour, surface) => {
+      B.patch(
+        22,
+        cuts.map((_, i) => i),
+        (t, j) => {
+          const [r, h] = cuts[j]
+          return core(cos(t * tau) * r, sin(t * tau) * r, h)
+        },
+        colour,
+        surface,
+        true,
+      )
+    }
+    turn(
+      [
+        [1.301, 0.0001],
+        [1.22, 0.00081],
+        [1.19, 0.00092],
+        [1.064, 0.00083],
+      ],
+      rubber,
+      60,
+    )
+    turn(
+      [
+        [1.095, 0.00074],
+        [1.046, 0.00132],
+        [1.008, 0.00155],
+        [0.848, 0.00152],
+        [0.769, 0.0011],
+        [0.759, 0.0009],
+      ],
+      0x8b8986,
+      metal,
+    )
+    turn(
+      [
+        [0.76, 0.00086],
+        [0.631, 0.0009],
+      ],
+      0x1d1f20,
+      60,
+    )
+    turn(
+      [
+        [0.684, 0.00091],
+        [0.651, 0.00124],
+        [0.609, 0.00132],
+        [0.009, 0.00133],
+      ],
+      0xb3afa5,
+      polished,
+    )
+    const slit = (u, v, h = 0) => {
+      const [a, b] = rolled(u * 2 - 1, v * 2 - 1, 0.732, 0.239)
+      return core(0.126 * a + 0.031 * b, 0.522 * b, 0.00149 + h)
+    }
+    B.patch(4, 6, (u, v) => slit(u, v), 0x111112, 60)
+    B.patch(2, 4, (u, v) => slit(0.12 + 0.413 * u, 0.08 + 0.75 * v, 0.00022), 0x3d3f41, polished)
   }
 }
 function doors(d, s) {
@@ -213,11 +291,11 @@ function doors(d, s) {
     [back, rearSill, 1],
     ...(paired ? [[post, post - 0.033, 0]] : []),
   ]) {
-    const sweep = (v) => {
+    const sweep = (v, q = 0) => {
       const t = 0.125 + 0.875 * v
       const f = paired && isBack ? ease(0.56, 1, v) : ease(0.108, 0.849, v)
       const z = mix(foot, topZ, f) + 0.016 * sin(t * tau) - 0.016 * sin(0.125 * tau) * (1 - f)
-      return side(s, z, t, 0.00175)
+      return side(s, z + q, t, 0.0033)
     }
     if (!fine) {
       B.patch(
@@ -228,9 +306,9 @@ function doors(d, s) {
       )
       continue
     }
-    const leg = seq(29).map(sweep)
-    const belt = seq(8, 0.987, roofLine).map((q) => deck(topZ, s * q, 0.002))
-    bead(B, leg.concat(belt), 0.00255, 0x171817, 0, 5, [s, 0, 0])
+    const leg = seq(47).map((t) => (q) => sweep(t, q))
+    const belt = seq(12, 0.987, roofLine).map((t) => (q) => deck(topZ + q, s * t, 0.0031))
+    shut(B, leg.concat(belt), 0.00247, (f, q) => f(q))
   }
   if (!fine) {
     const latch = (z, t) =>
@@ -247,20 +325,22 @@ function doors(d, s) {
         0xa2a29d,
         metal,
       )
-    latch((paired ? post : back) + 0.169, high ? 0.812 : gt ? 0.805 : 0.823)
+    latch((paired ? post : back) + 0.169, high ? 0.812 : gt ? 0.805 : 0.823, s > 0)
     if (paired) latch(back + 0.182, 0.86)
     return
   }
-  const outline = seq(19, rearSill, frontSill).map((z) => side(s, z, 0.125, 0.003))
-  bead(B, outline, 0.0025, 0x191b1c, 0, 5, [s, 0, 0])
-  handle(d, s, (paired ? post : back) + 0.169, high ? 0.812 : gt ? 0.805 : 0.823)
+  shut(B, seq(28, rearSill, frontSill), 0.0025, (z, q) => side(s, z, 0.125 + q, 0.0033))
+  handle(d, s, (paired ? post : back) + 0.169, high ? 0.812 : gt ? 0.805 : 0.823, s > 0)
   if (paired) handle(d, s, back + 0.182, 0.86)
   if (s < 0) {
     const atZ = gt ? -1.63 : -1.7
-    const arc = seq(27).map((v) =>
-      waist(s, atZ + 0.078 * cos(v * tau), 0.815 + 0.079 * sin(v * tau), 0.0025),
+    shut(
+      B,
+      seq(36),
+      0.00207,
+      (v, q) => waist(s, atZ + (0.078 + q) * cos(v * tau), 0.815 + (0.079 + q) * sin(v * tau), 0.00275),
+      true,
     )
-    bead(B, arc, 0.0021, 0x1c1e1e, 0, 5, [s, 0, 0], true)
   }
 }
 function skirt(d, s) {
@@ -348,13 +428,14 @@ function gills(d, s) {
 function shutLines(d, s) {
   const { B, gt, deck, nose, sport, high, variant, fine, fore } = d
   if (!fine) return
-  const at = (z, t) => deck(z, t, 0.002)
-  const line = fore.slice(0, -1).map((z) => at(z, s * (0.56 + (d.roofLine - 0.56) * ease(1.88, nose, z))))
-  bead(B, line, 0.0024, 0x13161a, 0, 5)
-  const strip = seq(20, 0, 0.56).map((q) =>
-    at(d.join - (d.join - nose) / (fore.length - 1) - 0.041 * (1 - (q * q) / 0.56 ** 2), q * s),
+  const stop = d.join - (d.join - nose) / (fore.length - 1)
+  const lip = 0.56 + (d.roofLine - 0.56) * ease(1.88, nose, stop)
+  shut(B, fore.slice(0, -1), 0.0024, (z, q) =>
+    deck(z, s * (0.56 + (d.roofLine - 0.56) * ease(1.88, nose, z)) + q, 0.003),
   )
-  bead(B, strip, 0.0026, 0x171718, 0, 5)
+  shut(B, seq(27, 0, lip), 0.0026, (q, a) =>
+    deck(stop - 0.041 * (1 - (q * q) / (lip * lip)) + a, q * s, 0.003),
+  )
 }
 export function fittings(d) {
   for (const s of sides) {

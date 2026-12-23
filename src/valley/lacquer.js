@@ -24,6 +24,7 @@ export const moving =
       uniform vec3 motorCentre;
       uniform vec4 chassisLoad;
       uniform vec4 doorMotion;
+      uniform vec2 pixels;
     #endif
     varying vec4 vc;
     varying vec2 st;
@@ -63,6 +64,19 @@ export const moving =
       vec3 n=normal;
       bool alloy=colourIn.w>=109.5&&colourIn.w<119.5;
       float castingId=floor(colourIn.w+.5);
+      #ifndef PLATOON
+      if(castingId==123.){
+         // The support of the line follows the footprint of the lens.
+         // This is a rasterisation margin, not a change of joint width.
+         vec3 across=normalize(colourIn.xyz*2.-1.);
+         float r=st.y*.01;
+         float pixel=2.*length(motorCentre+mat3(modelMatrix)*rest)/
+             max(1.,projectionMatrix[1].y*pixels.y);
+         float margin=casting?.0:min(.019,pixel*1.04);
+         q+=across*(margin*st.x);
+         st.y=r/max(r+margin,1.e-5);
+      }
+      #endif
       if(colourIn.w==55.||colourIn.w==61.||alloy){
         bool truck=colourIn.w==61.;
         vec2 axle=truck?st:vec2(.37,sign(rest.z)*(1.44+(alloy?colourIn.w-castingId:0.)));
@@ -214,6 +228,8 @@ export const coating =
          #endif
       }
       vec3 c=vc.rgb;
+      bool joint=id==123.;
+      if(joint){c=vec3(1.);id=50.;}
       if(id>=136.&&id<144.){
         vec2 uv=vec2((st.x+(id-136.))*.125,(256.+80.*st.y)/1024.);
         float mask=texture2D(registry,uv).r;
@@ -308,7 +324,23 @@ export const coating =
         if(id==132.)sheen=.941;
         if(id==121.)sheen=.296+.37*angle;
         if(id==120.)sheen=.061+.22*angle;
-        if(id==129.||id==130.)sheen=.521+.278*angle;
+        if(id==129.){
+           // Behind the outer lens, a projector has an inset dark rim
+           // and a convex glass eye. A thin cut-off shield splits the
+           // aperture. The blue-green flash travels with the view ray.
+           float radial=1.-smoothstep(.21,.94,st.y);
+           float horizontal=radial*sin(6.283185*st.x);
+           float veil=smoothstep(-.06,.046,horizontal+.152+.178*reflection.y);
+           float flare=pow(max(.0,dot(reflection,sun)),54.)*solarVisibility*day;
+           vec3 bowl=mix(vec3(.022,.036,.064),vec3(.143,.203,.239),veil);
+           float circle=1.-smoothstep(.051,.212,abs(st.y-.465));
+           c=mix(bowl,c*.42,radial)*(.556+.444*veil);
+           emission+=vec3(.071,.149,.207)*circle*(.18+.37*day);
+           emission+=vec3(.413,.627,1.16)*flare;
+           sheen=.193+.314*angle+.16*radial;
+           paint=mix(vec3(dot(paint,vec3(.211,.67,.119)))*vec3(.81,1.,1.166),paint,.218);
+        }
+        if(id==130.)sheen=.193+.306*angle;
         if(id==50.){
            // Mica only resolves in the direct specular lobe. Suppress
            // sub-pixel sparkle as the paint moves away from the lens.
@@ -333,11 +365,61 @@ export const coating =
           emission*=aboard?.661:1.19;
           #ifndef PLATOON
           if(id==51.&&!aboard)alpha*=1.-.921*inCoach;
+          if(id==51. && st.x<-.91){
+             // Fuse-wire lines are printed on the inside, beneath the
+             // returned sky. Integrate the actual height of a wire over
+             // a pixel. At distance they fade into the same tinted glass.
+             bool tall=st.y>1.5;
+             vec2 sheet=st+vec2(2.,tall?-2.:.0);
+             float side=min(sheet.x,1.-sheet.x);
+             float spacing=tall?.072:.104;
+             float row=(sheet.y-.171)/spacing;
+             float radial=abs(fract(row+.5)-.5);
+             float f=max(.0001,.5*fwidth(row));
+             float halfWire=.0011/spacing;
+             float wire=clamp((min(radial+f,halfWire)-max(radial-f,-halfWire))/(2.*f),.0,1.);
+             wire*=1.-smoothstep(.231,.576,f);
+             float bus=abs(side-.0315);
+             float w=max(.00007,.5*fwidth(side));
+             float post=clamp((min(bus+w,.00194)-max(bus-w,-.00194))/(2.*w),.0,1.);
+             float bound=tall?9.31:6.34;
+             float activeArea=step(-.16,row)*step(row,bound);
+             float film=max(.86*post,wire*step(.0315,side))*activeArea;
+             alpha+=.83*film*(1.-alpha);
+             emission*=1.-.64*film;
+             c=mix(c,vec3(.238,.131,.053),.872*film);
+          }
           #endif
           if(id==124.||id==127.){
-             alpha=(id==124.?.194:.34)+.451*angle;
-             emission*=id==124.?1.106:.813;
-             if(id==127.)c=vec3(.183,.013,.003);
+             bool rearLens=id==127.;
+             // Fine vertical cuts are on the inner face, beneath the
+             // smooth outer return. Stop resolving them before aliasing.
+             vec2 mask=min(st,1.-st);
+             float edge=min(mask.x*(rearLens?4.73:2.81),mask.y);
+             float border=1.-smoothstep(.018,.059,edge);
+             float u=(abs(local.x)+.547*local.z)*169.7;
+             float width=fwidth(u);
+             float teeth=1.-smoothstep(.139,.513,width);
+             float tooth=abs(fract(u+.269*reflection.x)-.5);
+             float rib=1.-smoothstep(.038,.108+.25*width,tooth);
+             float comb=(rib-.16)*teeth*(1.-smoothstep(.327,.513,st.y));
+             float shelf=(1.-smoothstep(.021,.073,abs(st.y-.196)))*teeth;
+             float wave=.5+.5*sin(6.28318*(u+.113*local.y));
+             float oculus=solarVisibility*day*pow(max(.0,dot(sun,reflection)),24.);
+             float beam=incident*day*shade;
+             float sideKey=.15+.48*beam+.72*oculus;
+             float glimmer=(1.-border)*(comb+.29*shelf*wave)*sideKey;
+             alpha=(rearLens?.256:.213)+.429*angle+.297*border;
+             emission*=rearLens?.557+.462*angle:.973;
+             if(rearLens){
+               c=vec3(.487,.016,.006)*(.816+.513*comb);
+               emission+=vec3(.662,.027,.007)*(.043*day+.106*beam+max(.0,glimmer)*.286);
+             }else{
+               c+=vec3(.058,.065,.088)*max(.0,glimmer);
+               emission+=vec3(.185,.202,.24)*max(.0,glimmer);
+             }
+             c*=1.-.727*border;
+             emission*=1.-.482*border;
           }
           #endif
         }
@@ -463,8 +545,39 @@ export const coating =
          float litUp=drive.z<-.5?0.:.136+.23*line+(.814-.24*line)*(1.-day);
          if(aft)litUp=.623*litUp+max(.0,drive.z);
          vec3 diode=aft?vec3(1.87,.031,.008):vec3(1.306,1.521,1.75);
-         emission+=diode*litUp;
+         float strip=1.;
+         if(aft){
+           // A continuous light guide above individual canted cells.
+           float u=(abs(local.x)+.71*local.z)*137.;
+           float stamp=sin(u*6.28318);
+           float groove=fwidth(u);
+           float rib=1.-smoothstep(.213,.518,groove);
+           float concave=.822+.172*sin(3.141593*st.y);
+           c*=vec3(.975,.636,.459)*concave;
+           c.r+=.178*line;
+           emission*=vec3(.991,.49,.37);
+           emission+=vec3(.076,.0019,.0004)*day*concave*(.812+.281*stamp*rib);
+           strip=concave+.174*rib*stamp;
+         }
+         if(id==129.)strip=.673+.723*smoothstep(.312,.963,st.y);
+         emission+=diode*litUp*strip;
          if(local.x*indicator<-.551||abs(indicator)>1.5)emission=vec3(2.06,.773,.053);
+      }
+      if(id==161.){
+        // Passive return on the lower valance. The miniature corner
+        // prisms send a glint back towards the incident beam.
+        vec2 phase=(local.xy+vec2(.516,-.082)*local.z)*vec2(241.,276.);
+        vec2 fw=fwidth(phase);
+        float fine=1.-smoothstep(.134,.627,max(fw.x,fw.y));
+        phase.x+=.5*mod(floor(phase.y),2.);
+        vec2 q=fract(phase)-.5;
+        float prism=.55*q.y+(q.x>0.?q.x:-q.x);
+        float edge=min(min(st.x,1.-st.x)*5.76,min(st.y,1.-st.y));
+        float lip=1.-smoothstep(.013,.069,edge);
+        float pupil=day*pow(max(.0,dot(-dir,sun)),61.)*(1.-storm)*solarVisibility;
+        c=vec3(.747,.047,.026)*(.794+.379*fine*prism)*(1.-.61*lip);
+        emission=vec3(.842,.032,.007)*(.042*day+.073*incident+pupil*.636)*(1.-lip);
+        emission+=lit(vec3(.094,.057,.046))*(.66*lip+angle);
       }
       if(id==56.){
         ivec2 mark=ivec2(floor(issueCode+.5));
@@ -494,7 +607,7 @@ export const coating =
         emission=c*(.139+tagLight)*(1.-day);
       }
       #ifndef PLATOON
-      if(dot(crush0.zw,crush0.zw)>.0&&id!=55.&&(id<73.||id>=120.)&&(id<144.||id==149.||(id>=157.&&id<160.))){
+      if(dot(crush0.zw,crush0.zw)>.0&&id!=55.&&(id<73.||id>=120.)&&(id<144.||id==149.||(id>=157.&&id<160.)||id==161.)){
         float px=length(fwidth(local))*.685;
         abrasion(crush0,scrapes.x,local,id,px,c,emission,alpha);
         abrasion(crush1,scrapes.y,local,id,px,c,emission,alpha);
@@ -532,6 +645,21 @@ export const coating =
       }
       #endif
       colour+=streetBounce(c)*.79+trafficLight(vPos,n,reflection,c,true);
+      #ifndef PLATOON
+      if(joint){
+        // Integrate the strip over a pixel. The narrow lips pick up
+        // a broken line of light without exposing a black dashed edge.
+        float pixelHalf=max(.001,.5*length(vec2(dFdx(st.x),dFdy(st.x))));
+        float s=abs(st.x);
+        float w=st.y;
+        float alphaGap=clamp((min(s+pixelHalf,w)-max(s-pixelHalf,-w))/(2.*pixelHalf),.0,1.);
+        float edge=abs((s-w)/max(w,.0001));
+        float rim=(1.-smoothstep(.02,.366+pixelHalf,edge))*min(1.,w*.172/pixelHalf);
+        vec3 gasket=lit(vec3(.054,.064,.077))*(.62+.24*incident)*shade;
+        colour=mix(colour,gasket,.913*alphaGap);
+        colour+=rim*vec3(.183,.17,.151)*(.083+incident)*day*shade;
+      }
+      #endif
       finish(atmos(colour,vPos),alpha);
     }
   `

@@ -19,6 +19,7 @@ import {
   ease,
   bead,
 } from './form.js'
+import { shut } from './shut.js'
 import { pierce, valance } from './pierce.js'
 import { splitRear } from './lantern.js'
 import { hallmark, plate } from './nose.js'
@@ -244,24 +245,19 @@ function boot(d) {
   const x = high ? 0.671 : 0.58
   for (const s of sides) {
     if (!fine) continue
-    const line = stern.map((z) => deck(z, s * (x + 0.049 * ease(-1.954, rear, z)), 0.002)).reverse()
-    bead(B, line, 0.0023, 0x15161a, 0, 5)
-    bead(
-      B,
-      seq(12, 0.923, 1).map((v) => face(-1, s * x, v, 0.0017)),
-      0.0023,
-      0x191b1b,
-      0,
-      5,
+    shut(B, stern, 0.0023, (z, q) => deck(z, s * (x + 0.049 * ease(-1.954, rear, z)) + q, 0.003))
+    shut(B, seq(14, 0.923, 1), 0.0023, (v, q) => face(-1, s * x + q, v, 0.0028))
+    shut(B, seq(32, 0.302, 0.72), 0.0023, (t, q) =>
+      fascia(-1, s * (0.409 + 0.127 * ease(0.318, 0.715, t)) + q, t, 0.0032),
     )
-    const line2 = seq(17, 0.302, 0.72).map((t, i) =>
-      fascia(-1, s * (0.409 + 0.127 * ease(0.318, 0.715, t)), t, 0.002),
+    shut(B, seq(12), 0.00235, (t, q) =>
+      fascia(
+        -1,
+        s * (0.374 + (0.035 + q) * cos(PI * 0.5 * t)),
+        0.302 - (0.041 + q) * sin(PI * 0.5 * t),
+        0.0032,
+      ),
     )
-    bead(B, line2, 0.0023, 0x17191a, 0, 5)
-    const corner = seq(7).map((t) =>
-      fascia(-1, s * (0.374 + 0.035 * cos(PI * 0.5 * t)), 0.302 - 0.041 * sin(PI * 0.5 * t), 0.002),
-    )
-    bead(B, corner, 0.0024, 0x17191a, 0, 5)
     // Small separate reflex lens below the tailgate.
     B.patch(
       12,
@@ -269,18 +265,11 @@ function boot(d) {
       (u, v) =>
         fascia(-1, s * (0.616 + 0.221 * u), 0.292 + 0.038 * v + 0.043 * u, 0.007 + 0.003 * sin(v * PI)),
       0x772020,
-      130,
+      161,
     )
   }
   if (fine) {
-    bead(
-      B,
-      seq(32, -0.374, 0.374).map((q) => fascia(-1, q, 0.261, 0.002)),
-      0.0023,
-      0x17191a,
-      0,
-      5,
-    )
+    shut(B, seq(32, -0.374, 0.374), 0.0023, (q, t) => fascia(-1, q, 0.261 + t, 0.0032))
     // The stencil lives outside the plate rows in the same texture.
     const pos = (u, v) => fascia(-1, (1 - 2 * u) * 0.132, 0.616 + 0.069 * v, 0.005)
     B.patch(12, 3, pos, 0xbcbcb7, 136 + variant)

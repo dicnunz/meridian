@@ -1,3 +1,4 @@
+import { shut } from './shut.js'
 import {
   sin,
   PI,
@@ -49,7 +50,19 @@ function aperture(d, at, flank, front, limits, edges, point, centre, chrome) {
     return [p[0] + h * p[3], p[1] + h * p[4], p[2] + h * p[5]]
   }
   const sheets = fine ? G : B
+  const origin = sheets.uv.length
   sheets.patch(H, rows, (u, v) => pane(u, v), flank ? 0x586774 : 0x70858f, glass)
+  if (fine && !flank && !front && !utility) {
+    // This pane carries a printed demister. Preserve true normalised
+    // position on even the nonuniform rows at the curved perimeter.
+    for (let j = 0; j < rows.length; j++) {
+      for (let i = 0; i <= H; i++) {
+        const index = origin + 2 * (j * (H + 1) + i)
+        sheets.uv[index] = i / H - 2
+        sheets.uv[index + 1] = rows[j] + (high ? 2 : 0)
+      }
+    }
+  }
   const vertical = flank ? 0.007 : 0.011
   const across = front ? 0.035 : flank ? 0.047 : 0.029
   const shadow = flank ? 0.009 : 0.018
@@ -127,12 +140,6 @@ function aperture(d, at, flank, front, limits, edges, point, centre, chrome) {
     // Quarter at the A pillar is an opaque inner casting for the mirror.
     B.patch(3, 1, (t, v) => pane(mix(0.875 + 0.085 * v, 0.999, t), 0.016 + 0.259 * v, 0.0048), rubber, 60)
   } else if (fine) {
-    if (!front && !utility) {
-      const spacing = high ? 0.072 : 0.104
-      for (let v = 0.17; v < 0.886; v += spacing) {
-        B.patch(14, 1, (u, t) => pane(0.031 + 0.938 * u, v + t * 0.0025, 0.0014), 0x5a4a37)
-      }
-    }
     if (front || d.wagon) {
       for (const s of front ? sides : [1]) {
         const home = front ? (s > 0 ? 0.476 : 0.121) : 0.247
@@ -227,8 +234,7 @@ export function surround(d) {
     }
     aperture(d, at, true, false, [lo, hi], borders, point, Bpost, !hatch && !utility)
     if (fine) {
-      const seamZ = seq(22).map((a) => roof(a, s * 0.884, 0.0011))
-      bead(B, seamZ, 0.0031, rubber, 0, 5)
+      shut(B, seq(26), 0.0031, (a, q) => roof(a, s * 0.884 + q, 0.0021))
       // The inner faces of the posts remain dark in silhouette through the
       // opposite window, including the fabric on the lower door cards.
       B.patch(18, 1, (u, v) => plus(at(u, 0), -s * 0.021, v ? -0.014 : -0.132), 0x242221)
