@@ -61,14 +61,26 @@ const res = await build({
   write: false,
   minify: true,
   legalComments: 'inline',
+  metafile: true,
   target: 'es2020',
 })
+// Keep the superseded guide sheets available for the archive build.
+// The current game has no handbook, trip planner or itinerary cards.
+// A restored owner module brings its images with it automatically.
+const references = Object.values(res.metafile.outputs).find((entry) => entry.entryPoint === 'src/main.js').inputs
+const optional = new Map([
+  ['weekend.webp', 'src/ui.js'],
+  ['roomCards.webp', 'src/borough/suites/directory.js'],
+  ['outingCards.webp', 'src/borough/guides/days.js'],
+  ...['bridges', 'journeys', 'trials'].map((key) => [key + '.webp', 'src/parkway/plates.js']),
+])
 const embedded = Object.fromEntries(
   fs
     .readdirSync('assets')
     .filter(
       (n) =>
         /\.(jpg|png|webp)$/.test(n) &&
+        (!optional.has(n) || optional.get(n) in references) &&
         !['leafy_grass.jpg', 'grove.png', 'approach.jpg', 'height.png'].includes(n),
     )
     .map((n) => [

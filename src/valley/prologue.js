@@ -11,7 +11,9 @@ let done = false
 let step = 0
 let onEnter
 let failed = false
-function error(message) {
+let transferred = 0
+let resumeTransfer
+function error(message, redo) {
   if (page.hidden || failed) return
   failed = true
   page.dataset.failed = ''
@@ -20,9 +22,19 @@ function error(message) {
   label.textContent = /webgl|context|graphics/i.test(message)
     ? 'Meridian needs WebGL 2. Check that hardware acceleration is enabled.'
     : 'The world could not load. Check your connection or reopen the game.'
+  resumeTransfer = redo
   retry.hidden = false
 }
-retry.addEventListener('click', () => location.reload())
+retry.addEventListener('click', () => {
+  if (!resumeTransfer) return location.reload()
+  const again = resumeTransfer
+  resumeTransfer = undefined
+  retry.hidden = true
+  failed = false
+  delete page.dataset.failed
+  label.textContent = 'Opening Meridian'
+  again()
+})
 const trap = (event) => error(event.message)
 window.addEventListener('error', trap)
 function start(event) {
@@ -49,11 +61,16 @@ function start(event) {
 }
 enter.addEventListener('click', start)
 window.meridianArrival = {
+  transfer(ratio) {
+    if (done || failed || step) return
+    transferred = Math.max(transferred, 0.26 * Math.min(1, ratio))
+    load.style.setProperty('--stages', String(transferred))
+  },
   stage(title, index = step + 1) {
     if (done || failed) return
     step = Math.max(step, index)
     // Fractions denote actual phases completed, not estimated time left.
-    load.style.setProperty('--stages', String(Math.min(0.94, step / 10)))
+    load.style.setProperty('--stages', String(Math.min(0.94, transferred + (1 - transferred) * step / 10)))
     label.textContent = title
   },
   error,
