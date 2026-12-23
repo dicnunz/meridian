@@ -391,7 +391,10 @@ export function optics(renderer, U, floatDepth = false) {
         U.motionHistory.value &&
         !uniforms.macroPlane.value &&
         uniforms.spray.value.y < 0.008 &&
-        width * height <= 3120000
+        // Native presentation needs just one unjittered exposure target.
+        // Keep the two-image budget on the reduced renderer and allow
+        // native 1440p to retain its normal travelling shutter.
+        width * height <= (balanced ? 3120000 : 2560 * 1440)
       ) {
         // Distinct from both travel sample counts. Reject the previous
         // image on a tier transition even if the dimensions happen to agree.

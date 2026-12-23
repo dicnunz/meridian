@@ -11,7 +11,7 @@ const original = [
     yaw: -0.1184,
     pitch: 0.054,
     angle: 88,
-    detail: 'Three beam engines turn above the water channel. The far stair in the workshop leads to the gallery and a terrace on the lake.',
+    detail: 'Four steam engines turn above the water channel. The far stair in the workshop leads to the gallery and a terrace on the lake.',
   },
   {
     slug: 'ridge',
