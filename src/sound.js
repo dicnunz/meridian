@@ -29,6 +29,7 @@ import { exchangeAcoustics } from './bell/acoustics.js'
 import { inGarden } from './bell/survey.js'
 import {acoustics,mixable} from './works/acoustics.js'
 import {switches} from './valley/audio/contact.js'
+import {airTape,atmosphere} from './valley/audio/air.js'
 let snap, footBus, arcade, hollis, passers, intake, soundstage
 import { balloonAudio } from './capstan.js'
 import { launchSound } from './launchSound.js'
@@ -80,12 +81,10 @@ let winchNoise,
   mill,
   master,
   speakers,
-  wind,
+  air,
   engine,
   rain,
-  hum,
   road,
-  surf,
   city,
   train,
   traction,
@@ -139,23 +138,18 @@ export function toggle(unlocked) {
     speakers.gain.value = 0
     master.connect(speakers).connect(ctx.destination)
     connectReceiver(ctx, master)
-    bursts = ctx.createBuffer(2, ctx.sampleRate * 6, ctx.sampleRate)
-    for (let i = 0; i < 2; i++) {
-      let ch = bursts.getChannelData(i)
-      for (let j = 0; j < ch.length; j++) ch[j] = Math.random() * 2 - 1
-    }
+    bursts = airTape(ctx)
+    air = atmosphere(ctx, master, bursts)
     stereo = houseMusic(ctx, master, bursts)
     footBus = ctx.createGain()
     footBus.connect(master)
     footsteps = shoeSound(ctx, footBus)
     signals = labAudio(ctx, master)
-    wind = noise(580, 0.48, 'lowpass')
     rain = noise(3300, 0.6, 'bandpass')
     engine = oscillator(55, 0, 'triangle')
     traction = oscillator(111, 0)
     road = noise(1660, 0.62, 'lowpass')
     train = noise(245, 0.85, 'lowpass')
-    surf = noise(784, 0.7, 'bandpass')
     city = noise(310, 0.84, 'bandpass')
     wings = noise(1187, 0.71, 'bandpass')
     rush = ctx.createStereoPanner()
@@ -169,9 +163,6 @@ export function toggle(unlocked) {
     passing = oscillator(110, 0, 'triangle', pan)
     wheels = noise(1250, 0.86, 'bandpass', pan)
     contact = noise(190, 0.89, 'lowpass')
-    hum = oscillator(83, 0.025, 'sine')
-    oscillator(124.5, 0.009)
-    oscillator(83.15, 0.014)
   }
   ctx.resume()
   audio.on = !audio.on
@@ -513,18 +504,7 @@ export function ambience(time, weather, day, ear = p) {
     deerAudio(t, p)
   }
   if (p.stock?.distance < 28 && t > bellow && !indoors && !driving && !inFlight) lowing(t, p.stock, day)
-  wind.b.frequency.setTargetAtTime(430 + 110 * Math.cos(time * 0.85) + Math.min(1200, s * 6), t, 0.4)
-  wind.g.gain.setTargetAtTime(
-    p.pod
-      ? 0.021 + 0.01 * impulse
-      : fade *
-          (0.14 +
-            0.035 * Math.sin(time) +
-            clamp(s * 0.001, 0, 0.17) +
-            (p.storm || 0) * (0.061 + 0.012 * Math.sin(0.967 * time + 0.516 * ear.z + 0.172 * ear.y))),
-    t,
-    0.22,
-  )
+  const climate = air(t, time, p, ear)
   const outside = !p.dive && !p.pod && !orbital
   if (p.thunder && !thunder) thunder = soundStorm(ctx, master, bursts)
   if (thunder) thunder(p, t, outside, indoors || driving || inRail)
@@ -550,14 +530,6 @@ export function ambience(time, weather, day, ear = p) {
   )
   gain(wings, (p.flutter || 0) * (0.077 + 0.174 * Math.max(0, Math.sin(time * 26.489))) * fade, 0.031)
   gain(city, orbital ? 0.038 : p.street && p.y < 350 ? 0.083 * fade : 0, 0.49)
-  gain(
-    surf,
-    !p.dive && p.y < 6.5 && !inFlight && !inRail
-      ? (0.042 + 0.027 * Math.sin(time * 1.51) + (skiff ? 0.27 * clamp(s / 19) : 0)) *
-          (1 - clamp((p.y - 2) / 4.5))
-      : 0,
-    0.29,
-  )
   const freq = p.pod
     ? 45.2 + impulse * 27.1
     : tractor
