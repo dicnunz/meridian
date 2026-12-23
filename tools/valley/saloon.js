@@ -18,6 +18,7 @@ const task = await build({
     contents: `
 import {scene, camera, U, renderer, uni} from './src/render.js'
 import {cockpit} from './src/cockpit.js'
+import {driverView} from './src/motors/occupant.js'
 import {setHeightMap,smooth} from './src/land.js'
 import * as T from 'three'
 const rig=cockpit()
@@ -45,7 +46,7 @@ window.picture=(id,hour,options,frame)=>{
   p.rain=options.rain===true
   sun.set(Math.sin(angle),Math.max(.14,elev*.76),-.48).normalize()
   const before=performance.now()
-  rig(p,hour,p.now,0,p.rain?3:0)
+  rig(p,hour,p.now,0,p.rain?3:0,driverView({},p,1))
   const built=performance.now()-before
   camera.rotation.set(p.pitch,-p.heading-p.yaw,0,'YXZ')
   for(const ob of scene.children)if(ob.userData.cabin&&ob.visible)ob.material=options.fast?ob.userData.reduced:ob.userData.complete

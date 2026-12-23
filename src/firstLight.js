@@ -49,11 +49,11 @@ export function visiblePrograms(scene, fast, sun = shadowPrograms(scene, fast), 
 // Keep the real world attached to its scene. Compile a one-object sample
 // for each material, using the same output colour space and depth scheme as
 // the upcoming pass. The scratch target contains no city or shadow data.
-export function queuePrograms(renderer, camera, lists, inverse, motionTarget) {
+export function queuePrograms(renderer, camera, lists, inverse, motionTarget, scratch = null) {
   const before = renderer.getRenderTarget()
   const depth = renderer.state.buffers.depth
   const reversed = depth.getReversed()
-  const target = new WebGLRenderTarget(1, 1, { depthBuffer: false })
+  const target = scratch || new WebGLRenderTarget(1, 1, { depthBuffer: false })
   const jobs = new Map()
   function request(set, offscreen, flip = false) {
     if (!set.size) return
@@ -74,10 +74,51 @@ export function queuePrograms(renderer, camera, lists, inverse, motionTarget) {
   } finally {
     if (inverse) depth.setReversed(reversed)
     renderer.setRenderTarget(before)
-    target.dispose()
+    if (!scratch) target.dispose()
   }
-  renderer.getContext().flush()
+  if (!scratch) renderer.getContext().flush()
   return jobs
+}
+
+// Approaching a mooring or a parked vehicle can reveal a whole set
+// of materials on one frame. With parallel linking, start one job per
+// submitted scene in the lead-up to boarding. A first draw can always
+// overtake this queue. Never wait for completion or walk the uniform
+// list here, since both can drain the GPU's queue on a moving frame.
+export function entryPrograms(renderer, camera, inverse) {
+  const queued = new WeakSet()
+  const waiting = []
+  // Three keys variants on actual vertex attributes, including position
+  // and normal. An empty placeholder cannot warm a real mesh. WebGL
+  // backing for the small colour target is lazy and shared across jobs.
+  const scratch = new WebGLRenderTarget(1, 1, { depthBuffer: false })
+  function offer(object, material = object.userData.complete, sun = false) {
+    if (!material || queued.has(material)) return
+    queued.add(material)
+    const geometry = object.geometry
+    waiting.push({ material, geometry, sun, fast: false })
+    if (!sun && material.economy)
+      waiting.push({ material: material.economy, geometry, sun: false, fast: true })
+  }
+  function submit(fast, offscreen) {
+    while (waiting.length) {
+      let i = waiting.findIndex((w) => w.fast === fast && !w.sun)
+      if (i < 0) i = 0
+      const [job] = waiting.splice(i, 1)
+      const m = job.material
+      // A real view (including an entry during streaming) always wins.
+      // Never replace the active variant on an in-use material.
+      if (renderer.properties.get(m).currentProgram?.program) continue
+      const list = { fast: job.fast, sun: new Map(), view: new Map() }
+      const pass = job.sun ? list.sun : list.view
+      pass.set(m, job.geometry)
+      queuePrograms(renderer, camera, [list], inverse, offscreen, scratch)
+      return m
+    }
+  }
+  // Allocate once alongside the first view. Recreating the framebuffer
+  // on a moving frame would introduce its own driver synchronisation.
+  return { offer, submit, prepare: () => renderer.initRenderTarget(scratch) }
 }
 
 export async function preflight(renderer, camera, lists, inverse, motionTarget) {

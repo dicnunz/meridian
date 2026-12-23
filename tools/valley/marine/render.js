@@ -34,39 +34,68 @@ flags.args = flags.args.filter((a) => !['--no-sandbox', '--disable-dev-shm-usage
 flags.env = { ...flags.env, LP_NUM_THREADS: '2' }
 const browser = await chromium.launch(flags)
 try {
-  const page = await browser.newPage()
-  page.on('pageerror', (e) => console.log(e))
-  page.on('console', (m) => {
-    if (['error', 'warning'].includes(m.type())) console.error(m.text().slice(-490))
-  })
-  await page.route('**/*', (route) => {
-    const path = basename(route.request().url().split('?')[0])
-    if (path === 'localhost')
-      return route.fulfill({ body: '<!doctype html><body>', contentType: 'text/html' })
-    if (path === 'map')
-      return route.fulfill({
-        body: process.env.SURVEY ? readFileSync(process.env.SURVEY) : Buffer.from(surveyImage().rgba),
-      })
-    if (!/^[A-Za-z0-9]+\.(webp|bin)$/.test(path)) return route.abort()
-    return route.fulfill({
-      body: readFileSync('assets/' + path),
-      contentType: path.endsWith('.bin') ? 'application/octet-stream' : 'image/webp',
+  async function setup() {
+    const page = await browser.newPage()
+    page.on('pageerror', (e) => console.log(e))
+    page.on('console', (m) => {
+      if (['error', 'warning'].includes(m.type())) console.error(m.text().slice(-490))
     })
-  })
-  await page.goto('http://localhost/?logdepth')
-  await page.addScriptTag({
-    content:
-      'window.headData=' +
-      JSON.stringify([...archive('heads'), rawPacket('portraits.bin'), rawPacket('grooms.bin')]) +
-      ';' +
-      file,
-  })
-  await page.evaluate((v) => plant.start(...v), [width, Math.round(width * 0.5625), level])
-  for (const [name, q] of Object.entries(requests)) {
-    const { img, ...r } = await page.evaluate((q) => plant.draw(q), q)
-    console.log(name, JSON.stringify(r))
-    assert(r.err === 0 && !r.errors.length)
-    writeFileSync(dir + '/' + name + '.png', Buffer.from(img.split(',')[1], 'base64'))
+    await page.route('**/*', (route) => {
+      const path = basename(route.request().url().split('?')[0])
+      if (path === 'localhost')
+        return route.fulfill({ body: '<!doctype html><body>', contentType: 'text/html' })
+      if (path === 'map')
+        return route.fulfill({
+          body: process.env.SURVEY ? readFileSync(process.env.SURVEY) : Buffer.from(surveyImage().rgba),
+        })
+      if (path === 'oak_wood_planks.jpg')
+        return route.fulfill({ body: readFileSync('assets/' + path), contentType: 'image/jpeg' })
+      if (!/^[A-Za-z0-9]+\.(webp|bin)$/.test(path)) return route.abort()
+      return route.fulfill({
+        body: readFileSync('assets/' + path),
+        contentType: path.endsWith('.bin') ? 'application/octet-stream' : 'image/webp',
+      })
+    })
+    await page.goto('http://localhost/?logdepth')
+    await page.addScriptTag({
+      content:
+        'window.headData=' +
+        JSON.stringify([...archive('heads'), rawPacket('portraits.bin'), rawPacket('grooms.bin')]) +
+        ';' +
+        file,
+    })
+    return page
+  }
+  if (requests.prelink) {
+    for (const fast of [true, false]) {
+      let first
+      for (const warm of [false, true]) {
+        const page = await setup()
+        await page.evaluate((value) => (window.cabinLight = value), rawPacket('cabin.bin'))
+        await page.evaluate((v) => plant.start(128, 72, 1, v), warm)
+        const r = await page.evaluate(({ fast, warm }) => plant.approach(fast, warm), { fast, warm })
+        console.log(JSON.stringify(r))
+        assert(!r.err && !r.errors.length && r.pixels > 12000)
+        if (warm) {
+          assert(r.sha === first.sha && r.view === first.view)
+          assert(r.dash === 0 && first.dash === 5)
+          // The single remaining link here is the isolated lab's test
+          // tank. The real water surface is present before boarding.
+          assert(r.late === 1 && first.late === 5)
+          assert(r.auto === 8 && r.berth >= 9)
+        } else first = r
+        await page.close()
+      }
+    }
+  } else {
+    const page = await setup()
+    await page.evaluate((v) => plant.start(...v), [width, Math.round(width * 0.5625), level])
+    for (const [name, q] of Object.entries(requests)) {
+      const { img, ...r } = await page.evaluate((q) => plant.draw(q), q)
+      console.log(name, JSON.stringify(r))
+      assert(r.err === 0 && !r.errors.length)
+      writeFileSync(dir + '/' + name + '.png', Buffer.from(img.split(',')[1], 'base64'))
+    }
   }
 } finally {
   await browser.close()

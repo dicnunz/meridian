@@ -148,6 +148,7 @@ export function gloveMaterial(marine = false) {
       finish(c,1.);
     }
   `,
+    marine ? { mask: 'void main(){gl_FragColor=vec4(1.);}' } : {},
   )
 }
 export function drivingHands(daylight) {
@@ -158,7 +159,7 @@ export function drivingHands(daylight) {
   Object.assign(hands.userData, { always: true, cabin: true, kind: 'gloves' })
   daylight.add(hands, true)
   const attitude = new T.Matrix4()
-  return (inside, q, steer, switchFoot, gas, posture, step, sight) => {
+  function hold(inside, q, steer, switchFoot, gas, posture, step, sight) {
     hands.visible = inside
     if (!inside) return
     attitude.makeRotationFromQuaternion(q).setPosition(posture)
@@ -171,4 +172,6 @@ export function drivingHands(daylight) {
       for (let joint of arm) joint.premultiply(attitude)
     }
   }
+  hold.part = hands
+  return hold
 }

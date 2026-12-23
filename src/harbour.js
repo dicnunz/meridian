@@ -38,7 +38,7 @@ function jetty(B, d) {
   )
 }
 
-export function harbour() {
+export function harbour(offer) {
   const mat = solid()
   const [skiff, pier, wheel, lever, spencer] = unpackYard(marineData)
   const fleet = flotilla(),
@@ -48,9 +48,9 @@ export function harbour() {
   uni('marineType', instrumentFaces())
   const gloss = shader(castVertex, castLight, { mask: 'void main(){gl_FragColor=vec4(1.);}' })
   const wash = wakes()
-  const helm = skipperView(gloss, wheel, lever, spencer)
+  const helm = skipperView(gloss, wheel, lever, spencer, offer)
   const lines = dockLine(mesh, gloss),
-    glass = windscreen(gloss)
+    glass = windscreen(gloss, offer)
   const boat = mesh(skiff, gloss, 1)
   boat.userData.kind = 'skiff'
   boat.userData.rigidRadius = 4.741
@@ -113,7 +113,7 @@ export function harbour() {
     } else U.skiff.value.w = 0
     handShadows(boat, rig)
     glass(boat, p, t)
-    wash(p)
+    wash(p, offer && berth && nearest < 58 ? offer : null)
     fleet(p, t)
   }
 }

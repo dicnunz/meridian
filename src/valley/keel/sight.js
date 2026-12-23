@@ -119,7 +119,7 @@ function bladeMesh() {
   g.setAttribute('tint', new T.BufferAttribute(bytes, 4, true))
   return g
 }
-export function windscreen(paint) {
+export function windscreen(paint, offer) {
   const body = new Frame()
   body.patch(46, 1, (u, v) => screenAt((2 * u - 1) * 2.373, v), 0xffffff)
   const clear = shader(paneVertex, paneLight, {
@@ -153,6 +153,10 @@ export function windscreen(paint) {
     const dt = clamp(t - last, 0, 0.18)
     last = t
     const d = U.eye.value.distanceTo(boat.position)
+    if (offer && boat.visible && d < 91) {
+      offer(screen)
+      offer = null
+    }
     screen.visible = arm.visible = boat.visible && d < 45
     if (!screen.visible) {
       if (u.rainFilm.value) film.release()

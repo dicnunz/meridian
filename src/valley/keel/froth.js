@@ -196,14 +196,17 @@ export function wakes() {
     part.userData.always = true
     return part
   }
-  return (p) => {
-    if (p.mode !== 'boat' || !p.boat?.path?.length) {
-      if (wall) wall.visible = spray.visible = false
-      return
-    }
-    if (!wall) {
+  return (p, offer) => {
+    const moving = p.mode === 'boat' && p.boat?.path?.length
+    if (!wall && (moving || offer)) {
       wall = add(waterGrid(), waveVertex, waveLight, 'wake', 5)
       spray = add(saltGrid(), sprayVertex, sprayLight, 'spray', 6)
+      offer?.(wall)
+      offer?.(spray)
+    }
+    if (!moving) {
+      if (wall) wall.visible = spray.visible = false
+      return
     }
     wall.visible = writeGrid(wall.geometry, p)
     spray.visible = spatter(spray.geometry, p, U.fast.value)

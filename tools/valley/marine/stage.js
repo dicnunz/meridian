@@ -4,15 +4,19 @@
 import * as T from 'three'
 import { scene, renderer, camera, U, uni, mesh, shader } from '../../../src/render.js'
 import { harbour } from '../../../src/harbour.js'
+import { anticipate } from '../../../src/render.js'
+import { cockpit } from '../../../src/cockpit.js'
+import { shoreline } from '../../../src/works/bounds.js'
+import { closeCars } from '../../../src/carshare.js'
 import { setHeightMap, piers } from '../../../src/land.js'
 import { scanArray } from '../../../src/works/scans.js'
 import { hullTouch } from '../../../src/valley/keel/waterline.js'
 import { waterSurface } from '../../../src/swell.js'
 import { launch, sail } from '../../../src/sailing.js'
 import { p, move, keys, landAt } from '../../../src/motion.js'
-let ships, tank
+let ships, tank, preview
 const errors = []
-export async function start(w, h, level = 1) {
+export async function start(w, h, level = 1, warm = false) {
   renderer.setSize(w, h)
   renderer.setClearColor(0x406070)
   const body = async (name) => await (await fetch('/' + name)).arrayBuffer()
@@ -40,7 +44,8 @@ export async function start(w, h, level = 1) {
   uni('shopOrigin', new T.Vector4(0, 0, 0, 0))
   uni('shopSpace', new T.Vector4(1, 1, 1, 0))
   uni('shopAz', new T.Vector4(0, 1, 0, 0))
-  ships = harbour()
+  if (warm) preview = anticipate()
+  ships = harbour(preview?.offer)
   renderer.debug.onShaderError = (gl, prog, v, f) => {
     for (const s of [v, f]) {
       const text = gl.getShaderInfoLog(s)
@@ -171,7 +176,7 @@ function draw({
   const hidden = []
   for (const thing of scene.children) {
     const label = thing.userData.kind
-    if (drive && reduced && thing.userData.reduced) thing.material = thing.userData.reduced
+    if (reduced && thing.userData.reduced) thing.material = thing.userData.reduced
     else if (thing.userData.complete) thing.material = thing.userData.complete
     if (!thing.visible) continue
     if (
@@ -216,3 +221,139 @@ function draw({
   }
 }
 export { draw }
+// Force an accurate render-target configuration for the linking test.
+// Nothing from the offscreen texture is used by a normal image capture.
+export async function approach(fast, warm) {
+  const gl = renderer.getContext()
+  const setup = new T.Scene()
+  setup.add(new T.Mesh(new T.BoxGeometry(), new T.MeshBasicMaterial()))
+  renderer.render(setup, camera)
+  preview?.prepare()
+  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+  let links = 0,
+    submitted = 0,
+    worst = 0
+  const link = gl.linkProgram
+  gl.linkProgram = function (...args) {
+    links++
+    return link.apply(this, args)
+  }
+  const target = new T.WebGLRenderTarget(128, 72)
+  const car = cockpit(preview?.offer)
+  const o = shoreline
+  const c = closeCars(o.x, o.z + 30).find((item) => item.id === 'intake-visitor')
+  const seen = new Set(),
+    times = []
+  async function handoff() {
+    if (!preview) return
+    for (let k = 0; k < 32; k++) {
+      const a = performance.now(),
+        before = links
+      const m = preview.submit(fast, true)
+      if (renderer.getRenderTarget() !== null) throw Error('Lost target after prelink')
+      if (!m) break
+      if (seen.has(m) || links - before > 1) throw Error('Repeated program')
+      times.push(+(performance.now() - a).toFixed(2))
+      worst = Math.max(worst, times.at(-1))
+      seen.add(m)
+      submitted++
+      await new Promise(requestAnimationFrame)
+    }
+  }
+  car({ mode: 'walk', x: c.x + 40, z: c.z, y: c.y + 1.7 })
+  await handoff()
+  if (submitted) throw Error('Unneeded distant compilation')
+  car({ mode: 'walk', x: c.x + 8, z: c.z, y: c.y + 1.7 })
+  await handoff()
+  const auto = submitted
+  p.now = 10
+  landAt(98.52, -25837.88, -1.53, -0.22)
+  p.now = 10
+  U.eye.value.set(98.52, 2.5, -25837.88)
+  ships(p, 10)
+  await handoff()
+  const berth = submitted - auto
+  // Check completed programs and their uniform layouts independently
+  // before the first wake. This readback belongs only to this test.
+  for (const m of seen) {
+    const a = renderer.properties.get(m).currentProgram
+    if (!gl.getProgramParameter(a.program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(a.program))
+    a.getUniforms()
+  }
+  const early = links
+  renderer.setRenderTarget(target)
+  // Use the real pedal format for prelink, then the full body, glass and
+  // independent glove rig for the traffic pass. Include the driver's sun.
+  const hidden = scene.children.filter((m) => m.visible && !m.userData.cabin)
+  for (const thing of hidden) thing.visible = false
+  const timber = await new T.TextureLoader().loadAsync('/oak_wood_planks.jpg')
+  timber.wrapT = timber.wrapS = T.RepeatWrapping
+  uni('oak_wood_planks', timber)
+  const motorist = {
+    mode: 'drive',
+    driveCam: 0,
+    x: c.x,
+    y: c.y + 1.73,
+    z: c.z,
+    v: 0,
+    trip: 32541,
+    roll: 0,
+    model: 5,
+    paint: 13,
+    rpm: 740,
+    now: 17,
+    heading: 3.164,
+    yaw: 0,
+    pitch: -0.089,
+    steer: 0,
+  }
+  U.eye.value.set(c.x, c.y + 1.73, c.z)
+  camera.rotation.set(motorist.pitch, -motorist.heading, 0, 'YXZ')
+  U.day.value = 1
+  U.sun.value.set(0.3, 0.72, -0.48).normalize()
+  U.fast.value = fast
+  U.clock.value = 17
+  car(motorist, 12, 17, 0, 0, { x: 0, y: 0, z: 0 })
+  for (const ob of scene.children)
+    if (ob.userData.cabin && ob.visible) ob.material = fast ? ob.userData.reduced : ob.userData.complete
+  renderer.render(scene, camera)
+  const dash = links - early
+  const driver = new Uint8Array(128 * 72 * 4)
+  renderer.readRenderTargetPixels(target, 0, 0, 128, 72, driver)
+  const view = [...new Uint8Array(await crypto.subtle.digest('SHA-256', driver))]
+    .map((x) => x.toString(16).padStart(2, '0'))
+    .join('')
+  for (const thing of hidden) thing.visible = true
+  car({ mode: 'walk', x: c.x + 40, z: c.z, y: c.y + 1.7 })
+  draw({ angle: [98.52, 2.5, -25837.88], linked: true, reduced: fast })
+  const from = links
+  draw({ power: 3, linked: true, drive: { seconds: 4 }, t: 12, view: 1, reduced: fast })
+  const late = links - from
+  const bytes = new Uint8Array(128 * 72 * 4)
+  renderer.readRenderTargetPixels(target, 0, 0, 128, 72, bytes)
+  renderer.setRenderTarget(null)
+  target.dispose()
+  const sha = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))]
+    .map((x) => x.toString(16).padStart(2, '0'))
+    .join('')
+  const err = gl.getError()
+  gl.linkProgram = link
+  return {
+    warm,
+    fast,
+    err,
+    errors,
+    early,
+    late,
+    berth,
+    auto,
+    links,
+    dash,
+    view,
+    worst,
+    times,
+    sha,
+    pixels: bytes.filter((x) => x > 3).length,
+    parallel: renderer.extensions.has('KHR_parallel_shader_compile'),
+  }
+}

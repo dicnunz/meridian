@@ -123,7 +123,7 @@ export function sunshine(U, renderer, uni) {
     renderer.setRenderTarget(target)
     U.cabinOccluders.value = canvas.depthTexture
   }
-  return { add, expose }
+  return { add, expose, shell, driver }
 }
 export const lightInCabin = `
 uniform mat4 cabinProjection;

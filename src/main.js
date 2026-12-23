@@ -32,7 +32,7 @@ import { construct } from './bell/client.js'
 import { exchangeHall } from './bell/station.js'
 import { hallAir, underGlass } from './bell/survey.js'
 import { suspendedDust } from './motes.js'
-import { cascadeCache, firstView, primeViews, primeStop, prepareHorizon } from './render.js'
+import { cascadeCache, firstView, primeViews, primeStop, prepareHorizon, anticipate } from './render.js'
 import { workshopStats } from './workshopClient.js'
 import { openStream } from './streaming.js'
 import { seaWalls } from './catwalks.js'
@@ -194,6 +194,7 @@ async function init() {
     rider = riding(),
     matches = courtside()
   await showStage()
+  let upcoming = parallelLink && !params.has('coldentry') ? anticipate() : null
   const steam = vapor(),
     fibres = suspendedDust(),
     cattle = stock(),
@@ -201,8 +202,8 @@ async function init() {
     dogs = workingDogs(),
     game = batting(),
     cabin = elevator(),
-    ships = harbour(),
-    car = cockpit(),
+    ships = harbour(upcoming?.offer),
+    car = cockpit(upcoming?.offer),
     balloon = aerostat(),
     planes = aircraft(),
     weather = precipitation(),
@@ -479,6 +480,14 @@ async function init() {
       }
       reveal()
     }
+    if (upcoming && !arrival && !p.dive && !p.pod) {
+      try {
+        upcoming.submit(U.fast.value, U.volume.value > 0 || U.motionResolve.value)
+      } catch (err) {
+        upcoming = null
+        console.warn('Early material linking unavailable', err)
+      }
+    }
     if (!test) {
       queue?.sent(t, dt, moving && !paused())
       requestAnimationFrame(frame)
@@ -740,6 +749,7 @@ async function init() {
     resize()
     passes.push(world(undefined, undefined, geometry))
     await primeViews(passes)
+    upcoming?.prepare()
     bindScene(renderer, camera, geometry)
   }
   // On software WebGL the first actual upload and movement draw can

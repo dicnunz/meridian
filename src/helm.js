@@ -93,7 +93,7 @@ function skipper() {
   part.userData.joints[0].makeRotationY(Math.PI).setPosition(x, 1.004, 0.206)
   return part
 }
-export function skipperView(polish, wheel, lever, spencer) {
+export function skipperView(polish, wheel, lever, spencer, offer) {
   const pieces = {}
   const release = new T.Vector2(),
     pose = {}
@@ -120,6 +120,10 @@ export function skipperView(polish, wheel, lever, spencer) {
       part.userData.kind = 'skiff-' + name
       if (name !== 'plot') part.layers.enable(1)
       pieces[name] = part
+    }
+    for (const part of [pieces.hands, pieces.sailor]) {
+      offer?.(part)
+      offer?.(part, part.userData.complete.caster, true)
     }
   }
   return (boat, p, time) => {

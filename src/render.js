@@ -13,7 +13,7 @@ import {seesWater} from './valley/lakes.js'
 import { deckBottom, trimMirror } from './mirrorGate.js'
 import { texturePlan, decodeMaps, fitMap } from './texturePlan.js'
 import { shaderLibrary } from './shaderLibrary.js'
-import { visiblePrograms, shadowPrograms, gatherEye, incomingPrograms, queuePrograms, preflight } from './firstLight.js'
+import { visiblePrograms, shadowPrograms, gatherEye, incomingPrograms, queuePrograms, preflight, entryPrograms } from './firstLight.js'
 import { beamProfile } from './valley/lowBeam.js'
 import { lampUniforms, reflectors } from './valley/projection.js'
 import { dippedLights } from './dipped.js'
@@ -632,6 +632,9 @@ export function prepareHorizon(walls) {
     [walls.economy, fine.geometry],
   ])
   queuePrograms(renderer, camera, [{ view, sun }], inverseZ, true)
+}
+export function anticipate() {
+  return entryPrograms(renderer, camera, inverseZ)
 }
 export function primeViews(lists) {
   const volume = U.volume.value > 0

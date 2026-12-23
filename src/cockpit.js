@@ -9,7 +9,8 @@ import { cluster } from './dash.js'
 import { hub, tilt } from './grip.js'
 import { angleAt, pedalPosition } from './pedals.js'
 import { drivingHands } from './motoring.js'
-import { clamp } from './land.js'
+import { clamp, wrap } from './land.js'
+import { closeCars } from './carshare.js'
 import { revs, chassis } from './powertrain.js'
 import { interiorStock, loosePart } from './motors/cabin/assembly.js'
 import { windowLine, pane, sweep } from './motors/cabin/glasshouse.js'
@@ -62,7 +63,7 @@ function openView(full) {
   }
   return g
 }
-export function cockpit() {
+export function cockpit(offer) {
   uni('openCabin', false)
   uni('lacquer', new T.Vector3())
   uni('pilotEye', new T.Vector3())
@@ -187,6 +188,23 @@ export function cockpit() {
       p.bladeRate=drive.rate
     }
     if (!active) {
+      // Reuse the collision system's nearby bays, including city cars.
+      // Do not construct a dashboard or force a car to enter the scene.
+      if (offer && p.mode === 'walk' && !p.deck && !p.streetcar && !p.wet) {
+        for (const car of closeCars(p.x, p.z)) {
+          if (car.rolling || Math.abs(car.y + 1.73 - p.y) > 3.2) continue
+          if (Math.hypot(wrap(car.x - p.x), car.z - p.z) > 13.5) continue
+          // Pedals and glass use the same panel format. Both have
+          // normals even when the recipe is still in the worker.
+          offer(heels[0], mat)
+          offer(heels[0], clear)
+          offer(hold.part)
+          offer(heels[0], daylight.shell, true)
+          offer(hold.part, daylight.driver, true)
+          offer = null
+          break
+        }
+      }
       hold(false)
       return
     }
