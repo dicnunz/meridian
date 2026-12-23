@@ -1,3 +1,4 @@
+import { opposite } from '../downtown/opposite.js'
 import {capKernel} from '../valley/caustic.js'
 import {rainGlass,paneInputs} from '../valley/rainGlass.js'
 
@@ -13,6 +14,28 @@ export function enamelWeather(u){
     if(rain||source.rainFilm.value)painter.reflect(t,rain,p.y>2700?10:fast?2.1:.8)
  }
 }
+// In motion, the six faces of the last local probe can be several
+// metres behind. Sample the same measured fronts, passing traffic and
+// brake lamps as the shop windows. This also works outside the tiled
+// districts where only cars and the existing panorama are available.
+export const coachwork = `
+#ifndef PLATOON
+#define COACHWORK
+${opposite}
+#undef COACHWORK
+vec3 reflectedTraffic(vec3 source,vec3 ray,vec3 fallback,float d,float strength){
+   if(casting||mirroring||d>17.34||ray.y<-.594)return fallback;
+   float useChart=strength*(.181+.819*smoothstep(-.59,-.03,ray.y));
+   #ifndef ECONOMY
+     float nearProbe=(1.-smoothstep(3.12,7.81,length(vPos-around.xyz)))*around.w;
+     useChart*=1.-.896*nearProbe;
+   #endif
+   if(useChart<.022)return fallback;
+   vec3 nearby=streetImage(ray,d,fallback,source.xz);
+   return mix(fallback,nearby,useChart);
+}
+#endif
+`
 export const carReturn=`
 uniform highp samplerCube streetCube;
 uniform vec4 around;

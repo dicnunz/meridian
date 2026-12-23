@@ -79,8 +79,16 @@ vec3 oppositeFace(int id,vec3 p,vec3 ray,float t,float d,vec3 sky){
   vec3 tint=mix(lit(colours)*(1.-.34*ledge),lit(windows)+glow,glass);
   return tint;
 }
-vec3 oppositeSide(vec3 ray,float d,vec3 sky){
-#ifdef ECONOMY
+vec3 streetImage(vec3 ray,float d,vec3 sky,vec2 source){
+#ifdef COACHWORK
+  #ifdef ECONOMY
+  const float cover=10.37,reach=46.;
+  const int span=7;
+  #else
+  const float cover=17.34,reach=73.;
+  const int span=10;
+  #endif
+#elif defined(ECONOMY)
   const float cover=47.;
   const float reach=61.;
   const int span=9;
@@ -89,15 +97,21 @@ vec3 oppositeSide(vec3 ray,float d,vec3 sky){
   const float reach=143.;
   const int span=18;
 #endif
-  if(streetOrigin.w<.5||oppositeGlass<.001||d>cover||abs(ray.y)>.968)return sky;
+  if(oppositeGlass<.001||d>cover||abs(ray.y)>.968)return sky;
+  #ifdef COACHWORK
+  if(streetOrigin.w<.5&&autoCount==0)return sky;
+  #else
+  if(streetOrigin.w<.5)return sky;
+  #endif
   vec2 radial=vec2(vPos.x,R-eye.y-vPos.y);
   float radius=length(radial);
   float angle=atan(radial.x,radial.y);
-  vec3 p=vec3((eye.x-streetOrigin.x)+R*angle,R-radius,(eye.z-streetOrigin.y)+vPos.z);
+  vec3 rel=vec3(R*angle,R-eye.y-radius,vPos.z);
+  vec3 p=vec3(eye.x-streetOrigin.x,eye.y,eye.z-streetOrigin.y)+rel;
   vec2 ca=radial.yx/max(.01,radius);
   vec3 projected=vec3(dot(ray.xy,ca),dot(ray.xy,vec2(-ca.y,ca.x)),ray.z);
   vec3 direction=avoidZero(projected/max(.001,length(projected.xz)));
-  float size=streetOrigin.z;
+  float size=max(.1,streetOrigin.z);
   vec2 address=p.xz/size+64.;
   ivec2 cell=ivec2(floor(address));
   ivec2 march=ivec2(sign(direction.xz));
@@ -106,7 +120,7 @@ vec3 oppositeSide(vec3 ray,float d,vec3 sky){
   int selected=0;
   float best=reach;
   int skip=0;
-  for(int k=0;k<span;k++){
+  if(streetOrigin.w>.5)for(int k=0;k<span;k++){
     if(min(cell.x,cell.y)<0||max(cell.x,cell.y)>=128)break;
     vec4 tile=texelFetch(streetIndex,cell,0);
     if(tile.x>.5){
@@ -129,12 +143,17 @@ vec3 oppositeSide(vec3 ray,float d,vec3 sky){
   }
   vec3 neighbour=sky;
   if(selected!=0)neighbour=oppositeFace(selected,p,direction,best,d,sky);
-#ifndef ECONOMY
+#if !defined(ECONOMY) || defined(COACHWORK)
   if(autoCount>0 && d<39. && coachGlass>.5){
-    float pass=min(best,57.);
-    vec3 vehicles=coachMirror(p,direction,pass,neighbour,sky);
-    if(pass<min(best,57.)){
-      float activeView=(1.-smoothstep(37.,57.,pass))*(1.-smoothstep(23.,39.,d));
+    #ifdef COACHWORK
+      const float limit=22.67,fade=13.6;
+    #else
+      const float limit=57.,fade=37.;
+    #endif
+    float pass=min(best,limit);
+    vec3 vehicles=coachMirror(rel,direction,pass,neighbour,sky,source);
+    if(pass<min(best,limit)){
+      float activeView=(1.-smoothstep(fade,limit,pass))*(1.-smoothstep(23.,39.,d));
       neighbour=mix(neighbour,vehicles,activeView);
       best=pass;
     }
@@ -144,4 +163,7 @@ vec3 oppositeSide(vec3 ray,float d,vec3 sky){
   float weight=adjacent*(1.-smoothstep(cover*.593,cover,d));
   return mix(sky,neighbour,.904*weight*oppositeGlass);
 }
+#ifndef COACHWORK
+vec3 oppositeSide(vec3 ray,float d,vec3 sky){return streetImage(ray,d,sky,vec2(0.));}
+#endif
 `

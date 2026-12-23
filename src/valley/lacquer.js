@@ -1,4 +1,4 @@
-import { carReturn } from '../motors/clearcoat.js'
+import { carReturn, coachwork } from '../motors/clearcoat.js'
 import { clearCoat } from '../chrome.js'
 import { turningMetal } from '../motors/rubber.js'
 import { creases, paintLoss } from '../motors/beaten.js'
@@ -177,6 +177,9 @@ export const coating =
   clearCoat +
   carReturn +
   turningMetal +
+  '\n#define WHEEL_TRANSFER\n' +
+  coachwork +
+  '\n#undef WHEEL_TRANSFER\n' +
   paintLoss +
   `
     varying vec4 vc;
@@ -193,6 +196,7 @@ export const coating =
       uniform vec2 issueCode;
       uniform float indicator;
       uniform float inCoach;
+      uniform vec3 motorCentre;
     #endif
     uniform sampler2D transfers;
     #ifndef PLATOON
@@ -288,6 +292,11 @@ export const coating =
         probe.xz+=.12*vec2(sin(world.x*.416+world.z*.188),cos(world.z*.31+world.x*.213));
         probe=normalize(probe);
         vec3 paint=movingImage(reflection,probe,rough,glass);
+        #ifndef PLATOON
+          if(id==50.||id==51.||chrome||id==59.){
+            paint=reflectedTraffic(motorCentre,reflection,paint,d,glass?.913:chrome?.84:.632);
+          }
+        #endif
         float heat=max(.0,dot(reflection,sun));
         float glint=solarVisibility*pow(heat,glass?467.:chrome?91.:184.);
         float sheen=glass?.398+.497*angle:chrome?.572+.32*angle:id==59.?.274+.45*angle:.105+.52*angle;

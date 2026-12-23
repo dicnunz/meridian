@@ -1,7 +1,7 @@
 import { returnedRay } from './mirror.js'
 import { lightInCabin } from './sun.js'
 import { clearCoat } from '../../chrome.js'
-import { carReturn } from '../clearcoat.js'
+import { carReturn, coachwork } from '../clearcoat.js'
 import { articulation } from './sweep.js'
 import { swingIn } from './hinge.js'
 import { creases, paintLoss } from '../beaten.js'
@@ -53,6 +53,7 @@ export const upholstery = `
 ${lightInCabin}
 ${clearCoat}
 ${carReturn}
+${coachwork}
 ${dent(paintLoss)}
 varying vec4 vc;
 varying vec2 st;
@@ -157,7 +158,7 @@ vec3 rearReflect(float id,vec2 image,float ao,vec3 local,vec3 normal){
 }
 vec3 carPaint(vec3 p,vec3 r,vec3 n,float litSun,float front){
  float shade=.451+.549*litSun;
- vec3 env=movingImage(r,r,.904,false)*shade;
+ vec3 env=reflectedTraffic(vec3(0.),r,movingImage(r,r,.904,false),length(vPos),.81)*shade;
  float clear=.123+.511*pow(1.-front,4.)+.091*coatGauge.x;
  float grit=noise(p.xz*817.);
  float footprint=length(fwidth(p.xz))*.63;

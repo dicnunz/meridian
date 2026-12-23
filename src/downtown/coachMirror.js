@@ -3,8 +3,10 @@
 // sample instead of re-projecting the front buffer.
 export const mirrorFleet = `
 uniform vec4 roadReflect[12];  // paint, model * 2 + half width, signed half length and height
-#ifndef ECONOMY
+#if !defined(ECONOMY) || defined(COACHWORK)
+#ifndef WHEEL_TRANSFER
 uniform sampler2D registry;
+#endif
 vec2 motorBound(vec3 q,vec3 inv,vec3 r){
  vec3 mid=-q*inv;
  vec3 radius=abs(inv)*r;
@@ -20,17 +22,20 @@ void cutCoach(inout vec2 time,float start,float dt){
 float firstVisible(vec2 limits){
  return limits.x<limits.y && limits.x>.087 ? limits.x : 1.e5;
 }
-vec3 coachMirror(vec3 p,vec3 ray,inout float reach,vec3 other,vec3 sky){
+vec3 coachMirror(vec3 p,vec3 ray,inout float reach,vec3 other,vec3 sky,vec2 source){
   vec3 hit=vec3(0.);
   float material=0.;
   int n=-1;
-  p.xz-=eye.xz-streetOrigin.xy;
-  p.y-=eye.y;
   for(int i=0;i<12;i++){
     if(i>=autoCount)break;
     vec4 body=roadReflect[i];
     body.y=mod(body.y,2.);
     vec4 pose=autoPose[i];
+    #ifdef COACHWORK
+    // A wing must not reflect its own simplified motor a second time.
+    vec2 own=pose.xy-source;
+    if(dot(own,own)<1.72)continue;
+    #endif
     vec2 q=p.xz-pose.xy;
     float at=-dot(ray.xz,q);
     float limit=abs(body.z)+.44;
