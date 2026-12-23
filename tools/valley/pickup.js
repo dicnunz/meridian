@@ -1,5 +1,6 @@
 import {instruments} from '../../src/valley/audio/stock.js'
 import {audioFrames} from '../../src/valley/audio/table.js'
+import {aviaryEar} from '../../src/valley/audio/canopy.js'
 import {waterEar} from '../../src/valley/audio/shore.js'
 import {airTape,atmosphere} from '../../src/valley/audio/air.js'
 import {switches} from '../../src/valley/audio/contact.js'
@@ -39,6 +40,7 @@ window.takeSound=async ({sampleRate,plan,rate,stride,contacts,summary})=>{
  const arrivals=[]
  const kit=instruments(ctx,audioFrames())
  const shore=waterEar(ctx,lake,kit,a=>arrivals.push(a))
+ const canopy=aviaryEar(ctx,air,kit,a=>arrivals.push(a))
  let drive=null,n=0,k=0,q=0
  const ear={x:0,y:0,z:0}
  const p={mode:'walk',rainLevel:0,roadWater:0,weatherCode:plan.weather,storm:0}
@@ -59,6 +61,7 @@ window.takeSound=async ({sampleRate,plan,rate,stride,contacts,summary})=>{
    drive=stage(t,time,ear,yaw)
    const climate=ambient(t,time,p,ear)
    shore(t,time,p,ear,climate)
+   canopy(t,time,p,ear,climate,1,false)
    if(i%rate===0)gauges.push([i/rate,...drive])
    while(k<contacts.length&&time>=contacts[k].time){
      const c=contacts[k++]

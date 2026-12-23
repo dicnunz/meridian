@@ -34,6 +34,11 @@ export function circuit(t, phase, x, z, r, w, y, vertical) {
     -bank,
   ]
 }
+// The lake sound field uses these same nine moving sources.
+export function pierFlight(i,k,t){
+  const {x,z,u,v}=piers[i]
+  return circuit(t,1.482*k+i,x+u*88,z+v*88,29+3*k,.193-k*.0047,4.8+.37*k,2.287)
+}
 export function flock() {
   const routes = new Map()
   const startled = new Map()
@@ -79,6 +84,7 @@ export function flock() {
       if (!q && d < startle && p.mode !== 'rail') {
         q = { start: t, end: t + period }
         startled.set(id, q)
+        p.flightNoise = {key:id,type,x,y,z,at:t}
       }
       const seed = id * 0.746
       if (!q) {
@@ -136,16 +142,7 @@ export function flock() {
         local(i * 32 + k, 0, px, 1.636, pz, Math.atan2(-side * v, side * u), 1.07 + 0.124 * hash(k, 3))
       }
       for (let k = 0; k < 9; k++) {
-        const path = circuit(
-          t,
-          1.482 * k + i,
-          x + u * 88,
-          z + v * 88,
-          29 + 3 * k,
-          0.193 - k * 0.0047,
-          4.8 + 0.37 * k,
-          2.287,
-        )
+        const path = pierFlight(i, k, t)
         put(
           0,
           ...path,

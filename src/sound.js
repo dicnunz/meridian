@@ -32,7 +32,8 @@ import {switches} from './valley/audio/contact.js'
 import {airTape,atmosphere} from './valley/audio/air.js'
 import {stock} from './valley/audio/stock.js'
 import {waterEar} from './valley/audio/shore.js'
-let moorings
+import {aviaryEar} from './valley/audio/canopy.js'
+let moorings, canopy
 let snap, footBus, arcade, hollis, passers, intake, soundstage
 import { balloonAudio } from './capstan.js'
 import { launchSound } from './launchSound.js'
@@ -145,6 +146,7 @@ export function toggle(unlocked) {
     air = atmosphere(ctx, master, bursts)
     stock(ctx).then(kit=>{
       moorings=waterEar(ctx,master,kit)
+      canopy=aviaryEar(ctx,master,kit)
     }).catch(error=>console.warn('Lake audio',error))
     stereo = houseMusic(ctx, master, bursts)
     footBus = ctx.createGain()
@@ -363,6 +365,7 @@ export function ambience(time, weather, day, ear = p) {
     intake?.(ctx?.currentTime ?? 0, time, null, 0)
     bySea?.(null, p)
     moorings?.(ctx.currentTime,time,null)
+    canopy?.(ctx.currentTime,time,null)
     spouts?.(p, ctx?.currentTime ?? 0, null)
     p.resultBell = null
     jazzPlayer?.(null, time)
@@ -513,6 +516,7 @@ export function ambience(time, weather, day, ear = p) {
   if (p.stock?.distance < 28 && t > bellow && !indoors && !driving && !inFlight) lowing(t, p.stock, day)
   const climate = air(t, time, p, ear)
   moorings?.(t,time,p,ear,climate)
+  canopy?.(t,time,p,ear,climate,day,rainy(weather))
   const outside = !p.dive && !p.pod && !orbital
   if (p.thunder && !thunder) thunder = soundStorm(ctx, master, bursts)
   if (thunder) thunder(p, t, outside, indoors || driving || inRail)
@@ -665,43 +669,9 @@ export function ambience(time, weather, day, ear = p) {
       )
     }
   }
-  if (t > chirp && day < 0.25 && !rainy(weather) && !p.street && !p.wet && !indoors && p.mode === 'walk') {
-    chirp = t + 1.7 + Math.random() * 2.9
-    const pan = ctx.createStereoPanner()
-    pan.pan.value = Math.random() * 1.8 - 0.9
-    pan.connect(master)
-    const pitch = 3650 + Math.random() * 580
-    for (let i = 0; i < 4; i++) {
-      const a = t + i * 0.192
-      const { o, g } = oscillator(pitch, 0, 'sine', pan)
-      for (let j = 0; j < 3; j++) {
-        let v = a + j * 0.034
-        g.gain.setValueAtTime(0, v)
-        g.gain.linearRampToValueAtTime(0.009, v + 0.012)
-        g.gain.linearRampToValueAtTime(0, v + 0.029)
-      }
-      o.stop(a + 0.12)
-      if (i === 3) o.onended = () => pan.disconnect()
-    }
-  }
-  if (t > chirp && day > 0.3 && !rainy(weather) && p.mode === 'walk' && !indoors && !p.wet) {
-    chirp = t + 3 + Math.random() * 9
-    if (p.dove) return doveCall(ctx, master, ear, p.yaw, p.dove, t)
-    const pan = ctx.createStereoPanner()
-    pan.pan.value = Math.random() * 2 - 1
-    pan.connect(master)
-    for (let j = 0; j < 3; j++) {
-      let { o, g } = oscillator(2130 + Math.random() * 620, 0, 'sine', pan),
-        a = t + j * 0.23
-      g.gain.setValueAtTime(0, a)
-      g.gain.linearRampToValueAtTime(0.026, a + 0.045)
-      g.gain.linearRampToValueAtTime(0, a + 0.16)
-      o.frequency.setValueAtTime(2640, a)
-      o.frequency.linearRampToValueAtTime(3150 + j * 200, a + 0.06)
-      o.frequency.linearRampToValueAtTime(2170, a + 0.16)
-      o.stop(a + 0.2)
-      if (j === 2) o.onended = () => pan.disconnect()
-    }
+  if (p.dove && t>chirp && day>.3 && !rainy(weather) && p.mode==='walk' && !indoors && !p.wet) {
+    chirp = t + 3 + Math.random()*9
+    doveCall(ctx, master, ear, p.yaw, p.dove, t)
   }
 }
 
