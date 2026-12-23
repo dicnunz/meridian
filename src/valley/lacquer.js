@@ -24,6 +24,8 @@ export const moving =
       uniform vec3 motorCentre;
       uniform vec4 chassisLoad;
       uniform vec4 doorMotion;
+      uniform vec3 coachRail[42];
+      uniform vec4 coachArm,coachPath,coachPhase;
       uniform vec2 pixels;
     #endif
     varying vec4 vc;
@@ -140,6 +142,18 @@ export const moving =
          n=basis*vec3(rot*axis.xy,axis.z);
       }
       #endif
+      #ifndef PLATOON
+      if(castingId>=162. && castingId<166.){
+         vc.a=castingId>=164.?121.:60.;
+         if(coachPath.w>.0){
+           int index=int(round(st.x*20.))+(mod(castingId,2.)>.5?21:0);
+           q+=coachRail[index]+st.y*.02*vec3(coachArm.z,coachArm.xy*coachArm.w);
+           vec3 axis=vec3(.0,-coachArm.y,coachArm.x);
+           float u=coachPhase.w;
+           n=n*cos(u)-cross(axis,n)*sin(u)+axis*dot(axis,n)*(1.-cos(u));
+         }
+      }
+      #endif
       vc.a=floor(vc.a+.5)+.31*occluded;
       local=q;
       #ifndef PLATOON
@@ -210,6 +224,7 @@ export const coating =
       uniform vec2 issueCode;
       uniform float indicator;
       uniform float inCoach;
+      uniform vec4 coachArm,coachPath,coachPhase;
       uniform vec3 motorCentre;
     #endif
     uniform sampler2D transfers;
@@ -425,6 +440,24 @@ export const coating =
         }
         if(wet>.0&&d<8.){
           vec4 water=lacquerDrops(local,dir,n,d,issueCode.x+issueCode.y*.731,solarVisibility);
+          #if defined(WINDSCREEN) && !defined(PLATOON)
+          if(id==51. && st.x>=1.99 && coachPath.w>.0 && water.a>.001){
+            float rise=dot(local.yz,coachArm.xy)-coachPath.x;
+            for(int i=0;i<2;i++){
+               float dx=(i==0?coachPath.y:coachPath.z)-local.x;
+               float reach=(i==0?coachPath.w:coachPhase.x);
+               if(dx<.01)continue;
+               float radius=length(vec2(dx,rise));
+               float sector=atan(rise,dx);
+               float span=min(min(radius-.35*reach,reach-radius),min(sector-.029,1.225-sector)*radius);
+               if(span<-.004)continue;
+               float contact=acos(1.-2.*pow(clamp((sector-.029)/1.196,.0,1.),.85470085));
+               float last=min(mod(coachPhase.y-contact,6.283185),mod(coachPhase.y+contact,6.283185));
+               float age=last/max(2.5,coachPhase.z);
+               water.a*=mix(1.,.029+.472*smoothstep(.0,1.42,age),smoothstep(-.004,.005,span));
+            }
+          }
+          #endif
           c*=1.-water.a;
           emission=mix(emission,water.rgb,water.a);
           if(glass)alpha+=water.a*(1.-alpha)*.72;

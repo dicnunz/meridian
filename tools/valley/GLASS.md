@@ -27,3 +27,12 @@ For the interior and wing mirrors, the viewer's movement relative to a piece of 
 * `node tools/valley/returnProof.js` transfers all eight geometry packets and walks a bundle of rays over each screen from three driving postures.
 * `node tools/valley/rearProof.js` checks the projection against independent survey points and 24-bit quantised depths across frame intervals and camera cuts. The precision bound is for fixed points at known depth. The presentation intentionally limits measured translation near cars.
 * The `laminate` studio test overlays a control in which reflection rays miss the dashboard. Each cockpit uses the same windscreen, exposure, time, sky and road for both renders. The `rolling` test records each use of the intermediate rear projection.
+
+## Looking in from the street
+
+Each full-detail body owns two outer wiper blades with flexible pressure strips. In the player's car the phase follows the cabin motor through a camera cut. Other moving cars have individual offsets. Empty vehicles park both arms. At each sample the lip sits on a triangle of the extended windscreen, sampled after the wheel station adjustment. Exterior droplets use the time since the most recent pass as a statistical approximation to the fluid in the cockpit. The mount for the centre mirror, the outer housing and the heater lines on rear glass are part of the car too.
+
+The fallback reflection map contains eight pairs of local surveys made at midday and after dark. Nearby street facades and traffic are projected separately. The panorama cannot capture motion or the precise view from every vehicle. To re-survey after changing the environment, build first and run `node tools/probes.js`, then rebuild. Each panorama uses six square views at one instant, with actors, lens effects and the exterior of the player's car omitted. The atlas generator checks all sixteen locations and times before packing the file.
+
+* `node tools/valley/pinion.js` measures clearances and motion from packed bodies and glass.
+* The studio audit `linkage` crops the rendered driving view, records the uniforms in each vehicle draw and checks for a full stroke, continuity through the cut and a return to rest after rain.

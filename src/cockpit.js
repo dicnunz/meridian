@@ -179,6 +179,13 @@ export function cockpit() {
     glass.visible = inside && !open
     if (!inside && wind.rainFilm.value) light.release()
     for (const wiper of wipers) wiper.visible = inside && !open
+    const rain = p.rainLevel ?? (rainy(weather) ? 1 : 0)
+    let sweepAngle=0
+    if (inside || p.mode==='drive') {
+      sweepAngle=drive.drive(t,rain,p.v)
+      p.bladePhase=drive.phase
+      p.bladeRate=drive.rate
+    }
     if (!active) {
       hold(false)
       return
@@ -212,15 +219,11 @@ export function cockpit() {
     pointer(0, tach)
     pointer(1, kph)
     U.binnacle.value.set(tach, kph, hour, p.model)
-    const rain = p.rainLevel ?? (rainy(weather) ? 1 : 0)
-    const sweepAngle = drive.drive(t, rain, p.v)
     const c = Math.cos(sweepAngle), s = Math.sin(sweepAngle)
     const { y0, y1, z0, z1, w0, w1, span } = dimensions
     U.bladeBed.value.set(y0, y1-y0, z0, z1-z0).multiplyScalar(.001)
     U.bladeBow.value.set(.001*w0, .001*w1, c, s)
     wind.bladeMotor.value.set(drive.rate, drive.phase < Math.PI ? 1 : -1, c, s)
-    p.bladePhase = drive.phase
-    p.bladeRate = drive.rate
     for (const wiper of wipers) local(wiper, 0, 0, 0)
     U.paneFit.value.set(drive.phase, span * .001, rain, clamp(Math.abs(p.v) * 0.023))
     local(glass, 0, 0, 0)

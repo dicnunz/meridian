@@ -1,3 +1,4 @@
+import { outsideWipers, insideReturn } from './rainRack.js'
 import { shut } from './shut.js'
 import {
   sin,
@@ -52,6 +53,16 @@ function aperture(d, at, flank, front, limits, edges, point, centre, chrome) {
   const sheets = fine ? G : B
   const origin = sheets.uv.length
   sheets.patch(H, rows, (u, v) => pane(u, v), flank ? 0x586774 : 0x70858f, glass)
+  if (fine && front) {
+    // Projected front-glass coordinates are retained for the exterior
+    // linkage. The rear heater uses the negative U range.
+    for (let j = 0; j < rows.length; j++)
+      for (let i = 0; i <= H; i++) {
+        const index = origin + 2 * (j * (H + 1) + i)
+        sheets.uv[index] = 2 + i / H
+        sheets.uv[index + 1] = rows[j]
+      }
+  }
   if (fine && !flank && !front && !utility) {
     // This pane carries a printed demister. Preserve true normalised
     // position on even the nonuniform rows at the curved perimeter.
@@ -140,22 +151,16 @@ function aperture(d, at, flank, front, limits, edges, point, centre, chrome) {
     // Quarter at the A pillar is an opaque inner casting for the mirror.
     B.patch(3, 1, (t, v) => pane(mix(0.875 + 0.085 * v, 0.999, t), 0.016 + 0.259 * v, 0.0048), rubber, 60)
   } else if (fine) {
-    if (front || d.wagon) {
-      for (const s of front ? sides : [1]) {
-        const home = front ? (s > 0 ? 0.476 : 0.121) : 0.247
-        const foot = front ? 0.078 : 0.141
-        const interval = front ? 0.353 : 0.49
-        const anchor = pane(home + interval * 0.008, foot, 0.008)
-        const hinge = pane(home + interval * 0.463, foot + 0.041, 0.023)
-        B.rod(anchor, hinge, 0.0072, rubber, 0, 6)
-        B.rod(pane(home, foot, 0.003), anchor, 0.014, trim, 0, 6)
-        const arm = seq(9).map((t) =>
-          pane(home + interval * t, foot + 0.023 + 0.016 * t + 0.009 * sin(t * PI), 0.014),
-        )
-        bead(B, arm, 0.0081, rubber, 60, 5)
-      }
-      // Interior mirror foot and the frit shadow at the top edge.
-      if (front) B.patch(3, 3, (u, v) => pane(0.463 + 0.074 * u, 0.808 + 0.167 * v, 0.0019), 0x10151a)
+    if (front) {
+      outsideWipers(B, d.variant, rows, H, pane)
+      insideReturn(B, pane, high, d.lux)
+    } else if (d.wagon) {
+      const anchor = pane(0.251, 0.141, 0.007)
+      const hinge = pane(0.475, 0.166, 0.023)
+      B.rod(anchor, hinge, 0.0065, rubber, 0, 7)
+      B.rod(pane(0.251, 0.141, 0.0007), anchor, 0.014, trim, 0, 6)
+      const arm = seq(16).map((t) => pane(0.247 + 0.49 * t, 0.164 + 0.016 * t + 0.009 * sin(t * PI), 0.009))
+      bead(B, arm, 0.006, rubber, 60, 6)
     }
   }
   return pane

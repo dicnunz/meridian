@@ -83,6 +83,8 @@ function motorPool(mat) {
     obj.userData.rigidRadius = shape.radius || 3.3
     obj.userData.wheels.set(Math.cos(spin), Math.sin(spin), parked ? -1 : brake ? 1 : 0)
     obj.userData.roadColour = id
+    obj.userData.wiperModel = !build && tier===2 ? type : null
+    obj.userData.wiperPhase = undefined
     obj.userData.colour(id)
     obj.userData.serial = 60000000
     obj.userData.load = null
@@ -249,6 +251,8 @@ export function life(cast) {
       else {
         driver = body
         body.userData.load = p.dynamics
+        body.userData.wiperPhase = p.bladePhase
+        body.userData.wiperRate = p.bladeRate
         body.userData.dents = p.dents
       }
       body.userData.inCoach = rider && p.driveCam === 2
