@@ -23,12 +23,15 @@ node tools/valley/marine/trim.js
 node tools/valley/marine/return.js
 node tools/valley/marine.js
 node tools/valley/slipTrial.js
+node tools/valley/slipKeys.js
 node tools/valley/pilings.js
 node tools/valley/underWay.js
 node tools/valley/marine/render.js qa/works/tmp/port 960
 ```
 
 The isolated inspector loads the same skin and hair assets as the main pass. To inspect the pilot from an external camera pass `'{"seated":{"power":14,"pitch":-0.18,"linked":true,"outside":true,"angle":[97.8,1.877,-25843.07],"target":[95.422,1.182,-25842.129],"fov":37}}'` as a JSON argument after the width and scan level `1`.
+
+`slipKeys` sends browser events to the normal controls on the walk from the hall to the pier. It boards, changes camera, moors, boards again, accelerates into a port turn and stops. The Studio request `{"audit":"slipRoute","full":true}` repeats the walk on the full release with the production renderer and keeps the pictures.
 
 The sill test projects the gangway and both piers onto the contact boxes using the source vertices plus closely spaced samples along the edges of larger triangles. It also checks the rails and walking surfaces. Boat contacts include 44 mm of fender space on each box.
 
