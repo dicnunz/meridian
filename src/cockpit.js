@@ -26,14 +26,10 @@ const body = new T.Vector3()
 const posture = new T.Vector3()
 // Driver view in the same road-relative frame as the drawn motorist.
 // Induce small, damped displacements under hard turning or braking.
-function sit(p, d, attitude) {
+function sit(p, d, attitude, sight) {
   const w = p.cruise ? null : p.dynamics
-  const load = clamp(w?.ax || 0, -12, 9)
   const heave = w?.heaveLoad || 0
-  const applied = clamp(w?.ay || 0, -13, 13)
-  posture
-    .set(0.0027 * applied, 0.0034 * load * 0.12 - 0.475 * heave, -0.0037 * load)
-    .applyQuaternion(attitude)
+  posture.set(-sight.x, -sight.y, -sight.z).applyQuaternion(attitude)
   U.pilotEye.value.fromArray(d.eye)
   body.set(-d.eye[0], d.eye[1] - 1.51 - chassis[p.model][5] + heave, -d.eye[2]).applyQuaternion(attitude)
   U.eye.value.add(body).sub(posture)
@@ -172,7 +168,7 @@ export function cockpit() {
     const p = g.dialFace(s)(0, 0, 0)
     local(needles[j], p[0] * 0.001, p[1] * 0.001, p[2] * 0.001, g.pitch, arc(value), -g.toe * s)
   }
-  return (p, hour, t, pitch, weather) => {
+  return (p, hour, t, pitch, weather, sight) => {
     const step = p.carStep
     const open = !!step?.outside && !step.chase
     const active = step ? !step.chase : p.mode === 'drive' && p.driveCam < 2
@@ -198,10 +194,10 @@ export function cockpit() {
     } else {
       gate.set(0, 0, 1, 0)
       q.setFromEuler(euler.set(pitch, -p.heading, p.roll * 0.81, 'YXZ'))
-      if (inside) sit(p, dimensions, q)
+      if (inside) sit(p, dimensions, q, sight)
       else posture.set(0, 0, 0)
     }
-    hold(inside && !open, q, p.steer, p.switchFoot, p.pressGas, posture, step)
+    hold(inside && !open, q, p.steer, p.switchFoot, p.pressGas, posture, step, sight)
     srgb(U.lacquer.value, autoColours[p.paint])
     marks(p)
     local(lid, inside ? 0 : -0.392, inside ? 0 : -0.366, inside ? 0 : 0.177)

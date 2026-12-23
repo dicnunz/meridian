@@ -1,6 +1,7 @@
 // Suspension above the wheel plane. The floor and the dampers carry
 // different parts of the car. High-frequency travel stays with the tyres,
 // while long changes in grade and brake dive reach the driver's seat.
+import { seatLoad } from './occupant.js'
 const { abs, sin, cos, min, max, exp, ceil } = Math
 const clamp = (v, a, b) => min(b, max(a, v))
 const to = (x, y, w, dt) => x + (y - x) * (1 - exp(-w * dt))
@@ -14,6 +15,7 @@ export function ride(p, w, dt, softness) {
   const bump = shaking * ((0.00094 + 0.0078 * ground) * small + 0.0167 * ground * shoulder)
   if (w.terrainY == null || abs(p.y - w.terrainY) > 1.86) {
     w.terrainY = p.y
+    w.occupant.vy = w.occupant.lift = 0
     w.springSpeed = w.heave = 0
     w.bank = w.cross
     w.horizon = w.grade
@@ -47,5 +49,7 @@ export function ride(p, w, dt, softness) {
   const limit = min(1, 0.14 / (0.0001 + 1.38 * abs(pitch) + 0.8 * abs(lean) + max(0, -w.heave)))
   w.bodyPitch = pitch * limit
   w.bodyLean = lean * limit
+  const last = w.heaveLoad || 0
   w.heaveLoad = w.heave * limit
+  for (let j = 0; j < n; j++) seatLoad(w.occupant, last + ((j + 1) / n) * (w.heaveLoad - last), h)
 }

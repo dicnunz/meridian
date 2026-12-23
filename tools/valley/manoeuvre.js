@@ -8,6 +8,7 @@ import { shoreline as base } from '../../src/works/bounds.js'
 export async function audit(page, o = {}) {
   const { car = 'visitor', hz = 60, scale = 1, dir = 'drive', steps = [], settings = {}, start = null } = o
   if (!/^[-_0-9a-z]+$/i.test(dir)) throw Error('Bad path')
+  await page.emulateMedia({ reducedMotion: o.reduced ? 'reduce' : 'no-preference' })
   const path = 'qa/' + dir
   mkdirSync(path, { recursive: true })
   await page.evaluate(
@@ -168,6 +169,23 @@ export async function audit(page, o = {}) {
                 }
               : null,
           heading: f(p.heading),
+          occupant: w.occupant
+            ? Object.fromEntries(Object.entries(w.occupant).map(([k, v]) => [k, f(v)]))
+            : undefined,
+          seat:
+            label && p.driveCam === 0
+              ? (() => {
+                  const dash = check.scene.children.find((m) => m.userData.piece === 'dashboard')
+                  if (!dash?.visible) return
+                  const rotation = dash.quaternion.clone().invert()
+                  const offset = dash.position.clone().applyQuaternion(rotation).negate()
+                  return {
+                    pose: offset.toArray().map(f),
+                    eye: check.U.eye.value.toArray().map(f),
+                    rear: check.U.rearGuide?.value.z,
+                  }
+                })()
+              : undefined,
           vel: f(p.v),
           slide: f(w.lateral),
           yawRate: f(w.yawRate),
@@ -247,6 +265,10 @@ export async function audit(page, o = {}) {
       { n, key, hz, label, S: base, o, modify },
     )
     assert([sample.x, sample.z, sample.heading, sample.vel].every(Number.isFinite))
+    if (sample.seat) {
+      assert([...sample.seat.pose, ...sample.seat.eye].every(Number.isFinite))
+      if (o.reduced) assert(sample.seat.pose.every((v) => v === 0))
+    }
     if (sample.orbit)
       assert(Object.values(sample.orbit).every(Number.isFinite), JSON.stringify(sample.orbit))
     if (label) writeFileSync(path + '/' + label + '.jpg', Buffer.from(image, 'base64'))

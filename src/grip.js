@@ -13,7 +13,7 @@ const target = new T.Vector3(),
   shoulder = new T.Vector3(),
   pole = new T.Vector3()
 const lengths = [0.319, 0.31]
-export function driverPose(m, side, steer, grip = 1) {
+export function driverPose(m, side, steer, grip = 1, sight = null) {
   const roll = side * 0.509 - 1.21 * steer
   turn.makeRotationZ(roll)
   joint.makeScale(side, 1, 1).setPosition(side * rimRadius, 0, 0)
@@ -32,6 +32,13 @@ export function driverPose(m, side, steer, grip = 1) {
   }
   target.set(...wrist).applyMatrix4(m[0])
   shoulder.set(0.223 * side, -0.204, 0.049)
+  // Torso follows the load, hands remain on the rim. Move both
+  // shoulders together before solving the elbow and wrist anew.
+  if (sight) {
+    shoulder.x += sight.x * 0.609
+    shoulder.y += sight.y * 0.614
+    shoulder.z += sight.z * 0.582
+  }
   const d = shoulder.distanceTo(target)
   const limit = lengths[0] + lengths[1] - 0.015
   if (d > limit) shoulder.lerp(target, 1 - limit / d)

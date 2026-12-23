@@ -1,6 +1,7 @@
 // A planar two-axle model. The longitudinal and lateral speeds live in
 // the rotating frame at the centre of mass. The draw coordinates describe
 // the middle of the wheelbase. Heading increases to the driver's right.
+import { occupant, restrain, shoulderLoad } from './occupant.js'
 import { fleet } from './tuning.js'
 import { engine, gears } from './transmission.js'
 const { sin, cos, atan2, atan, abs, sign, min, max, exp, sqrt, tan, tanh, ceil } = Math
@@ -23,6 +24,7 @@ export function newDrive(p) {
   while (gear < 6 && a.ratio * speed * gears[gear] > 0.81 * a.limit) gear++
   return (p.dynamics = {
     model: p.model,
+    occupant: occupant(),
     source: p.borrow?.id,
     last: p.now,
     dir: p.v < -0.13 ? -1 : 1,
@@ -96,6 +98,7 @@ export function impulse(p, x, z, angular) {
   velocity(p, w)
 }
 export function rockBody(w, dv, dl, now) {
+  restrain(w.occupant, dv, dl)
   w.pitchRate += clamp(dv * 0.047, -0.59, 0.59)
   w.leanRate += clamp(dl * 0.067, -0.86, 0.86)
   w.impact = max(w.impact, min(1, (dv * dv + dl * dl) * 0.019))
@@ -263,6 +266,7 @@ function roll(h, a, w, ctrl, speed, pedal, brake, sport, dt, friction, grade, ro
   w.pitch += w.pitchRate * dt
   w.leanRate = settle(w.lean, w.leanRate, lean, 11.7 / a.softness, 0.729, dt)
   w.lean += w.leanRate * dt
+  shoulderLoad(w.occupant, w, speed, dt)
   w.impact *= exp(-dt * 3.854)
   return along
 }

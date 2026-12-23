@@ -45,3 +45,11 @@ Additional checks
 {"ao":true,"width":1024,"ss":1.4,"out":"fit","views":{"standing":{"pitch":-1.48},"stride":{"pitch":-1.34,"speed":3,"gait":0.49},"watch":{"local":14,"from":[0.214,0.057,0.184],"to":[0.032,-0.012,0.026],"fov":24},"grip":{"held":true,"parts":[27],"local":11,"from":[0.256,-0.22,0.416],"to":[0.02,-0.095,0],"fov":33}}}
 quit
 ```
+
+## At the wheel
+
+The suspension and the person sitting on it have different responses. Each control step integrates the upper body in the car's local frame. A hard stop loads the diagonal belt. Acceleration loads a stiffer backrest. Side support progressively stiffens, with both shoulders moving relative to the wheel. The two arms solve back to fixed points on the rim. The seat absorbs the onset of short vertical bumps. Collision impulses are in the local forward and lateral axes of the car, so a glancing hit, being struck from behind and braking have different effects.
+
+The driver looks a short way through a turn, returning to the player's own aim at the side window. These offsets never write to the heading, steering, aiming input or track of the car. A camera cut, boarding, cruise or leaving the seat removes them. The system preference for reduced motion removes the added head and shoulder response. The ordinary motion of the car remains visible.
+
+Run `node tools/valley/seatProof.js` for the simulated stop, impulse, grip and clip-plane checks over all eight vehicles, nine control cadences and 132 directions of contact. `node tools/valley/dynamics.js` checks the underlying drive. The studio's `manoeuvre` audit records the cockpit against the rendered eye and accepts `reduced` for system motion preferences. These are bounded motion cues. Neither the camera travel nor the model of occupant restraint predicts a real crash.

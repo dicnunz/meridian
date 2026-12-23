@@ -115,6 +115,8 @@ import { adaptation, movementClock, presentationScale, restPreview } from './qua
 import { airCamera } from './winch.js'
 import { aerostat } from './aerostat.js'
 import { aircraft } from './lark.js'
+import { controls, stepAmount } from './controls.js'
+import { driverView } from './motors/occupant.js'
 import { cockpit } from './cockpit.js'
 import { precipitation } from './weather.js'
 import { cloudDeck } from './vapour.js'
@@ -238,7 +240,9 @@ async function init() {
       stillId = lastPanel = ''
     }
   })
-  const localRotation = new THREE.Euler(),
+  const sight = {},
+    quietDrive = matchMedia('(prefers-reduced-motion: reduce)'),
+    localRotation = new THREE.Euler(),
     head = new THREE.Quaternion()
   let lastYaw = p.yaw,
     lastPitch = p.pitch,
@@ -516,10 +520,13 @@ async function init() {
     const slope = p.mode === 'tractor' ? tractor.slope : p.mode === 'drive' ? groundPitch() : 0
     const load = p.mode === 'drive' ? p.dynamics : null
     const suspension = load?.bodyPitch || 0
+    driverView(sight, p, quietDrive.matches ? 0 : stepAmount(controls.steps))
     if (p.mode === 'drive' || p.mode === 'tractor') {
       camera.rotation.set(slope + suspension * 0.731, -p.heading, p.roll * 0.81, 'YXZ')
       camera.quaternion.multiply(
-        head.setFromEuler(localRotation.set(p.pitch, p.heading - p.yaw, p.roll * 0.19, 'YXZ')),
+        head.setFromEuler(
+          localRotation.set(p.pitch + sight.nod, p.heading - p.yaw - sight.lead, p.roll * 0.19 + sight.roll, 'YXZ'),
+        ),
       )
     } else camera.rotation.set(p.pitch, -p.yaw, p.roll, 'YXZ')
     const fast = !aim && travelling(settings.scale === 'auto' ? scale : +settings.scale)
@@ -542,7 +549,7 @@ async function init() {
         }
         stepView(carStep, p, U.eye.value, camera)
       }
-      const dashboard = car(p, settings.hour, clock, slope + suspension, p.weatherCode)
+      const dashboard = car(p, settings.hour, clock, slope + suspension, p.weatherCode, sight)
       U.fast.value = fast
       town(p)
       cabin(p)
