@@ -28,7 +28,7 @@ The overlap test checks visible faces at the selected poses. The clearance test 
 
 Run `node tools/works/drape.js` to change the cut and drape of the cloth. The packed positions in `src/works/folds.js` are consumed directly by the game. The offline solver has a rotated backrest collider.
 
-Recompute the static lighting after changing the drawings or furnishings.
+Recompute the static lighting after changing the drawings or furnishings. The full bake also traces the directional field in REFLECTIONS.md.
 
 ```sh
 bash tools/works/bounce/solve.sh qa/works/tmp/wakeLight 18 3584 108 4
@@ -36,4 +36,4 @@ node tools/works/bounce/register.js qa/works/tmp/wakeLight
 npm run build
 ```
 
-Keep all three irradiance images and `src/works/sheet.js` together. The worker checks the packed chart against the geometry before uploading the buffers. The isolated lighting survey deliberately omits distant scenery. Verify the lake, sky, foliage and full postprocessing inside the built game.
+Keep the angular reflection image, all three irradiance images and `src/works/sheet.js` together. The worker checks the packed chart against the geometry before uploading the buffers. The isolated lighting survey deliberately omits distant scenery. Verify the lake, sky, foliage and full postprocessing inside the built game.

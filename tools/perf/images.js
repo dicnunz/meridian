@@ -38,6 +38,12 @@ for (const f of [
   'journeys.webp',
   'bridges.webp',
   'trials.webp',
+  'humus.webp',
+  'rosette.webp',
+  'underleaf.webp',
+  'cistern.webp',
+  'angular.webp',
+  'filemarks.webp',
 ])
   assert(!initialMap(f))
 const batch = Object.fromEntries(Array.from({ length: 119 }, (_, i) => ['t' + i + '.jpg', i]))

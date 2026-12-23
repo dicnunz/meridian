@@ -219,7 +219,12 @@ export class Casting {
      const na=shape(U),nb=shape(V)
      const s=circum*i/steps,t=circum*(i+1)/steps
      const y=(base+travel)/finish.repeat,h=ds/finish.repeat
-     const coords=flat?null:[[s,y],[t,y],[t,y+h],[s,y+h]]
+     // On a turned shoulder the finishing passes are circular. Keep
+     // the tool feed continuous from sector to sector around the rim.
+     const burnished=flat&&Math.min(a[1],b[1])>.029&&Math.min(a[1],b[1])>.441*Math.max(a[1],b[1])&&
+       (finish.id===M.steel.id||finish.id===M.brass.id||finish.id===M.bronze.id)
+     const inner=a[1]/finish.repeat,outer=b[1]/finish.repeat
+     const coords=burnished?[[s,inner],[t,inner],[t,outer],[s,outer]]:flat?null:[[s,y],[t,y],[t,y+h],[s,y+h]]
      this.face(ring(a,U),ring(a,V),ring(b,V),ring(b,U),finish,steps>8||flat?[na,nb,nb,na]:null,coords)
     }
     travel+=ds

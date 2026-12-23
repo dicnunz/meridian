@@ -588,6 +588,7 @@ void writeOut(const string& base){
  }
 }
 }
+#ifndef WATERWORKS_BVH
 int main(int argc,char** argv){
  if(argc<2)return 1;
  epoch=omp_get_wtime();
@@ -600,3 +601,4 @@ int main(int argc,char** argv){
  rtcReleaseScene(scene);rtcReleaseDevice(device);
  radiosity();writeOut(argv[1]);report("finished");
 }
+#endif

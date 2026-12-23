@@ -1,3 +1,4 @@
+import {enamelField} from './enamelField.js'
 import {rose,waterGlass} from './refraction.js'
 import {bedWidth,bedHeight} from './folio.js'
 import {porous} from './capillary.js'
@@ -784,6 +785,31 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
   r=mix(r,.062+.093*tex.a,level*.81);
   #endif
  }
+ #if !defined(SIDING) && !defined(POLISHED)
+ if(ink.z>.139&&distance<6.471){
+   // Chroma records the slope across a cut. Reflected scratches have
+   // the same footprint as the dulling at their edges, even on a very
+   // thin stem or with the camera flying through the room.
+   float repeat=code==${M.steel.id}?7.168:code==${M.brass.id}?2.412:
+                code==${M.bronze.id}?2.957:3.613;
+   float fade=(1.-smoothstep(3.48,6.469,distance))*mix(.617,1.,ink.z);
+   vec3 grain=textureGrad(worksScan,vec3(wTex.xy*repeat,27.),dx*repeat,dy*repeat).rgb;
+   float polish=dot(grain,vec3(.299,.587,.114))-.505;
+   vec2 slope=grain.rb-grain.gg;
+   float shine=lim(.32-1.674*polish);
+   float print=smoothstep(.052,.244,polish);
+   float scratch=smoothstep(.101,.38,dot(abs(slope),vec2(1.)));
+   float line=shine*scratch;
+   float bare=smoothstep(.299,.79,ink.z);
+   float chip=fade*(1.-bare)*smoothstep(.156,.637,scratch*shine);
+   base*=1.-fade*(.41*polish+.123*print);
+   base=mix(base,vec3(.602,.596,.553),chip*.779);
+   metal=mix(metal,.854,chip*.842);
+   surface=normalize(surface+frame*vec3(slope,.0)*fade*(.327+.063*bare));
+   r=clamp(r+fade*(.487*polish+.106*print+.153*scratch-.236*line),.138,.961);
+   cavity*=1.-(.231*line+.146*print)*fade;
+ }
+ #endif
  #ifndef SIDING
  seepage(p,code,normW,dirt,micro.b,stain,distance,base,surface,r,moisture,cavity);
  #endif
@@ -820,6 +846,7 @@ vec3 waterMirror(vec3 p,vec3 n,float rough,vec3 fallback){
  vec3 a=textureLod(basinImage,v,lod).rgb;
  return mix(fallback,a,f);
 }
+${enamelField}
 vec3 incidentEnvironment(vec3 p,vec3 R,float rough){
  float near=insideWorks(p);
  vec3 radiance=skyWorks(R);
@@ -957,6 +984,10 @@ void main(){
  #endif
  vec3 diffuse=skin.base*kd*(key*nl+returnLight*skin.cavity);
  vec3 reflected=incidentEnvironment(p,R,rough);
+ #if !defined(SIDING) && !defined(POLISHED)
+   float detail=smoothstep(.082,.494,skin.metal)*(1.-smoothstep(9.382,15.6,d))*insideWorks(p);
+   reflected=metalReflection(p,R,rough,detail,reflected);
+ #endif
  #ifdef POLISHED
    if(!worksMirror)reflected=waterMirror(p,N,rough,reflected);
  #endif

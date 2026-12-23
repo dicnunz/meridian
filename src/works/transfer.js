@@ -23,7 +23,7 @@ export function worksGeometry(part){
 }
 export function worksUniforms(){
  const u={
-  foundryType:null, printedStock:null, worksScan:null, quaySun:null, basinImage:null,
+  foundryType:null, angularField:null, printedStock:null, worksScan:null, quaySun:null, basinImage:null,
   detailFrame:new T.Matrix4(),toolSun:null,closeRadius:0,
   foundryFrame:new T.Matrix4(),quayProject:new T.Matrix4(),
   worksEye:new T.Vector3(),worksMirror:false,

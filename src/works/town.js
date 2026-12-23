@@ -22,7 +22,7 @@ import {plantAtmosphere} from './atmosphere.js'
 import {constructPlant} from './packet.js'
 import {sheet} from './sheet.js'
 import {decodeBanks} from './receivers.js'
-import {scanArray,plateImage,apparatus} from './scans.js'
+import {scanArray,plateImage,angularImage,apparatus} from './scans.js'
 import {sourcePlates,canPack} from './scanLayers.js'
 import {shoreline} from './bounds.js'
 import {Casting} from './casting.js'
@@ -73,11 +73,12 @@ export function preparePlant(){
  const bank=workerSheets?build.then(result=>result.bank):Promise.resolve()
  const loaded=Promise.all([build,bank.then(b=>scanArray(url,plan.level,b)),plateImage(url,plan.level),
    bank.then(b=>apparatus(url,plan.level,b)),
-   plateImage(url,Math.min(1,plan.level),'folio',bedWidth,bedHeight),wetStone(url,plan.level),plantMaps(url,plan.level),decodeBanks(url,sheet,null,u)])
+   plateImage(url,Math.min(1,plan.level),'folio',bedWidth,bedHeight),wetStone(url,plan.level),plantMaps(url,plan.level),decodeBanks(url,sheet,null,u),angularImage(url,plan.level)])
  return async()=>{
-  const [result,scans,plates,tools,leaves,water,botany]=await loaded
+  const [result,scans,plates,tools,leaves,water,botany,,angular]=await loaded
   Object.assign(u,tools,water.uniforms,botany)
   u.foundryType.value=plates
+  u.angularField.value=angular
   u.printedStock.value=leaves
   u.worksScan.value=scans
   spawn(result.parts,u,plan,water)

@@ -16,4 +16,10 @@ size=$(node -p 'const m=require("./"+process.argv[1]+"/sheet.json"); m.size+"x"+
 for i in 0 1 2;do
  ffmpeg -nostdin -loglevel error -y -threads 1 -s "$size" -pix_fmt rgb24 -f rawvideo -i "$base/bank$i.rgb" -frames:v 1 -c:v libwebp -quality 94 -compression_level 5 "$base/bank$i.webp"
 done
+if [ "${ANGULAR_RAYS:-auto}" = auto ]; then
+ if [ "$degree" -ge 72 ]; then ANGULAR_RAYS=4; else ANGULAR_RAYS=0; fi
+fi
+if [ "$ANGULAR_RAYS" -gt 0 ]; then
+ bash tools/works/bounce/gloss.sh "$base" "$ANGULAR_RAYS"
+fi
 ls -lh "$base/"*.webp

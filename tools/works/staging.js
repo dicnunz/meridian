@@ -11,7 +11,7 @@ import {condensate,beadVertex,beadFragment} from '../../src/works/beads.js'
 import {steamGeometry,steamVertex,steamFragment} from '../../src/works/steam.js'
 import {dustGeometry,fleckVertex,fleckFragment} from '../../src/works/dust.js'
 import { construct } from '../../src/works/design.js'
-import { scanArray,plateImage,apparatus } from '../../src/works/scans.js'
+import { scanArray,plateImage,angularImage,apparatus } from '../../src/works/scans.js'
 import {imprintCount} from '../../src/soles.js'
 import {closeSun} from '../../src/works/closeSun.js'
 import { worksGeometry,worksUniforms,orthographicSun } from '../../src/works/transfer.js'
@@ -44,6 +44,7 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
    noise.needsUpdate=true
    return noise
  }):null
+ const reflect=angularImage(url,quality)
  const settling=wetStone(url,quality),nursery=plantMaps(url,quality)
  const maps=scanArray(url,quality),plates=plateImage(url,quality)
  const tools=apparatus(url,quality),stockSheet=plateImage(url,Math.min(quality,1),'folio',bedWidth,bedHeight)
@@ -110,6 +111,7 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
  Object.assign(u,await tools,water.uniforms,await nursery)
  u.worksScan.value=await maps
  u.foundryType.value=await plates
+ u.angularField.value=await reflect
  u.printedStock.value=await stockSheet
  if(banks)await banks
  const errors=[]

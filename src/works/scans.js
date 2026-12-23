@@ -50,3 +50,12 @@ export async function plateImage(url, level = 0, key = 'plates', size = 4096, he
   texture.needsUpdate = true
   return texture
 }
+
+// Specular energy uses a guarded power-of-two reduction chain.
+// The angular footprint comes from the material, including on devices
+// where hardware anisotropy is unavailable.
+export async function angularImage(url,level=0){
+  const texture=await plateImage(url,level,'angular',1536,3072)
+  texture.anisotropy=1
+  return texture
+}

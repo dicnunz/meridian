@@ -10,6 +10,7 @@ export const sheet={
   "size": 3584,
   "density": 18,
   "hash": "838c5b6a8ad09b4fbe5ca00ad782ca37134609f2ad3b5540a2500470c06fe089",
+  "angular": "18fa0f3853d8f506659be0afc2a2c04a42d5ccadd948be2dfc0107f3ef391e36",
   "banks": [
     "57318a63c28e04958b1cb12e11b4b87ca047ea717ea45d3bc1590a14564d07ab",
     "3abd74460c94f8005e969953cb9eb6348766ebaa73bbbffda2553c6ef4c85db1",

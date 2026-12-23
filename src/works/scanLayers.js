@@ -4,8 +4,8 @@
 // path, down to the choice of source rectangle at a tile boundary.
 import { fromText } from '../archive.js'
 
-export const scanSheets = ['foundry', 'toolmark', 'burnish', 'humus', 'rosette']
-export const layerCount=27
+export const scanSheets = ['foundry', 'toolmark', 'burnish', 'humus', 'rosette', 'filemarks']
+export const layerCount=28
 export function sourcePlates(url) {
   return Object.fromEntries(
     [...scanSheets, 'rigging', 'rubbed', 'salvage'].map((s) => [s + '.webp', url(s + '.webp')]),
@@ -97,6 +97,11 @@ export async function extractSite(url, level = 0) {
   context.drawImage(rose, 0, 0, size, size)
   bytes.set(context.getImageData(0, 0, size, size).data, 26 * n * 4)
   release(rose)
+  const scratches=await read(5)
+  if (scratches.width!==960||scratches.height!==960)throw Error('Incorrect burnishing plate dimensions')
+  context.drawImage(scratches,0,0,size,size)
+  bytes.set(context.getImageData(0,0,size,size).data,27*n*4)
+  release(scratches)
   if (context.isContextLost?.()) throw Error('Surface readback unavailable')
   canvas.width = canvas.height = 1
   return bytes
