@@ -1,3 +1,4 @@
+import { fend, inWay } from './valley/keel/fender.js'
 import { anchored } from './cays/moorings.js'
 import { berth, tieUp, skiffHull, launchable } from './cays/skiff.js'
 import { pier, quayWall, local as inlet } from './cays/book.js'
@@ -66,6 +67,7 @@ export function launch(p, resume = false) {
       let x = wrap(p.x + Math.sin(ang) * d),
         z = p.z - Math.cos(ang) * d
       if (!openWater(x, z) || !skiffHull(x, z, p.yaw)) continue
+      if (inWay(x,z,p.yaw,p.now)) continue
       if (!resume && roadGap(x, z) < 13) continue
       spot = { x, z }
       break
@@ -117,6 +119,9 @@ export function moor(p) {
   let d = dock(p.x, p.z)
   return { x: d.x + d.u * 37, z: d.z + d.v * 37, yaw: d.yaw, pitch: 0.075, name: d.name }
 }
+function clearBoat(x,z,yaw) {
+  return openWater(x,z) && skiffHull(x,z,yaw)
+}
 export function sail(p, dt, f, s, boost, brake) {
   if (f || s || brake) p.cruise = null
   let cap = boost ? 24.7 : 14.2
@@ -154,6 +159,7 @@ export function sail(p, dt, f, s, boost, brake) {
       steer = 0
     }
   }
+  fend(p,dt,clearBoat)
   p.boat.started += dt
   p.boat.throttle = mix(
     p.boat.throttle,

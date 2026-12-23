@@ -1379,7 +1379,14 @@ function makeGrid(n, min, levels, compact = false) {
  if(d<15.25&&shoeCount>0)c=pressSoles(c,uvw,d,grain);
  vec3 unlit=c;
  float bridgeShade=civilShade(p,mix(h,detail.x,smoothstep(775.,1840.,d)),d);
- c=lit(c)*min(min(receiverShadow(vPos),bridgeShade),min(direct(vPos),linenShade(vPos)));
+ // An occluder cuts the direct solar beam. A reflecting lake also
+ // returns sky light and scattering from the neighbouring water.
+ float solar=direct(vPos);
+ if(h<.0){
+    float ambient=.234+.236*smoothstep(.1,3.55,-h);
+    solar=mix(solar,1.,ambient);
+ }
+ c=lit(c)*min(min(receiverShadow(vPos),bridgeShade),min(solar,linenShade(vPos)));
  if(h>1.&&day<.812)c+=frontYard(p,r,unlit,d);
  if(h>1.&&(privatePage!=0||vergeDist<19.||way.w>0.||village.edge<17.)&&day<.9)c+=passingLights(vPos)*(.56+.53*unlit.r);
  if(day<.9&&abs(p.y-home+33.)<52.&&abs(p.x-23.)<43.){

@@ -1,8 +1,7 @@
-import { local as lanternIslands } from './cays/book.js'
+import { flotilla } from './valley/keel/display.js'
 import { skipperView } from './helm.js'
-import { support } from './swell.js'
 import { landingPier } from './floatPier.js'
-import { C, X, Z, ground, piers, wrap, hash, clamp } from './land.js'
+import { piers } from './land.js'
 import { Batch, solid } from './objects.js'
 import { mesh } from './render.js'
 const teak = 0xac7441,
@@ -123,47 +122,6 @@ function skipper(B) {
   }
   // The chart, fixed support and animated wheel are fitted on boarding.
 }
-function yacht(B, k) {
-  hull(B, [navy, ivory, 0x9d4238, 0x315e64][k])
-  B.box(0, 1.066, -0.19, 1.63, 0.55, 2.11, ivory)
-  B.box(0, 1.307, -0.12, 1.67, 0.31, 1.76, 0x253a47, 12)
-  B.box(0, 1.484, -0.12, 1.72, 0.074, 1.89, teak)
-  B.tube(0, 1.18, -0.38, 0.079, 9.87, metal, 0, 9, 0.043)
-  B.beam([0, 10.91, -0.38], [0, 1.08, -3.83], 0.025, rope)
-  B.beam([0, 10.91, -0.38], [0, 0.85, 2.12], 0.025, rope)
-  B.beam([0, 2.21, -0.38], [1.22, 2.21, 2.53], 0.084, metal)
-  for (let s of [-1, 1]) {
-    const at = (f, h) => {
-      let len = f * (1 - h)
-      return [
-        s > 0
-          ? len * 1.22 + 0.47 * Math.sin(Math.PI * f) * (1 - h)
-          : -0.43 * Math.sin(Math.PI * f) * (1 - h),
-        2.3 + h * (s > 0 ? 8.47 : 7.71),
-        -0.38 + len * (s > 0 ? 2.92 : -2.89),
-      ]
-    }
-    for (let j = 0; j < 7; j++)
-      for (let i = 0; i < 5; i++) {
-        let a = j / 7,
-          b = (j + 1) / 7,
-          u = i / 5,
-          v = (i + 1) / 5
-        B.quad(
-          at(u, a),
-          at(v, a),
-          at(v, b),
-          at(u, b),
-          j == 1 && s > 0 ? [0x3e6884, 0xb28b61, 0xb95535, 0x4d8f88][k] : ivory,
-          13,
-          1,
-          1,
-          0.77 + 0.33 * Math.cos(2.62 * u + 0.4),
-        )
-      }
-  }
-  B.tube(0, 10.99, -0.38, 0.091, 0.18, light, 7, 8)
-}
 function jetty(B, d) {
   B.origin(d.x, 0, d.z, -d.yaw)
   landingPier(B)
@@ -220,20 +178,7 @@ export function harbour() {
   boat.userData.kind = 'skiff'
   boat.userData.always = true
   boat.layers.enable(1)
-  const yachts = [],
-    small = []
-  for (let i = 0; i < 4; i++) {
-    const y = new Batch()
-    yacht(y, i)
-    yachts.push(y.build())
-    let afar = new Batch()
-    afar.box(0, 0.45, 0, 1.8, 1.03, 5.64, [navy, ivory, 0x9d4238, 0x315e64][i])
-    afar.box(0, 0.93, -0.14, 1.79, 0.35, 5.45, ivory)
-    afar.beam([0, 0.95, -0.38], [0, 11, -0.38], 0.113, metal)
-    afar.quad([0, 2, -0.38], [1.23, 2, 2.72], [0, 10.8, -0.38], [0, 10.8, -0.38], cream)
-    afar.quad([0, 2, -0.38], [0, 2, -3.22], [0, 10, -0.38], [0, 10, -0.38], ivory)
-    small.push(afar.build())
-  }
+  const fleet = flotilla()
   for (let d of piers) {
     const m = new Batch()
     jetty(m, d)
@@ -241,66 +186,13 @@ export function harbour() {
     dock.layers.enable(1)
     dock.userData.fastLimit = 315
   }
-  const pool = []
-  let next = 0,
-    viewer
-  function place(x, z, angle, f, t) {
-    const hull = (Math.hypot(x - viewer.x, z - viewer.z, viewer.y) > 180 ? small : yachts)[f % 4]
-    let obj = pool[next]
-    if (!obj) {
-      obj = mesh(hull, mat, 1)
-      obj.userData.always = true
-      obj.layers.enable(1)
-      pool.push(obj)
-    }
-    next++
-    obj.geometry = hull
-    obj.visible = true
-    const water = support(x, z, angle, t, viewer.storm)
-    const wind = 0.016 * Math.cos(t * 1.17 - f * 1.31)
-    obj.position.set(x, water.lift, z)
-    obj.rotation.set(water.pitch * 0.83, -angle, water.heel + wind, 'YXZ')
-  }
   return (p, t) => {
-    viewer = p
     boat.visible = p.mode === 'boat'
     if (boat.visible) {
       boat.position.set(p.x, p.bob, p.z)
       boat.rotation.set(p.boat?.pitch || 0, -p.heading, p.roll, 'YXZ')
     }
     helm(boat, p, t)
-    next = 0
-    if (p.y < 2400) {
-      for (let d of piers) {
-        if (Math.hypot(d.x - p.x, d.z - p.z) > 2100) continue
-        for (let k = 0; k < 4; k++) {
-          let s = 14.6 * (k % 2 ? 1 : -1),
-            length = k >= 2 ? 40.2 : 27.7
-          place(
-            d.x + d.u * length - d.v * s,
-            d.z + d.v * length + d.u * s,
-            d.yaw + (k < 2 ? Math.PI : 0) + 0.083 * Math.sin(k + t * 0.23),
-            k,
-            t,
-          )
-        }
-      }
-      const a = Math.round(p.x / X),
-        b = Math.round(p.z / Z)
-      for (let i = a - 1; i <= a + 1; i++)
-        for (let j = b - 1; j <= b + 1; j++) {
-          if (j < -32 || j > 31) continue
-          for (let k = 0; k < 5; k++) {
-            let n = hash(i & 63, j, k + 691),
-              h = t * (0.017 + n * 0.011) + 6.28 * hash(i & 63, k, j)
-            let x = (i + 0.21 + 0.57 * n) * X + Math.sin(h) * 137
-            let z = (j + 0.18 + 0.67 * hash(j, k, i & 63)) * Z + Math.cos(h) * 119
-            if (lanternIslands(x, z, 26) || ground(x, z) > -1.1 || Math.hypot(x - p.x, z - p.z) > 1950)
-              continue
-            place(x, z, Math.atan2(Math.cos(h) * 137, Math.sin(h) * 119), k, t)
-          }
-        }
-    }
-    for (let i = next; i < pool.length; i++) pool[i].visible = false
+    fleet(p, t)
   }
 }

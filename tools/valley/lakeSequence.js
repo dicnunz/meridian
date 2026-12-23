@@ -20,8 +20,8 @@ export async function audit(page,o){
  mkdirSync(dir,{recursive:true})
  const report=[]
  for(let key of o.poses||['clear','flat','below','gold','rain','lake']){
-   assert(key in poses)
-   const set={...position,...poses[key]}
+   assert(key in poses||key in (o.custom||{}))
+   const set={...position,...poses[key],...o.custom?.[key]}
    const frames=(o.follow||['clear','flat','below']).includes(key)?o.frames||3:1
    const rows=await page.evaluate(({v,n,scale,cold})=>{
      const {stand,p,settings,renderer:r,frame,U}=check

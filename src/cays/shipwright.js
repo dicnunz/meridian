@@ -175,7 +175,7 @@ export function dryDock(f, m, open = false) {
       }
     }
   }
-  if (!commuter) lines(f, m)
+  if (!commuter && !m.free) lines(f, m)
 }
 export function banister(f, m, s, a, b, n, h, bright = true) {
   const size = m.name === 'packet' ? 0.097 : 0.041

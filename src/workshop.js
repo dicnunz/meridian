@@ -1,3 +1,4 @@
+import {rigBoats} from './valley/keel/yard.js'
 import {snapshots} from './works/resonance.js'
 import {constructPlant} from './works/packet.js'
 import {colourBanks,colourBuffers} from './works/scanLayers.js'
@@ -100,6 +101,10 @@ self.onmessage = ({ data }) => {
       for (const panel of prepareCabins()) {
         const cargo = loadCargo(panel)
         self.postMessage({ interior: cargo.shipment }, cargo.transfer)
+      }
+      if(data.boats)for(const hulls of rigBoats()){
+        const cargo=loadCargo(hulls)
+        self.postMessage({ boats:cargo.shipment },cargo.transfer)
       }
       self.postMessage({ ready: true })
     }

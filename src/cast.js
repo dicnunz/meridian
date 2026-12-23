@@ -1,3 +1,4 @@
+import {castHull} from './valley/keel/yard.js'
 import { receiveHounds } from './hounds/packing.js'
 import { receiveVehicles } from './parkway/depot.js'
 import { receiveCabin } from './motors/cabin/assembly.js'
@@ -85,6 +86,13 @@ export function fittingRoom() {
       worker = new Worker(url, { name: 'Meridian wardrobe' })
       worker.onmessage = ({ data }) => {
         if (data.ready || data.error) return finish()
+        if (data.boats) {
+          for (const [raised, docked, key] of unloadCargo(data.boats)) {
+            castHull(raised, key)
+            if (docked) castHull(docked, key + 5)
+          }
+          return
+        }
         if (data.canines) {
           receiveHounds(unloadCargo(data.canines))
           return
@@ -109,7 +117,7 @@ export function fittingRoom() {
         finish()
       }
       timer = setTimeout(() => finish(), 47100)
-      worker.postMessage({ landmark: 'residents', headData, wardrobeData, houndData, coachLight, fleet: true })
+      worker.postMessage({ landmark: 'residents', headData, wardrobeData, houndData, coachLight, fleet: true, boats: (navigator.deviceMemory || 8) >= 4 })
     } catch {
       finish()
     }
