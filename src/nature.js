@@ -1,3 +1,4 @@
+import { change as canopyChange, quick as travelChange } from './valley/grainSwitch.js'
 import { leader, splitAt, limbHeight } from './valley/leader.js'
 import { ribbonTrees } from './ribbon/stock.js'
 import { ribbonClearance, ribbonPaving } from './ribbon/survey.js'
@@ -164,7 +165,7 @@ function spritemat() {
  ${farBranch}
  ${farLight}
  void main(){
- if(fade<=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))))discard;
+ ${canopyChange}
  vec4 c=canopySample();
  if(c.a<.221)discard;
  float opacity=smoothstep(.229,.486,c.a);
@@ -183,7 +184,7 @@ function spritemat() {
  varying vec4 wood;
  void main(){
    vec4 tile=canopySample();
-   if(tile.a<.36||fade<=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))))discard;
+   ${travelChange}
    vec3 c=tile.rgb*wood.rgb/max(.468,tile.a)+vec3(.013,.022,.021);
    if(motionFoliage&&!mirroring){
      // Retain the red/russet tint and the sunward rim of each stand.

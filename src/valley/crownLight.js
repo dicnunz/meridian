@@ -1,7 +1,8 @@
+import { crownChange } from './grainSwitch.js'
 export const crownVertex = `    attribute vec2 info;
     attribute vec4 plant,adjust;
     centroid varying vec2 st;
-    varying vec3 scatter,grainNormal;
+    varying vec3 scatter,grainNormal,thicket;
     flat varying float kind;
     varying float fade,rind;
     void main(){
@@ -12,6 +13,7 @@ export const crownVertex = `    attribute vec2 info;
       float t=position.y;
       float rise=leaderRise(t,lift);
       p.y+=rise;
+      thicket=position*vec3(215.,286.,237.)+vec3(adjust.xy,adjust.w)*21.;
       vec3 norm=normal;
       float e=leaderRise(t+.0005,lift)-leaderRise(t-.0005,lift);
       norm.y*=plant.w/max(.031,plant.w+1000.*e);
@@ -52,7 +54,7 @@ export const crownVertex = `    attribute vec2 info;
       }
       project(plant.xyz+p);
     }`
-export const crownSurface = `    varying vec3 scatter,grainNormal;
+export const crownSurface = `    varying vec3 scatter,grainNormal,thicket;
     varying float rind;
     uniform sampler2D bark_brown_02;
     uniform bool coverage;
@@ -88,7 +90,7 @@ export const crownSurface = `    varying vec3 scatter,grainNormal;
       return base*scatter*light+shine*day;
     }
     void main(){
-      if(fade>fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))))discard;
+      ${crownChange}
       float opacity=1.;
       vec3 c;
       vec3 n=normalize(grainNormal);

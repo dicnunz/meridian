@@ -9,7 +9,7 @@ export const treeRange = `
    // the distance of a hedge. Let the player walk under the same
    // branches, including during the transition to a moving view.
    float scale=smoothstep(4.,21.,size);
-   return fast?smoothstep(17.+6.*scale,24.+8.*scale,d):smoothstep(33.+2.*scale,41.+3.*scale,d);
+   return fast?smoothstep(22.7+3.6*scale,29.+3.*scale,d):smoothstep(33.+2.*scale,41.+3.*scale,d);
  }
 `
 
