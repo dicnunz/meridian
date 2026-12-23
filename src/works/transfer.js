@@ -1,9 +1,11 @@
 // Packing shared by the QA cameras, the habitat renderer and the light
 // solver. Local positions and normals remain unaffected by projection.
 import * as T from 'three'
+import {gauges} from './admission.js'
 import {prepareSections} from './sections.js'
+import {registerCurve} from './journal.js'
 import {forge} from './forge.js'
-export function worksGeometry(part){
+export function worksGeometry(part,curves){
  const g=new T.BufferGeometry()
  const {data,ink,facing}=part.ink?part:forge(part)
  const vertices=new T.InterleavedBuffer(data,7)
@@ -11,6 +13,7 @@ export function worksGeometry(part){
  put('position',3,0);put('uv',2,3);put('receipt',2,5)
  g.setAttribute('normal',new T.BufferAttribute(facing,3,true))
  g.setAttribute('pigment',new T.BufferAttribute(ink,4))
+ if(part.options.animated)registerCurve(g,part.name,data,curves)
  g.setIndex(new T.BufferAttribute(part.indices,1))
  g.computeBoundingBox();g.computeBoundingSphere()
  if(part.options.levels){
@@ -31,7 +34,7 @@ export function worksUniforms(){
   worksState:new T.Vector4(1,0,0,1), // exposure, bake weight, debug, local density
   switchTime:0, foundryBounce:null, foundryGas:null, foundryLamp:null
  }
- return Object.fromEntries(Object.entries(u).map(([key,value])=>[key,{value}]))
+ return Object.assign(gauges(),Object.fromEntries(Object.entries(u).map(([key,value])=>[key,{value}])))
 }
 export function orthographicSun(size=3072){
  const cam=new T.OrthographicCamera(-40,40,40,-40,4,150)

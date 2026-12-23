@@ -31,7 +31,7 @@ try{
  })
  await page.goto('https://works.test/')
  await page.addScriptTag({content:code.outputFiles[0].text})
- const opts={w,h,sheet,steam:process.env.STEAM!=='0',boots:+process.env.TREAD||0,packed:process.env.PACK==='1',size:+process.env.SUN||2560,scale:+scale,quality:+process.env.LEVEL||0,debug:+debug}
+ const opts={w,h,sheet,turns:JSON.parse(process.env.TURN||'[]'),journals:process.env.CURVES!=='0',steam:process.env.STEAM!=='0',boots:+process.env.TREAD||0,packed:process.env.PACK==='1',size:+process.env.SUN||2560,scale:+scale,quality:+process.env.LEVEL||0,debug:+debug}
  console.log('ready',await page.evaluate(o=>bay.stage(o),opts))
  let index=0
  for(let key of (names==='*'?Object.keys(views):names.split(','))){

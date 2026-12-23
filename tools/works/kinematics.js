@@ -2,6 +2,7 @@
 // a whole turn and at the extremes of the slider stroke.
 import {trunnion,swing,armature} from '../../src/works/ventPlan.js'
 import assert from 'node:assert/strict'
+import {handwheel,closedSet} from '../../src/works/admission.js'
 import {bearings} from '../../src/works/bounds.js'
 import {ventAngle,ventX,ventY,ventR,rates,crankAt,shaftHeight,throwRadius,rodLength} from '../../src/works/crank.js'
 import {construct} from '../../src/works/design.js'
@@ -43,6 +44,21 @@ for(const g of construct()){
        const pz=z*Math.cos(alpha)-u*Math.sin(alpha)
        assert(Math.hypot(px,pz)<.335&&Math.abs(v)<.265)
      }
+     verts++
+     continue
+   }
+   if(g.name==='governors'){
+      assert(a[k+12]>=-17&&a[k+12]<=-11)
+      assert(Math.abs(a[k+13]-a[k+2])<.592)
+      verts++
+      continue
+   }
+   if(g.name==='isolators'){
+     assert.equal(a[k+12],-10)
+     const m=Math.round((a[k+13]+14.4)/9.6)
+     assert(m>=0&&m<4&&m!==closedSet)
+     const radius=Math.hypot(a[k]-handwheel.x[m],a[k+1]-handwheel.y)
+     assert(radius<.157&&Math.abs(a[k+2]-a[k+13]-handwheel.z)<.091)
      verts++
      continue
    }

@@ -73,6 +73,7 @@ export const M = {
  twill: finish(6,0x364f60,.219,.83,.0,.003),
  rack: finish(4,0x36504a,1,.539,.136,.001),
  braid: finish(6,0xbfaa7a,1,.667,.0,.0011),
+ belting: finish(6,0x55301c,1,.45,.0,.0018),
 }
 export const surfaces=samples
 export function colour(mat, pigment) {

@@ -249,3 +249,34 @@ export function roomResponse(rate,channel){
 export function snapshots(rate){
  return [jetSample(),bearingSample(),strokeSample(0),strokeSample(1),strokeSample(2),strokeSample(3),roomResponse(rate,0),roomResponse(rate,1),ventSample(),draughtSample(),...Array.from({length:fallCount},(_,i)=>fallSample(i)),ventilatorSample(),boilingSample()]
 }
+
+// A take-up knock, the sound of a spindle drawing through its packing
+// and a second impulse when the gland is seated. No file or loop.
+// The speed of the rasp follows the derivative of the wheel position.
+export function glandSample(closing,seconds){
+ const freq=closing?311.7:288.3
+ const data=new Float32Array(Math.round((seconds+.387)*sampleRate))
+ const noise=stream(closing?7461:7449)
+ let grain=0,low=0,phase=0
+ const knock=(a,k)=>a<0?0:(1-Math.exp(-a*3807))*(
+   .102*Math.exp(-a*32)*Math.sin(k*TAU*a)+
+   .066*Math.exp(-a*17)*Math.sin((1.779*k+14)*TAU*a+.016)+
+   .037*Math.exp(-a*41)*Math.sin((3.721*k-18)*TAU*a+.721)+
+   .021*Math.exp(-a*87)*Math.sin(6.391*k*TAU*a+1.4))
+ for(let i=0;i<data.length;i++){
+    const t=i/sampleRate,u=Math.min(1,t/seconds)
+    const speed=4*u*(1-u)
+    const x=(u*u*(3-2*u))*(closing?1:-1)
+    const edge=noise()
+    grain+=.51*(edge-grain)
+    low+=.077*(grain-low)
+    phase+=TAU/sampleRate*(176+124*speed+17*Math.sin(43*x)+8*low)
+    const grainRate=.036+.014*Math.sin(8.77*x)+.014*Math.cos(43.7*x)
+    const scrape=(grain-low)*grainRate+.007*Math.sin(phase)*Math.sin(8.51*x)+
+                      .003*Math.sin(3.371*phase+.78*Math.sin(phase))
+    const slop=knock(t-.008,freq)+.347*knock(t-.066,freq*1.43)
+    const seat=knock(t-seconds+.029,freq*.814)+.631*knock(t-seconds-.008,freq*1.13)
+    data[i]=slop*(closing?.622:1)+seat*(closing?1:.516)+speed*scrape
+ }
+ return data
+}

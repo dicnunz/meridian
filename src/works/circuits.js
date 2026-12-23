@@ -1,7 +1,7 @@
 import {M,colour,tone} from './material.js'
 import {X,Y,Z,TAU,PI,O,plus,add,blend,radial,pseudo} from './casting.js'
 import {tube,nut} from './fittings.js'
-import {electric} from './addresses.js'
+import {electric,inspectionSlope} from './addresses.js'
 import {bearings,bayLength as B,length as L} from './bounds.js'
 const shade=colour(M.cladding,0x1c4840)
 const rubber=colour(M.rubber,0x251e17)
@@ -174,11 +174,37 @@ function trenchLight(g,x,y,z){
     }
  })
 }
+// Four cut-off lamps light the oil and the crossheads under the bridge.
+// The clamp follows the incline of the stay rather than the table.
+function inspector(g,x,y,z,bulb){
+ const theta=inspectionSlope
+ const start=plus([x,y,z],[0,Math.cos(theta),Math.sin(theta)],.231)
+ g.pitch([x,y,z],theta,()=>bell(g,.685,bulb))
+ const b=start[2]
+ const t=y-5.183+4.931+(2.426-(b-z+1.454))*(7.117-4.931)/(2.426-.622)
+ const lean=Math.atan2(-(2.426-.622),7.117-4.931)
+ g.pitch([x,t,b],lean,()=>{
+   g.bevel(0,0,0,.164,.188,.181,.015,shade)
+   for(let s of pair)nut(g,[s*.082,.034,0],[s,0,0],.031,M.bronze,true)
+ })
+ g.rod(start,[x,t,b],.017,M.zinc,8)
+ g.rod(start,[x,start[1]+.042,b],.034,M.bronze,9,true)
+ g.rod([x,t-.17,b],[x,t-.071,b],.032,M.iron,8,true)
+ const cord=[
+    [x,t-.137,b],[x+.055,t-.141,b+.008],[x+.129,t-.086,b+.059],
+    [x+.134,t-.027,b+.028],[x+.112,t+.013,b-.008],
+    [x+.096,y+1.044,b-.244],[x+.095,y+1.518,b-.632],[x+.097,y+1.81,b-.873]]
+ g.sweep(cord,.0108,rubber,6)
+}
 export function circuits(g){
  g.batch('lighting',{sampling:.519},()=>{
   for(let {kind,x,y,z,kelvin} of electric){
     const bulb=kelvin==='soft'?white:night
     if(kind==='drop')dropLight(g,x,y,z,bulb)
+    if(kind==='crank'){
+       const side=kelvin==='soft'?1:-1
+       g.yaw([x,y,z],side>0?0:PI,()=>inspector(g,0,0,0,bulb))
+    }
     if(kind==='drain')trenchLight(g,x,y,z)
     if(kind==='pendant')overhead(g,x,y,z,bulb)
     if(kind==='shop'||kind==='office'||kind==='rise'){

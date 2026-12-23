@@ -1,8 +1,9 @@
 import {nightDesk,returnLine} from './scatter.js'
-import {electric} from './addresses.js'
+import {electric,benchLamp} from './addresses.js'
 import {bayLength as B} from './bounds.js'
 const fixed=n=>Number(n).toFixed(4)
 const vector=(fixture)=>'vec4('+[fixture.x,fixture.y,fixture.p,fixture.focus].map(fixed).join(',')+')'
+const lamp=benchLamp[0]
 const by=(kind,side)=>vector(electric.find(a=>a.kind===kind&&Math.sign(a.x)===side))
 // Specular transport is view dependent. The light maps only describe
 // diffuse exchange. Evaluate the nearest span of each power circuit,
@@ -105,6 +106,23 @@ vec3 sheen(vec3 p,vec3 N,vec3 V,vec3 R,float rough,vec3 f0,inout vec3 bounce){
     float fade=1.-smoothstep(.917,2.442,abs(to.z));
     vec3 cool=vec3(.661,.828,1.)*(1.-day*.72);
     ornament+=lampRay(to,N,V,R,rough,f0,.079,.0,firstLamp.w*fade,cool,drive,bounce);
+ }
+ // On moving journals the top lamp and its opposing reflector have
+ // separately fitted visibility curves, including the return phase.
+ if(p.x<-.24&&p.x>-7.787&&p.y<5.921&&abs(p.z)<19.44){
+    float z=clamp(floor((p.z+19.2)/9.6),0.,3.)*9.6-14.4;
+    float cell=1.-smoothstep(3.436,4.787,abs(p.z-z));
+    for(int i=0;i<2;i++){
+      float side=i==0?1.:-1.;
+      vec3 to=vec3(${lamp.x},${lamp.y},z+side*1.454)-p;
+      float angle=dot(to,vec3(0.,${fixed(lamp.axis[1])},${fixed(lamp.axis[2])}*side))*inversesqrt(.0001+dot(to,to));
+      float beam=.031+.969*smoothstep(.562,.886,angle);
+      float spot=cell*(1.-smoothstep(4.99,5.87,p.y));
+      vec3 tint=i==0?vec3(1.,.749,.442):vec3(1.,.561,.268);
+      vec3 flux=tint*(1.-day*(.537-.148*storm));
+      float strength=i==0?${lamp.p}*occlusionTrack.y:${benchLamp[1].p}*occlusionTrack.z;
+      ornament+=lampRay(to,N,V,R,rough,f0,.114,.0,strength*beam*spot,flux,drive,bounce);
+    }
  }
  // The copper fittings below the instrument hood pick up a line
  // highlight. Only the nearest service lamp can reflect into this zone.

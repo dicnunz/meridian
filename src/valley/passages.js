@@ -34,6 +34,7 @@ import { berth, tieUp } from '../cays/skiff.js'
 import { atFloat, ports } from '../airroute.js'
 import { boardFloat } from '../flying.js'
 import { atBalloon, balloonPin, startBalloon } from '../winch.js'
+import { rackAction } from '../works/admission.js'
 import { visit, places } from './links.js'
 
 const task = (label, use, subtle = false) => ({ label, use, subtle })
@@ -88,6 +89,8 @@ export function facing(settings) {
   if (closeToHall(p)) return task('Enter', () => enterHall(p))
   if (p.mode === 'fly') return task('Land', () => mode('walk'), true)
   if (p.mode !== 'walk') return null
+  const valve = rackAction(p)
+  if (valve) return valve
   const car = byCar(p)
   if (car) return task('Get in', carDoor)
   const rung = ladder(p)

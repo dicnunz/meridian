@@ -202,6 +202,7 @@ export class Casting {
  // Circular sections in a specified axis. Lathe allows shoulder,
  // flange, bearing, lip and bead profiles without joined cylinders.
  lathe(origin,axis,profile,mat,steps=16,ref=null,start=0,end=TAU){
+   if(!Number.isInteger(steps)||steps<1||!Number.isInteger(mat?.id))throw Error('Invalid turned section at '+origin)
    const [u,v,w]=normalBasis(axis,ref)
    const ring=(p,rad)=>plus(plus(origin,w,p[0]),rad,p[1])
    const rads=Array.from({length:steps+1},(_,i)=>radial(u,v,start+i*(end-start)/steps))

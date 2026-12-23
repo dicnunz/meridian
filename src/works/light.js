@@ -1,3 +1,6 @@
+import {dress,stitches} from './belting.js'
+import {valveUniforms} from './admission.js'
+import {glassFeed} from './oilFeed.js'
 import {enamelField} from './enamelField.js'
 import {rose,waterGlass} from './refraction.js'
 import {bedWidth,bedHeight} from './folio.js'
@@ -59,10 +62,12 @@ vec3 stockFlux(sampler2D target,vec2 addr){
 #endif
 attribute vec4 pigment;
 attribute vec2 receipt;
-varying vec3 wPoint,wNormal;
+varying vec3 wPoint,wNormal,occlusionTrack;
 varying vec4 wPaint;
 varying vec4 wTex;
+attribute vec4 underSky,firstLight,lastLight;
 void main(){
+  occlusionTrack=vec3(1.);
   vec3 p=position;
   wNormal=normal;
   #ifdef VINE
@@ -70,13 +75,25 @@ void main(){
     wPaint=leafTint;
     wTex=vec4(specimenST,leafGuide.w,leafTint.w);
   #else
-  engineTrack(p,wNormal,receipt,clock);
+  vec2 turn;
+  engineTrack(p,wNormal,receipt,clock,turn);
+  if(receipt.x<-.5&&receipt.x>-6.5&&underSky.y>.5){
+    vec2 h=vec2(turn.x*turn.x-turn.y*turn.y,2.*turn.x*turn.y);
+    vec4 w=vec4(turn,h)*.005;
+    vec2 mean=vec2(mod(underSky.w,16.),floor(underSky.w/16.))*(1./15.);
+    vec2 power=mean+vec2(dot(firstLight-128.,w),dot(lastLight-128.,w));
+    float ambient=underSky.x*(1./255.)+dot(underSky.yz-128.,w.xy);
+    occlusionTrack=clamp(vec3(ambient,power),.0,1.);
+  }
   woodMotion(p,pigment,clock);
   wPaint=vec4(pigment.rgb*(1./255.),pigment.a);
   #ifdef FLUME
     flume(p,wNormal,uv,wPaint,clock);
   #endif
   wTex=vec4(uv,receipt);
+  #if !defined(STORES) && !defined(POLISHED) && !defined(SIDING) && !defined(FLUME)
+  ${dress}
+  #endif
   #endif
   #ifdef STORES
     vec2 addr=receipt*vec2(1.,worksState.y);
@@ -102,9 +119,10 @@ void main(){
 }
 `
 const site=`
+${valveUniforms}
 precision highp sampler2DArray;
 precision highp sampler2DShadow;
-varying vec3 wPoint,wNormal;
+varying vec3 wPoint,wNormal,occlusionTrack;
 varying vec4 wPaint,wTex;
 uniform vec3 worksEye;
 uniform vec4 siteMetric,worksState;
@@ -326,6 +344,7 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
  mat3 frame=plantFrame(normW,dFdx(p),dFdy(p),dx,dy);
  #ifndef POLISHED
  #ifndef SIDING
+ ${stitches}
  if(code==${M.potting.id})return bedSoil(frame,V,uv,dx,dy);
  if(code==${M.twill.id}){
    // Faded herringbone across the yoke and sleeves. The little wales
@@ -967,7 +986,8 @@ void main(){
  #ifndef SIDING
  if(shade>.0001)key*=throughGlass(p);
  #endif
- vec3 returnLight=indirectPlant(p,N);
+ float openAir=occlusionTrack.x;
+ vec3 returnLight=indirectPlant(p,N)*(.123+.877*openAir);
  vec3 R=reflect(-V,N);
  float nl=max(.0,dot(N,sun));
  float rough=skin.rough;
@@ -987,6 +1007,7 @@ void main(){
  #if !defined(SIDING) && !defined(POLISHED)
    float detail=smoothstep(.082,.494,skin.metal)*(1.-smoothstep(9.382,15.6,d))*insideWorks(p);
    reflected=metalReflection(p,R,rough,detail,reflected);
+   if(wTex.z<-.5)reflected*=mix(.129,1.,smoothstep(.0,.817,openAir));
  #endif
  #ifdef POLISHED
    if(!worksMirror)reflected=waterMirror(p,N,rough,reflected);
@@ -1082,6 +1103,7 @@ void main(){
  vec3 I=delta/d;
  vec3 N=normalize(wNormal);
  float nv=abs(dot(N,I));
+ ${glassFeed}
  vec2 u=wTex.xy;
  vec3 cloud=texture(worksScan,vec3(u,3.)).rgb;
  vec3 dust=texture(worksScan,vec3(u*1.717,6.)).rgb;

@@ -1,11 +1,13 @@
 // The eccentric, the sliding block and the connecting rod use the same
 // two endpoints. Motion stays constrained at either dead centre. The
 // cogs and pins are real geometry in the camera and shadow passes.
+import {driveMotion,rates,offset} from './wattPlan.js'
+import {openSpindle,valveUniforms} from './admission.js'
 import {trunnion,pivotShader,circulatorMotion} from './ventPlan.js'
 import {bearings} from './bounds.js'
 export const shaftHeight=3.321,throwRadius=.591,rodLength=2.794
 export const rodSeats=[-2.665,-5.392]
-export const motionCodes=['rotor','return','linkA','linkB','rodA','rodB','extractors','oscillator','vanes']
+export const motionCodes=['rotor','return','linkA','linkB','rodA','rodB','extractors','oscillator','vanes','isolators','governors']
 // Shutters and motor mounts keep the aft propellers just clear of both
 // faces of the gable. Their casings share these two axis centres.
 export const ventX=6.763,ventY=8.176,ventR=1.143
@@ -13,7 +15,7 @@ export const ventSpeed=[-3.734,2.593]
 export function ventAngle(x,t){
  return t*ventSpeed[+(x>0)]+.172*Math.sin(1.593*t+x)
 }
-export const rates=[1.261,.983,0,1.127], offset=[2.49,1.826,-.794,4.728]
+export {rates,offset}
 // Return valve cracking pressure. The room mix uses time at the source.
 // The vapour field evaluates the same curve at the age of each parcel.
 export const reliefPosition=Object.freeze([-.006,1.179])
@@ -32,8 +34,10 @@ export function crankAt(index,t,side=0) {
  return {theta,y,z,block:y+d,cos:d/rodLength,sin:-z/rodLength}
 }
 export const machineTransform=`
+${valveUniforms}
 ${pivotShader}
-void engineTrack(inout vec3 p,inout vec3 n,vec2 ticket,float t){
+void engineTrack(inout vec3 p,inout vec3 n,vec2 ticket,float t,out vec2 turn){
+ turn=vec2(1.,.0);
  if(ticket.x>-.5)return;
  int code=int(-ticket.x+.5);
 ${circulatorMotion}
@@ -47,10 +51,11 @@ ${circulatorMotion}
     return;
  }
  int j=clamp(int(floor((ticket.y+19.2)/9.6)),0,3);
- float rpm=vec4(${rates.map(x=>x.toFixed(4)).join(',')})[j];
- float phase=vec4(${offset.map(x=>x.toFixed(4)).join(',')})[j];
- float theta=t*rpm+phase+((code%2)==0?1.57079633:.0);
+${openSpindle}
+${driveMotion}
+ float theta=crankState[j].x+((code%2)==0?1.57079633:.0);
  float s=sin(theta),c=cos(theta);
+ turn=(code%2)==0?vec2(s,-c):vec2(c,s);
  float cyl=${shaftHeight},r=${throwRadius},bar=${rodLength};
  float z=r*s,y=cyl+r*c,full=sqrt(bar*bar-z*z);
  vec2 origin=vec2(cyl,ticket.y);
@@ -68,6 +73,10 @@ ${circulatorMotion}
  p.yz=rot*(p.yz-origin)+delta;
  n.yz=rot*n.yz;
 }
+void engineTrack(inout vec3 p,inout vec3 n,vec2 ticket,float t){
+ vec2 turn;
+ engineTrack(p,n,ticket,t,turn);
+}
 `
 export function prepareMotion(parts){
  for(const part of parts){
@@ -79,8 +88,8 @@ export function prepareMotion(parts){
      // Corners split at cell boundaries would pull a wheel apart. The
      // furthest rim remains 1.57 m from the boundary even at full lift.
      const n=Math.max(0,Math.min(3,Math.floor((a[j+2]+19.2)/9.6)))
-     a[j+12]=-code-1
-     a[j+13]=code>=7?trunnion[1]:code===6 ? Math.sign(a[j])*ventX : bearings[n]
+     a[j+12]=-code-1-(code===10?(a[j+12]<0?-a[j+12]-11:a[j+12]):0)
+     a[j+13]=code>=7&&code<=8?trunnion[1]:code===6 ? Math.sign(a[j])*ventX : bearings[n]
    }
  }
 }

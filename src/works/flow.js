@@ -1,20 +1,43 @@
 import {returnLine,closestPendant} from './scatter.js'
 import {M} from './material.js'
 import {delivery} from './delivery.js'
-import {rates,offset} from './crank.js'
+import {valveUniforms} from './admission.js'
+import {rates} from './crank.js'
 import {tail} from './paving.js'
 const vec=a=>'vec4('+a.map(s=>s.toFixed(6)).join(',')+')'
 const mathematics=`
+${valveUniforms}
 const float basinY=${tail.level}, outY=${delivery.y}, lipLeft=${tail.left},lipRight=${tail.right};
+int sourceBay(vec3 p){
+ return clamp(int(floor((p.z+19.2-${delivery.z})/9.6)),0,3);
+}
+// Mass flux at the lip is proportional to the plungers' speed. At
+// each lower ring use the delivery state at launch time. The column
+// can taper to a thread and break from its mouth on the last stroke.
+vec3 throwJet(vec3 p,float drop,vec4 source){
+ int i=sourceBay(p);
+ float v=1.656+.231*sin(4.*source.z)+.107*cos(2.*source.z);
+ float open=1.-streamCut[i];
+ float age=.0;
+ float speed=v;
+ float inlet=v;
+ for(int j=0;j<2;j++){
+   inlet=v*(.317+.683*open);
+   speed=sqrt(inlet*inlet+19.62*drop);
+   age=(speed-inlet)/9.81;
+   open=1.-mix(streamCut[i],downstreamCut[i],clamp(age/.471,.0,1.));
+ }
+ return vec3(age,open,sqrt(v*open/max(speed,.001)));
+}
 vec4 flowSite(vec3 p,float t){
- int i=clamp(int(floor((p.z+19.2-${delivery.z})/9.6)),0,3);
+ int i=sourceBay(p);
  vec2 origin=vec2(${delivery.x},float(i)*9.6-14.4+${delivery.z});
- float w=${vec(rates)}[i],theta=w*t+${vec(offset)}[i];
- return vec4(p.xz-origin,theta,w);
+ float w=${vec(rates)}[i],theta=crankState[i].x;
+ return vec4(p.xz-origin,theta,step(.001,w)*(1.-downstreamCut[i]));
 }
 float agitation(vec4 site,float t){
  float radius=length(site.xy*vec2(1.,.842));
- float amplitude=step(.001,site.w)*(.847+.153*sin(4.*site.z));
+ float amplitude=site.w*(.847+.153*sin(4.*site.z));
  return amplitude*exp(-radius*1.824);
 }
 float surfaceLift(vec3 p,float t){
@@ -38,15 +61,14 @@ void flume(inout vec3 p,inout vec3 n,vec2 st,vec4 tint,float time){
    // striations are delayed by the actual flight time from the orifice.
    vec4 source=flowSite(p,time);
    float drop=max(.0,outY-p.y);
-   float v=1.656+.231*sin(4.*source.z)+.107*cos(2.*source.z);
-   float speed=sqrt(v*v+19.62*drop);
-   float age=(speed-v)/9.81;
+   vec3 launch=throwJet(p,drop,source);
+   float age=launch.x;
    vec2 mouthCenter=p.xz-source.xy;
    float phase=time-age;
    float a=sin(31.*phase+9.*n.x)*cos(18.*phase+11.*n.z);
    float b=cos(47.*phase+14.*n.x);
    vec2 swell=vec2(cos(19.73*phase),sin(37.49*phase))*.009*drop;
-   p.xz=mouthCenter+swell+source.xy*sqrt(v/speed)*(1.+drop*.214*(a+.53*b));
+   p.xz=mouthCenter+swell*launch.y+source.xy*launch.z*(1.+drop*.214*(a+.53*b));
    n=normalize(n+vec3(.26*a,-.116+drop*.52*b,.36*b));
  }else{
    vec3 s=tint.rgb;
@@ -56,11 +78,14 @@ void flume(inout vec3 p,inout vec3 n,vec2 st,vec4 tint,float time){
    float tick=time*freq+s.g*10.;
    float age=fract(tick)*flight;
    float theta=40.13*s.b+1.721*floor(tick);
-   float reach=.34+1.31*s.g;
+   int id=sourceBay(p);
+   float flow=1.-mix(downstreamCut[id],splashCut[id],age/flight);
+   float reach=(.34+1.31*s.g)*sqrt(flow);
    vec2 travel=vec2(cos(theta),sin(theta))*reach;
    p.xz+=travel*(.059+age);
    p.y+=4.905*age*(flight-age)+.032;
    float size=(.00221+.00438*s.b*s.b)*(.819+.261*sin(3.141593*fract(tick)));
+   size*=smoothstep(.731*s.b,.731*s.b+.259,flow);
    vec3 d=mat3(viewMatrix)*vec3(travel.x,4.905*(flight-2.*age),travel.y);
    vec2 axis=normalize(d.xy+vec2(.0,1.e-4));
    vec2 twin=vec2(axis.y,-axis.x);
@@ -195,7 +220,7 @@ float turbulentWake(vec2 q,vec4 src,float roar,float r,float ring,vec2 slope,vec
  float fine=.62*crease(carry*18.3)+.38*crease(carry*47.61);
  float turbulence=roar*(.56+.238*ring+.818*fine);
  float wake=smoothstep(.02,.89,-src.y);
- float spill=exp(-abs(src.x+.164*ring+eddy.x)*3.71)*wake*(1.-smoothstep(.13,2.624,-src.y))*step(.01,src.w);
+ float spill=exp(-abs(src.x+.164*ring+eddy.x)*3.71)*wake*(1.-smoothstep(.13,2.624,-src.y))*src.w;
  float aeration=lim(turbulence+.482*spill+.147*fine);
  float froth=crease(carry*64.18);
  float film=mix(smoothstep(.22,.817,froth),.484,smoothstep(.006,.028,pix));
@@ -218,7 +243,7 @@ float turbulentWake(vec2 q,vec4 src,float roar,float r,float ring,vec2 slope,vec
    cover+=pearls*breaks*.58*(1.-smoothstep(.0014,.009,pix));
  }
  #endif
- float crown=hard*step(.02,src.w)*(.28+.419*film+.337*fine);
+ float crown=hard*src.w*(.28+.419*film+.337*fine);
  float rim=smoothstep(.073,.136,r)*(1.-smoothstep(.136,.24,r));
  return lim(max(cover,crown)+rim*.17*roar);
 }
@@ -303,8 +328,9 @@ void main(){
  vec3 N;
  if(id==${M.jet.id}){
    float descent=max(.0,outY-p.y);
-   float v=1.656+.231*sin(4.*source.z)+.107*cos(2.*source.z);
-   float age=(sqrt(v*v+19.62*descent)-v)/9.81;
+   vec3 launch=throwJet(p,descent,source);
+   if(launch.y<.00031)discard;
+   float age=launch.x;
    float phase=clock-age;
    float free=smoothstep(.0,.908,descent);
    vec2 radial=source.xy/max(.002,length(source.xy));

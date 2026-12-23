@@ -5,13 +5,14 @@
 import * as T from 'three'
 import {steamGeometry,steamVertex,steamFragment} from '../../src/works/steam.js'
 import {spout,enamelCup} from '../../src/works/tea.js'
+import {gauges,readGauges} from '../../src/works/admission.js'
 import {views} from './views.js'
 export async function probe(level,shots){
  const w=512,h=288
  const ctx=new T.WebGLRenderer({antialias:false,preserveDrawingBuffer:true})
  ctx.setSize(w,h)
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(54,w/h,.025,180)
- const u={worksEye:{value:camera.position},clock:{value:3.731}}
+ const u={...gauges(),worksEye:{value:camera.position},clock:{value:3.731}}
  const bitmap=await createImageBitmap(await (await fetch('./cumulus.png')).blob())
  const canvas=new OffscreenCanvas(2048,1024)
  const draw=canvas.getContext('2d')
@@ -45,6 +46,7 @@ void main(){
    camera.fov=fov
    camera.updateProjectionMatrix()
    u.clock.value=time
+   readGauges(u,time)
    ctx.render(scene,camera)
    gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pix)
    if(gl.getError()!==0||gl.isContextLost())throw Error('Steam draw failed')

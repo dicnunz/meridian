@@ -26,6 +26,10 @@ export function spaceForMotion(geometry,options){
    }else if(geometry.name==='extractors'){
      // Allow the whole swept disk, regardless of blade count.
      b.expandByVector(new T.Vector3(.31,.31,.012))
+   }else if(geometry.name==='governors'){
+     if(geometry.userData.sections){
+       for(let cell of geometry.userData.sections[0])b.union(cell.local)
+     }else b.expandByVector(new T.Vector3(.434,1.012,.722))
    }else if(geometry.name==='rotor'){
      // The full wheel has already been swept. Allow for its crosshead.
      b.expandByVector(new T.Vector3(.048,.18,.18))

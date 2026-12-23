@@ -1,6 +1,7 @@
 import {M,colour,tone} from './material.js'
 import {PI,TAU,X,Y,Z,add,plus,radial} from './casting.js'
-import {nut,tube,valve} from './fittings.js'
+import {handwheel,closedSet} from './admission.js'
+import {nut,tube} from './fittings.js'
 import {bearings,length as L,width as W} from './bounds.js'
 import {legend,plateUV,stamp} from './legend.js'
 const pair=[-1,1]
@@ -48,6 +49,44 @@ export function gauge(g,x,y,z,r,index,metal=M.brass){
    }
  })
 }
+function isolator(g,n,x,b){
+ const y=handwheel.y,z=handwheel.z
+ const c=[x,y,z]
+ const old=colour(M.iron,0x454d4a)
+ // Steam cock in the lower manifold. The rear nut backs onto the
+ // brass stem and clears the much larger copper outlet beneath it.
+ g.lathe(c,Z,[[b-z,.053],[-.239,.056],[-.201,.072],[-.176,.061],
+   [-.163,.087],[-.147,.092],[-.139,.092],[-.126,.058],[-.117,.054]],M.bronze,20)
+ g.lathe(c,Z,[[-.118,.052],[-.087,.052],[-.079,.048],[-.079,.026]],M.brass,6)
+ g.rod([x,y,z-.084],[x,y,z-.026],.024,M.steel,14)
+ if(n===closedSet){
+   g.lathe(c,Z,[[-.068,.071],[-.043,.071],[-.032,.063],[-.032,0]],old,6)
+   nut(g,[x,y,z-.032],Z,.034,M.brass,true)
+   return
+ }
+ const metal=n===1?colour(M.flywheel,0x97301d):n===3?colour(M.flywheel,0xb12c1e):M.flywheel
+ g.batch('isolators',{animated:true},()=>{
+   g.place(c,()=>{
+      const r=handwheel.r
+      const p=[0,0,0]
+      g.lathe(p,Z,[[-.047,.027],[-.036,.043],[-.027,.044],[.014,.044],
+        [.021,.041],[.024,.031,bronze],[.024,0]],metal,18)
+      nut(g,[0,0,.024],Z,.022,M.brass,true)
+      g.torus(p,Z,r,.0146,metal,40,9)
+      for(let i=0;i<5;i++){
+         const a=i*TAU/5
+         const q=(radius,t,z)=>[radius*Math.cos(a+t),radius*Math.sin(a+t),z]
+         g.sweep([q(.032,0,-.014),q(.054,-.096,-.012),q(.081,-.11,-.009),
+           q(.109,-.078,-.004),q(r,0,0)],[.017,.013,.009,.01,.015],metal,9)
+         g.rod(q(r,0,-.017),q(r,0,.014),.016,metal,10,true)
+      }
+      // One polished grip and a worn enamel witness.
+      g.lathe([r,0,0],Z,[[.012,.017],[.021,.019],[.029,.012],[.042,.012],
+        [.052,.017,M.brass],[.069,.017],[.076,.019],[.083,.017],[.087,0,M.brass]],M.steel,12)
+      g.torus(p,Z,r,.0152,M.ivory,4,9,PI-.056,PI+.056)
+   })
+ })
+}
 function bank(g,n){
  const x=-2.624,y=1.706,z=3.047
  const livery=[M.green,colour(M.green,0x284c58),colour(M.green,0x485244),M.green][n]
@@ -72,12 +111,14 @@ function bank(g,n){
     tube(g,[[a,b,c],[a,b-.092,c],[a,b-.092,z+depth],[a,.814,z+depth],[a,.799,2.199]],
       .016,M.copper,.041,8,3)
     g.rod([a,b-.062,c],[a,b-.034,c],.028,M.bronze,6)
-    g.rod([a,.944,z+depth],[a,1.062,z+depth],.036,M.brass,8,true)
-    g.rod([a,1.004,z+depth],[a,1.004,z+.144],.016,M.iron,7)
-    if(i===(n+1)%4)valve(g,[a,1.004,z+.14],Z,.113,M.flywheel,4)
-    else g.rod([a,1.004,z+.112],[a,1.004,z+.161],.049,M.coal,8,true)
+    if(i===(n+1)%4)isolator(g,n,a,z+depth)
+    else{
+       g.rod([a,1.088,z+depth],[a,1.193,z+depth],.034,M.brass,10,true)
+       g.rod([a,1.141,z+depth],[a,1.141,z+.261],.022,M.copper,9)
+       g.lathe([a,1.141,z+.225],Z,[[.006,.031],[.028,.055],[.057,.051],[.059,.03,M.brass],[.067,0]],M.coal,10)
+    }
  }
- panel(g,[x,y-.216,z+.118],'tag',.391,M.brass,false)
+ panel(g,[x,y-.16,z+.118],'tag',.391,M.brass,false)
  for(let s of pair)for(let v of pair)nut(g,[x+s*.887,y+.144+v*.421,z+.113],Z,.022,M.zinc)
  // The name plate is fitted to the centre pair of balusters, away
  // from the path of the flywheel. A struck pump is isolated at source.

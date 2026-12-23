@@ -2,10 +2,12 @@
 // The resulting section boundaries survive serialization as plain numbers.
 // Each section's bounds cover the *complete* triangles including any long
 // truss, wall or chair that straddles a division.
+import {rotatingSections} from './swept.js'
 import {stride} from './casting.js'
 export function parcelSections(part){
  const {data:d,indices:items,options:o}=part
- if(!items||items.length<8400||o.leaf||o.liquid||o.glass||o.animated||o.transparent)return
+ if(o.animated)return rotatingSections(part)
+ if(!items||items.length<8400||o.leaf||o.liquid||o.glass||o.transparent)return
  const total=o.levels||[items.length]
  let start=0
  const ranges=[]

@@ -1,3 +1,4 @@
+import {readGauges} from './admission.js'
 import {border} from './verges.js'
 import {bedWidth,bedHeight} from './folio.js'
 import {crop} from './sections.js'
@@ -146,7 +147,7 @@ function spawn(parts,u,plan,water){
   type:hdr?T.HalfFloatType:T.UnsignedByteType,format:T.RGBAFormat
  })
  const depth=new T.ShaderMaterial({colorWrite:false,side:T.DoubleSide,
-   uniforms:{clock:u.clock},vertexShader:casterVertex,fragmentShader:'void main(){gl_FragColor=vec4(1.);}'})
+   uniforms:{clock:u.clock,crankState:u.crankState,wheelClosure:u.wheelClosure},vertexShader:casterVertex,fragmentShader:'void main(){gl_FragColor=vec4(1.);}'})
  const leafDepth=depth.clone();leafDepth.uniforms={clock:u.clock,nurseryCuts:u.nurseryCuts};leafDepth.vertexShader=hedgeCaster
  const fog=plantAtmosphere(u,plan.level?194:320,plan.level?114:184,plan.level?3:5,hdr)
  // Common uniforms may be created later during world streaming. Only
@@ -292,6 +293,7 @@ function spawn(parts,u,plan,water){
   const distance=eye.length()
   if(distance>223)return
   const previous=renderer.getRenderTarget(),now=U.clock.value
+  readGauges(u,now)
   water.update(eye,now,u.storm.value)
   beads.update(eye,now,water.film)
   litter.update(eye,now,u.storm.value,u.sun.value)

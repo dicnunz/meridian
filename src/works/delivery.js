@@ -19,7 +19,7 @@ function pumps(g,n,i){
    [0,1.393],[.098,1.393],[.122,1.313],[.193,1.263],[.264,1.094],
    [.321,1.094],[.407,.983],[1.213,.983],[1.258,1.18],[1.324,1.18],
    [1.329,1.17,M.brass],[1.399,1.162],[1.446,1.019],[1.468,.653],
-   [1.504,.461,M.bronze],[1.586,.461,M.bronze],[1.615,.317,M.brass],[1.618,.162,M.rubber],
+   [1.504,.461,M.bronze],[1.586,.461,M.bronze],[1.615,.317,M.brass],[1.618,.079/r,M.rubber],[1.479,.079/r,M.bronze],
   ].map(([h,rr,f])=>[h,rr*r,f]),mat,20)
  for(let j=0;j<10;j++){
    const a=j*TAU/10
@@ -30,11 +30,11 @@ function pumps(g,n,i){
  g.batch(i?'rodB':'rodA',{animated:true},()=>{
    // A stepped dog clears the vertical guides on either side of the
    // crosshead. Both plungers remain seated over the entire stroke.
-   g.bevel(x+.224,y,.012,.489,.217,.167,.031,mat)
+   g.bevel(x+.315,y,.012,.304,.217,.167,.031,mat)
    g.box(X0,y+.002,z*.527,.149,.196,z+.127,mat)
    g.rod([X0,y-.166,z],[X0,y+.161,z],.137,M.bronze,12,true)
    nut(g,[X0,y+.16,z],Y,.081,M.steel)
-   g.lathe([X0,y,z],Y,[[-4.919,.076],[-.408,.076],[-.376,.109,M.brass],
+   g.lathe([X0,y,z],Y,[[-4.809,.076],[-.408,.076],[-.376,.109,M.brass],
      [-.257,.109,M.bronze],[-.229,.081,M.iron],[-.127,.081,M.iron]],M.steel,12)
  })
  // Each valve case has a suction line from below and a pressure outlet.
@@ -88,7 +88,7 @@ function outlet(g,n){
  }
  petcock(g,-.213,y,a.z,n)
  const p=[a.x,a.y,a.z]
- g.lathe(p,Y,[[.163,a.bore],[.015,a.bore],[-.006,.12],[-.006,.162],[.007,.179,M.brass],[.073,.179,M.bronze],
+ g.lathe(p,Y,[[.164,0],[.163,a.bore,M.soot],[.015,a.bore],[-.006,.12],[-.006,.162],[.007,.179,M.brass],[.073,.179,M.bronze],
    [.081,.145,M.brass],[.167,.147]],working,22)
  if(n===2){
    g.lathe(p,Y,[[-.046,0],[-.046,.127],[-.017,.178],[-.002,.178]],iron,18)

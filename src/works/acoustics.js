@@ -1,3 +1,5 @@
+import {admissions,handwheel,turnTime} from './admission.js'
+import {glandSample} from './resonance.js'
 import {spout,simmer} from './tea.js'
 import {trunnion,swing,armature} from './ventPlan.js'
 import {weeps} from './seepage.js'
@@ -147,7 +149,13 @@ function channel(ctx,master,room,buffer,speed,start,offset){
      loop.disconnect();air.disconnect();dry.disconnect();pan.disconnect()
    }
  }
- return {aim,stop,air}
+ let last=1
+ function rate(t,k){
+   if(Math.abs(k-last)<.0024&&!(last!==1&&k===1))return
+   last=k
+   loop.playbackRate.setTargetAtTime(speed*k,t,.054)
+ }
+ return {aim,stop,air,rate}
 }
 function buffers(ctx,waves){
  const data=[...waves.slice(0,6),...waves.slice(8)].map(s=>{
@@ -157,7 +165,13 @@ function buffers(ctx,waves){
  })
  const ir=ctx.createBuffer(2,waves[6].length,ctx.sampleRate)
  for(let ch=0;ch<2;ch++)ir.copyToChannel(waves[6+ch],ch)
- return {jet:data[0],wheel:data[1],taps:data.slice(2,6),vent:data[6],draught:data[7],falls:data.slice(8,8+fallCount),circulator:data[8+fallCount],kettle:data[9+fallCount],ir}
+ const glands=[false,true].map(v=>{
+   const wave=glandSample(v,turnTime)
+   const buf=ctx.createBuffer(1,wave.length,sampleRate)
+   buf.copyToChannel(wave,0)
+   return buf
+ })
+ return {glands,jet:data[0],wheel:data[1],taps:data.slice(2,6),vent:data[6],draught:data[7],falls:data.slice(8,8+fallCount),circulator:data[8+fallCount],kettle:data[9+fallCount],ir}
 }
 function init(ctx,master,feet,clips,start){
  const space=ctx.createConvolver()
@@ -171,7 +185,7 @@ function init(ctx,master,feet,clips,start){
  room.connect(space).connect(master)
  feet.connect(shoe).connect(coupling).connect(space)
  const lines=bench.map(m=>({
-   tick:null,model:m,
+   tick:null,last:-Infinity,model:m,
    relief:channel(ctx,master,room,clips.vent,.862+.044*m.id,start,2.19*m.id),
    spill:channel(ctx,master,room,clips.jet,.92+.074*m.id,start,1.77*(m.id+1)),
    bearing:channel(ctx,master,room,clips.wheel,.76+.186*m.speed,start,1.17*(m.id+1))
@@ -226,18 +240,40 @@ function init(ctx,master,feet,clips,start){
    for(let j=0;j<lines.length;j++){
      const a=lines[j],b=sources[j]
      const {id,speed,shift}=a.model
-     const phase=speed*time+shift
+     const line=admissions[id]
+     const speedAt=1-line.loss(time,2)
+     const phase=speed*line.clock(time)+shift
      const step=floor(phase/quarter)
-     const water=.847+.153*sin(4*phase)
-     const pressure=reliefAt(id,time-b.relief.distance/343)
+     const wet=1-line.loss(time-.318-b.spill.distance/343,3)
+     const water=(.847+.153*sin(4*phase))*Math.sqrt(wet)
+     const then=time-b.relief.distance/343
+     const pressure=reliefAt(id,line.clock(then))*(1-line.loss(then,1))
+     if(a.last!==line.last){
+       a.last=line.last
+       const lag=time-line.last
+       if(lag>=0&&lag<.31){
+         const path=earPath(listenerField,{x:handwheel.x[id],y:handwheel.y,z:bearings[id]+handwheel.z},false,vehicle)
+         const source=ctx.createBufferSource(),vol=ctx.createGain(),pan=ctx.createStereoPanner()
+         source.buffer=clips.glands[+line.closed]
+         vol.gain.value=.871*path.gain
+         pan.pan.value=path.pan
+         source.connect(vol).connect(pan).connect(falling)
+         source.start(t+path.distance/343,lag)
+         source.onended=()=>{source.disconnect();vol.disconnect();pan.disconnect()}
+       }
+     }
+     if(line.active){
+        a.bearing.rate(t,.318+.682*speedAt)
+        a.spill.rate(t,.78+.22*wet)
+     }
      const vent=b.relief
      vent.cut*=.54+.49*pressure
      a.relief.aim(t,vent,pressure)
      a.spill.aim(t,b.spill,water)
-     a.bearing.aim(t,b.bearing,.579+.237*Math.abs(cos(phase))+.146*sin(2*phase-.25))
+     a.bearing.aim(t,b.bearing,speedAt*(.579+.237*Math.abs(cos(phase))+.146*sin(2*phase-.25)))
      // Only one clack per real valve closure. Never replay a backlog
      // after a suspended tab, teleport or backwards time jump.
-     if(a.tick!==null&&step===a.tick+1&&phase-step*quarter<.314&&b.bearing.gain>.002){
+     if(a.tick!==null&&step===a.tick+1&&phase-step*quarter<.314&&b.bearing.gain>.002&&speedAt>.034){
        const tap=ctx.createBufferSource()
        tap.buffer=clips.taps[(step+id*3)&3]
        tap.playbackRate.value=.993+(speed-1)*.16+.028*sin(step*49.132)

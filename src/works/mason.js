@@ -269,13 +269,13 @@ function wheel(g){
 function gable(g,water){
  const x=water?-4.73:4.73,w=water?3.87:6.512,h=water?3.35:4.728
  const r=4.015
- function span(x1,x2,base,top,mat=M.masonry){
-  if(x2>x1+.004)g.box((x1+x2)/2,(base+top)*.5,0,x2-x1,top-base,.636,mat)
+ function span(x1,x2,base,top,mat=M.masonry,skip=0){
+  if(x2>x1+.004)g.box((x1+x2)/2,(base+top)*.5,0,x2-x1,top-base,.636,mat,skip)
  }
  const a=x-w*.5,b=x+w*.5
  if(water){
-  span(-W,a,0,3.761);span(b,W,0,3.761)
-  span(a,b,h,3.761)
+  span(-W,a,0,h,M.masonry,16);span(b,W,0,h,M.masonry,16)
+  span(-W,W,h,3.761)
   // Both ventilators are cut through the full wall. Air and sunlight
   // have a continuous path through the blades and the safety cage.
   for(const side of sides){
@@ -292,8 +292,8 @@ function gable(g,water){
   }
   wheel(g)
  }else{
-  span(-W,a,0,cap);span(b,W,0,cap)
-  span(a,b,h,cap)
+  span(-W,a,0,h,M.masonry,16);span(b,W,0,h,M.masonry,16)
+  span(-W,W,h,cap)
   // High intake louvres are a mix of painted boards and blackened steel.
   for(let i=0;i<3;i++){
    const c=(i-1)*4.13

@@ -6,6 +6,7 @@ import * as T from 'three'
 import {spout,enamelCup,regulator} from './tea.js'
 import {shoreline,bearings,tail} from './bounds.js'
 import {rates,offset,rodSeats,reliefPosition} from './crank.js'
+import {valveUniforms,series,frequency} from './admission.js'
 import {delivery} from './delivery.js'
 import {returnLine} from './scatter.js'
 
@@ -124,6 +125,21 @@ void main(){
 export const steamFragment=`
 precision highp sampler2DShadow;
 precision highp sampler3D;
+${valveUniforms}
+// The air along a plume was launched at a different shaft phase. Sample
+// the history at that parcel's birth, including any change of direction
+// on the handwheel since then. Row zero is the present.
+uniform vec4 travelHistory[${series}],bleedHistory[${series}],jetHistory[${series}];
+vec2 discharge(int id,float age,bool water){
+ if(engineOverride[id]<.5)return vec2(.0,1.);
+ float stepTime=clamp(age*${frequency}.,.0,${series-1}.);
+ int k=min(${series-2},int(floor(stepTime)));
+ float blend=stepTime-float(k);
+ float phase=mix(travelHistory[k][id],travelHistory[k+1][id],blend);
+ float loss=water?mix(jetHistory[k][id],jetHistory[k+1][id],blend):
+    mix(bleedHistory[k][id],bleedHistory[k+1][id],blend);
+ return vec2(phase,1.-loss);
+}
 uniform sampler3D cloudNoise;
 uniform sampler2DShadow quaySun;
 uniform mat4 foundryFrame;
@@ -143,7 +159,10 @@ vec3 curlParcel(vec3 q){
 float suspension(vec3 p){
  vec3 q=p-exhaust.xyz;
  float form=exhaust.w;
- float phase=clock*reciprocate.x+reciprocate.y,id=reciprocate.z;
+ float id=reciprocate.z;
+ int unit=clamp(int(floor(id)),0,3);
+ float phase=form>3.5?clock*reciprocate.x+reciprocate.y:
+     crankState[unit].x+(id>float(unit)+.2?1.57079633:.0);
  float s,radius,age,thickness,evaporate;
  vec2 offset;
  if(form<1.5){
@@ -158,12 +177,14 @@ float suspension(vec3 p){
    float eddy=.094*sin(1.84*(clock-age)+id);
    offset=vec2(bore-1.41421356*q.x,q.z-(.115+eddy)*s);
    radius=.026+s*(.233+.091*min(1.,s));
-   float cycle=phase-age*reciprocate.x;
+   vec2 drive=discharge(unit,age,false);
+   float cycle=phase+(drive.x-age)*reciprocate.x;
    float pressure=.117+.833*pow(max(.0,sin(cycle-.217)),5.)+.173*pow(max(.0,-sin(cycle+.041)),7.);
    thickness=pressure*(.817+.183*cos(.647*(clock-age)+id*7.41));
    // At the stem the jet has only just started to entrain cold air.
    // Keep the throat narrower and more coherent than its spray.
    thickness+=.083*(1.-smoothstep(.112,.315,s));
+   thickness*=drive.y;
  }else if(form<2.5){
    s=q.y;
    if(s<.0||s>1.55)return .0;
@@ -171,8 +192,9 @@ float suspension(vec3 p){
    radius=.071+.211*s;
    offset=q.xz-vec2(.109,.148)*s;
    float rod=1.-smoothstep(.015,.068,length(q.xz)-.074);
-   float release=cos(phase-age*reciprocate.x);
-   thickness=.043+.271*pow(max(.0,release),3.);
+   vec2 drive=discharge(unit,age,false);
+   float release=cos(phase+(drive.x-age)*reciprocate.x);
+   thickness=(.043+.271*pow(max(.0,release),3.))*drive.y;
    evaporate=(1.-.624*rod)*smoothstep(.0,.089,s)*(1.-smoothstep(.347,1.432,s));
  }else if(form>3.5){
    bool teapot=form<4.5;
@@ -195,11 +217,12 @@ float suspension(vec3 p){
    radius=.239+.262*s;
    age=s*(1.399+.343*s);
    offset=(q.xz-vec2(.447,-.689)*s)*vec2(1.33,.864);
-   float discharge=phase-reciprocate.x*(age+.318);
-   thickness=.359+.079*sin(4.*discharge);
+   vec2 drive=discharge(unit,age+.318,true);
+   float outflow=phase-reciprocate.x*(age+.318-drive.x);
+   thickness=(.359+.079*sin(4.*outflow))*drive.y;
    evaporate=smoothstep(-.028,.071,s)*(1.-smoothstep(.123,2.16,s));
  }
- if(dot(offset,offset)>3.84*radius*radius)return .0;
+ if(thickness<.0001||dot(offset,offset)>3.84*radius*radius)return .0;
  // Sample along a characteristic of the rising plume. Slowly diverging
  // coordinates carry eddies up and out from a common point of origin.
  float born=age-clock;

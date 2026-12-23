@@ -1,3 +1,4 @@
+import {admissions,readGauges} from '../../src/works/admission.js'
 import {bedWidth,bedHeight} from '../../src/works/folio.js'
 import * as T from 'three'
 import {stockRoom,chooseSet} from '../../src/works/locker.js'
@@ -19,7 +20,7 @@ import {decodeBanks} from '../../src/works/receivers.js'
 import { plantAtmosphere } from '../../src/works/atmosphere.js'
 import { pipeVertex,workSurface,workGlass,workLiquid,casterVertex,workLeaf } from '../../src/works/light.js'
 const v3=(a)=>new T.Vector3(...a)
-export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale=1,debug=0,sheet=null,boots=false,steam=true}={}){
+export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale=1,debug=0,sheet=null,boots=false,steam=true,journals=true,turns=[]}={}){
  const renderer=new T.WebGLRenderer({antialias:scale===1,preserveDrawingBuffer:true,powerPreference:'high-performance'})
  renderer.setSize(Math.floor(w*scale),Math.floor(h*scale))
  const env=new T.Scene(),cam=new T.PerspectiveCamera(62,w/h,.025,180)
@@ -48,6 +49,7 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
  const settling=wetStone(url,quality),nursery=plantMaps(url,quality)
  const maps=scanArray(url,quality),plates=plateImage(url,quality)
  const tools=apparatus(url,quality),stockSheet=plateImage(url,Math.min(quality,1),'folio',bedWidth,bedHeight)
+ const curves=journals?new Uint8Array(await(await fetch(url('journal.bin'))).arrayBuffer()):false
  const stock=new Uint16Array(await (await fetch(url('rigging.dat'))).arrayBuffer())
  const source=construct().concat(stockRoom(stock))
  const banks=sheet?decodeBanks(url,sheet,source,u):null
@@ -55,7 +57,7 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
  const materials=new Map()
  const things=[]
  const depth=new T.ShaderMaterial({colorWrite:false,side:T.DoubleSide,
-   uniforms:{clock:u.clock},vertexShader:casterVertex,fragmentShader:'void main(){gl_FragColor=vec4(1.);}'})
+   uniforms:{clock:u.clock,wheelClosure:u.wheelClosure,crankState:u.crankState},vertexShader:casterVertex,fragmentShader:'void main(){gl_FragColor=vec4(1.);}'})
  const leafDepth=depth.clone();leafDepth.uniforms=u;leafDepth.vertexShader=hedgeCaster
  const reflection=new T.WebGLRenderTarget(Math.max(w,848),Math.max(h,477),{
   minFilter:T.LinearMipMapLinearFilter,magFilter:T.LinearFilter,generateMipmaps:true,
@@ -75,7 +77,7 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
    })
    materials.set(key,mat)
   }
-  let object=new T.Mesh(options.leaf?hedgeGeometry(part):worksGeometry(part),mat)
+  let object=new T.Mesh(options.leaf?hedgeGeometry(part):worksGeometry(part,curves),mat)
   object.userData.base=mat
   object.name=part.name
   env.add(object)
@@ -130,11 +132,13 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
  target.width=w;target.height=h
  const two=target.getContext('2d',{alpha:false})
  two.imageSmoothingQuality='high'
+ for(let [id,t] of turns)if(!admissions[id]?.set(t))throw Error('Inaccessible cock '+id)
  globalThis.paint=({pose,time=2.2,weather=0,level=1,contrast=debug})=>{
   const [eye,aim,fov,hour]=pose
   const t=(hour-12.5)*Math.PI/12
   u.sun.value.set(Math.sin(t),Math.max(.14,Math.cos(t)*.76),-.48).normalize()
   u.clock.value=time
+  readGauges(u,time)
   u.shoeCount.value=0
   if(boots===1){
    u.shoeCount.value=9

@@ -48,6 +48,9 @@ export const shelfLight=[-.294,0,.294].map(d=>add('stores',-12.211,2.473,-3.7+d,
 const drillAngle=-.211
 export const drillLamp=add('drill',-16.481,1.632,-8.136,.059,1.433,.979,'gold',
  [Math.sin(drillAngle),Math.cos(drillAngle)*Math.cos(.173),Math.cos(drillAngle)*Math.sin(.173)])
+export const inspectionSlope=.572
+export const benchLamp=bearings.flatMap(z=>[1,-1].map(s=>add('crank',-4.013,5.183,z+1.454*s,.133,s>0?5.318:4.472,.971,s>0?'soft':'gold',
+ [0,Math.cos(inspectionSlope),s*Math.sin(inspectionSlope)])))
 export const inspection=bearings.map(z=>add('drain',tail.left+.124,-.167,
  z+delivery.z-.628,.093,.186,.081,'mercury'))
 for(const [x,y,z] of hoists)add('pickup',x,y,z,.141,3.683,.721)

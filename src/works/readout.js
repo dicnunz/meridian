@@ -1,4 +1,4 @@
-import {rates,offset} from './crank.js'
+import {rates} from './crank.js'
 // Render the moving pointers at coverage-resolved width instead of
 // relying on subpixel geometry. The scale and indices are engraved on
 // the stationary plate underneath. Radius = 1 at the edge of the dial.
@@ -45,11 +45,12 @@ void printChart(inout vec3 base,inout vec3 surface,inout float rough,mat3 frame,
    }else{
      int idx=clamp(int(floor((p.z+19.2)/9.6)),0,3);
      float rate=vec4(${rates.map(x=>x.toFixed(5)).join(',')})[idx];
-     float phi=clock*rate+vec4(${offset.map(x=>x.toFixed(5)).join(',')})[idx];
+     float phi=crankState[idx].x;
      float working=step(.01,rate);
-     float value=id<1.?working*(.582+rate*.116+.015*sin(2.*phi)+.0024*sin(6.*phi)):
-        id<2.?.137+working*(.581+.043*rate+.017*sin(.061*clock)):
-        id<3.?rate/K_PI+.0013*working*sin(4.*phi):
+     float steam=working*(1.-steamCut[idx]),flow=working*(1.-streamCut[idx]);
+     float value=id<1.?steam*(.582+rate*.116+.015*sin(2.*phi)+.0024*sin(6.*phi)):
+        id<2.?.137+flow*(.581+.043*rate+.017*sin(.061*clock)):
+        id<3.?(rate/K_PI+.0013*working*sin(4.*phi))*(1.-governorLoss[idx]):
         .731+.024*sin(.251*clock+.137*p.z);
      float a=radians(274.*value-137.);
      hand=armWeight(q,a,-.193,.794,.0271,px);
