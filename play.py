@@ -19,7 +19,7 @@ def locate_game(panoramas, guide):
         if viewer.is_file() and not viewer.is_symlink():
             return viewer
         raise SystemExit("Extract Meridian-360.html first or run node lookouts/assemble.js.")
-    for candidate in (here / "Meridian.html", here / "dist" / "index.html"):
+    for candidate in (here / "dist" / "index.html", here / "Meridian-Waterworks.html", here / "Meridian.html"):
         if candidate.is_file() and not candidate.is_symlink():
             return candidate
     raise SystemExit("Extract the offline package first or build the game with npm run build.")
@@ -27,7 +27,7 @@ def locate_game(panoramas, guide):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--port", type=int, default=8765, help="Keep the same port to find your local saves.")
+    parser.add_argument("--port", type=int, default=8765, help="Loopback port for the game.")
     parser.add_argument("--no-browser", action="store_true", help="Print the address without opening it.")
     start = parser.add_mutually_exclusive_group()
     start.add_argument("--guide", action="store_true", help="Open the illustrated guide with playable stops.")

@@ -1,72 +1,16 @@
-MERIDIAN   /   THE GLASS QUARTER
-A field trip inside a rotating habitat
+MERIDIAN   /   WATERWORKS
 
-ON A MAC
+Open Meridian-Waterworks.html in a desktop browser with hardware
+acceleration and WebGL 2. From source, open dist/index.html after
+building. Wait for Enter.
 
-Unzip the download in Finder. Open Meridian.html in current Chrome with
-graphics acceleration enabled. Allow time for the first load. Choose a
-starting place while the game prepares the world. No account is needed.
+Move with WASD and look with the mouse. E operates something nearby.
+F switches on the flashlight. C crouches or changes your view aboard.
+Shift runs. Space jumps or brakes. Esc pauses.
 
-Press 9 and choose The first crossing. Select Visit, then press X to play
-the sky organ as the whales arrive above Victory Arch. Try 1 through 8
-for notes and V to change your view. X brings you back to the lawn.
+The pump controls are beneath the gauges. Through the workshop, turn
+right at the lake to reach the launch. The cars are in the yard behind
+you. Slow beside the dock or stop the car before pressing E to leave.
 
-FIND AN ADVENTURE
-
-9   Highlights. Visit a stop or save it for later.
-M   Map. Pick a place, then choose Travel here.
-X   Use the nearby object, board a ride or step away.
-B   Turn sound on or off.
-J   Start the tour. Use G for scenes, C for captions and H to hide controls.
-T   Adjust lighting, weather, controls and graphics.
-?   See controls for your current activity.
-
-Drag to look around. Move with W A S D, run with Shift and zoom with the
-wheel. Esc releases the mouse. F lets you fly. E climbs, Q descends and G
-returns to walking. On foot, press Shift + P for Photo mode. Try 360° to
-take a panorama and download your own interactive viewer.
-
-At map stop 35 explore Bellwether. Try 5 for a City guide outing. At 40,
-Peach Oaks Fair, look for the big wheel, games and flying trapeze. At 41,
-Lantern Islands, take the red waterbus to Watch Light. Visit the florist
-to make and deliver an arrangement. Zoom in on the map to find the piers.
-
-OTHER WAYS TO EXPLORE
-
-Meridian-Field-Guide.html    Search the illustrated guide with / and jump
-                             straight into a place. Keep the files together.
-Meridian-Field-Guide.pdf     28 pages of maps, outings and controls.
-Meridian-360.html            Look around 20 places without WebGL. Press M
-                             for the index or B for directional sound.
-Meridian-Travel.mp4          The Hours Between, 1080p, 2 min 05 s. Watch
-                             it directly in a video player. Matching English
-                             captions are included as SRT and WebVTT.
-
-To step into the 30 fps film, open Meridian.html, press J, then G. Select
-MP4, click Choose MP4 and select Meridian-Travel.mp4 from this folder.
-The full-size print of The Hours Between also works. Choose Take control
-when you see a place you like. The game reads the file on your device.
-The live 3D tour also works without selecting a film.
-
-IF THE GAME IS SLOW OR LOCAL HTML IS BLOCKED
-
-Try Adaptive, Smooth or Low under T and Render quality. Close other 3D
-tabs. Software rendering can take several minutes to start and can be
-very slow in motion. The film and the 360° gallery both work without 3D
-acceleration. Finder Quick Look cannot run the game. Open it in a browser.
-
-If your browser restricts local pages and Python 3.9+ is installed, open
-Terminal in the extracted folder and run
-
-    python3 play.py --guide
-
-On Windows use py instead of python3. The launcher serves the guide, the
-game and the panorama viewer on your own computer at 127.0.0.1. It will
-open a browser tab. Keep Terminal open during play. Press Ctrl+C there to
-stop. Omit --guide to open the game directly or use --panoramas to open
-the 360° gallery. The launcher needs no additional packages.
-
-Keep the same browser, profile, file location or local address for saves.
-M lets you save and recall positions. A Session label means a position
-lasts only until you reload or close the game. Download photos you want
-to keep. The last five stills in the in-game gallery are temporary.
+On a Mac, use Open With and choose your browser. Quick Look cannot
+run the game. See README.md for controller support and local hosting.
