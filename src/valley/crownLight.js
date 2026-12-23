@@ -3,6 +3,7 @@ export const crownVertex = `    attribute vec2 info;
     attribute vec4 plant,adjust;
     centroid varying vec2 st;
     varying vec3 scatter,grainNormal,thicket;
+    flat varying vec2 sap;
     flat varying float kind;
     varying float fade,rind;
     void main(){
@@ -13,7 +14,10 @@ export const crownVertex = `    attribute vec2 info;
       float t=position.y;
       float rise=leaderRise(t,lift);
       p.y+=rise;
-      thicket=position*vec3(215.,286.,237.)+vec3(adjust.xy,adjust.w)*21.;
+      float family=floor(adjust.w*.5);
+      float strength=adjust.w-family*2.;
+      sap=vec2(family,strength);
+      thicket=position*vec3(215.,286.,237.)+vec3(adjust.xy,strength)*21.;
       vec3 norm=normal;
       float e=leaderRise(t+.0005,lift)-leaderRise(t-.0005,lift);
       norm.y*=plant.w/max(.031,plant.w+1000.*e);
@@ -25,7 +29,6 @@ export const crownVertex = `    attribute vec2 info;
       grainNormal=normalize(norm);
       float height=max(.0,t);
       kind=floor(info.x+.5);
-      float strength=adjust.w;
       vec3 location=plant.xyz+p;
       // The trunk and the bases of attached petioles share a sway.
       // A faster second wave moves the exposed tips independently.
@@ -55,6 +58,7 @@ export const crownVertex = `    attribute vec2 info;
       project(plant.xyz+p);
     }`
 export const crownSurface = `    varying vec3 scatter,grainNormal,thicket;
+    flat varying vec2 sap;
     varying float rind;
     uniform sampler2D bark_brown_02;
     uniform bool coverage;
@@ -102,7 +106,7 @@ export const crownSurface = `    varying vec3 scatter,grainNormal,thicket;
         vec4 tex=leaves();
         opacity=smoothstep(.229,.512,tex.a);
         vec3 pigment=tex.rgb/max(.437,tex.a);
-        c=foliage(pigment*scatter,eye+vPos);
+        c=crownColour(pigment*scatter,eye+vPos,sap.x,sap.y);
         c=transmission(c+vec3(.016,.022,.021),ray);
         float leaf=smoothstep(.147,.476,pigment.g);
         float thin=clamp(.75*rind+.17,.35,1.);

@@ -22,7 +22,7 @@ uniform bool motionFoliage;
     if(packet.a<.232)discard;
     return packet;
   }`
-function closeMaterial() {
+export function closeMaterial() {
   return shader(twigLight + treeRange + limbHeight + crownVertex, test + againstLight + crownSurface, {
     alphaToCoverage: true,
     mask:
@@ -84,7 +84,9 @@ export function saplings(collisions) {
         if (k >= slots) continue
         const angle = (hash(a * 8, b * 8, 1009) - 0.5) * 0.93
         g.attributes.plant.setXYZW(k, a, h, b, w)
-        g.attributes.adjust.setXYZW(k, Math.sin(angle), Math.cos(angle), flip, bright)
+        // Brightness occupies [0.72,1.32). Carry the botanical family
+        // in the spare upper bands of the same per-instance float.
+        g.attributes.adjust.setXYZW(k, Math.sin(angle), Math.cos(angle), flip, bright + 2 * (type % 4))
         obj.visible = true
         g.instanceCount++
       }

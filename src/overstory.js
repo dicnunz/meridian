@@ -27,6 +27,36 @@ float exposure(vec3 fromHeart, vec3 normalDir, float openness, float light){
 }
 `
 export const againstLight = `
+// One stable pigment curve per tree. A conifer keeps its needles when
+// the neighbouring tops turn. The two crown representations read the
+// same family and the same nursery variation through the distance fade.
+vec3 crownColour(vec3 c,vec3 root,float family,float strength){
+  float autumnal=autumn(root.xz);
+  float cold=frost(root.y);
+  float tree=fract(strength*11.61+.327);
+  float hue=fract(strength*7.16+.83311);
+  float late=smoothstep(.037,.368,tree);
+  float phase=autumnal*(.163+.837*late);
+  vec3 tint;
+  if(family==2.){
+    tint=vec3(.873,.931,.934)*c;
+    tint+=c.g*vec3(.042,.023,.086)+vec3(.012,.013,.019);
+    tint=mix(tint,c*vec3(1.071,.924,.783),autumnal*.153);
+  }else{
+    float fruit=smoothstep(.101,.926,hue);
+    vec3 feather=vec3(.018,.019,.034)*(.32+.68*hue);
+    vec3 early=c*mix(vec3(.941,.929,1.059),vec3(1.061,.996,.906),tree)+feather;
+    vec3 gold=c*vec3(1.682,1.018,.527)+vec3(.034,.012,.0);
+    vec3 copper=c*vec3(1.544,.623,.456)+vec3(.078,.026,.004);
+    vec3 russet=c*vec3(1.397,.438,.274)+vec3(.104,.024,.022);
+    vec3 dry=mix(gold,copper,fruit);
+    float blush=smoothstep(.773,.987,hue);
+    dry=mix(dry,russet,blush*(family==1.?.826:.369));
+    if(family==3.)phase*=.326+.543*smoothstep(.291,.784,hue);
+    tint=mix(early,dry,phase);
+  }
+  return mix(tint,vec3(.35,.45,.53)+.92*tint.g,cold*smoothstep(.17,.47,tint.g));
+}
 vec3 transmission(vec3 c,vec3 ray){
   float h=max(.0,dot(ray,sun));
   float forward=h*h;
@@ -117,6 +147,6 @@ vec3 pigment(vec4 tex){
   float open=.79+.211*uv.y;
   colour*=open+turn*day;
   colour+=vec3(.013,.025,.022);
-  return transmission(foliage(colour,vPos+eye),ray);
+  return transmission(crownColour(colour,vPos+eye,floor(leaf.x*4.),leaf.z),ray);
 }
 `

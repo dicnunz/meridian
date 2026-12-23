@@ -1,5 +1,6 @@
 import { surfaceSampler } from './matGrass.js'
 import { bendStems } from './footfall.js'
+import { lawnAt } from './counties/woodlots.js'
 import { gardenStrip } from './streetGarden.js'
 import * as T from 'three'
 import { rng, hash, ground, roadGap, Z, woods, smooth, developed, crop, clamp, wrap } from './land.js'
@@ -135,6 +136,7 @@ function turfMaterial() {
 function roots(tx, tz) {
   const random = rng(Math.floor(hash(tx, tz, 17372) * 1e8))
   const sample = surfaceSampler(tx, tz)
+  const lot = lawnAt((tx + 0.5) * cellSize, (tz + 0.5) * cellSize)
   const batch = []
   for (let k = 0; k < 258; k++) {
     const x = (tx + random()) * cellSize,
@@ -143,7 +145,7 @@ function roots(tx, tz) {
     if (road < 5.63) continue
     const y = ground(x, z)
     if (y < 1.38 || y > 399) continue
-    const green = developed(x, z, 0.026) ? gardenStrip(x, z) : 1
+    const green = lot?.(x, z) ?? (developed(x, z, 0.026) ? gardenStrip(x, z) : 1)
     if (!green) continue
     const woodsLevel = woods(x, z)
     const patch = Math.sin(0.73 * x + 0.341 * z) + Math.sin(z * 0.831) + Math.cos(x * 1.113 - z * 1.91)

@@ -113,7 +113,7 @@ export function stream(size, range, generate, mat, order, casts = true) {
   step.all = () => chunks
   return step
 }
-function spritemat() {
+export function spritemat() {
   return shader(
     farCrown +
       treeRange + limbHeight +

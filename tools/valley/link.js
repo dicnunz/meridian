@@ -8,6 +8,7 @@ import assert from 'node:assert/strict'
 const names=process.argv.slice(2)
 const make=names.length?names:['mainland','edge']
 const systems={
+  deciduous:['botany','closeMaterial'],canopy:['nature','spritemat'],
   slabs:['counties/quarry','quarrySurface'],
   mainland:['render','terrain'],edge:['valley/brink','wetland'],
   street:['borough/bitumen','roadSurface'],
@@ -42,6 +43,7 @@ const src=`
       ob.name=name
    }
    ${make.map((m,i)=>m==='motors'?'sample("platoon",build'+i+'());sample("car",shader(moving,coating));sample("windscreen",shader(moving,"#define WINDSCREEN\\n"+coating));':
+      (m==='deciduous'||m==='canopy')?'sample("'+m+'",build'+i+'());':
       m==='slabs'?'sample("flags",shader(quarryVertex,build'+i+'));':
       m==='street'?'sample("avenue",shader(roadVertex,build'+i+'));':
       m==='umbrellas'?'U.rainAir.value.set(1,1,0,0);U.rainLevel={value:1};U.snowfall={value:0};const gear=build'+i+'();const wearer=new T.Object3D();wearer.userData.joints=Array.from({length:15},()=>new T.Matrix4());for(let id=0;id<8;id++)gear.dress(wearer,{walk:true},id,id,10,5,2);gear.end();':

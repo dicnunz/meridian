@@ -2,13 +2,13 @@
 // unit can end many metres short of the next house. Use the unassigned
 // ground for informal trees and clipped front gardens. Keep the spaces
 // reaching all the way from each entrance to its pavement clear.
-import { hash, ground, shift, roadGap } from '../land.js'
+import { X, Z, hash, ground, shift, roadGap } from '../land.js'
 import { garden, entrance } from '../parcels.js'
 import { pillar } from '../viaduct.js'
 import { perimeter } from '../downtown/promenade.js'
 import { parade } from '../downtown/parade.js'
 import { ribbonClearance, ribbonPaving } from '../ribbon/survey.js'
-import { roadEdges } from './form.js'
+import { roadEdges, suburbs } from './form.js'
 import { lots } from './lots.js'
 
 const { abs, min, max, floor, hypot } = Math
@@ -171,4 +171,58 @@ export function gardens(plan, open) {
   open.beds = plots
   open.fringe = canopy
   return open
+}
+
+// Find the open part of a four-metre turf cell once, before placing
+// individual crowns. Return null outside this belt to keep the usual
+// road and field survey, including every existing paved front garden.
+export function lawnAt(cx, cz) {
+  const q = cx - shift(cz),
+    i = Math.round(q / X),
+    j = Math.round(cz / Z)
+  const du = abs(q - i * X),
+    dv = abs(cz - j * Z)
+  if (max(du, dv) < 344 || max(du, dv) > 654 || min(du, dv) > 43 || min(du, dv) < 7.71) return
+  const plan = suburbs(i, j)
+  if (!plan) return
+  const edge = perimeter(i, j)
+  if (du < edge.west - 2 && dv < 361) return
+  const reserved = []
+  function keep(b) {
+    if (abs(cx - b.x) > 39 || abs(cz - b.z) > 39) return
+    const toe = max(1.4, b.yard - 6.49)
+    reserved.push({
+      x: b.x + toe * 0.5 * b.b,
+      z: b.z + toe * 0.5 * b.a,
+      w: b.w * 0.5 + 0.611,
+      d: (b.d + toe) * 0.5 + 0.526,
+      a: b.a,
+      b: b.b,
+    })
+  }
+  for (const b of parade(i, j)?.plots || []) keep(b)
+  for (const b of lots(plan).plots) keep(b)
+  return function (x, z) {
+    const u = x - plan.x - shift(z),
+      v = z - plan.z
+    if (abs(u) < edge.west + 3.68 && abs(v) < 368.2) return
+    const back = min(abs(u), abs(v))
+    if (back < 11.394 || back > 38.28 || max(abs(u), abs(v)) > 643.92) return
+    if (roadEdges(plan, u, v) < 4.513) return 0
+    for (const o of reserved) {
+      const dx = x - o.x,
+        dz = z - o.z
+      if (abs(dx * o.a - dz * o.b) < o.w && abs(dz * o.a + dx * o.b) < o.d) return 0
+    }
+    if (abs(u) < 48 && (garden(x, z, 0.513) || entrance(x, z, 0.814))) return 0
+    if (ribbonClearance(x, z, 0.489) || ribbonPaving(x, z, 0.474)) return 0
+    if (pillar(x, z, 1.77)) return 0
+    return min(
+      0.916,
+      0.473 +
+        0.158 * Math.sin(z * 0.91 + u * 0.762) +
+        0.112 * Math.cos(v * 0.61 - u * 0.128) +
+        0.011 * (back - 10),
+    )
+  }
 }
