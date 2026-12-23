@@ -5,6 +5,7 @@ import {glassFeed} from './oilFeed.js'
 import {enamelField} from './enamelField.js'
 import {rose,waterGlass} from './refraction.js'
 import {bedWidth,bedHeight} from './folio.js'
+import {fractureField} from './fractureField.js'
 import {porous} from './capillary.js'
 import {trafficMarks} from './pavement.js'
 import {inlaidWalk} from './encaustic.js'
@@ -360,6 +361,7 @@ varying vec3 skyFill,sunFill,bulbFill;
 #endif
 ${inlaidWalk}
 ${trafficMarks}
+${fractureField}
 ${porous}
 Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
  #ifdef STORES
@@ -778,6 +780,7 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
    apronFinish(p,normW,max(length(dx),length(dy)),micro.b,stain,base,r,surface,moisture);
  }else if(normW.y>.94&&abs(p.y)<.055&&(layer==1||layer==9)){
   #ifdef POLISHED
+  float defect=0.;
   if(layer==1){
     float aa=clamp(.83*max(length(dx),length(dy)),.000214,.085);
     vec2 plan=(floor(wTex.xy*4.)+.5)*.25+transpose(flagFrame)*((uv-flagZero)/span);
@@ -789,13 +792,26 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
     float oxide=smoothstep(.57,.77,runoff);
     base=mix(base,base*vec3(.793,.606,.48),oxide);
     r+=shade*.087;
-    inlay(at,micro.b,stain,tex.a,deviation,aa,base,surface,r,cavity);
+    vec2 undoX=transpose(flagFrame)*(dx/span);
+    vec2 undoY=transpose(flagFrame)*(dy/span);
+    float border=inlay(at,micro.b,stain,tex.a,deviation,aa,base,surface,r,cavity);
+    // The inlaid wash has its own bedding and smaller tile joints.
+    // Do not cut or flood it along the neighbouring half-metre grid.
+    micro.b=mix(micro.b,.49+.187*(stain-.5),border);
+    if(distance<19.&&border<.999){
+      vec2 index=floor(wTex.xy*4.);
+      vec2 q=index+clamp(plan*4.-index,vec2(.00006),vec2(.99994));
+      defect=quarryLoss(q,undoX*4.,undoY*4.,frame,V,micro.b,filmDamp,
+          (1.-border)*(1.-smoothstep(12.,19.,distance)),base,surface,r,cavity);
+    }
   }
   vec3 poolMap=texture(millPond,p.xz/vec2(22.,52.)+.5).rgb;
   float depth=mix(poolMap.r,poolMap.b,filmDamp);
   // Shallow edges break around small protrusions in the actual stone.
   // Keep the water level independent of the viewer's tile projection.
   float column=depth+.172*(.592-micro.b)+.063*(stain-.487);
+  // A joint collects water before the surrounding raised tile.
+  column+=.285*defect*smoothstep(.147,.481,column);
   moisture=smoothstep(.428,.558,column);
   float shore=1.-smoothstep(.007,.059,abs(column-.428));
   float ring=poolMap.g*shore*(.347+.648*stain);

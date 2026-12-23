@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { build } from 'esbuild'
+import { scanSheets, layerCount } from '../../src/works/scanLayers.js'
 import { chromium } from 'playwright'
 import { launchOptions } from '../chromium.js'
 import { oneFile } from '../isolated.js'
@@ -21,7 +22,7 @@ const pack = async (file) => {
   return result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')
 }
 const data = {}
-for (let name of ['burnish', 'foundry', 'toolmark', 'salvage', 'rubbed', 'rigging', 'humus']) {
+for (let name of [...scanSheets, 'salvage', 'rubbed', 'rigging']) {
   const file = name + '.webp'
   data[file] = 'data:image/webp;base64,' + fs.readFileSync('assets/' + file).toString('base64')
 }
@@ -108,7 +109,8 @@ try {
         out.digests.map((s) => s.slice(0, 8)),
       )
       assert.equal(out.background, file === 'worker' && level < 2)
-      assert.equal(out.bytes, 141197312 >> (level * 2))
+      const master = 4 * (960 ** 2 * layerCount + 32 * (480 ** 2 + 352 ** 2))
+      assert.equal(out.bytes, master >> (level * 2))
       if (v) assert.deepEqual(out.digests, metric[level])
       metric[level] = out.digests
     }

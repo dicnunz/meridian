@@ -24,15 +24,15 @@ mat2 selectFlag(vec2 q,out vec2 origin,out vec2 stretch,out float firing){
 float edgeBand(float d,float r,float aa){
  return 1.-smoothstep(r-aa,r+aa,d);
 }
-void inlay(vec2 qWorld,float grain,float stain,float pit,vec2 bump,float aa,
+float inlay(vec2 qWorld,float grain,float stain,float pit,vec2 bump,float aa,
    inout vec3 base,inout vec3 normal,inout float roughness,inout float occl){
  float offset=qWorld.x-${(tail.left+tail.right)*.5};
  float crossway=abs(offset)-${(tail.right-tail.left)*.5};
  float f=crossway-.468;
- if(abs(f)>.205+aa||aa>.077)return;
+ if(abs(f)>.205+aa||aa>.077)return .0;
  float z=abs(qWorld.y);
  float end=min(24.8-z,min(min(z,abs(z-9.6)),abs(z-21.6))-1.2);
- if(end< -aa)return;
+ if(end< -aa)return .0;
  float axis=sign(offset);
  float across=abs(f);
  float coverage=edgeBand(max(across,.2-end),.2,aa);
@@ -107,6 +107,7 @@ void inlay(vec2 qWorld,float grain,float stain,float pit,vec2 bump,float aa,
  vec3 shape=normalize(vec3(slope.x,1.,slope.y));
  normal=normalize(mix(normal,shape,.951*coverage));
  roughness=mix(roughness,.433+(.264*(1.-glaze))+.096*(serial-.5),coverage);
+ return coverage;
 }
 #endif
 `

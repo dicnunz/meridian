@@ -68,7 +68,7 @@ export function preparePlant(){
    navigator.deviceMemory,window.matchMedia('(pointer: coarse)').matches)
  const url=n=>files[n]
  const u=Object.assign(worksUniforms(),{clock:U.clock,civicHour:U.civicHour,sun:U.sun,day:U.day,gold:U.gold,storm:U.storm})
- // Full material banks require 141 MB of tiled data. Keep that job on
+ // Full material banks require about 152 MB of tiled data. Keep that job on
  // the same worker as the millwork, off the page's input thread.
  const workerSheets=canPack(plan.level)&&typeof WORKSHOP_SOURCE==='string'&&!location.search.includes('foreground')
  const build=job(workerSheets?sourcePlates(url):null,plan.level)
