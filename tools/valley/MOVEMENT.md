@@ -1,6 +1,6 @@
 # Walking
 
-The body moves in metres. Feet, not the viewer's forward axis, determine the start and end of each step. The desired speed falls off towards the side and rear. On a change of heading, planting a foot brakes the previous motion independently of the push in the new direction. Ground acceleration has a finite cap with an exponential tail. Integrate velocity and displacement together. The last clear position at a wall comes from bracketing a support circle, then measuring the free tangent locally. Resolve long walking frames in short pieces so a tread cannot vanish between two tests.
+The body moves in metres. Foot contacts determine the start and end of each step. The desired speed falls off towards the side and rear. On a change of heading, planting a foot brakes the previous motion independently of the push in the new direction. Ground acceleration has a finite cap with an exponential tail. Integrate velocity and displacement together. The last clear position at a wall comes from bracketing a support circle, then measuring the free tangent locally. Resolve long walking frames in short pieces so a tread cannot vanish between two tests.
 
 C lowers the hips and bends both legs on foot. C again, a run, or a jump raises them. C in a car is still the chase camera. Space accepts one jump per press. Stepping off a ledge and landing just after a fresh press both have a small grace interval. A jump against a low rail can push off once when clear, or settle on the top edge. A landing compresses the legs, drops the eye briefly, strikes the ground with both shoes and sends a single acoustic event. When the ground is soft or there's water underfoot it can disturb loose material. The little wave fronts are cosmetic. The wetness model does not track displaced water between footprints.
 
@@ -22,3 +22,26 @@ quit
 ```
 
 For faster simulation work a separate instrumented build can skip the first captured frame. Use `MERIDIAN_DRILL=1 MERIDIAN_BUILD=qa/works/tmp/practice npm run build && MERIDIAN_MESA=1 node tools/valley/practice.js`. The isolated output folder is mandatory. Send `{"tag":"first","original":true,"verify":true}` to use the compiled functions. Without `original`, each input reloads four walking functions. Changes elsewhere need a fresh build. Confirm the final controls, collisions, graphics, and sound in the game.
+
+## Field clothing and inspection light
+
+The default first-person body is cut in millimetres in `src/valley/people`. The sleeve and trouser patterns travel continuously across the elbow and the knee. The materials use independent surface coordinates for grain and a measured edge distance for the stitching. A piece number of 27 selects the gloved hand holding the inspection lamp in place of the free right hand on joint 11. Alternate outfits and hand poses for other activities retain their own rigs.
+
+Rebuild `assets/oilskin.bin` with `tools/valley/people/oil.sh 1024` after changing the pattern. This uses Embree 4, a C++20 compiler, OpenMP and the header root in `EMBREE_INCLUDE`. The file contains the vertex count, triangle count and one byte of short-range two-sided visibility per vertex in pattern order. The wardrobe worker shares the result across lighting passes. A mismatch in either count signals a stale bake.
+
+`reach.js` draws the lamp via a low carry to prevent a flip when raising it overhead. The wrist is pulled back on a swept obstruction with the elbow following a second pivot. The camera and the hand withdraw separately. The ray originates at a physical point on the barrel with a final guard against shining through a narrow obstacle. During contact a glove may still brush scenery. The collision shape is approximate.
+
+The hall shadow atlas and the water reflection sample the posed rig. The permanent depth source omits the player. `visitor.js` synchronizes the articulated joint transforms, combines the head and coat and records both ends of each boot in survey space. `soleShade` tapers with the distance to the heel-to-toe segment and its elevation. A step onto a dry stone, a rising foot, the figure under a window beam and a reflection in a puddle all move with the same ankle transform. Reflections of the walker use a simplified diffuse response.
+
+Additional checks
+
+- `node tools/valley/people/fieldProof.js` checks both the shipped geometry and lighting, the exact barrel endpoint and the wardrobe transfer.
+- `node tools/valley/armProof.js -v` measures finger-side lens clearance, angular limits, upper and lower link lengths, projection direction, light origin, pose continuity and retraction. Use the worst-case rows to locate a frame.
+- `node tools/valley/link.js tailor contact` compiles both variants of the clothing and ground-contact shaders.
+- `MERIDIAN_MESA=1 node tools/valley/fitting.js` accepts one JSON request per line for the neutral studio. Example input below. Set `ao` to false while changing the pattern. The studio loads a fresh set of patterns and materials with every line.
+- In the game studio, `{"audit":"stance","out":"strideB","lamp":true}` exercises the inspection lamp. A scripted row contains the capture name, seconds elapsed, keys, pitch, optional yaw and optional lamp switch. `{"audit":"reflectWalker","out":"strideP"}` checks the difference made by the character in a pair of mirror renders from one eye pose.
+
+```
+{"ao":true,"width":1024,"ss":1.4,"out":"fit","views":{"standing":{"pitch":-1.48},"stride":{"pitch":-1.34,"speed":3,"gait":0.49},"watch":{"local":14,"from":[0.214,0.057,0.184],"to":[0.032,-0.012,0.026],"fov":24},"grip":{"held":true,"parts":[27],"local":11,"from":[0.256,-0.22,0.416],"to":[0.02,-0.095,0],"fov":33}}}
+quit
+```

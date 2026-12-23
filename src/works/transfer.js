@@ -35,6 +35,7 @@ export function worksUniforms(){
   detailFrame:new T.Matrix4(),toolSun:null,closeRadius:0,
   foundryFrame:new T.Matrix4(),quayProject:new T.Matrix4(),
   worksEye:new T.Vector3(),worksMirror:false,
+  stepEnds:new T.Matrix4().multiplyScalar(0),
   siteMetric:new T.Vector4(1/3072,1/3072,.026,0),
   worksState:new T.Vector4(1,0,0,1), // exposure, bake weight, debug, local density
   switchTime:0, foundryBounce:null, foundryGas:null, foundryLamp:null

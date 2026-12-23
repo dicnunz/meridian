@@ -3,6 +3,7 @@ import {sashes} from './wetSashes.js'
 import {border} from './verges.js'
 import {bedWidth,bedHeight} from './folio.js'
 import {crop} from './sections.js'
+import {visitor} from './visitor.js'
 import {stationShadow} from './sun.js'
 import {eyeBox,spaceForMotion,roomMirror} from './sight.js'
 import {chooseSet} from './locker.js'
@@ -156,6 +157,10 @@ function spawn(parts,u,plan,water){
  // this district owns the decal plate and secondary lighting targets.
  u.motePlane={value:new T.Vector2(1/624,1)}
  const siteUniforms=Object.assign(Object.create(U),u)
+ // The handheld beam can occupy the near shadow atlas. The coat must
+ // retain the same shafts of light as the moving machinery and floor.
+ U.sleeveSun=u.quaySun
+ U.sleeveFrame=u.foundryFrame
  const dustMat=shader(fleckVertex,fleckFragment,{
    side:T.FrontSide,blending:T.AdditiveBlending,depthWrite:false,transparent:true,forceSinglePass:true
  })
@@ -281,7 +286,8 @@ function spawn(parts,u,plan,water){
  installWater(water.film,moisture,litter)
  const contact=closeSun(u,local,covered,depth,[1792,1152,0][plan.level])
  const waterView=new T.Frustum()
- const direct=stationShadow(shadow,u,local,covered,depth,leafDepth,plan.level)
+ const escort=visitor(u,local,origin)
+ const direct=stationShadow(shadow,u,local,covered,depth,leafDepth,plan.level,escort)
  const lastPose=new T.Quaternion(),lastPosition=new T.Vector3(123,456,789)
  const aim=new T.Vector3(),eye=u.worksEye.value
  let reflectedArc=0
@@ -327,6 +333,7 @@ function spawn(parts,u,plan,water){
   const shop=Math.min(3.629-Math.abs(eye.x+14.183),25.089-Math.abs(eye.z),4.084-eye.y)
   u.worksState.value.x=.698+.362*Math.max(T.MathUtils.smoothstep(inside,-4.117,2.96),
      T.MathUtils.smoothstep(shop,-.4,1.52))
+  escort.update(scene.userData.explorer,U.fieldGear?.value)
   direct.update(renderer,now,fast,distance)
   contact.update(renderer,eye,u.sun.value,U.stormPulse.value,leafDepth,fast)
   const arc=u.arcLight.value.w
@@ -362,7 +369,7 @@ function spawn(parts,u,plan,water){
     const alpha=renderer.getClearAlpha()
     renderer.setRenderTarget(rt)
     renderer.setClearColor(new T.Color(.617,.752,.864).multiplyScalar(.013+.97*u.day.value+.746*arc),1)
-    renderer.render(local,mirror)
+    escort.render(renderer,mirror)
     renderer.setClearColor(prevColor,alpha)
     u.basinImage.value=rt.texture
     u.worksMirror.value=false
@@ -382,5 +389,5 @@ function spawn(parts,u,plan,water){
   renderer.setRenderTarget(previous)
   if(indoors)fog.update(renderer,camera)
  }
- scene.userData.pumphouse={draw,prepare,all,covered,sheet,shadow,fog,direct,contact,litter}
+ scene.userData.pumphouse={draw,prepare,all,covered,sheet,shadow,fog,direct,contact,litter,escort}
 }

@@ -6,7 +6,7 @@ import {detailLeaf} from './leaves.js'
 // The static chart is valid for the whole site, from every eye position.
 // Reuse its depth to keep the same sun-occlusion test for steelwork, steam,
 // dust, foliage and the moving cranks. No additional sampler per fragment.
-export function stationShadow(shadow,u,local,objects,depth,leafDepth,level){
+export function stationShadow(shadow,u,local,objects,depth,leafDepth,level,escort){
  const dir=new T.Vector3(0,-4,0)
  const {target,cam}=shadow
  const base=level<2?target.clone():null
@@ -29,7 +29,8 @@ export function stationShadow(shadow,u,local,objects,depth,leafDepth,level){
      o.material=a.leaf?leafDepth:depth
    }
    renderer.setRenderTarget(buffer)
-   renderer.render(local,cam)
+   if(fixed===true||!escort)renderer.render(local,cam)
+   else escort.render(renderer,cam)
  }
  function update(renderer,now,fast,d){
    // Initialise the shared comparison texture once even on a night

@@ -977,6 +977,22 @@ vec3 incidentEnvironment(vec3 p,vec3 R,float rough){
  }
  return radiance;
 }
+#ifdef POLISHED
+uniform mat4 stepEnds;
+float soleShade(vec3 p,vec3 heel,vec3 toe){
+  vec3 a=p-heel,s=toe-heel;
+  float t=clamp(dot(s.xz,a.xz)/max(.000021,dot(s.xz,s.xz)),.0,1.);
+  vec3 q=mix(heel,toe,t)-p;
+  // Track the heel and toe separately on a rising step. There is a
+  // soft lobe of missing skylight and a much shorter contact shadow.
+  float height=max(.0,abs(q.y)-.008);
+  float radius=mix(.052,.067,t);
+  float x=max(.0,length(q.xz)-radius);
+  float touch=1.-smoothstep(.0,.051,x+1.19*height);
+  float shade=1.-smoothstep(.0,.218,x+.89*height);
+  return .467*touch+.376*shade*shade;
+}
+#endif
 vec3 restoreBank(vec3 encoded){
  vec3 c=encoded*encoded;
  return .227*c/max(vec3(.023),1.-c);
@@ -1144,6 +1160,13 @@ void main(){
        #endif
        c+=photon*(2.371*scatter+1.161*shine);
     }
+ }
+ #endif
+ #ifdef POLISHED
+ if(d<3.43&&stepEnds[3].w>.5&&n.y>.842){
+    float a=soleShade(p,stepEnds[0].xyz,stepEnds[1].xyz);
+    float b=soleShade(p,stepEnds[2].xyz,stepEnds[3].xyz);
+    c*=1.-max(a,b)*(1.-.304*skin.water);
  }
  #endif
  #ifdef STORES

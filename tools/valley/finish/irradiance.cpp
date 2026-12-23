@@ -24,7 +24,9 @@ struct F{unsigned a,b,c;};
 template<typename T> void get(FILE*f,T*a,size_t n){
  if(fread(a,sizeof(T),n,f)!=n)throw runtime_error("Unexpected end of panel file");
 }
-#ifdef CABIN
+#if defined(FIELDKIT)
+constexpr float offset=.000137f, skip=.000164f;
+#elif defined(CABIN)
 constexpr float offset=.000267f, skip=.000315f;
 #else
 constexpr float offset=.0014f, skip=.00175f;
@@ -81,7 +83,9 @@ void calculate(RTCDevice device,int slot,FILE*file,FILE*out,const vector<V>&rays
    unsigned cat=group(kind[i]);
    const bool turning=cat==2,driver=cat==8;
    const unsigned mask=turning?2:driver?9:cat==4?6:7;
-   #ifdef CABIN
+   #if defined(FIELDKIT)
+   const float radius=.083f;
+   #elif defined(CABIN)
    const float radius=slot%2?.098f:.334f;
    #else
    const float radius=turning?.156f:driver?.326f:.529f;
@@ -113,7 +117,11 @@ int main(int argc,char**argv){
    rays.push_back({r*cosf(a),r*sinf(a),sqrtf(1.f-k)});
  }
  RTCDevice device=rtcNewDevice(nullptr);
+ #ifdef FIELDKIT
+ calculate(device,0,input,out,rays);
+ #else
  for(int j=0;j<16;j++)calculate(device,j,input,out,rays);
+ #endif
  rtcReleaseDevice(device);
  fclose(input);fclose(out);
 }

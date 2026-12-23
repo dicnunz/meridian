@@ -10,6 +10,7 @@ import { fleetMeshes } from './borough/lakeside/model.js'
 import { furnishing } from './borough/suites/model.js'
 import { fabricate } from './borough/stores/fabricate.js'
 import { roadworks } from './borough/works.js'
+import { fieldKit } from './valley/people/fieldKit.js'
 import { wardrobeList } from './cast.js'
 import { stationMeshes } from './bell/model.js'
 import { prepare } from './preparation.js'
@@ -81,6 +82,7 @@ self.onmessage = ({ data }) => {
           : data.landmark === 'shopfront'
             ? dressTile(i, j, data.a, data.b, level)
             : settlement(i, j, level)
+    if (tailoring) parts.push([fieldKit(), null, 'fieldkit'])
     const { shipment, transfer, bytes } = loadCargo(parts)
     const notation = tailoring ? recordCar() : null
     if (notation) for (let a of notation.values()) transfer.push(a.buffer)

@@ -23,7 +23,8 @@ export async function audit(page,opts={}){
  const rows=[]
  for(const row of route){
    const {image,...f}=await page.evaluate(({S,row,rate})=>{
-     const [slug,seconds,key,pitch,face]=row
+     const [slug,seconds,key,pitch,face,light]=row
+     if(light!=null)check.settings.lamp=light
      const {keys,p,move,U,renderer,frame,camera}=check
      const gl=renderer.getContext()
      const canvas=renderer.domElement
@@ -52,6 +53,9 @@ export async function audit(page,opts={}){
          bob:p.bob,air:h.air,run:p.v,contact:p.contactStep,impact:p.impact,
          particles:check.scene.getObjectByName('Path dust and spray')?.geometry.instanceCount,
          rings:U.wakeCount.value,sheltered:p.sheltered,
+         inspection:check.scene.userData.pumphouse?.escort?.stats,
+         kit:!!check.scene.getObjectByName('Field kit')?.visible,gear:U.fieldGear?.value.toArray(),
+         torch:U.torch.value.toArray(),beam:U.torchRay.value.toArray(),
          mode:p.mode,error:gl.getError(),lost:gl.isContextLost(),image}
      }finally{keys.clear()}
    },{S,row,rate})

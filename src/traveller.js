@@ -10,11 +10,16 @@ import { smooth } from './land.js'
 import { inDistrict } from './errand.js'
 import { carry } from './basket.js'
 import { wave } from './hello.js'
-import { canHike, hikePose, trailCamera } from './hiking.js'
+import { canHike, faceTrail, hikePose, trailCamera } from './hiking.js'
 import { garment } from './cast.js'
 import { articulated, jointObject } from './residents.js'
 import { blocked, footing } from './motion.js'
-import { camera, U } from './render.js'
+import { camera, scene, U, uni, shader } from './render.js'
+import { Vector4 } from 'three'
+import { fieldKit } from './valley/people/fieldKit.js'
+import { fittingVertex, fittingFragment } from './valley/people/materials.js'
+import { fitShoulders, drawTool } from './valley/people/reach.js'
+import { closeWorks } from './works/bounds.js'
 
 // The pilot uses the same joints as the hiker. Solve them in the local
 // frame of the moving floor, then rotate the entire stance with the basket.
@@ -34,7 +39,10 @@ function pilotPose(actor, p, time) {
   stepAround(actor.userData.joints, q, heading)
 }
 
-export function traveller(bodyShape) {
+export function traveller(bodyShape, pattern) {
+  uni('fieldGear', new Vector4())
+  let whole, original = false
+  const inspection = { torch:false, joints:null }
   const locker = clothes()
   let revision = -1,
     actor,
@@ -48,6 +56,7 @@ export function traveller(bodyShape) {
   function change() {
     revision = locker.revision
     const next = locker.copy()
+    original = !next.top && !next.hat
     if (garb && garb !== bodyShape) garb.dispose()
     garb = next.top || next.hat ? tailored(next) : (bodyShape ??= garment('traveller'))
     if (actor) actor.geometry = garb
@@ -71,7 +80,8 @@ export function traveller(bodyShape) {
     g.setIndex(keep)
     return g
   }
-  return (p, time, manual) => {
+  return (p, time, manual, lamp = false) => {
+    if (whole) whole.visible = false
     if (dogArm) dogArm.visible = false
     if (p.pastime?.fetch) {
       if (revision !== locker.revision) change()
@@ -106,24 +116,32 @@ export function traveller(bodyShape) {
     const post = !eating && !shopping && !basket && carrying(p, time)
     const meal = !shopping && !basket && !post && !eating && nearPicnic(p)
     const outside = rig || basket?.outside
+    const walking = !basket && !seated && !outside && !shopping && !meal && !eating && !post
+    if (revision !== locker.revision) change()
+    const local = walking && closeWorks(p.x, p.z, 3)
+    const field = original && walking
+    const holding = field && drawTool(p.hiker ?? faceTrail(p),lamp,time)
     const downward = !seated && !outside && p.pitch < -0.365 && p.zoom < 1.43
     if (
       !outside &&
       U.fast.value &&
+      !local &&
       !shopping &&
       !meal &&
       !downward &&
+      !holding &&
       !eating &&
       !post &&
       !(p.deck?.suite && p.y > p.deck.top + 3.29)
     )
       return
-    if (revision !== locker.revision) change()
     if (!actor) {
       actor = jointObject(garb, articulated(), 'traveller')
       actor.userData.rigidRadius = 2.14
+      scene.userData.explorer = actor
     }
     actor.userData.joints.grasp = 0
+    actor.userData.coat = null
     actor.visible = !seated
     actor.userData.shadowOnly = !outside
     if (basket) pilotPose(actor, p, time)
@@ -164,7 +182,25 @@ export function traveller(bodyShape) {
       }
       actor.rotation.set(0, Math.PI - p.hiker.heading, 0, 'YXZ')
     }
-    if (downward) {
+    if (field && (downward || holding || local)) {
+      if (!whole) {
+        whole = jointObject(pattern ?? fieldKit(), shader(fittingVertex, fittingFragment), 'field kit')
+        whole.name = 'Field kit'
+        whole.userData.noCast = true
+        whole.layers.disable(1)
+        whole.userData.joints = actor.userData.joints
+      }
+      whole.position.copy(actor.position)
+      whole.quaternion.copy(actor.quaternion)
+      whole.visible = downward || holding
+      actor.userData.coat = whole
+      const h = p.hiker
+      inspection.torch = holding
+      inspection.joints = whole.userData.joints
+      U.fieldGear.value.set(p.roadWater || 0, +holding, 0,
+        .098 + .728 * smooth(.72, 7.38, h.speed) + .15 * h.air)
+      fitShoulders(p, inspection.joints, U.eye.value, blocked)
+    } else if (downward) {
       // Looking down moves the eye forward as the neck bends. The torso
       // and both hands share the exact matrices used for the cast shadow.
       if (!body) {
@@ -184,6 +220,7 @@ export function traveller(bodyShape) {
       U.eye.value.set(p.x + x * push, p.y + p.bob - lean * 0.048, p.z + z * push)
     }
     if (!rig && p.deck?.suite) U.eye.value.y -= lensDrop(p.y - p.deck.top)
+    if (whole?.visible) return inspection
     if (rig) {
       U.eye.value.set(rig.x, rig.y, rig.z)
       camera.rotation.set(rig.pitch, -rig.yaw, 0, 'YXZ')

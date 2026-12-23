@@ -12,6 +12,8 @@ const systems={
   street:['borough/bitumen','roadSurface'],
   umbrellas:['umbrellas','umbrellas'],
   windows:['windowpane','panes',{a:11,b:-281,floor:4,clear:4,width:5,depth:4}],
+  tailor:['valley/people/materials','fittingVertex'],
+  contact:['valley/contact','soleContact'],
   weather:['weather','precipitation'],
   motors:['motor','trafficSkin'],
   driver:['motors/cabin/weather','windshield']
@@ -23,6 +25,7 @@ const src=`
  import {moving,coating} from './src/valley/lacquer.js'
  import {interiorVertex,upholstery} from './src/motors/cabin/upholstery.js'
  import {roadVertex} from './src/borough/bitumen.js'
+ import {fittingFragment} from './src/valley/people/materials.js'
  import {glassVertex} from './src/motors/cabin/weather.js'
  import {setHeightMap} from './src/land.js'
  ${make.map((m,i)=>"import {"+systems[m][1]+" as build"+i+"} from './src/"+systems[m][0]+".js'").join('\n')}
@@ -39,6 +42,7 @@ const src=`
    ${make.map((m,i)=>m==='motors'?'sample("platoon",build'+i+'());sample("car",shader(moving,coating));':
       m==='street'?'sample("avenue",shader(roadVertex,build'+i+'));':
       m==='umbrellas'?'U.rainAir.value.set(1,1,0,0);U.rainLevel={value:1};U.snowfall={value:0};const gear=build'+i+'();const wearer=new T.Object3D();wearer.userData.joints=Array.from({length:15},()=>new T.Matrix4());for(let id=0;id<8;id++)gear.dress(wearer,{walk:true},id,id,10,5,2);gear.end();':
+      m==='tailor'?'sample("field coat",shader(build'+i+',fittingFragment));':
       m==='driver'?'sample("seat",shader(interiorVertex,upholstery));sample("wiper",shader(glassVertex,build'+i+'));':
       'build'+i+'('+(systems[m][2]?JSON.stringify(systems[m][2]):'')+');').join('\n')}
    const gl=renderer.getContext(),log=[],done=new Set()

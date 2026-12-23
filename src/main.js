@@ -78,6 +78,7 @@ import { architecture, sheltered, solid } from './objects.js'
 import { harvest, vegetation, meadow, clouds } from './nature.js'
 import { U, renderer, scene, camera, lens, draw, landscape, textures, terrain, sky } from './render.js'
 import { handheld } from './valley/handheld.js'
+import { handLamp } from './valley/people/reach.js'
 import { projectLights } from './valley/projection.js'
 import { ground, homeZ, smooth, mod } from './land.js'
 import {
@@ -187,7 +188,7 @@ async function init() {
     dry = laundry(),
     insects = insectLife(),
     actors = life(cast),
-    explorer = traveller(cast.get('traveller')),
+    explorer = traveller(cast.get('traveller'), cast.get('fieldkit')),
     rider = riding(),
     matches = courtside()
   await showStage()
@@ -581,25 +582,22 @@ async function init() {
         U.eye.value.z += weight * sway * Math.sin(p.yaw)
         camera.rotation.set(p.pitch + weight * nod, -p.yaw, p.roll + weight * bank, 'YXZ')
       }
-      explorer(p, clock, manual !== undefined)
+      const lamp = settings.lamp && !carStep && manual === undefined && p.mode === 'walk' &&
+        !p.scope && !p.derby && !p.match
+      const firstPerson = explorer(p, clock, manual !== undefined, lamp)
       station(p, clock, fast, settings)
       streets(p, clock, fast, settings)
       details.baskets(p, clock, manual !== undefined)
       U.torch.value.set(0, 0, 0, 0)
       rider(p, clock)
-      if (
-        !carStep &&
-        settings.lamp &&
-        manual === undefined &&
-        p.mode === 'walk' &&
-        !p.scope &&
-        !p.derby &&
-        !p.match
-      ) {
+      if (lamp || firstPerson?.torch) {
         handheld(U, p, clock)
+        if (firstPerson?.torch)
+          handLamp(U, p, firstPerson.joints, clock, blocked, lamp, camera.aspect)
       }
       projectLights(U, p, slope)
       p.sheltered = pumpInterior(p) || insideLaunch(p) || inArcade(p) || dryBoat(p) || sheltered(p)
+      if (firstPerson) U.fieldGear.value.z = p.sheltered ? 1 : 0
       fieldwork(p, clock, fast)
       mill(p, clock, fast, p.weatherCode)
       fair(p, clock)
