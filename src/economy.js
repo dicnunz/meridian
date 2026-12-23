@@ -1,3 +1,4 @@
+import { travelField, waveGlare } from './valley/capillary.js'
 import { herbariumShade } from './valley/flower.js'
 import {ringSource} from './valley/cloudburst.js'
 import {privateSurface} from './lanes/gardens.js'
@@ -144,32 +145,25 @@ void main(){
    float f=pow(1.-clamp(abs(dot(ray,up))+.1*ripple,0.,1.),3.);
    vec3 swell=lakeAt(p,h)*(1.-smoothstep(186.,489.,d));
    vec3 reflection=reflect(ray,normalize(up+vec3(.087*ripple-swell.x,0.,.11*ripple-swell.y)));
-   vec3 water=mix(vec3(.065,.3,.36),vec3(.36,.69,.64),smoothstep(-17.,0.,h));
+   vec3 water=mix(vec3(.053,.255,.329),vec3(.302,.662,.611),smoothstep(-17.,0.,h));
    if(motionWater){
-     // Break reflected shore colours along both wind directions on
-     // top of the same four waves that support the boat.
-     float fastWave=noise(p*vec2(.48,1.88)-clock*.68)-.5;
-     float shortWave=noise(p*vec2(.19,.77)+clock*.31)-.5;
-     float sparkle=noise(p*vec2(2.6,5.75)-clock*1.47)-.5;
-     fastWave+=.44*sparkle*(1.-smoothstep(10.,74.,d));
-     float salt=texture2D(grass_ground,p*vec2(.021,.104)+clock*.017).a;
-     ripple=salt-.37+(.34*fastWave+.46*shortWave+.31*ripple)*(1.-smoothstep(225.,1240.,d));
      vec3 shiver=raindropRing(p,d);
      float ring=4.7*shiver.z;
-     ripple+=shiver.z;
-     float scale=.69+windForce()*.292;
-     vec2 slope=vec2(.086*shortWave+.061*sparkle,.137*fastWave+.021*sparkle)*scale-swell.xy+shiver.xy*.063;
+     ${travelField}
+     float shortWave=f2*shortMark;
+     float fastWave=f1*windMark;
+     float sparkle=f4;
      vec3 n=normalize(up+vec3(slope.x*up.y,-slope.x*up.x,slope.y));
      reflection=reflect(ray,n);
-     f=.018+.982*pow(1.-clamp(abs(dot(ray,n))+.108*(ripple-.03),0.,1.),3.78);
-     vec3 sky=vec3(.54,.74,.91)+vec3(.3,.24,.14)*noise(reflection.xz*22.+clock*.012);
-     sky+=.33*smoothstep(.4,.76,noise(reflection.xy*13.));
-     sky=mix(sky,air(reflection)*vec3(.94,1.,1.07),.45*day);
+     f=.0204+.9796*pow(1.-clamp(abs(dot(ray,n))+.047*ripple,0.,1.),4.11);
+     vec3 sky=vec3(.517,.718,.892)+vec3(.288,.243,.155)*noise(reflection.xz*22.+clock*.012);
+     sky+=.27*smoothstep(.4,.76,noise(reflection.xy*13.));
+     sky=mix(sky,air(reflection)*vec3(.94,1.,1.07),.55*day);
      if(f>.143&&eye.y<15.)sky=mix(sky,backshore(ray,up,sky,ripple*.119,shortWave),.151*smoothstep(.143,.478,f)*(1.-storm));
      float crest=smoothstep(-.016,.123,swell.z+.048*shortWave);
-     water*=.841+.133*crest+.192*max(.0,dot(sun,n));
-     water+=vec3(.016,.048,.022)*crest*(1.-smoothstep(93.,393.,d));
-     c=mix(water,sky,f*.76)+.089*ripple;
+     water*=.812+.143*crest+.214*max(.0,dot(sun,n));
+     water+=vec3(.013,.046,.032)*crest*(1.-smoothstep(93.,393.,d));
+     c=mix(water,sky,f*.733)+.119*ripple;
      // Encode the projected wave normal only on open water, never on
      // a boat or the dock. This pass still has the unfiltered slope.
      if(movingLens&&!mirroring&&d<380.&&h<-.391&&eye.y>.053&&eye.y<14.){
@@ -181,8 +175,7 @@ void main(){
        float foam=.685*spray*smoothstep(.494,.967,sparkle+.48+.31*shortWave+.417*fastWave)*(1.-smoothstep(65.,160.,d));
        c=mix(c,vec3(.767,.873,.907),foam);
      }
-     c+=vec3(1.,.94,.75)*pow(max(0.,dot(reflection,sun)),270.)*(.7+3.4*abs(ripple+.02));
-     c+=vec3(1.,.87,.69)*pow(max(0.,dot(ray,reflect(sun,vec3(0.,1.,0.)))),90.)*(.36+2.*(ripple+.07));
+     ${waveGlare}
      if(d>775.){
        float light=noise(p*.00043+clock*.001);
        vec3 across=highWater(p,h,up,ray,d,noise(p*.0023),noise(p*.0091),light);

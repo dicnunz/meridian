@@ -1,3 +1,4 @@
+import { clearWater } from './valley/capillary.js'
 import { rearAngle, backingGlass } from './motors/cabin/mirror.js'
 import { sheet as canalSheet, canalWater } from './cays/edgewater.js'
 import { groundCharts } from './surveyPaper.js'
@@ -1279,59 +1280,7 @@ function makeGrid(n, min, levels, compact = false) {
  c*=sunlit*(.68+.4*smoothstep(.2,.64,haze));
  if(h<=.296){
  vec3 bankBed=c;
- float ripple=texture2D(grass_ground,p*vec2(.021,.104)+clock*.017).a;
- float f1=noise(p*vec2(.48,1.88)-clock*.68)-.5;
- float f2=noise(p*vec2(.19,.77)+clock*.31)-.5;
- float f3=noise(p*vec2(.09,.27)+clock*.1)-.5;
- float f4=noise(p*vec2(2.6,5.75)-clock*1.47)-.5;
- f1+=.44*f4*(1.-smoothstep(10.,74.,d));
- ripple+=(.34*f1+.46*f2+.38*f3)*(1.-smoothstep(225.,1240.,d));
- 
- vec3 shiver=raindropRing(p,d);
- ripple+=shiver.z;
-  vec3 swell=vec3(0.);
- if(d<567.)swell=lakeAt(p,h)*(1.-smoothstep(186.,567.,d));
- float breeze=windForce();
- float scale=.69+breeze*.292;
- float crosswind=f3*.47+f1*.68+f2*.73;
- vec2 capillary=vec2(.086*f2+.061*f4,.137*f1+.021*f4)*scale;
- vec2 slope=capillary-swell.xy+shiver.xy*.063;
- float f;
- vec3 water=mix(vec3(.065,.3,.36),vec3(.36,.69,.64),smoothstep(-17.,0.,h));
- vec3 up=normalize(vec3(-vPos.x,R-vPos.y-eye.y,0.));
- vec3 surfaceNormal=normalize(up+vec3(slope.x*up.y,-slope.x*up.x,slope.y));
- vec3 reflection=reflect(ray,surfaceNormal);
- vec3 reflected=vec3(.54,.74,.91)+vec3(.3,.24,.14)*noise(reflection.xz*22.+clock*.012);
- reflected+=.33*smoothstep(.4,.76,noise(reflection.xy*13.));
- reflected=mix(reflected,air(reflection)*vec3(.94,1.,1.07),.45*day);
- float face=clamp(abs(dot(ray,surfaceNormal))+.108*(ripple-.4),0.,1.);
- f=.018+.982*pow(1.-face,3.78);
- // The troughs absorb more red light than foam and thin wave crests.
- float crest=smoothstep(-.016,.123,swell.z+.048*crosswind);
- water*=(.841+.133*crest+.192*max(.0,dot(sun,surfaceNormal)));
- water+=vec3(.016,.048,.022)*crest*(1.-smoothstep(93.,393.,d));
- if(reflectance>0.&&d<580.){
-   vec2 screen=gl_FragCoord.xy/pixels;
-   screen.y=1.-screen.y;
-   vec2 rippleUV=vec2(f2*.009+f4*.003,f1*.035+f2*.012+f3*.018);
-   vec2 motion=(mat3(viewMatrix)*vec3(swell.x,0.,swell.y)).xy;
-   rippleUV+=vec2(-.123*motion.x,.312*dot(swell.xy,ray.xz)-.3*swell.z/max(1.5,d));
-   screen+=rippleUV*(.546+.369*scale);
-   mirrorCol=texture2D(mirrorMap,clamp(screen,.001,.999))*vec4(.81,.906,.96,1.);
-   float edge=smoothstep(.0,.032,min(min(screen.x,screen.y),min(1.-screen.x,1.-screen.y)));
-   realReflection=reflectance*(.12+.703*f)*(1.-smoothstep(152.,580.,d))*edge;
- }
- c=mix(water,reflected,f*.76)+.089*(ripple-.37);
- if(d<160.){
-   float spray=smoothstep(1.5,2.82,breeze)*smoothstep(.053,.192,swell.z);
-   float scum=smoothstep(.494,.967,f4+.48+.315*f3+.417*f1);
-   float peak=.684*spray*scum*(1.-smoothstep(65.,160.,d));
-   c=mix(c,vec3(.767,.873,.907),peak);
-   realReflection*=1.-peak;
- }
- c+=vec3(1.,.94,.75)*pow(max(0.,dot(reflection,sun)),270.)*(.7+3.4*abs(ripple-.35));
-
- c+=vec3(1.,.87,.69)*pow(max(0.,dot(ray,reflect(sun,vec3(0,1,0)))),90.)*(.36+2.*(ripple-.3));
+ ${clearWater}
  if(d<170.){
    if(abs(boat.z)>.09){
      float speed=smoothstep(.15,13.,abs(boat.z));
