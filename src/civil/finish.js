@@ -33,13 +33,13 @@ void main(){
 export const patina =
   common +
   `
-uniform sampler2D foundry;
+uniform sampler2D railworks;
 // Each tile owns a gutter at the mip scale of the current footprint.
 vec3 wallTexture(vec2 uv,float right,float fade){
   vec2 dx=dFdx(uv),dy=dFdy(uv);
   float edge=min(.22,.00091+.62*max(length(dx),length(dy)));
   vec2 p=clamp(fract(uv),edge,1.-edge);
-  vec3 ink=textureGrad(foundry,vec2(.5*right,.5)+p*.5,dx*.5,dy*.5).rgb;
+  vec3 ink=textureGrad(railworks,vec2(.5*right,.5)+p*.5,dx*.5,dy*.5).rgb;
   return mix(mix(vec3(.622),vec3(.363,.399,.407),right),ink,fade);
 }
 ${trackSurface}
@@ -222,7 +222,7 @@ void main(){
       float ca=cos(a),sa=sin(a);
       vec2 q=vec2(ca*p.x+sa*p.y,sa*p.x-ca*p.y)+.5;
       vec2 at=vec2(.25,.0)+.25*q;
-      vec3 grille=texture2D(foundry,at).rgb;
+      vec3 grille=texture2D(railworks,at).rgb;
       float width=max(.011,fwidth(radius)*12.);
       float band=1.-smoothstep(.071,.11+width,abs(fract(radius*12.)-.5));
       float shadow=1.-smoothstep(.327,.441,radius);
@@ -244,7 +244,7 @@ void main(){
       float lengthUV=max(max(length(dx),length(dy)),.00001);
       float cover=1.-smoothstep(.17,.419,lengthUV/wh.y);
       float factor=min(1.,.084*wh.y/lengthUV);
-      vec3 paint=textureGrad(foundry,uv,dx*factor,dy*factor).rgb;
+      vec3 paint=textureGrad(railworks,uv,dx*factor,dy*factor).rgb;
       c=mix(vec3(.116,.214,.23),paint,cover);
       fire=c*(.032+.937*night)*(m==10.?.043:1.);
       gloss=.28;

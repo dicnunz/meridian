@@ -33,6 +33,7 @@ const onDemand = new Set([
   'cistern',
   'angular',
   'filemarks',
+  'fractures',
   'plates',
   'folio',
   'rigging',

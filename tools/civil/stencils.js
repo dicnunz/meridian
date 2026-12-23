@@ -324,7 +324,7 @@ try {
     { lines, colours: lineColours.map((i) => '#' + i.toString(16).padStart(6, '0')) },
   )
   const file = Buffer.from(data, 'base64')
-  writeFileSync(process.argv[2] || 'assets/foundry.webp', file)
+  writeFileSync(process.argv[2] || 'assets/railworks.webp', file)
   console.log('2048 by 2048', file.length, 'bytes')
 } finally {
   await browser.close()
