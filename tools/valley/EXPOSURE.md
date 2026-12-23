@@ -4,6 +4,7 @@ There are two different effects on a travelling frame. Between draws, the game k
 
 * The shutter opens for up to 7.33 ms. A complete streak spans at most 1.25 percent of the height, with less movement around the point of regard. Seven weighted samples are filtered after a partial linearisation of display light.
 * A turn about a fixed eye sweeps both sides of a railing in unison. Running introduces parallax. Compare depth when mixing these samples and keep the operator and instruments out of the streaks.
+* Inside the car, the dashboard, wheel and driver's hands use the near part of the depth buffer to keep scenery out. Recover the original distance using the corresponding compact, reverse or logarithmic depth transform. Filter in seat coordinates and reject old samples when the wheel or needle crosses a marking. These surfaces only participate in stabilisation at reduced resolution.
 * During pursuit the renderer has the car's transformation in both frames. Invert its position on the cylinder, its bank, its suspension and its heave, then project the local coordinates back to the last image. The piece of road next to the wheel stays in the world frame.
 * The moving and intermediate renderers share the existing presentation draw. At native size the shutter uses a separate unjittered pass for a moving camera. It skips static frames, shots over 3.12 megapixels, long pauses, hard cuts and the system's reduced-motion setting. Transfers back to the stationary view do not accumulate a trail.
 
@@ -21,3 +22,9 @@ Run `node tools/perf/rays.js` for the stationary world and `node tools/valley/ex
 ```
 
 The rates are simulation inputs. Readback and capture on software GL do not establish device frame rates.
+
+For the cabin test in the same studio, use the following line. Each receipt includes the coordinate system, per-frame exposure and speed. A negative first dimension designates the cabin. A positive one denotes a tracked car with its physical width.
+
+```json
+{"audit":"rolling","frozen":true,"count":11,"start":31.723,"scale":0.56,"at":[1.867,-25180.44],"yaw":-0.394,"pitch":-0.216,"drive":{"chase":false,"v":18,"model":5,"paint":8},"hour":14.34,"keys":["KeyW","KeyD"],"rate":48,"yawRate":-0.26,"out":"cabinTurn"}
+```

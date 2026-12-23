@@ -220,5 +220,6 @@ export function cockpit() {
     U.paneFit.value.set(drive.phase, span * .001, rain, clamp(Math.abs(p.v) * 0.023))
     local(glass, 0, 0, 0)
     daylight.expose(q, p, posture)
+    return step ? null : shell
   }
 }

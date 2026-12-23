@@ -542,7 +542,7 @@ async function init() {
         }
         stepView(carStep, p, U.eye.value, camera)
       }
-      car(p, settings.hour, clock, slope + suspension, p.weatherCode)
+      const dashboard = car(p, settings.hour, clock, slope + suspension, p.weatherCode)
       U.fast.value = fast
       town(p)
       cabin(p)
@@ -639,7 +639,7 @@ async function init() {
       groundCover(p, fast)
       wheat(p, fast)
       raceDay(motorway, p)
-      lens.track(actors(p, clock), p.model)
+      lens.track(actors(p, clock) || dashboard, p.model)
       dogs(p, clock, fast)
       matches(p, clock, fast)
       steam(p)

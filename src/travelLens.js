@@ -32,11 +32,21 @@ function chaseExposure(uniforms) {
   let shell, type, prior
   function track(obj, id) {
     shell = obj
-    type = id
+    type = obj?.userData.cabin ? -1 - id : id
   }
   function meet(eye, camera, projection, accept) {
     size.set(0, 0, 0)
-    if (shell) {
+    if (shell && type < 0) {
+      // The cabin mesh already lives in the tangent space of the
+      // pupil. Its translation is the driver's movement in the seat.
+      surface.makeRotationFromQuaternion(shell.quaternion).setPosition(shell.position)
+      if (accept && type === prior) {
+        size.set(-1, 0, 0)
+        local.copy(surface).invert().multiply(camera.matrixWorld)
+        previous.multiplyMatrices(projection, old)
+      }
+      old.copy(surface)
+    } else if (shell) {
       // Linearise the capsule map about the axles. Match the affine part
       // of lacquer.js, including the sprung centre 443 mm off the floor.
       const {
@@ -280,8 +290,30 @@ uniform bool writeHistory;
 uniform vec2 motionPhase,tanHalf;
 float packDistance(float z){ return min(1.,log2(1.+z)/17.4); }
 vec3 stableMotion(vec3 colourNow,vec3 bias,float z) {
-   // Reserved near depth is the cab. Its movement is in vehicle space.
-   if(historyWeight<=.0||z<.42||z>125000.)return colourNow;
+   if(historyWeight<=.0||z>125000.)return colourNow;
+   // Cabin geometry uses a reserved depth interval. Invert cabinDepth
+   // for each of the three projection modes, before reprojecting through
+   // the sprung driving seat. The ordinary road transform has substantial
+   // parallax at this distance even at parking speeds.
+   if(z<.42){
+     if(dieSize.x>=0.)return colourNow;
+     float depth=compactDepth?.0105*z/max(.000001,.18-.769001192093*z):
+       inverseZ?.0151*z/max(.000001,.061-.416*z):z/.036;
+     if(depth<.036||depth>4.23)return colourNow;
+     vec4 point=vec4(vec3((st*2.-1.)*tanHalf,-1.)*depth,1.);
+     vec4 clip=fromCoachwork*(toCoachwork*point);
+     if(clip.w<.042)return colourNow;
+     vec2 pos=.5+.5*clip.xy/clip.w;
+     if(min(min(pos.x,pos.y),min(1.-pos.x,1.-pos.y))<.002)return colourNow;
+     vec4 prev=texture2D(historyImage,pos);
+     if(prev.a>.038)return colourNow;
+     // Needles, water, wheel, hands and the reflected road can move
+     // relative to the dashboard. Reject a dissimilar colour quickly.
+     vec3 safe=clamp(prev.rgb,enclosingLow+bias-.038,enclosingHigh+bias+.038);
+     vec3 spill=abs(prev.rgb-safe);
+     float match=1.-smoothstep(.042,.331,max(max(spill.x,spill.y),spill.z));
+     return mix(colourNow,safe,historyWeight*match);
+   }
    vec3 cameraPoint=vec3((st*2.-1.)*tanHalf,-1.)*z;
    vec4 oldClip=formerImage(cameraPoint,.0);
    if(oldClip.w<.45)return colourNow;
