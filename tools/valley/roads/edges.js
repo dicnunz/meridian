@@ -43,13 +43,14 @@ const count = {
   markers: 0,
   lights: 0,
   signs: 0,
+  farSide: 0,
   warnings: 0,
   joints: 0,
   seams: 0,
   faces: 0,
   probes: 0,
 }
-const keys = [null, 'panels', 'rails', 'poles', 'arrows', 'markers', 'lights', 'signs']
+const keys = [null, 'panels', 'rails', 'poles', 'arrows', 'markers', 'lights', 'signs', 'farSide']
 const tests = {},
   stats = { nearest: 1e3, maxLift: 0, wireClear: 100, longest: 0, worst: 0 }
 const check = (k, q, value) => {

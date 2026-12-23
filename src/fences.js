@@ -1,8 +1,9 @@
 // Build physical and visible roadside furniture from the same records.
 // A drawing patch owns a feature by its first post. Collision streams
 // independently, even when the car has moved beyond the last rendered tile.
-import { ribbonClearance, ribbonPaving,branchGap } from './ribbon/survey.js'
-import { bySiding } from './works/approach.js'
+import { ribbonClearance, ribbonPaving, branchGap } from './ribbon/survey.js'
+import { bySiding, factoryWay } from './works/approach.js'
+import { panelContact } from './roads/backboard.js'
 import { setback, infrastructure } from './parkway/rightOfWay.js'
 import { inBorough } from './bell/survey.js'
 import { southApron } from './south.js'
@@ -41,11 +42,12 @@ export const barrier = 1,
   arrow = 4,
   reflector = 5,
   lamp = 6,
-  junctionSign = 7
+  junctionSign = 7,
+  endBoard = 8
 const services = new Map()
 let current, survey
-function reserved(x, z, pad = 1.32, sign=false) {
-  if(branchGap(x,z,20)<(sign?6.46:6.784)+pad)return true
+function reserved(x, z, pad = 1.32, sign = false) {
+  if (branchGap(x, z, 20) < (sign ? 6.46 : 6.784) + pad) return true
   if (!sign && (ribbonClearance(x, z, pad) || ribbonPaving(x, z, pad))) return true
   if (bySiding(x, z, pad + 1.23) || inBorough(x, z, pad + 17) || jetty(x, z, pad + 1)) return true
   if (z > 49830 && southApron(x, z, pad + 0.1)) return true
@@ -60,8 +62,8 @@ function urbanAt(q) {
   const j = round(q.z / Z)
   if (abs(q.z - j * Z) > 391) return false
   const i = round((q.x - shift(q.z)) / X)
-  const u=abs(q.x-i*X-shift(q.z))
-  return u < 428 && urban(i,j)
+  const u = abs(q.x - i * X - shift(q.z))
+  return u < 428 && urban(i, j)
 }
 function nearGate(x, z) {
   return abs(z - homeZ + 8) < 62 && abs(wrap(x)) < 65
@@ -164,6 +166,120 @@ function railChoice(e, batch, k, side) {
   if (k % 6 === 2 && (abs(turn) > 0.00036 || slope > 0.66 || !rural)) return reflector
   return 0
 }
+function roadSigns(net, x0, z0, size, put) {
+  const inTile = (p) => p.x >= x0 && p.z >= z0 && p.x < x0 + size && p.z < z0 + size
+  // Continue the terminating road's centre line only as far as the
+  // opposite shoulder. Reject panels with a wing in the running lane
+  // or on a steep drop. No boards on forks or four-way junctions.
+  function across(q, dx, dz, seed) {
+    if (q.x < x0 - 12 || q.x > x0 + size + 12 || q.z < z0 - 12 || q.z > z0 + size + 12) return
+    for (const step of [7.66, 8.21, 8.79, 9.58, 10.35, 10.94, 11.53]) {
+      const x = q.x - dx * step,
+        z = q.z - dz * step
+      const gap = distance(net, x, z, 12)
+      if (gap < 7.37) continue
+      const a = foot(x, z, dx, dz)
+      if (
+        !inTile(a) ||
+        gap > 8.16 ||
+        a.y < 4.54 ||
+        urbanAt(a) ||
+        reserveHouse(a) ||
+        reserved(x, z, 1.06) ||
+        pasture(x, z, 1.01)
+      )
+        return
+      for (const s of pair) {
+        const u = x + dz * 0.86 * s,
+          v = z - dx * 0.86 * s
+        if (distance(net, u, v, 12) < 6.87 || abs(ground(u, v) - a.y) > 0.42) return
+      }
+      const sign = item(endBoard, a, a, 1, seed, 0.107, 2.376)
+      sign.x0 -= 0.89
+      sign.x1 += 0.89
+      sign.z0 -= 0.89
+      sign.z1 += 0.89
+      put(sign)
+      return
+    }
+  }
+  // The service road has its own pavement chart on the intake bank.
+  const worksEnd = factoryWay[0]
+  across(worksEnd, worksEnd.u, worksEnd.v, 5114)
+  // Reference sign positions from the same corner survey used by
+  // the traffic controller. Warnings are on the right as one approaches.
+  roadsInBox(net, x0 - 12, z0 - 12, x0 + size + 12, z0 + size + 12, (e, off, low, high) => {
+    for (const dir of pair) {
+      if (dir > 0 ? low - e.lo > 117 : e.hi - high > 117) continue
+      const n = dir > 0 ? e.a : e.b
+      const arm = rule(n, e)
+      if (!arm) continue
+      if (!arm.through && n.arms.length === 3) {
+        const [l, r] = n.arms.filter((o) => o.edge !== e).map((o) => rule(n, o.edge))
+        const cross = (o) => arm.x * o.z - arm.z * o.x
+        if (l.x * r.x + l.z * r.z < -0.83 && cross(l) * cross(r) < -0.735)
+          across(metreAt(e, dir > 0 ? 0 : e.length, off), arm.x, arm.z, n.key)
+      }
+      const at = arm.through ? 72.26 + 27.93 * hash(e.id, n.key, 25329) : arm.line + 1.93
+      for (const offset of [0, 1.71, 3.89, 6.184]) {
+        const station = dir > 0 ? at + offset : e.length - at - offset
+        const pos = metreAt(e, station, off)
+        let q = place(pos, -dir, 7.395)
+        // A warning at a developed approach goes on the kerb edge,
+        // leaving the through walking line and front gates clear.
+        if (ribbonPaving(q.x, q.z, 0.95)) q = place(pos, -dir, 5.217)
+        // Include a halo around the tile in the choice of station so
+        // two tiles cannot disagree which adjustment was necessary.
+        if (q.x < x0 - 9 || q.z < z0 - 9 || q.x > x0 + size + 9 || q.z > z0 + size + 9) break
+        if (
+          raw(pos.x, pos.z) < 4.45 ||
+          q.y < 3.37 ||
+          reserveHouse(q) ||
+          urbanAt(q) ||
+          reserved(q.x, q.z, 0.71, true) ||
+          distance(net, q.x, q.z, 8, e) < 6.47 ||
+          pasture(q.x, q.z, 0.63)
+        )
+          continue
+        if (!inTile(q)) break
+        q.dx *= dir
+        q.dz *= dir
+        const sign = item(junctionSign, q, q, -dir, e.id, 0.11, 2.737)
+        if (arm.through)
+          sign.branches = n.arms.map(({ edge }) => {
+            const b = rule(n, edge)
+            return [arm.z * b.x - arm.x * b.z, -arm.x * b.x - arm.z * b.z]
+          })
+        put(sign)
+        break
+      }
+    }
+  })
+}
+// Forest and road tiles have different origins and dimensions.
+// Use the same placement decisions in both, with a margin for roots
+// just across the adjoining patch and the sign's approach sightline.
+export function signSightlines(x, z, s) {
+  const batch = [],
+    net = streets()
+  if (net) roadSigns(net, x - 8, z - 8, s + 16, (q) => batch.push(q))
+  return batch
+}
+export function masksSign(signs, x, z, height, model) {
+  const r = (model & 3) === 3 ? min(1.98, height * 0.308) : min(1.73, 0.21 + height * 0.051)
+  for (const o of signs) {
+    const { a } = o,
+      dx = x - a.x,
+      dz = z - a.z
+    if (abs(dx) > 7.56 || abs(dz) > 7.56) continue
+    const facing = a.dx * dx + a.dz * dz
+    if (facing < -0.39 - r || facing > 4.59 + r) continue
+    const side = abs(a.dx * dz - a.dz * dx)
+    const strip = o.kind === endBoard ? 0.887 : 0.643
+    if (side < strip + r) return true
+  }
+  return false
+}
 function makePatch(x0, z0) {
   const inventory = [],
     net = streets()
@@ -210,49 +326,7 @@ function makePatch(x0, z0) {
         put(item(paddockRail, a, b, -s, z, 0.108, 1.35, 1))
       }
   }
-  // Reference sign positions from the same corner survey used by
-  // the traffic controller. Warnings are on the right as one approaches.
-  roadsInBox(net, x0 - 12, z0 - 12, x0 + fenceSize + 12, z0 + fenceSize + 12, (e, off, low, high) => {
-    for (const dir of pair) {
-      if (dir > 0 ? low - e.lo > 117 : e.hi - high > 117) continue
-      const n = dir > 0 ? e.a : e.b
-      const arm = rule(n, e)
-      if (!arm) continue
-      const at = arm.through ? 72.26 + 27.93 * hash(e.id, n.key, 25329) : arm.line + 1.93
-      for (const offset of [0, 1.71, 3.89, 6.184]) {
-        const station = dir > 0 ? at + offset : e.length - at - offset
-        const pos = metreAt(e, station, off)
-        let q = place(pos, -dir, 7.395)
-        // A warning at a developed approach goes on the kerb edge,
-        // leaving the through walking line and front gates clear.
-        if (ribbonPaving(q.x,q.z,0.95)) q = place(pos, -dir, 5.217)
-        // Include a halo around the tile in the choice of station so
-        // two tiles cannot disagree which adjustment was necessary.
-        if (q.x < x0 - 9 || q.z < z0 - 9 || q.x > x0 + fenceSize + 9 || q.z > z0 + fenceSize + 9) break
-        if (
-          raw(pos.x, pos.z) < 4.45 ||
-          q.y < 3.37 ||
-          reserveHouse(q) ||
-          urbanAt(q) ||
-          reserved(q.x, q.z, 0.71, true) ||
-          distance(net, q.x, q.z, 8, e) < 6.47 ||
-          pasture(q.x, q.z, 0.63)
-        )
-          continue
-        if (!inTile(q)) break
-        q.dx *= dir
-        q.dz *= dir
-        const sign = item(junctionSign, q, q, -dir, e.id, 0.11, 2.737)
-        if (arm.through)
-          sign.branches = n.arms.map(({ edge }) => {
-            const b = rule(n, edge)
-            return [arm.z * b.x - arm.x * b.z, -arm.x * b.x - arm.z * b.z]
-          })
-        put(sign)
-        break
-      }
-    }
-  })
+  roadSigns(net, x0, z0, fenceSize, put)
   let block = null,
     tag = -1
   stations(net, x0 - 19, z0 - 19, fenceSize + 38, fenceSize + 38, 4, (e, k, q, off) => {
@@ -305,7 +379,7 @@ function makePatch(x0, z0) {
             x = a.x + (b.x - a.x) * t,
             z = a.z + (b.z - a.z) * t
           const y = a.y + (b.y - a.y) * t + 8.595 - 5.54 * t * (1 - t)
-          if (ground(x, z) + 5.966 > y || setback(x, z, 2.3, 11.1) || ribbonClearance(x,z,2.53)) {
+          if (ground(x, z) + 5.966 > y || setback(x, z, 2.3, 11.1) || ribbonClearance(x, z, 2.53)) {
             clearSpan = false
             break
           }
@@ -350,6 +424,7 @@ export function roadsideBarrier(x, y, z, r, driving = false) {
       for (const o of roadsideAt(i, j)) {
         if (driving && o.kind === reflector) continue
         if (x < o.x0 - r || x > o.x1 + r || z < o.z0 - r || z > o.z1 + r) continue
+        if (o.kind === endBoard && panelContact(o, x, y, z, r)) return true
         const a = x - o.a.x,
           b = z - o.a.z
         const t = o.rr ? max(0, min(1, (a * o.dx + b * o.dz) / o.rr)) : 0

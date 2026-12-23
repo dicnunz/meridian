@@ -1,5 +1,6 @@
 // Fit the furniture to the continuous verge. Positive local x is the
 // direction of rising chainage. Positive z is the driver's right.
+import { backboard } from './backboard.js'
 import { attachPosts } from './delineators.js'
 import { works } from './seawall.js'
 import { warning } from './attendant.js'
@@ -14,6 +15,7 @@ import {
   arrow,
   reflector,
   junctionSign,
+  endBoard,
 } from '../fences.js'
 
 const sides = [-1, 1]
@@ -215,6 +217,7 @@ export function roadside(x, z) {
     if (o.kind === paddockRail) splitRail(B, o)
     else if (o.kind === barrier) wGuard(B, o)
     else if (o.kind === junctionSign) warning(B, o)
+    else if (o.kind === endBoard) backboard(B, o)
     else if (o.kind === pole) overhead(B, o)
     else if (o.kind === lamp) roadLight(B, o)
     else if (o.kind === arrow || o.kind === reflector) marker(B, o, posts)
