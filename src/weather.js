@@ -111,6 +111,7 @@ export function precipitation() {
     U.rainLevel.value = p.rainLevel
     drops.visible = p.rainLevel > 0.001
     U.snowfall.value = smooth(345, 468, height)
+    p.snowfall = U.snowfall.value
     p.snow = U.snowfall.value > 0.6
     painted(p, U.clock.value, U.rainLevel.value * (1 - U.snowfall.value), fast)
     const veil = document.getElementById('rain')

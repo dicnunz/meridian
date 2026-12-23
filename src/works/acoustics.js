@@ -76,7 +76,7 @@ function fanPath(r,source,vehicle){
 
 // The same high windows filter sound from either side. Direct sound
 // leaking through a doorway is steered toward its actual opening.
-function listener(ear,yaw){
+export function listener(ear,yaw){
  const x=ear.x-O.x,y=ear.y-O.y,z=ear.z-O.z
  const d=abs(z)
  const dx=max(0,abs(x)-W),dz=max(0,d-L),dy=max(0,y-12)

@@ -36,6 +36,8 @@ import { launchSound } from './launchSound.js'
 import { hoofbeats } from './deerSound.js'
 import { rainy } from './tempest.js'
 import { soundStorm } from './thunder.js'
+import { rainEar, patter } from './valley/eaves.js'
+let showerAudio
 import { shoeSound } from './shoeSound.js'
 import { airMotor } from './airSound.js'
 import { makeTramAudio } from './tramAudio.js'
@@ -174,7 +176,11 @@ export function toggle(unlocked) {
   }
   ctx.resume()
   audio.on = !audio.on
-  if (!audio.on) drivetrain?.(null, 0, false, true)
+  if (!audio.on) {
+    drivetrain?.(null, 0, false, true)
+    showerAudio?.(null)
+    thunder?.(p,ctx.currentTime,false)
+  }
   speakers.gain.setTargetAtTime(audio.on ? 0.56 : 0, ctx.currentTime, 0.14)
 }
 // A pitched glottal pulse through three moving vocal resonances. Pan toward
@@ -517,24 +523,26 @@ export function ambience(time, weather, day, ear = p) {
   wind.g.gain.setTargetAtTime(
     p.pod
       ? 0.021 + 0.01 * impulse
-      : fade * (0.14 + 0.035 * Math.sin(time) + clamp(s * 0.001, 0, 0.17) + weather * 0.013),
+      : fade *
+          (0.14 +
+            0.035 * Math.sin(time) +
+            clamp(s * 0.001, 0, 0.17) +
+            (p.storm || 0) * (0.061 + 0.012 * Math.sin(0.967 * time + 0.516 * ear.z + 0.172 * ear.y))),
     t,
     0.22,
   )
-  if (weather === 5 && !thunder) thunder = soundStorm(ctx, master, bursts)
-  if (thunder) thunder(p, t, weather === 5 && !p.dive && !p.pod, indoors || driving || inRail)
-  gain(
-    rain,
-    p.dive
-      ? 0
-      : rainy(weather)
-        ? (indoors ? 0.041 : driving ? 0.092 : 0.178) * (p.snow ? 0.12 : 1) * (p.rainLevel ?? 0)
-        : p.wet
-          ? 0.059
-          : 0,
-    0.21,
-  )
-  rain.b.frequency.setTargetAtTime(indoors ? 1210 : driving ? 2000 : 3300, t, 0.26)
+  const outside = !p.dive && !p.pod && !orbital
+  if (p.thunder && !thunder) thunder = soundStorm(ctx, master, bursts)
+  if (thunder) thunder(p, t, outside, indoors || driving || inRail)
+  const showers = outside && (p.rainLevel > 0.00008 || p.roadWater > 0.014) ? rainEar(p, ear, time) : null
+  if (!showerAudio && showers?.live) showerAudio = patter(ctx, master)
+  showerAudio?.(showers)
+  const snow = outside ? (p.snowfall ?? (p.snow ? 1 : 0)) * (p.rainLevel || 0) : 0
+  const wash = showers?.air || 0
+  const shut = showers?.closed ?? (indoors ? 1 : driving ? 0.517 : 0)
+  const water = outside && p.wet ? 0.059 : 0
+  gain(rain, Math.max(water, 0.104 * wash + 0.017 * snow), 0.204)
+  rain.b.frequency.setTargetAtTime(3467 - 2121 * shut - 794 * snow + 479 * wash, t, 0.231)
   gain(
     road,
     p.mode === 'bike'

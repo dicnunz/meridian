@@ -28,6 +28,13 @@ const ignition = await build({
   minify: true,
   target: 'es2020',
 })
+const squall = await build({
+  entryPoints: ['src/valley/squall.js'],
+  bundle: true,
+  write: false,
+  minify: true,
+  target: 'es2020',
+})
 const symbols = !!process.env.MERIDIAN_SYMBOLS
 const res = await build({
   ...(symbols ? { sourcemap: 'external', sourcesContent: false, outfile: 'meridian.js' } : {}),
@@ -35,6 +42,7 @@ const res = await build({
   // copy in the offline page even when several workers run concurrently.
   banner: {
     js: 'const WORKSHOP_SOURCE=' + JSON.stringify(workshop.outputFiles[0].text)
+      + ',SQUALL_SOURCE=' + JSON.stringify(squall.outputFiles[0].text)
       + ',IGNITION_SOURCE=' + JSON.stringify(ignition.outputFiles[0].text) + ';',
   },
   plugins: process.env.MERIDIAN_PROFILE ? [(await import('./tools/instrument.js')).instrument()] : [],

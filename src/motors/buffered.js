@@ -4,8 +4,11 @@ import { Driveline } from './voices.js'
 // thread. Queue the same synthesizer in short Web Audio buffers there.
 // No dynamic code execution, permissions change or second network path.
 export function bufferedDrive(ctx, dest) {
+  return bufferedSource(ctx, dest, new Driveline(ctx.sampleRate))
+}
+
+export function bufferedSource(ctx, dest, unit) {
   const sr = ctx.sampleRate
-  const unit = new Driveline(sr)
   const len = 128 * Math.ceil((sr * 0.03125) / 128)
   const chunk = len / sr
   const free = []

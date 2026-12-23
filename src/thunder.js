@@ -1,11 +1,56 @@
 import { rng, clamp } from './land.js'
 
+import { relativeToEye } from './tempest.js'
+
+// Keep tracking the travelling pressure front after the bright channel
+// dies. The weather boundary can cross an observer several seconds before
+// the last strike reaches them. A quick car can also enter the next
+// thunder cell while the first wave is still in flight.
+export function pressureWaves() {
+  let latest = null,
+    lastTime = -1
+  const travelling = []
+  return (p, running, arrive) => {
+    if (!running || p.now < lastTime - 0.04 || p.now > lastTime + 24) {
+      travelling.length = 0
+      latest = null
+    }
+    lastTime = p.now
+    if (!running) return false
+    const w = p.thunder
+    if (w && w.source !== latest) {
+      if (travelling.length >= 4) travelling.shift()
+      travelling.push({ source: w.source, at: p.now - w.age })
+      latest = w.source
+    }
+    let heard = false
+    for (let k = travelling.length - 1; k >= 0; k--) {
+      const { source, at } = travelling[k]
+      let wave = w
+      if (w?.source !== source) {
+        const age = p.now - at
+        const [x, y, z] = relativeToEye(source, p, source.y + 179)
+        const distance = Math.hypot(x, y, z)
+        const pan = Math.sin(Math.atan2(x, -z) - p.yaw)
+        wave = { source, age, distance, pan, delay: distance / 343 }
+      }
+      const dt = wave.age - wave.delay
+      if (dt < 0 && wave.age < 14.1) continue
+      travelling.splice(k, 1)
+      if (dt < 0 || dt > 1.214 || wave.distance > 4409) continue
+      arrive(wave)
+      heard = true
+    }
+    return heard
+  }
+}
+
 // The fast attack arrives first, followed by separate rolls from higher
 // sections of the same channel and softer, later returns across the lake.
 export function soundStorm(ctx, destination, bursts) {
-  let pending,
-    played,
-    lastTime = -1
+  const track = pressureWaves()
+  let audioTime = 0
+  const receive = (wave) => strike(wave, audioTime)
   const channel = ctx.createGain()
   channel.connect(destination)
   channel.gain.value = 0.001
@@ -67,22 +112,9 @@ export function soundStorm(ctx, destination, bursts) {
     roll(2.811, 0.416, 3.776, 68, 0.394, -pan * 0.28)
   }
   return (p, t, running, closed = false) => {
-    const wave = running ? p.thunder : null
     const level = running ? (closed ? 0.193 : 0.419) : 0
     channel.gain.setTargetAtTime(level, t, running ? 0.082 : 0.041)
-    if (!wave || p.now < lastTime - 0.04) {
-      pending = played = null
-      lastTime = p.now
-      if (!wave) return false
-    }
-    lastTime = p.now
-    if (played === wave.source) return false
-    if (pending !== wave.source) pending = wave.source
-    const dt = wave.age - wave.delay
-    if (dt < 0) return false
-    played = pending
-    if (dt > 1.214 || wave.distance > 4409) return false
-    strike(wave, t)
-    return true
+    audioTime = t
+    return track(p, running, receive)
   }
 }
