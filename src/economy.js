@@ -297,7 +297,7 @@ void main(){
    if(way.w>0.&&h>1.){
      float nearest=dist;
      float binder=d<160.?groundTex(asphalt_02,p,6.).r*.81+.064:.332;
-     c=boulevardGround(c,way,p,r,d,aa,vec3(binder),grain,nearest,grass_ground);
+     c=boulevardGround(c,way,p,r,dist,d,aa,vec3(binder),grain,nearest,grass_ground);
    }
    if(h>1.&&cityFlag>.5)c=esplanade(c,cell,r,p,d,dist,grain,way,grass_ground);
    if(h>1.)c=serviceWalk(c,p,dist,d,aa,grain);

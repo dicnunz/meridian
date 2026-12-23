@@ -1,6 +1,7 @@
 // All longitudinal dimensions are on the survey chart. Paint, wheels
 // and trees share a transverse offset *before* the shift of a meridian.
 // This also makes a datum we can use to stop at each real intersection.
+import { approach } from './approach.js'
 import { rim, bow, spur, avenue, world } from './form.js'
 import { ground, shift } from '../land.js'
 const { max, min, abs, atan2, sqrt, hypot, PI } = Math
@@ -81,7 +82,7 @@ export function carriageways(plan) {
     for (let dir of [-1, 1]) {
       // The station numbers are measured from the market cross.
       const id = 64 + approaches.length
-      const at = axis ? (d) => ({ u: 0, v: dir * d }) : (d) => ({ u: dir * d, v: 0 })
+      const at = (s, d = 0) => approach(plan, axis, dir, s, d)
       const q = plan.q[dir === 1 ? 3 : 0]
       const cross = axis ? q.h : q.w
       approaches.push({
@@ -104,6 +105,7 @@ export function carriageways(plan) {
 }
 
 export function offsetXY(line, s, d = 0) {
+  if (line.kind === 'street') return line.at(s, d)
   const p = line.at(s)
   if (!d) return p
   const a = line.at(s - 0.217)

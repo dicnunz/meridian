@@ -1,4 +1,4 @@
-import {streetRibbon} from '../ribbon/paint.js'
+import { streetRibbon } from '../ribbon/paint.js'
 import { promenadePaint } from '../downtown/promenade.js'
 import { pavingLight } from './light.js'
 // Use the district atlas the farm paths and tower foundations already
@@ -88,11 +88,14 @@ vec3 approachStreet(vec3 c,vec2 p,vec2 a,float major,float ring,float grain,floa
 }
 // Actual kilometres of carriageway on the same surface as the rural
 // lanes. Outside the gateway every second street runs up to the ring.
-vec3 boulevardGround(vec3 c,vec4 way,vec2 p,vec2 r,float d,float aa,vec3 tar,float grain,inout float nearest,sampler2D meadow){
+vec3 boulevardGround(vec3 c,vec4 way,vec2 p,vec2 r,float mainDistance,float d,float aa,vec3 tar,float grain,inout float nearest,sampler2D meadow){
    if(way.w<0.)return c;
    vec2 a=abs(r);
    float toTown=max(a.x-352.,a.y-308.);
    float major=min(a.x,a.y);
+   // At a curved town entrance the sheared grid can miss the carriageway
+   // and put parked cars and a fake crossing in an adjoining garden.
+   if(max(a.x,a.y)>371.&&major<170.)major=mainDistance;
    float ring=abs(way.x);
    if(toTown< -2.1)return c;
    float apron=verandah(way,r);
@@ -109,7 +112,7 @@ vec3 boulevardGround(vec3 c,vec4 way,vec2 p,vec2 r,float d,float aa,vec3 tar,flo
    float station=max(a.x,a.y);
    float sodEdge=major-10.812;
    float lawn=smoothstep(351.,378.,station)*(1.-smoothstep(609.,662.,station));
-   lawn*=smoothstep(-.14,.411,sodEdge)*(1.-smoothstep(29.3,46.4,major));
+   lawn*=smoothstep(-.14,.411,sodEdge)*(1.-smoothstep(27.6,35.967,major));
    lawn*=smoothstep(2.04,7.72,activeRoad)*smoothstep(6.88,10.638,ring);
    if(activeRoad>43.&&lawn<=0.)return c;
    float influence=apron*(1.-smoothstep(6.,11.,activeRoad))*(1.-smoothstep(10.1,13.,min(ring,way.y)));

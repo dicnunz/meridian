@@ -1,3 +1,4 @@
+import { approach, streetReach } from './approach.js'
 import { headroom } from './stairs.js'
 import { arcadeAt } from '../downtown/parade.js'
 import { registerOutlets } from '../downtown/licenses.js'
@@ -80,7 +81,7 @@ function footprint(plan, site, cottages) {
   if (pillar(x, z, corner + 7.75)) return false
   const col = ((plan.i % 64) + 64) % 64
   if ((col === 11 && x - plan.x + corner > 536) || (col === 12 && plan.x - x + corner > 536)) return false
-  if (abs(u) < 83) {
+  if (abs(u) < 184) {
     for (let home of cottages)
       if (abs(z - home.z) < corner + 13.928 && abs(x - home.x) < corner + 18.74) return false
   }
@@ -101,7 +102,7 @@ function footprint(plan, site, cottages) {
       const clear = roadEdges(plan, local, depth)
       // Leave the parking strip and the walk behind it clear of corners,
       // even where the shop faces the next street around the bend.
-      if (clear < 4.19 || min(abs(local), abs(depth)) < 11.946) return false
+      if (clear < 4.19 || streetReach(plan, local, depth) < 11.946) return false
       const y = ground(xx, zz)
       if (y < 3.1) return false
       if (j === 1) {
@@ -244,6 +245,9 @@ export function lots(plan) {
         if (!trySite(node) && w > 10.69 && d > 10.87) {
           node.w = w * 0.821
           node.d = d * 0.812
+          // A smaller shop still occupies the same centre, so extend the
+          // front walk by half the depth that the building gave up.
+          if (source === 'street') node.yard += 0.5 * (d - node.d)
           node.r = hypot(node.w, node.d) * 0.5
           trySite(node)
         }
@@ -251,8 +255,8 @@ export function lots(plan) {
     }
   }
   for (let direction of both) {
-    frontage((t) => ({ u: direction * (422 + t * 243), v: 0 }), 243, 'street', 1.18)
-    frontage((t) => ({ u: 0, v: direction * (426 + t * 259) }), 259, 'street', 0.86)
+    frontage((t) => approach(plan, 0, direction, 422 + t * 243), 243, 'street', 1.18)
+    frontage((t) => approach(plan, 1, direction, 426 + t * 259), 259, 'street', 0.86)
   }
   for (let q of plan.q) frontage((t) => rim(q, t * q.length), q.length, 'ring', 1.131)
   for (let q of plan.q)

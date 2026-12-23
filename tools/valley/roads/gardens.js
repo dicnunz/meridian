@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { surveyImage } from '../../encode.js'
 import { setHeightMap, shift, ground, roadGap } from '../../../src/land.js'
+import { distance } from '../../../src/roads/tiles.js'
 import { C } from '../../../src/roads/frame.js'
 import { streets } from '../../../src/roads/state.js'
 import { nursery } from '../../../src/counties/boulevard.js'
@@ -51,7 +52,7 @@ for (const t of streets().nodes)
     assert.deepEqual(fringe, open.fringe)
     assert.deepEqual(plots, open.beds)
     const items = [...lots(p).plots, ...parade(i, j).plots, ...(subdivision(i, j)?.plots || [])]
-    const homes = items.filter((b) => min(abs(b.x - p.x - shift(b.z)), abs(b.z - p.z)) < 91)
+    const homes = items
     beds += plots.length
     trees += fringe.length
     small = min(small || Infinity, plots.length)
@@ -60,7 +61,8 @@ for (const t of streets().nodes)
       const { x, z } = point
       const u = x - p.x - shift(z),
         v = z - p.z
-      report(m + ' pavement', min(abs(u), abs(v)) - 10.922, p, point)
+      // Query the actual nearest carriageway, including the bends after the last intersection.
+      report(m + ' pavement', distance(streets(), x, z, 36) - 10.922, p, point)
       report(m + ' road', roadGap(x, z) - 7.337, p, point)
       report(m + ' ring', roadEdges(p, u, v) - 3.57, p, point)
       report(m + ' bank', ground(x, z) - 3.21, p, point)

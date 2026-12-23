@@ -43,3 +43,11 @@ The routes run through empty spaces in the existing village plan. A gap in one r
 2. Run `node tools/valley/roads/walkGreens.js --tiles`. Test the full route including each street approach against the actual geometry of potential obstructions, along with ground, footwear and vegetation. Save the points of view for browser testing.
 3. Run `node tools/valley/roads/throughWalkers.js`. Test both directions of each pedestrian circuit, pace and turn continuity and position on the path.
 4. In the WebGL2 studio run `{"audit":"greenWalk","key":14688,"frozen":true}` and repeat with key 14690. The horizon and position come from moving the player with the normal walking and running controls. The audit does not set a target display rate.
+
+## Outer approaches
+
+Use the original station along the town's east or north survey line to select the polynomial interval. Use the actual road ordinate and its derivative to position the frontage and to offset a parked car, a kerbside tree or a pedestrian. Transform back to the local sheared chart only at the end. On the outer approaches these two charts can differ by more than sixty metres. This also affects the smaller sites between streets. Check each footprint against the actual road and reserve the full front walk if the foundation is shortened to fit a slope.
+
+* Run `node tools/valley/roads/approaches.js` to compare the whole set of 832 approaches to the independent projection used by road traffic. It also measures footprint corners, parked cars, street furniture and pedestrian routes.
+* Run `node tools/valley/roads/gardens.js` to check gaps between plantings, adjacent buildings and roads. Run `node tools/valley/roads/licenses.js` after any change to plot allocations. A new distribution changes the order of neighbouring business names.
+* On the built client in the studio run `{"audit":"driveTown","frozen":true,"hz":60}`. The eight steering tests use four locations that were obstructed. Set `"renders":4,"shot":true,"out":"driveby"` for real cockpit shots and GL checks. A test step measures simulated time, independent of the display rate.

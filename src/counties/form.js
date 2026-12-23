@@ -1,4 +1,5 @@
-import {branchGap}from '../ribbon/survey.js'
+import { streetReach } from './approach.js'
+import { branchGap } from '../ribbon/survey.js'
 import { canalEdge } from '../cays/book.js'
 import { villageOf, byway, millEdge } from '../mill/plan.js'
 // Four quarters meet on the countryside arterials. The bends need not
@@ -81,15 +82,15 @@ export function roadEdges(plan, u, v) {
   const boulevard = abs(sd) - 4.35
   // Allow for the existing road through the middle, and for the
   // rectangular streets inside the old commercial district.
-  const through = min(x, z) - 4.55
+  const through = streetReach(plan, u, v) - 4.55
   return min(ends, boulevard, through)
 }
 // Match the pavement and parallel parking strip painted in paving.js.
 // The same distance tells a bicycle, a shoe and a trailing wheel what
 // material is underneath, without loading a render tile.
 export function streetEdge(x, z) {
-  const localStreet=branchGap(x,z,15)
-  if(localStreet<15)return localStreet-3.175
+  const localStreet = branchGap(x, z, 15)
+  if (localStreet < 15) return localStreet - 3.175
   const port = canalEdge(x, z)
   if (port != null) return port
   const village = villageOf(x, z)
@@ -105,10 +106,11 @@ export function streetEdge(x, z) {
   const plan = suburbs(i, j)
   if (!plan) return 1e6
   const dist = roadEdges(plan, u, v)
-  if (min(a, b) > 11 || max(a, b) < 398 || max(a, b) > 661) return dist
+  const through = streetReach(plan, u, v)
+  if (through > 11 || max(a, b) < 398 || max(a, b) > 661) return dist
   const ring = abs(ringDistance(quarter(plan.q, u, v), a, b))
   if (ring <= 12.83) return dist
-  return min(dist, min(a, b) - 7.45)
+  return min(dist, through - 7.45)
 }
 export function spur(q, axis, k) {
   const offset = axis ? 96 + 128 * k : 84 + 112 * k
@@ -214,7 +216,7 @@ export function suburbs(i, j) {
   if (streets()) {
     const record = charter(i, j)
     const survey = record?.q ? record : null
-    quarters.set(key,survey)
+    quarters.set(key, survey)
     return survey
   }
   const col = mod(i + 32, 64) - 32

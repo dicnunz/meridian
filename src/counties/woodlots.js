@@ -2,6 +2,7 @@
 // unit can end many metres short of the next house. Use the unassigned
 // ground for informal trees and clipped front gardens. Keep the spaces
 // reaching all the way from each entrance to its pavement clear.
+import { approach, streetReach } from './approach.js'
 import { X, Z, hash, ground, shift, roadGap } from '../land.js'
 import { garden, entrance } from '../parcels.js'
 import { pillar } from '../viaduct.js'
@@ -53,7 +54,7 @@ function survey(plan, open) {
   function free(x, z, r) {
     const u = x - plan.x - shift(z),
       v = z - plan.z
-    if (min(abs(u), abs(v)) < 11.036 + r || roadEdges(plan, u, v) < 3.927 + r) return false
+    if (streetReach(plan, u, v) < 11.036 + r || roadEdges(plan, u, v) < 3.927 + r) return false
     const list = cells.get(key(x, z))
     if (list)
       for (const item of list) {
@@ -86,14 +87,15 @@ export function gardens(plan, open) {
         const seed = floor(hash(ward, id, 8331) * 762197)
         const first = axis ? 368.65 : max(375.4, centre.west + 6.75)
         function coords(s, v) {
-          const b = z + (axis ? s * dir : v * side)
-          return [x + shift(b) + (axis ? v * side : s * dir), b]
+          const knot = approach(plan, axis, dir, s, v * side * (axis ? -dir : dir))
+          return [x + knot.u + shift(z + knot.v), z + knot.v]
         }
         function frame(s, v) {
           const [a, b] = coords(s, v)
-          const shear = axis ? shift(b + 0.5) - shift(b - 0.5) : 0
-          const norm = 1 / hypot(shear, 1)
-          return { x: a, z: b, a: axis ? side * shear * norm : side, b: axis ? -side * norm : 0 }
+          const [x0, z0] = coords(s - 0.42, v),
+            [x1, z1] = coords(s + 0.42, v)
+          const norm = (side * dir) / hypot(x1 - x0, z1 - z0)
+          return { x: a, z: b, a: (x1 - x0) * norm, b: (z0 - z1) * norm }
         }
         // Dark bands of privet behind the broad sidewalk, opening onto
         // the lawns. Survey both ends, allowing a gap to a neighbouring gate.
