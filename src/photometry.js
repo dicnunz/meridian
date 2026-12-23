@@ -1,3 +1,4 @@
+import {pencilOfLight} from './valley/reflector.js'
 import {daylightStock} from './valley/stock.js'
 import { hemisphere, resolveTransfer } from './valley/bounce.js'
 // The surface shaders use a perceptual, approximately square-root response.
@@ -16,6 +17,7 @@ uniform vec2 motionPhase;
 uniform float day,storm,gold,occlusion,shafts,habitat,indirect,dust;
 uniform bool reduced;
 layout(location=1) out vec4 diffuseAndMist;
+${pencilOfLight}
 float linearZ(vec2 xy){
   return max(.013,decodeZ(texture2D(depthMap,xy).r));
 }
@@ -79,7 +81,8 @@ void main(){
   float path=sunPath(p,fract(jitter+.289));
   vec2 d=texel*.736;
   vec3 b=bright(st+d)+bright(st-d)+bright(st+vec2(-d.x,d.y))+bright(st+vec2(d.x,-d.y));
-  gl_FragColor=vec4(b*.25,gathered.a);
+  vec3 beam=handAir(p,fract(jitter+.41));
+  gl_FragColor=vec4(b*.25+beam,gathered.a);
   diffuseAndMist=vec4(gathered.rgb,sqrt(path));
 }
 `

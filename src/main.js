@@ -77,8 +77,9 @@ import { undergrowth } from './undergrowth.js'
 import { architecture, sheltered, solid } from './objects.js'
 import { harvest, vegetation, meadow, clouds } from './nature.js'
 import { U, renderer, scene, camera, lens, draw, landscape, textures, terrain, sky } from './render.js'
+import { handheld } from './valley/handheld.js'
 import { projectLights } from './valley/projection.js'
-import { ground, homeZ, smooth, clamp, mod } from './land.js'
+import { ground, homeZ, smooth, mod } from './land.js'
 import {
   blocked,
   mode,
@@ -580,16 +581,7 @@ async function init() {
         !p.derby &&
         !p.match
       ) {
-        const sin = Math.sin(p.yaw),
-          cos = Math.cos(p.yaw)
-        const pitch = clamp(p.pitch - 0.073, -1.55, 1.55)
-        U.torch.value.set(
-          p.x - U.eye.value.x + cos * 0.193 + sin * 0.36,
-          p.y + p.bob - U.eye.value.y - 0.288,
-          p.z - U.eye.value.z + sin * 0.193 - cos * 0.36,
-          1.1 - 0.54 * U.day.value,
-        )
-        U.torchRay.value.set(Math.cos(pitch) * sin, Math.sin(pitch), -Math.cos(pitch) * cos)
+        handheld(U, p, clock)
       }
       projectLights(U, p, slope)
       p.sheltered = pumpInterior(p) || insideLaunch(p) || inArcade(p) || dryBoat(p) || sheltered(p)

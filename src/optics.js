@@ -1,5 +1,6 @@
 import { travelHistory, travelPrint, resolveHistory } from './travelLens.js'
 import { reconstruction } from './reconstruction.js'
+import {shoreline} from './works/bounds.js'
 import {breathing} from './valley/accommodation.js'
 import { closeFocus } from './macroLens.js'
 import { gatherLight, printResponse, indirectResolve, opticalResolve } from './photometry.js'
@@ -197,6 +198,14 @@ export function optics(renderer, U, floatDepth = false) {
     depthMap: { value: buffer.depthTexture },
     light: { value: light.texture },
     exchange: { value: light.textures[1] },
+    lampFrame: U.lampFrame,
+    lampShape: U.lampShape,
+    lampPower: U.lampPower,
+    lampMap: U.lampMap,
+    lampDepth: U.lampDepth,
+    detailShade: U.detailShade,
+    inspectionMist: {value:0},
+    mistGain: {value:1.84},
     solarDepth: U.shade,
     sunProjection: U.sunProjection,
     shafts: { value: 1 },
@@ -260,6 +269,16 @@ export function optics(renderer, U, floatDepth = false) {
           U.airDust?.value || 0,
         )
       : 0
+    // Do not duplicate the hall's own sun volume. Its warm scattering
+    // and the cold backscatter from the hand lamp are independent.
+    let aerosols=0
+    if(habitat&&U.lampPower.value.w>.5){
+      const {x,y,z}=shoreline
+      const depth=Math.max(uniforms.dust.value,
+        room(x,y,z,10.8,25.2,12.8),room(x-14.10,y,z,3.69,25.2,4.06))
+      aerosols=.00089+.0034*U.storm.value**2+.00545*depth
+    }
+    uniforms.inspectionMist.value = uniforms.mistGain.value * aerosols
   }
   return {
     uniforms,

@@ -3,6 +3,7 @@
 // through the lattice of shadows as the air circulates.
 import * as T from 'three'
 import {pseudo} from './casting.js'
+import {suspended} from '../valley/reflector.js'
 import {closestPendant} from './scatter.js'
 import {electric} from './addresses.js'
 import {shoreline} from './bounds.js'
@@ -48,6 +49,8 @@ varying vec3 fibreSize;
 #ifdef TEST_PLANT
  uniform vec3 sun;
  uniform float clock,day,storm,gold;
+#else
+ ${suspended}
 #endif
 void main(){
  vec3 p=dSeed.xyz;
@@ -80,13 +83,21 @@ void main(){
      float back=clamp(dot(normalize(to),ray/max(.024,d)),.0,1.);
      light+=strength*f*glint*smoothstep(-.213,1.257,to.y)*(.358+.869*back*back);
    }
-   light*=.198*(.57+s.w)*dust;
-   if(light<.004){gl_Position=vec4(4.,4.,4.,1.);return;}
+   float cool=.0;
+   #ifndef TEST_PLANT
+   if(lampPower.w>.5){
+     vec3 point=(lampFrame*vec4(ray,1.)).xyz;
+     cool=inCup(point)*glint*f*(2.58/(.49+.062*dot(point,point)));
+   }
+   #endif
+   float scatter=.198*(.57+s.w)*dust;
+   if((light+cool)*scatter<.004){gl_Position=vec4(4.,4.,4.,1.);return;}
    float screen=d*motePlane.x;
    float physical=.00197+.0012*dust;
    rad=max(screen*1.061,physical)+.0044*(1.-smoothstep(.42,1.82,d));
    emission=mix(vec3(1.,.939,.838),vec3(1.,.758,.493),max(1.-day,gold));
-   emission*=light*min(1.,physical/max(.0004,screen));
+   emission=emission*light+vec3(.657,.866,1.274)*cool;
+   emission*=scatter*min(1.,physical/max(.0004,screen));
    p+=transpose(mat3(viewMatrix))*vec3(position.xy*rad,0.);
    fibreSize=vec3(position.xy,.0);
  }else{

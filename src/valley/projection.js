@@ -7,6 +7,7 @@ import { powered } from '../motors/dent.js'
 import { chassis } from '../powertrain.js'
 const { sin, cos, max, min } = Math
 const clipStart = 0.183,
+  lampStart = .041,
   clipEnd = 107
 const worldRadius = 15000
 const up = new T.Vector3(0, 1, 0)
@@ -91,9 +92,10 @@ export function projectLights(U, p, grade) {
   out.set(left ? gain : 0, rightOn ? gain : 0, width, 0)
   shape.set(1.127, 2.171, l, r)
 }
-export function matrixForLight(frame, shape, shift, target) {
-  const q = (clipEnd + clipStart) / (clipEnd - clipStart)
-  const b = (-2 * clipStart * clipEnd) / (clipEnd - clipStart)
+export function matrixForLight(frame, shape, shift, target, near=clipStart, depth=null) {
+  const q = (clipEnd + near) / (clipEnd - near)
+  const b = (-2 * near * clipEnd) / (clipEnd - near)
+  depth?.set(q,b)
   return target
     .set(shape.x, 0, 0, -shift * shape.x, 0, shape.y, 0, 0, 0, 0, q, b, 0, 0, 1, 0)
     .multiply(frame)
@@ -202,7 +204,7 @@ export function reflectors(renderer, scene, camera, U, instanced) {
       for (let i = 0; i < count; i++) {
         if (double && !(i === 0 ? out.x : out.y)) continue
         const offset = double ? (2 * i - 1) * out.z : centre
-        matrixForLight(U.lampFrame.value, shape, offset, U.lampView.value)
+        matrixForLight(U.lampFrame.value, shape, offset, U.lampView.value, hand?lampStart:clipStart, U.lampDepth.value)
         volume.setFromProjectionMatrix(U.lampView.value)
         const eye = U.eye.value
         for (const ob of scene.children) {

@@ -1,12 +1,12 @@
 // Kept in a shared shader module so terrain, glass, clothing, car paint
 // and hardware all receive the same cuts in real world units.
+import { lampData, torchHousing } from './reflector.js'
 export const beamProfile = `
-uniform mat4 lampFrame;
-uniform vec4 lampPower,lampShape,lampMap;
-uniform vec2 lampDepth;
+${lampData}
+${torchHousing}
 uniform vec3 lampTail;
 float reflectorShadow(vec3 pos,vec3 plane,float side,float split){
- if(lampMap.z<.5||pos.z<.188)return 1.;
+ if(lampMap.z<.5||pos.z< -.513*lampDepth.y)return 1.;
  float offset=lampMap.z>1.5?side:lampMap.w;
  vec2 q=(pos.xy-vec2(offset,0.))*lampShape.xy/pos.z;
  float edge=max(abs(q.x),abs(q.y));
@@ -16,7 +16,7 @@ float reflectorShadow(vec3 pos,vec3 plane,float side,float split){
  ivec2 at=ivec2(floor(px));
  vec2 f=fract(px);
  float level=.5+.5*(lampDepth.x+lampDepth.y/pos.z);
- float bias=.000009+.000319/pos.z;
+ float bias=.00000031-lampDepth.y*(.0000238+.00087/pos.z);
  vec4 block=vec4(
    texelFetch(detailShade,at,0).r,
    texelFetch(detailShade,at+ivec2(1,0),0).r,
@@ -108,18 +108,10 @@ vec3 photometric(vec3 point){
  if(p.z<.001)return (lampShape.z+lampShape.w)>.0001?brakeLight(p):vec3(0.);
  if(p.z>98.)return vec3(.0);
  if(lampPower.w>.5){
-   float r2=dot(p,p);
-   float cone=p.z*inversesqrt(max(.0001,r2));
-   float outer=smoothstep(.819,.959,cone);
-   float hotspot=smoothstep(.948,.998,cone);
-   if(outer<.001)return vec3(.0);
-   float corona=1.-smoothstep(.0,.007,abs(cone-.918));
-   float field=.444*outer+1.368*hotspot+.108*corona+1.041*smoothstep(.988,.999,cone);
-   // Back the driver current down when aimed at the near field.
-   float regulator=mix(.533,1.,smoothstep(5.76,87.,r2));
-   float attenuation=regulator*(1.-smoothstep(1083.,3600.,r2))/(.756+.00611*r2);
-   float coverage=reflectorShadow(p,plane,0.,0.);
-   return mix(vec3(.843,.973,1.208),vec3(1.,.971,.912),hotspot)*field*lampPower.x*attenuation*coverage;
+   vec2 slope=p.xy/p.z;
+   if(dot(slope,slope)>.438)return vec3(.0);
+   float cover=reflectorShadow(p,plane,.0,.0);
+   return inspectionColour(slope)*(inspectionFalloff(dot(p,p))*lampPower.x*cover);
  }
  if(abs(p.x)>2.94+p.z*.944||abs(p.y)>.974+p.z*.547)return vec3(.0);
  float L=lampPower.x>.0?lampPower.x*dippedCone(p,plane,-lampPower.z,0.):0.;
