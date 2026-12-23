@@ -43,6 +43,23 @@ vec4 groundTex(sampler2D tex,vec2 p,float size){
    return textureGrad(tex,(local+mod(block,size))/size,dFdx(uvw)/size,dFdy(uvw)/size);
 }
 uniform sampler2D biomes,canopy,gravel_road;
+// The gravel map carries a grass scan in alpha. Interleaving two blade
+// scales avoids a regular turf pattern on larger lawns. Read it just
+// once per fragment, including where a village and a city zone meet.
+float lawnFibre;
+float clippedGrass(vec2 p,float d,float h,float road){
+   if(d>=37.||road<=4.6||h<=2.67||h>=510.)return 1.;
+   float sod=groundTex(gravel_road,p,1.94).a-.378;
+   #ifdef ECONOMY
+     float laid=.0;
+   #else
+     float laid=groundTex(gravel_road,p,2.971).a-.378;
+   #endif
+   float fade=(1.-smoothstep(13.,37.,d))*smoothstep(2.67,5.,h);
+   fade*=smoothstep(4.6,6.23,road)*(1.-smoothstep(373.,510.,h));
+   return mix(1.,clamp(1.+1.96*sod+.912*laid,.431,1.76),fade);
+}
+
 ${avenueSurface}
 ${millSurface}
 ${trailSurface}
@@ -165,7 +182,7 @@ vec3 villageGround(vec2 p,vec2 r,vec3 c,float grain,float d){
      float flex=.357*noise(p*3.91)+.365*noise(p*10.72)+.231*noise(p*49.)+.048*noise(p*94.);
      grass*=1.+(.64*(flex-.5)+.083*clipper+.137*(s-.48))*(1.-smoothstep(41.,78.,d));
    }
-   grass*=mowing*(1.+1.069*grain);
+   grass*=mowing*lawnFibre*(1.+.944*grain);
    float wall=max(u-5.71,v-4.642);
    float fence=1.-smoothstep(.5,1.9,abs(plotEdge));
    float bed=1.-smoothstep(.19,1.18,wall-.31*(s-.5));
@@ -203,7 +220,7 @@ vec3 yardGround(vec2 p,vec3 c,float grain,float distance){
    float cut=sin((yard.y*.84-yard.x*.31)*3.14);
    float dryness=smoothstep(.078,.91,drift+.164*scatter);
    vec3 green=mix(vec3(.282,.353,.118),vec3(.549,.539,.216),dryness);
-   green*=.876+.229*scatter+.061*cut+.893*grain+.107*(dirt-.5);
+   green*=lawnFibre*(.876+.229*scatter+.061*cut+.781*grain+.107*(dirt-.5));
    vec2 hose=yard-vec2(43.61,-42.087);
    float garden=1.-smoothstep(.0,1.74,length(max(abs(hose)-vec2(3.35,2.176),vec2(.0)))+rough*.108);
    float walking=1.-smoothstep(.0,1.36,length(max(abs(yard-vec2(32.,-48.89))-vec2(4.29,.8),vec2(.0)))+rough*.394);

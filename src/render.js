@@ -294,11 +294,13 @@ async function loadTexture([n, url]) {
 }
 export async function textures() {
   await decodeMaps(files, materials, loadTexture)
-  // Both pairs have matching dimensions through every quality tier.
+  // Paired textures have matching dimensions through every quality tier.
   // Reuse the alpha of the opaque RGB map so solid walls and terrain
   // both fit the WebGL2 minimum of sixteen fragment samplers.
   packChannel('grass_ground', 'aerial_grass_rock')
   packChannel('asphalt_02', 'grey_roof_01')
+  // Isolated character tools don't include any outdoor paving textures.
+  if (U.bentgrass && U.gravel_road) packChannel('gravel_road', 'bentgrass')
 }
 function packChannel(base, channel) {
   const image = U[base].value
@@ -1216,6 +1218,7 @@ function makeGrid(n, min, levels, compact = false) {
  if(d>1840.){finish(atmos(min(civilShade(p,detail.x,d),min(indirect,linenShade(vPos)))*distantLand(p,detail,r,waypoint,survey,clumps,normal,ray,d)+nightRoutes(p,r,waypoint,detail.x,d),vPos),1.);return;}
  float dist=min(abs(waypoint.x),abs(waypoint.y));
  float vergeDist=min(dist,laneHit.x+1.375);
+ lawnFibre=clippedGrass(p,d,h,dist);
  float haze=noise(p*.00043+clock*.001);
  float n=noise(p*.012);
  float n2=noise(p*.002);
@@ -1247,6 +1250,7 @@ function makeGrid(n, min, levels, compact = false) {
  float verge=dist+(n-.5)*1.8+grain;
  float aa=clamp(fwidth(dist),.018,20.);
  c=mix(c,vec3(.43,.47,.175)*(1.+grain*1.7),1.-smoothstep(8.,15.,verge));
+ c*=mix(1.,lawnFibre,(.716-.424*forest)*(1.-rock));
  c=mix(c,groundTex(gravel_road,p,5.).rgb*vec3(1.19,1.37,1.45),1.-smoothstep(5.,6.7,verge));
  vec3 tar=groundTex(asphalt_02,p,6.).rgb*.81+.064;
  c=mix(c,snowColor,snow*(1.-smoothstep(10.,14.,dist)));

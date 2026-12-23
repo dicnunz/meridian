@@ -118,7 +118,10 @@ function turfMaterial() {
     n.xz=rotation*n.xz;
     n=normalize(n);
     vec3 green=mix(vec3(.262,.376,.093),vec3(.784,.663,.314),dry);
-    vec3 col=foliage(green,world);
+    // On mown ground keep green stems below the dry tips even in autumn.
+    float mown=1.-smoothstep(.087,.153,style.z);
+    vec3 col=mix(foliage(green,world),green*vec3(1.063,1.031,1.142),
+                 mown*mix(.751,.323,uv.x));
     float translucence=abs(dot(sun,n));
     float shine=day*(1.-storm)*pow(max(.0,dot(normalize(delta),sun)),3.);
     grass=col*style.w*uv.y*(.346+.612*uv.x)*(.969+.216*translucence+.106*n.y+.195*shine*uv.x);

@@ -1,82 +1,241 @@
-// A patch is planted on the actual grade. Each crown carries a handful of
-// long blades and, on the sunny side of the garden, one or two flower spikes.
+// Perennial front borders. The leaf and its shadow use one continuous
+// curve. The second texture axis on a flower also identifies the node
+// on its stem, so all the vertices of a head follow the same breeze.
 import { ground, rng } from '../land.js'
 const { min, max, round, sin, cos } = Math
-const blades = [0x54682f, 0x6b7731, 0x4a7134, 0x5c7021, 0x4a611d, 0x6e8227, 0x476e45, 0x727f35]
-const flowers = [0x98568f, 0xe4bb6f, 0xe9e1b6, 0xd89299, 0x9c8aba, 0xc1442a, 0xe4ca62, 0xa3414c]
-function spikes(B, r, u, h, z, size, colour, rise) {
-  const lean = (r() - 0.5) * 0.138
-  const x = u + lean,
-    y = h + size
-  B.quad([u - 0.019, h, z], [u + 0.011, h, z], [x + 0.007, y, z], [x - 0.011, y, z], 0x5e7e34, 56)
-  B.quad([u, h, z - 0.015], [u, h, z + 0.013], [x, y, z + 0.01], [x, y, z - 0.007], 0x536738, 56)
-  let count = rise ? 6 : 4
-  for (let i = 0; i < count; i++) {
-    const t = i * 2.399963 + u * 8
-    const k = rise ? i / count : 1
-    const width = (rise ? 0.068 : 0.079) * (0.796 + 0.414 * r())
-    const a = sin(t) * width,
-      b = cos(t) * width
-    const v = rise ? y - (1 - k) * size * 0.334 : y
-    const m = u + lean * (1 - (1 - k) * 0.334)
-    B.quad(
-      [m - b * 0.28, v - 0.022, z + a * 0.28],
-      [m + b * 0.44, v - 0.037, z - a * 0.44],
-      [m + a + b * 0.76, v + 0.039, z + b - a * 0.76],
-      [m + a - b * 0.79, v + 0.062, z + b + a * 0.79],
-      colour,
-      56,
-      1,
-      1,
-      0.917 + 0.196 * k,
-    )
+const gold = 2.39996323,
+  tau = 2 * Math.PI
+const leaves = [0x416027, 0x57732f, 0x476d39, 0x677728, 0x3e601f, 0x687928, 0x41703c, 0x627530]
+const palettes = [
+  [0xca7cb1, 0xe7a2c7, 0xc7889c, 0xffd3df],
+  [0xf4ba31, 0xf8cf49, 0xf2b747, 0xde851c],
+  [0xeee4c8, 0xfaeee6, 0xffefdf, 0xe7ddb1],
+  [0xeb8577, 0xf6907c, 0xe1a795, 0xdf685d],
+  [0x9187c1, 0xad9adf, 0x7164ae, 0xb497c2],
+  [0xd84227, 0xc63a1f, 0xf46235, 0xf77545],
+  [0xf0a137, 0xffc751, 0xe48531, 0xec9a3c],
+  [0x922344, 0xae3941, 0xe04040, 0xcb4d7d],
+]
+function ribbon(B, a, b, t0, t1, tone, m, weight = 1, level = 0) {
+  B.quad(a[0], b[0], b[1], a[1], tone, m, t1, 1, weight)
+  const q = B.st,
+    k = q.length
+  q[k - 8] = q[k - 2] = t0
+  if (level !== 0) {
+    q[k - 7] = q[k - 5] = level * 2
+    q[k - 3] = q[k - 1] = level * 2 + 1
+  }
+}
+function spear(B, r, x, h, z, angle, tone, scale, strength) {
+  const reach = (0.11 + 0.225 * r()) * scale,
+    H = (0.13 + 0.235 * r()) * scale
+  const width = (0.018 + 0.027 * r()) * scale
+  const twist = (r() - 0.45) * 1.857,
+    fold = 0.364 + 0.716 * r()
+  const u = sin(angle),
+    v = cos(angle)
+  let low, prev
+  const shade = 0.85 + 0.24 * r()
+  for (const t of [0, 0.28, 0.531, 0.779, 1]) {
+    const along = 0.021 + reach * (0.363 * t + 0.637 * t * t)
+    const up = H * t * (1.942 - fold * t)
+    const w = width * (0.236 + 0.93 * sin(t * 3.139))
+    const spin = angle + 0.64 * t * twist
+    const point = (k) => [
+      x + u * along + k * w * cos(spin),
+      h + up + k * w * (0.14 + twist * t * 0.48),
+      z + v * along - k * w * sin(spin),
+    ]
+    const p = [point(-1), point(1)]
+    if (low) ribbon(B, low, p, prev, t, tone, 571, shade * strength)
+    low = p
+    prev = t
+  }
+}
+// A very slight dogleg gives the flower weight. Crossed narrow ribbons
+// share their centre and all of the insertion heights.
+function stalk(B, at, height, tone, nodes) {
+  const root = 0.0051 + 0.0031 * height
+  let q = 0
+  for (const t of nodes) {
+    for (let k = 0; k < 2; k++) {
+      function section(s) {
+        const [x, y, z] = at(s)
+        const r = root * (1 - 0.26 * s),
+          a = k ? r : 0.137 * r,
+          b = k ? -0.109 * r : r
+        return [
+          [x - a, y, z - b],
+          [x + a, y, z + b],
+        ]
+      }
+      ribbon(B, section(q), section(t), q, t, tone, 572, k ? 1 : 0.89)
+    }
+    q = t
+  }
+}
+function bracts(B, at, angle, level, tone, size) {
+  const [x, h, z] = at(level / 8)
+  for (let i = 0; i < 2; i++) {
+    const t = angle + i * 3.184
+    const u = sin(t),
+      v = cos(t)
+    const H = size * (0.146 + 0.039 * sin(angle))
+    const length = size * (0.12 + 0.032 * cos(angle))
+    let prev, p
+    for (const f of [0, 0.33, 0.688, 1]) {
+      const w = max(0.00324, size * (0.004 + 0.023 * sin(Math.PI * f)))
+      const d = length * f * (0.624 + 0.376 * f)
+      const rise = H * f * (1.411 - 0.591 * f)
+      const point = (s) => [x + u * d + s * w * v, h + rise + s * w * f * 0.37, z + v * d - s * w * u]
+      const next = [point(-1), point(1)]
+      if (prev) ribbon(B, prev, next, p, f, tone, 571, 0.994, level)
+      p = f
+      prev = next
+    }
+  }
+}
+// Foxgloves grow up the stalk in alternating cupped trumpets. Use
+// sixteenths rather than eighths for the denser nodes of the raceme.
+function trumpets(B, r, at, angle, tone, scale) {
+  const fall = (r() - 0.5) * 0.21
+  for (let j = 0; j < 8; j++) {
+    const level = j + 9,
+      t = level / 16
+    const [x, y, z] = at(t)
+    const spin = angle + j * gold + fall * j
+    const u = sin(spin),
+      v = cos(spin)
+    const slope = -0.589 + 0.126 * j + 0.258 * max(j - 5, 0) + 0.118 * sin(3.23 * angle + j)
+    const size = scale * (1.019 + 0.116 * r()) * (1 - 0.036 * j)
+    const long = (0.065 + r() * 0.022) * size
+    const width = 0.026 * size
+    const shade = 0.747 + 0.219 * r() + 0.036 * j
+    const bud = j > 5
+    const sides = bud ? 5 : 8
+    function node(k, f) {
+      const a = (tau * k) / sides + angle
+      const sx = cos(a),
+        sy = sin(a)
+      const back = f === 0,
+        lip = f === 1
+      const depth = back ? -0.001 : long * f * (1 - (lip && !bud ? 0.21 : 0.037) * sy)
+      const radius = back
+        ? 0.00746
+        : lip
+          ? max(0.00517, width * (bud ? 0.21 : 1.02 - 0.027 * j))
+          : width * (bud ? 0.651 : 0.924)
+      const across = radius * sx,
+        up = radius * sy
+      const hook = (0.446 * f - (bud ? 0.107 : 0.68) * f * f) * long
+      return [
+        x + u * (depth - up * (slope - 0.357 * f)) - across * v,
+        y + depth * slope + up + hook,
+        z + v * (depth - up * (slope - 0.357 * f)) + across * u,
+      ]
+    }
+    for (let i = 0; i < sides; i++) {
+      const section = (t) => [node(i, t), node(i + 1, t)]
+      const mid = section(0.554)
+      ribbon(B, section(0), mid, 0, 0.554, tone, 575, shade, level)
+      ribbon(B, mid, section(1), 0.554, 1, tone, 575, shade, level)
+    }
+  }
+}
+function bloom(B, r, at, turn, radius, tone, kind, level) {
+  const [x, y, z] = at(level / 8)
+  const lean = (r() - 0.5) * 0.653,
+    tilt = (r() - 0.5) * 0.723
+  const cup = kind === 573
+  const n = cup ? 6 : 8 + Math.floor(3 * r())
+  const spread = (cup ? 0.524 : 0.112) + (r() - 0.5) * 0.28
+  const rim = cup ? 0.801 : 0.581
+  const width = cup ? 0.671 : 0.415
+  for (let i = 0; i < n; i++) {
+    const theta = turn + (tau * (i + 0.12 * r())) / n
+    const a = sin(theta),
+      b = cos(theta)
+    const twist = (r() - 0.5) * 0.61,
+      tilt0 = spread + (r() - 0.5) * 0.41 + lean * a + tilt * b
+    const reach = radius * (0.837 + 0.236 * r())
+    const shade = 0.827 + 0.34 * r()
+    function section(t, w) {
+      const span = reach * (0.045 + t)
+      const W = width * reach * w
+      const bend = tilt0 * t + (cup ? 0.312 * (t * t - t) : 0.578 * t * (0.484 - t))
+      const lift = reach * bend
+      return [
+        [x + a * span - b * W, y + lift - twist * W, z + b * span + a * W],
+        [x + a * span + b * W, y + lift + twist * W, z + b * span - a * W],
+      ]
+    }
+    const start = section(-0.014, 0.214),
+      end = section(1, rim)
+    {
+      const mid = section(0.58, 1)
+      if (cup) {
+        const inner = section(0.314, 0.739)
+        ribbon(B, start, inner, 0, 0.314, tone, kind, shade, level)
+        ribbon(B, inner, mid, 0.314, 0.58, tone, kind, shade, level)
+      } else ribbon(B, start, mid, 0, 0.58, tone, kind, shade, level)
+      ribbon(B, mid, end, 0.58, 1, tone, kind, shade, level)
+    }
+  }
+  // A bead-like centre, shaded as individual pollen clusters.
+  const rad = radius * (cup ? 0.189 : 0.264),
+    H = radius * (cup ? 0.237 : 0.271)
+  const c = cup ? 0xeca633 : r() > 0.42 ? 0x84421e : 0x693218
+  const base = [x, y - 0.082 * radius, z]
+  const pole = [x + H * lean, y + H, z + H * tilt]
+  const ring = (i) => [
+    x + rad * sin(turn + (i * tau) / 6),
+    y + 0.443 * H,
+    z + rad * cos(turn + (i * tau) / 6),
+  ]
+  for (let k = 0; k < 6; k++) {
+    const w = ring(k),
+      v = ring(k + 1)
+    ribbon(B, [w, pole], [base, v], 0, 1, c, 576, 0.945 + 0.093 * r(), level)
   }
 }
 export function border(B, u, v, span, seed, size = 1, bed) {
   const r = rng(seed * 31 + 541073)
-  let count = max(2, min(18, round(span * 3.195)))
-  const rise = seed % 7 <= 2
-  const colour = flowers[(seed >> 5) & 7]
+  const count = max(2, min(18, round(span * 3.195)))
   const shift = seed & 4 ? 3 : 0
+  const palette = (seed >> 5) & 7
+  const species =
+    palette === 4 || seed % 7 === 0 ? 575 : palette === 1 || palette === 2 || palette === 6 ? 574 : 573
+  const planting = seed % 2 === 0 ? 6 : 7
   for (let k = 0; k < count; k++) {
-    const x = u + span * ((k + 0.31 + 0.373 * r()) / count - 0.5)
-    const z = v + (r() - 0.5) * 0.35
-    const h = bed ?? ground(B.x + B.a * x + B.b * z, B.z - B.b * x + B.a * z) - B.y - 0.045
-    const scale = (0.59 + 0.546 * r()) * size
-    const phase = seed * 0.1413 + k * 2.176
-    for (let i = 0; i < 8; i++) {
-      const t = phase + i * 2.399963
-      const H = (0.21 + r() * 0.238) * scale
-      const w = 0.037 + r() * 0.036
-      const reach = (0.129 + r() * 0.216) * scale
-      const a = sin(t),
-        b = cos(t),
-        dx = a * reach,
-        dz = b * reach
-      const tone = blades[(i + shift + k) % 8]
-      const x0 = x + a * 0.042,
-        z0 = z + b * 0.042
-      B.quad(
-        [x0 - b * w, h, z0 + a * w],
-        [x0 + dx * 0.39 - b * w, h + H * 0.638, z0 + dz * 0.39 + a * w],
-        [x0 + dx * 0.89, h + H, z0 + dz * 0.89],
-        [x0 + dx * 0.39 + b * w, h + H * 0.626, z0 + dz * 0.39 - a * w],
-        tone,
-        78,
-        1,
-        1,
-        0.851 + 0.291 * r(),
-      )
-      B.quad(
-        [x0 + dx * 0.32 - b * w, h + H * 0.574, z0 + dz * 0.32 + a * w],
-        [x0 + dx * 1.083 - b * 0.018, h + H, z0 + dz * 1.082 + a * 0.018],
-        [x0 + dx * 1.398, h + H * (0.714 + 0.418 * r()), z0 + dz * 1.398],
-        [x0 + dx * 0.321 + b * w, h + H * 0.58, z0 + dz * 0.321 - a * w],
-        tone,
-        78,
-      )
+    const x = u + span * ((k + 0.279 + 0.442 * r()) / count - 0.5)
+    const z = v + (r() - 0.5) * 0.31
+    const h = bed ?? ground(B.x + B.a * x + B.b * z, B.z - B.b * x + B.a * z) - B.y - 0.04
+    const scale = (0.751 + 0.393 * r()) * size
+    const turn = (seed * 0.1413 + k * gold) % tau
+    for (let i = 0; i < planting; i++)
+      spear(B, r, x, h, z, turn + i * gold, leaves[(i + shift + k) % 8], scale, 0.88 + 0.174 * r())
+    if (r() < 0.13) continue
+    const dx = (r() - 0.5) * 0.29 * scale,
+      dz = (r() - 0.5) * 0.22 * scale
+    const spike = species === 575
+    const height = scale * (spike ? 0.784 : species === 573 ? 0.472 : 0.574) * (0.89 + 0.283 * r())
+    const at = (t) => [x + dx * t * (1.713 - 0.713 * t), h + t * height, z + dz * t * (0.49 + 0.51 * t)]
+    const tone = palettes[palette][Math.floor(4 * r())]
+    stalk(
+      B,
+      at,
+      height,
+      leaves[k & 7],
+      spike ? [0.5, 0.5625, 0.625, 0.6875, 0.75, 0.8125, 0.875, 0.9375, 1] : [0.5, 1],
+    )
+    bracts(B, at, turn * 0.659, 4, leaves[(k + 2) & 7], scale)
+    if (spike) {
+      bracts(B, at, turn + gold * 2, 6, leaves[(k + 1) & 7], 0.527 * scale)
+      bracts(B, at, turn + gold * 5, 7, leaves[(k + 3) & 7], 0.324 * scale)
+      trumpets(B, r, at, turn, tone, scale)
+    } else {
+      const R = scale * (species === 573 ? 0.087 : 0.081) * (0.87 + 0.244 * r())
+      bloom(B, r, at, turn + 8 * gold, R, tone, species, 8)
     }
-    if (r() < 0.672) spikes(B, r, x, h, z, (rise ? 0.686 : 0.439) * scale, colour, rise)
-    if (r() < 0.28) spikes(B, r, x + 0.095, h, z - 0.098, 0.384 * scale, flowers[(seed + k) % 8], false)
   }
 }

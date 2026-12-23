@@ -296,3 +296,6 @@ The following [Poly Haven](https://polyhaven.com/license) models and material ma
 - [Painted Wooden Chair 01](https://polyhaven.com/a/painted_wooden_chair_01) by Kuutti Siitonen
 - [Vintage Telephone Wall Clock](https://polyhaven.com/a/vintage_telephone_wall_clock) by Adrian C
 - [Barrel 03](https://polyhaven.com/a/barrel_03) by Serhii Khromov
+
+
+The short grass between the town pavements uses the red channel of [Grass 004](https://ambientcg.com/a/Grass004) by ambientCG under [CC0](https://docs.ambientcg.com/license/). The 1K colour scan is stored as WebP and shares a texture unit with the gravel surface.

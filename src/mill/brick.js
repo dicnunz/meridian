@@ -159,7 +159,7 @@ vec3 millPaving(vec3 base,MillWay way,vec2 p,float d,float width,float grain,vec
        float trim=.939+.061*sin((way.chain+.376)*.931);
        float streak=noise(p*vec2(.68,.16));
        vec3 grass=garden*trim*(.472+1.32*fineLawn.g+.112*streak);
-       garden=mix(garden,grass,local*.92);
+       garden=mix(garden,grass*lawnFibre,local*.92);
    }
    garden*=.89+.621*grain+.132*noise(p*.115);
    vec3 c=mix(base,garden,lift*yard);

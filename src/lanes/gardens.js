@@ -95,7 +95,7 @@ vec3 lawnMix(vec3 c,vec2 p,float season,float d,float close,float seed,float fil
      float head=1.-smoothstep(.009,.033,length(fwidth(uvw)));
      c*=1.+clamp(grass,-.487,.702)*close*.731;
      c+=vec3(.096,.102,.061)*(broken-.434)*head;
-     c*=1.+.254*(spray-.5)*close+.349*(blade-.48)*head;
+     c*=lawnFibre*(1.+.187*(spray-.5)*close+.081*(blade-.48)*head);
      c*=1.-.141*exp(-5.22*abs(drive))-.061*exp(-2.33*abs(wall-.54));
      #ifndef ECONOMY
      // Scattered leaves gather on the leeward side of a wall.

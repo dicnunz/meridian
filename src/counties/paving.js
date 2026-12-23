@@ -139,19 +139,19 @@ vec3 boulevardGround(vec3 c,vec4 way,vec2 p,vec2 r,float d,float aa,vec3 tar,flo
      // Dry tops and warm moss break up the green of the clipped grass,
      // particularly in the shadow of a portal or the lee of the hedge.
      float late=autumn(p);
-     float bronze=late*(.528+.378*stipple);
+     float bronze=late*(.384+.373*stipple);
      float lean=(.66+.34*stripes)*slide;
-     vec3 root=mix(vec3(.418,.359,.207),vec3(.357,.288,.156),lean);
+     vec3 root=mix(vec3(.356,.336,.182),vec3(.31,.306,.161),lean);
      float fibre=.773+.267*stipple+.136*grain+.062*stripes;
-     float density=1.;
+     float density=lawnFibre;
      #ifndef ECONOMY
        if(d<37.){
          float crop=groundTex(meadow,p,1.914).g;
          float blade=groundTex(meadow,p,4.86).r;
          float speck=noise(p*18.2);
          float cut=(1.-smoothstep(13.,37.,d));
-         density+=cut*(.652*(crop-.343)+.354*(blade-.281)+.219*(speck-.489));
-         fibre+=cut*(.268*(speck-.49)+.173*(crop-.3));
+         density+=cut*(.652*(crop-.343)+.354*(blade-.281)+.068*(speck-.489));
+         fibre+=cut*(.118*(speck-.49)+.173*(crop-.3));
        }
      #endif
      verge=mix(verge*vec3(1.073,.939,1.041),root*fibre,bronze)*density;

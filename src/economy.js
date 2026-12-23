@@ -1,3 +1,4 @@
+import { herbariumShade } from './valley/flower.js'
 import {ringSource} from './valley/cloudburst.js'
 import {privateSurface} from './lanes/gardens.js'
 import {streetFinish}from './lanes/paint.js'
@@ -214,6 +215,7 @@ void main(){
    c*=civilShade(p,h,d);
  }else{
    vec2 q=fieldGrid(p);
+   lawnFibre=clippedGrass(p,d,h,dist);
    float k=fieldID(q);
    float grain=0.;
    if(d<174.)grain=groundTex(grass_ground,p,6.).g-.345;
@@ -234,6 +236,7 @@ void main(){
    float tar=.32;
    if(d<160.&&vergeDist<11.)tar=groundTex(asphalt_02,p,6.).r*.81+.064;
    c=mix(c,vec3(.43,.47,.175)*(1.+grain),1.-smoothstep(8.,15.,dist));
+   c*=mix(1.,lawnFibre,.677-.366*smoothstep(.525,.635,terr.y));
    c=mix(c,vec3(.47,.435,.399)*(1.+grain),1.-smoothstep(5.,6.5,dist));
    if(motionPaving&&h>390.){
      vec3 snow=vec3(.76,.835,.911)*(.92+.19*grain+.074*noise(p*.14));
@@ -355,6 +358,7 @@ ${carriageLamp}
  void main(){
  vec3 c=vc.rgb,glow=vec3(0.);
  float m=floor(vc.w+.5);
+${herbariumShade}
  float d=length(vPos);
  vec3 dir=vPos/max(.001,d);
  ${rosette}

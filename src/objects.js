@@ -1,3 +1,4 @@
+import { herbariumVertex, herbariumShade } from './valley/flower.js'
 import { millPaint, leaf, print } from './mill/paint.js'
 import { region } from './ribbon/survey.js'
 import { hamlet } from './mill/plan.js'
@@ -87,6 +88,7 @@ export function solid() {
      world.z+=s*(.097*wind+.39*sin(clock*.814));
      world.x+=s*.103*sin(clock*2.369-4.358*s);
    }
+${herbariumVertex}
    if(tint.w==78.){
      float phase=clock*3.016+world.y*4.13+world.z*.617;
      float gust=sin(phase)+.69*sin(2.394*phase+world.x);
@@ -123,6 +125,7 @@ export function solid() {
  void main(){
  vec3 c=vc.rgb;
  float m=floor(vc.a+.5);
+${herbariumShade}
  vec3 emission=vec3(0.);
  if(m>=50.&&m<=65.)c=surface(c,st,m);
  if(m>=300.&&m<384.)c=printed(c,st,m);

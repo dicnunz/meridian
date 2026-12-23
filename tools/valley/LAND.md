@@ -24,3 +24,13 @@ Run these at the repository root with the supplied assets. The road checks run o
 - `node tools/valley/roads/gardens.js` checks all surveyed suburban approaches for setbacks, trees, trunk-to-hedge clearances and repeatability.
 - `node tools/valley/roads/checkPacking.js` compares worker cargo with the uncompressed builder, including both the fast and near-detail passes.
 - `tools/valley/crosswalk.js` issues movement controls to the game. Each pass walks or runs four crossings. The two browser audit inputs are `{"audit":"crosswalk","i":26,"j":-7}` and `{"audit":"crosswalk","i":14,"j":-29}`. The simulation rates test input and collision across frame lengths. They do not measure display rate.
+
+## Lawns and garden borders
+
+The gravel sheet's spare alpha holds the clipped grass scan. Both render paths evaluate the blade response on the original terrain coordinates. This keeps the blades anchored during camera turns, streaming and changes in internal resolution. The full path adds a second scale from the same sheet.
+
+The near borders include cupped flowers, open daisies and spotted tubular flowers with buds. Their colours and spacing follow the property seed. The second texture coordinate carries both the lateral coordinate and the attachment height on the stem. The head, sepals and side leaves can follow the same wind at their joints without a new vertex attribute. At high longitudes, two adjacent horizontal positions can be nearly 4 mm apart. The smallest attachment geometry takes that spacing into account.
+
+- `node tools/valley/roads/turf.js` checks the grass mask across buildings, pavements and approaches.
+- `node tools/valley/flowerCheck.js` compares 256 borders in the two mesh builders at large coordinates. It checks triangle area, UV continuity, sockets and the relative wind motion at each attachment.
+- `tools/valley/flowerRig.js` substitutes one surveyed plot for development comparisons in an open browser. Rebuild the game and verify it without substitutions before releasing.

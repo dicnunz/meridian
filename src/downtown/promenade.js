@@ -121,7 +121,7 @@ vec3 esplanade(vec3 ground,vec2 district,vec2 r,vec2 p,float d,float road,float 
    float shine=1.-smoothstep(42.,113.,d);
    if(shine>.001){
       vec3 sod=groundTex(meadow,p,2.839).rgb;
-      turf=mix(turf,sod*vec3(.791,.972,.861)+turf*.164,.813*shine);
+      turf=mix(turf,sod*vec3(.791,.972,.861)+turf*.164,.813*shine)*lawnFibre;
    }
    vec3 lawn=mix(turf,white,traffic);
    lawn=courtyard(lawn,white,p,r,d,road,grain);
