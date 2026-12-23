@@ -42,3 +42,22 @@ python3 tools/valley/print.py master masterMix cinema
 `pickup.f32` has four 48 kHz stereo pairs. The sidecar binds them to the walk with a SHA-256. The stereo master uses the original pairs with fixed trims, a 26.4 Hz high-pass, two short edge fades and a linked peak limiter. Each stereo sample is checked at four times the output rate during mastering. No backing music is added.
 
 The film encoder converts the consecutive full-range RGB sources to a single HD matrix, then encodes with H.264, AAC and the MP4 index at the front. It verifies every decode and display time, checks the two track lengths and measures the decoded audio with FFmpeg. The result and a measurement record are at `qa/works/tmp/cinema/Waterworks.mp4` and `Waterworks.json`. For a pipeline test, use a separate destination with `--proof 1` for just one finished fragment.
+
+## Taking the launch
+
+Start a new instance with the desired horizontal sample count, such as 1920. Use the same game and the same explicit clock. Submit this line for a second continuous take.
+
+```json
+{"audit":"runabout","out":"wake","stream":"rgb4","contacts":1,"fps":30,"partSize":60,"frozen":true}
+```
+
+The walk starts on the pier. The E action reaches for the helm. The right stick glances down as the boat accelerates and follows a moving sailboat off the port side. C takes the camera over the pilot's shoulder and the stick follows the wake. The pitch, roll, spray, pilot, engine and the pursuit arm all come from play.
+
+```sh
+node tools/valley/scanWake.js wake
+node tools/valley/dub.js wake wakeMix
+OPENBLAS_NUM_THREADS=1 python3 tools/valley/press.py wakeMix
+python3 tools/valley/print.py wake wakeMix launchCinema
+```
+
+The validator chooses the launch trace using the recorded plan. It checks the actual moments of boarding, sitting down and operating the camera. It also measures the closest approach to a raised sail and rejects frame repetitions and camera jumps. The engine uses a fifth stereo pair in this take. The camera's world position and heading feed the listener through the movement out of the cockpit. The output files are `launchCinema/Launch.mp4` and `launchCinema/Launch.json` under `qa/works/tmp`.

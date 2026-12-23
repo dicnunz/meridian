@@ -80,7 +80,8 @@ def source(name,sound,parts=0):
         assert 0<parts<=len(reel)
         reel=reel[:parts]
     else:
-        subprocess.run(['node','tools/valley/scanTake.js',name],check=True)
+        check='scanWake' if script['plan'].get('kind')=='runabout' else 'scanTake'
+        subprocess.run(['node','tools/valley/'+check+'.js',name],check=True)
     proof=read(mix/'stereo.json')
     src=mix/'stereo.wav'
     assert digest(src)==proof['SHA256'] and proof['sampleRate']==48000
@@ -101,7 +102,7 @@ def source(name,sound,parts=0):
         files.append(f)
         frames+=r['n']
     if not parts:assert frames==int(script['plan']['seconds']*fps)
-    return files,src,frames,fps,first
+    return files,src,frames,fps,first,script['plan'].get('kind')
 
 def unpack(out,files):
     with out.open('w') as f:
@@ -111,7 +112,7 @@ def unpack(out,files):
             print('file',str(path.resolve()),file=f)
 
 def render(args):
-    files,src,frames,fps,first=source(args.name,args.sound,args.proof)
+    files,src,frames,fps,first,kind=source(args.name,args.sound,args.proof)
     folder=base/args.dest
     folder.mkdir(parents=True,exist_ok=True)
     parts=folder/'order.ffconcat'
@@ -119,7 +120,8 @@ def render(args):
     h=args.height or first['height']
     w=round(first['width']*h/first['height'])
     assert h<=first['height'] and w%2==h%2==0
-    label='proof' if args.proof else 'Waterworks'
+    title='Launch' if kind=='runabout' else 'Waterworks'
+    label='proof' if args.proof else title
     path=folder/(label+'.mp4')
     temp=path.with_suffix('.encoding.mp4')
     seconds=frames/fps
@@ -136,14 +138,14 @@ def render(args):
         '-maxrate',args.maxrate,'-bufsize',str(2*int(args.maxrate[:-1]))+'M',
         '-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-color_range','tv',
         '-chroma_sample_location','left','-tag:v','avc1','-c:a','aac','-ac','2',
-        '-b:a','256k','-ar','48000','-metadata','title=Meridian | Waterworks',
+        '-b:a','256k','-ar','48000','-metadata','title=Meridian | '+title,
         '-movflags','+faststart',str(temp)]
     time0=time.monotonic()
     print('Printing',len(files),'parts',w,h,frames,fps,'fps',flush=True)
     subprocess.run(command,check=True)
     elapsed=round(time.monotonic()-time0,3)
     checks=examine(temp,w,h,frames,fps,not args.proof)
-    result=dict(width=w,height=h,frames=frames,fps=fps,seconds=seconds,filters=vf,
+    result=dict(take=args.name,title=title,width=w,height=h,frames=frames,fps=fps,seconds=seconds,filters=vf,
                 encodeSeconds=elapsed,bytes=temp.stat().st_size,SHA256=digest(temp),
                 encoder={'crf':args.crf,'preset':args.preset,'maxrate':args.maxrate},
                 stereo=digest(src),checks=checks)
