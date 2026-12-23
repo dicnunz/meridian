@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { outfitLight } from './valley/keel/soft.js'
 import { cabinRig, driverPose } from './grip.js'
 import { mesh, shader, uni } from './render.js'
 
@@ -9,6 +10,7 @@ export function gloveMaterial(marine = false) {
   const rig = marine ? 'skipperRig' : 'gloves'
   const projection = marine
     ? `
+      deck=vPos;
       orientation=mat3(modelMatrix)*orientation;
       vec3 rel=modelMatrix[3].xyz-eye+mat3(modelMatrix)*vPos;
       float a=rel.x/R,halfSin=sin(a*.5),r=R-rel.y-eye.y;
@@ -25,23 +27,35 @@ export function gloveMaterial(marine = false) {
   return shader(
     `
     uniform mat4 ${rig}[13];
+    ${marine ? 'attribute vec4 flex;uniform vec2 pilotRelease;' : ''}
     attribute float joint,kind;
     attribute vec3 colour;
     varying vec4 surface;
     varying vec2 st;
     varying vec3 orientation;
+    ${marine ? 'varying vec3 deck;' : ''}
     void main(){
       mat4 model=${rig}[int(joint+.5)];
       surface=vec4(colour,kind);
       st=uv;
-      orientation=mat3(model)*normal;
-      vPos=(model*vec4(position,1.)).xyz;
+      vec3 at=position,facing=normal;
+      ${
+        marine
+          ? `
+      float loose=joint<5.5?pilotRelease.x:pilotRelease.y;
+      at.xz+=flex.xy*loose;
+      facing.xz+=flex.zw*loose;`
+          : ''
+      }
+      orientation=mat3(model)*facing;
+      vPos=(model*vec4(at,1.)).xyz;
       ${projection}
     }`,
     `
     varying vec4 surface;
     varying vec2 st;
     varying vec3 orientation;
+    ${marine ? 'varying vec3 deck;' : ''}
     ${marine ? '' : lightInCabin}
     void main(){
       int m=int(surface.a+.5);
@@ -106,12 +120,12 @@ export function gloveMaterial(marine = false) {
       float shade=clamp(.767+.286*n.y+.251*k,.217,1.13);
       ${marine ? 'shade*=.94;' : 'shade*=1.-.258*smoothstep(.34,.663,-vPos.y);'}
       c=c*shade+(.41*edge+spec)*gloss;
-      c*=mix(vec3(.202,.238,.312),vec3(1.,.977,.961)+vec3(.117,.026,-.114)*gold,day)*(1.-.228*storm);
-      c+=vec3(.061,.086,.088)*exp(-3.78*abs(vPos.y+.367))*(1.-day)*(.64+.36*n.y);
       ${
         marine
-          ? ''
+          ? outfitLight
           : `
+      c*=mix(vec3(.202,.238,.312),vec3(1.,.977,.961)+vec3(.117,.026,-.114)*gold,day)*(1.-.228*storm);
+      c+=vec3(.061,.086,.088)*exp(-3.78*abs(vPos.y+.367))*(1.-day)*(.64+.36*n.y);
       float directLight=throughGlass(vPos);
       float light=directLight*max(.0,k);
       if(m<4){

@@ -17,6 +17,7 @@ export function sensors() {
     previous = 0,
     lastShock = -9,
     lastWipe = -1,
+    boatWipe = -1,
     lastGear = 0,
     lastClash,
     lastId = 0
@@ -24,11 +25,16 @@ export function sensors() {
   return (p, time, rainy, muted = false) => {
     const enabled = !!(p?.mode === 'drive' && !p.cruise?.passenger)
     if (p?.mode === 'boat' && p.boat) {
+      const sample = marineSensors(p, time)
+      const n = p.boat.strokes ?? 0
+      if (on && lastId === marineID && boatWipe >= 0 && n > boatWipe)
+        sample.reverseWiper = p.boat.returning ? -1 : 1
+      boatWipe = n
       on = true
       lastId = marineID
       lastGear = previous = 0
       lastWipe = -1
-      return marineSensors(p, time)
+      return sample
     }
     if (on && lastId === marineID && !enabled) {
       on = false

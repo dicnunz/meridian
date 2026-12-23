@@ -116,24 +116,26 @@ export function chartplotter() {
     // Ink the actual surveyed links, including diagonal connections,
     // once per tile. The chart used to invent two straight bridges
     // even over open water. Unwrap each point into this tile.
-    const net=streets()
-    if(net){
-      const links=new Set()
-      const collect=e=>links.add(e)
-      for(let u=0;u<=side;u+=13)for(let v=0;v<=side;v+=13)nearby(net,wrap(ox+u*step),oz+v*step,collect)
+    const net = streets()
+    if (net) {
+      const links = new Set()
+      const collect = (e) => links.add(e)
+      for (let u = 0; u <= side; u += 13)
+        for (let v = 0; v <= side; v += 13) nearby(net, wrap(ox + u * step), oz + v * step, collect)
       map.beginPath()
-      const q={}
-      for(const line of links){
-        const n=Math.ceil(line.length/6)
-        for(let j=0;j<=n;j++){
-          metre(line,line.length*j/n,0,q)
-          const a=wrap(q.x-ox)/step+.5,b=(q.z-oz)/step+.5
-          if(!j)map.moveTo(a,b)
-          else map.lineTo(a,b)
+      const q = {}
+      for (const line of links) {
+        const n = Math.ceil(line.length / 6)
+        for (let j = 0; j <= n; j++) {
+          metre(line, (line.length * j) / n, 0, q)
+          const a = wrap(q.x - ox) / step + 0.5,
+            b = (q.z - oz) / step + 0.5
+          if (!j) map.moveTo(a, b)
+          else map.lineTo(a, b)
         }
       }
-      map.lineWidth=1.91
-      map.strokeStyle='#e4d6a4'
+      map.lineWidth = 1.91
+      map.strokeStyle = '#e4d6a4'
       map.stroke()
     }
   }
@@ -179,16 +181,22 @@ export function chartplotter() {
       line(x(a), 0, x(a), 448, '#bce1ea32', 2)
       line(0, y(b), 512, y(b), '#bce1ea32', 2)
     }
-    if(Math.abs(p.x-shoreline.x)<332&&Math.abs(p.z-shoreline.z)<314){
-      const X=x(shoreline.x), Z=y(shoreline.z)
-      ctx.fillStyle='#c4a66d'
-      ctx.fillRect(X+m*apron.west,Z+m*apron.top,m*(apron.east-apron.west),m*(apron.bottom-apron.top))
-      ctx.strokeStyle='#e2cf91'
-      ctx.lineWidth=4
+    if (Math.abs(p.x - shoreline.x) < 332 && Math.abs(p.z - shoreline.z) < 314) {
+      const X = x(shoreline.x),
+        Z = y(shoreline.z)
+      ctx.fillStyle = '#c4a66d'
+      ctx.fillRect(
+        X + m * apron.west,
+        Z + m * apron.top,
+        m * (apron.east - apron.west),
+        m * (apron.bottom - apron.top),
+      )
+      ctx.strokeStyle = '#e2cf91'
+      ctx.lineWidth = 4
       ctx.beginPath()
-      for(let j=0;j<=12;j++){
-        const [a,,b]=rim(j/12)
-        ctx.lineTo(X+a*m,Z+b*m)
+      for (let j = 0; j <= 12; j++) {
+        const [a, , b] = rim(j / 12)
+        ctx.lineTo(X + a * m, Z + b * m)
       }
       ctx.stroke()
     }
@@ -197,30 +205,31 @@ export function chartplotter() {
         b = y(pier.z)
       if (Math.abs(a - cx) > 295 || Math.abs(b - cy) > 231) continue
       line(a, b, a + 58 * m * pier.u, b + 58 * m * pier.v, '#f2c87d', 8)
-      const u=a+34*m*pier.u,v=b+34*m*pier.v
-      line(u-26*m*pier.v,v+26*m*pier.u,u+26*m*pier.v,v-26*m*pier.u,'#f2c87d',4)
+      const u = a + 34 * m * pier.u,
+        v = b + 34 * m * pier.v
+      line(u - 26 * m * pier.v, v + 26 * m * pier.u, u + 26 * m * pier.v, v - 26 * m * pier.u, '#f2c87d', 4)
       disk(a, b, 14, '#1b3036')
       disk(a, b, 8, brass)
       // Keep the vessel's symbol and the first fifty metres of
       // the course line unobstructed, even while tied alongside.
       const label = Math.max(103, Math.min(409, a))
-      let h = b>347?b-23:b+47
-      if(Math.abs(label-cx)<135 && Math.abs(h-cy)<79)
-        h=b>=cy?cy+98:cy-87
-      h=Math.max(39, Math.min(428, h))
-      line(a,b,label,h-8,'#efcd8fcc',2)
+      let h = b > 347 ? b - 23 : b + 47
+      if (Math.abs(label - cx) < 135 && Math.abs(h - cy) < 79) h = b >= cy ? cy + 98 : cy - 87
+      h = Math.max(39, Math.min(428, h))
+      line(a, b, label, h - 8, '#efcd8fcc', 2)
       ctx.fillStyle = '#0b2733dc'
       ctx.fillRect(label - 99, h - 25, 198, 34)
       text(pier.name.toUpperCase(), label, h, 21, '#f8eed5', 'center')
     }
     if (canal) waterPlot(ctx, p, x, y, m)
-    fleetNear(p.x,p.z,t,331,q=>{
-      const u=x(q.x),v=y(q.z)
-      if(q.raised){
-         line(u,v,u+q.speed*q.dx*6.4,v+q.speed*q.dz*6.4,'#a5efde',2.1)
-         disk(u,v,6.3,'#104653')
-         disk(u,v,4.3,'#76f7d2')
-      }else disk(u,v,3.33,'#538886')
+    fleetNear(p.x, p.z, t, 331, (q) => {
+      const u = x(q.x),
+        v = y(q.z)
+      if (q.raised) {
+        line(u, v, u + q.speed * q.dx * 6.4, v + q.speed * q.dz * 6.4, '#a5efde', 2.1)
+        disk(u, v, 6.3, '#104653')
+        disk(u, v, 4.3, '#76f7d2')
+      } else disk(u, v, 3.33, '#538886')
     })
     ctx.strokeStyle = '#d3edf87a'
     ctx.lineWidth = 2

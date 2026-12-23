@@ -11,6 +11,52 @@ const buff = 0xad6b40,
   coat = 0x30474d
 const tau = Math.PI * 2
 
+// For the reach, straighten the last three joints around the
+// knuckle. Each tube ring inherits the bend of its centreline. Do
+// this once, at mesh construction time. Both hands use local mm.
+function openRings(profile, thumb) {
+  const { atan2, hypot, sin, cos } = Math
+  let u = profile[0][0],
+    v = profile[0][2],
+    r = 0
+  return profile.map(([x, , z], i) => {
+    if (i <= (thumb ? 2 : 4)) {
+      u = x
+      v = z
+      return [u, v, 1, 0]
+    }
+    const dx = x - profile[i - 1][0],
+      dz = z - profile[i - 1][2]
+    const phase = (i - (thumb ? 2 : 4)) / (profile.length - (thumb ? 3 : 5))
+    const a = atan2(-dx, -dz)
+    const goal = thumb ? 1.172 - 0.344 * phase : 0.043 + 0.478 * phase * phase
+    const len = hypot(dx, dz)
+    u -= len * sin(goal)
+    v -= len * cos(goal)
+    r = goal - a
+    return [u, v, cos(r), sin(r)]
+  })
+}
+// Flatten only the underside of the glove as it closes. In the left
+// palm the handle curves away from the finger bases. In the right
+// palm it stays straight and flares out at the metal cap.
+function squeeze(q, left) {
+  const { atan2, hypot, cos, abs, sqrt, max } = Math
+  const radial = left ? hypot(202 + q.x, q.y) - 202 : q.x
+  const a = Math.PI - 0.542 - atan2(q.y, 202 + q.x)
+  const r = left
+    ? 16 + 1.17 * cos(14 * a) + 0.206 * cos(21 * a)
+    : abs(q.y) > 56
+      ? 22.1
+      : abs(q.y) > 48
+        ? 19.7
+        : 18.6
+  const d = hypot(radial, q.z)
+  if (d > r + 0.014 || !d) return
+  const k = (r - 0.234) / d
+  q.x = left ? sqrt(max(1, (202 + k * radial) ** 2 - q.y * q.y)) - 202 : k * radial
+  q.z *= k
+}
 export function drivingGear(marine = false) {
   const positions = [],
     uv = [],
@@ -18,11 +64,13 @@ export function drivingGear(marine = false) {
     kind = [],
     joint = [],
     indices = [],
+    flex = [],
     colour = []
   const vector = (v) => new T.Vector3(...v)
   let side = 0
   function tube(bone, profile, perp, colourCode, material = 0, n = 16) {
     if (marine && side === 2 && material < 7) return
+    const open = marine && bone === 0 && material === 2 ? openRings(profile, colourCode === buff) : null
     const axis = vector(perp)
     const length = profile.length
     let last = positions.length / 3
@@ -42,7 +90,7 @@ export function drivingGear(marine = false) {
         const a = (i * tau) / n,
           c = Math.cos(a),
           s = Math.sin(a)
-        const shift = (at[5] || 0) * Math.sin(a * 4.216 + 0.693 * j)
+        const shift = (at[5] || 0) * Math.sin((i === n ? 0 : a) * 4.216 + 0.693 * j)
         const radius = at[3],
           width = at[4]
         const q = p
@@ -54,6 +102,25 @@ export function drivingGear(marine = false) {
           .multiplyScalar(c / radius)
           .addScaledVector(edge, s / width)
         up.addScaledVector(tangent, (-c * c * slopeA) / radius - (s * s * slopeB) / width).normalize()
+        if (marine) {
+          if (open) {
+            const [x, z, c, s] = open[j]
+            const u = q.x - at[0],
+              v = q.z - at[2]
+            const looseX = x + u * c + v * s,
+              looseZ = z + v * c - u * s
+            squeeze(q, !side)
+            flex.push(
+              (looseX - q.x) * 0.001,
+              (looseZ - q.z) * 0.001,
+              c * up.x + s * up.z - up.x,
+              c * up.z - s * up.x - up.z,
+            )
+          } else {
+            if (!bone && side !== 2) squeeze(q, !side)
+            flex.push(0, 0, 0, 0)
+          }
+        }
         normal.push(up.x, up.y, up.z)
         positions.push(q.x * 0.001, q.y * 0.001, q.z * 0.001)
         joint.push(side * 6 + bone)
@@ -466,6 +533,7 @@ export function drivingGear(marine = false) {
   ]) {
     g.setAttribute(name, new T.Float32BufferAttribute(data, size))
   }
+  if (marine) g.setAttribute('flex', new T.Float32BufferAttribute(flex, 4))
   g.setIndex(indices)
   return g
 }

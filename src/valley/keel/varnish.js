@@ -1,6 +1,13 @@
-import {binnacles} from './pattern.js'
-const centre=i=>'vec2('+binnacles[i].slice(0,2).map(x=>x.toFixed(6)).join(',')+')'
-export const castVertex=`
+import { contactLight } from './soft.js'
+import { binnacles } from './pattern.js'
+const centre = (i) =>
+  'vec2(' +
+  binnacles[i]
+    .slice(0, 2)
+    .map((x) => x.toFixed(6))
+    .join(',') +
+  ')'
+export const castVertex = `
 attribute vec4 tint;
 attribute vec2 reach;
 uniform vec4 marineMotion;
@@ -22,7 +29,9 @@ void main(){
       p.xy=blade*(p.xy+vec2(0.,.588))-vec2(0.,.588);
       n.xy=blade*n.xy;
    }
-   mat2 pivot=rudder(.394*marineMotion.x);
+   // Positive helm turns the bow to starboard. At the transom
+   // the propeller then pushes the stern in the opposite direction.
+   mat2 pivot=rudder(-.394*marineMotion.x);
    p.xz=pivot*(p.xz-vec2(0.,2.336))+vec2(0.,2.336);
    n.xz=pivot*n.xz;base.xz=pivot*base.xz;
  }
@@ -55,7 +64,7 @@ void main(){
 // Reflect a moving strip of open water below the horizon. Around the
 // equator the far bank rises through the chrome instead of a black
 // studio backdrop. A smaller lobe carries the film over the timber.
-export const castLight=`
+export const castLight = `
 precision highp sampler2DArray;
 uniform sampler2DArray marineScan;
 uniform sampler2D marineType;
@@ -64,6 +73,7 @@ varying vec3 ply,roundDir,grainAxis;
 varying vec4 dye;
 varying vec2 clearSide,art;
 float keep(float t){return clamp(t,0.,1.);}
+${contactLight}
 float grayMetal(vec3 c){return dot(c,vec3(.23,.694,.076));}
 vec3 portGlass(vec3 ray,vec3 at,float blur){
  float p=smoothstep(-.079-blur*.566,.083+blur*.719,ray.y);
@@ -193,10 +203,18 @@ void main(){
        c=mix(c,vec3(.658,.619,.543),.251*wear*.667);
      }
    }
-   if(m==6||rope){
+   if(m==6||rope||m==34||m==35||m==36){
      vec2 twill=plane*vec2(229.,361.);
      float fuzz=(1.-smoothstep(.24,.629,max(fwidth(twill.x),fwidth(twill.y))));
      c*=1.+fuzz*.073*cos(twill.x*6.283)*cos(twill.y*6.283);
+   }
+   if(m==34||m==35||m==36){
+     float rib=1.-smoothstep(.73,1.103,abs(n.y));
+     float weave=.5+.5*sin(1541.*P.y+P.x*50.);
+     float z=max(abs(dFdx(P.y)),abs(dFdy(P.y)));
+     c*=1.+.111*weave*rib*(1.-smoothstep(.00043,.002,z));
+     rough=m==36?.32:.761;
+     if(m==36)ink=c*.141*(.496+day);
    }
    if(m>=30&&m<=32)ink=vec3(1.,.156,.037)*(.274+.484*marineMotion.z);
    if(!wharf&&m==0){
@@ -226,6 +244,9 @@ void main(){
  float spread=.23+.77*pow(reach,1.23);
  float openSun=.474+.526*reach;
  vec3 gilt=vec3(1.17,1.068,.963)*light;
+ float room=1.,visible=1.;
+ if(!wharf)armContact(vPos,room,visible);
+ gilt*=visible;
  vec3 shade=metal*(spread*haze+gilt*.711*openSun*nl);
  vec3 mirror=ambient*tint;
  float film=mix(.176,.092,rough)*(.561+.439*float(wood||coat))+.19*wet;
@@ -233,7 +254,7 @@ void main(){
  float edge=mix(film+.386*fres,.778+.196*fres,metallic)*(1.-.553*rough);
  shade=mix(shade,mirror*mix(.331,1.,reach),keep(edge));
  vec3 highlight=polishedLight(n,V,sun,spec,rough)*.572*openSun;
- shade=lit(shade)+gilt*highlight+ink;
+ shade=lit(shade)*room+gilt*highlight+ink;
  if(wharf){
     float along=clamp(-P.z,2.,47.);
     float post=2.+floor((along-2.)/15.+.5)*15.;

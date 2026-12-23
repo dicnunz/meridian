@@ -106,7 +106,7 @@ export function traveller(bodyShape, pattern) {
       p.walkRig = null
       p.hiker = null
     }
-    if (manual || (!basket && !seated && !canHike(p))) {
+    if (manual || p.slip || (!basket && !seated && !canHike(p))) {
       if (p.mode !== 'bike') p.walkRig = null
       p.hiker = null
       return

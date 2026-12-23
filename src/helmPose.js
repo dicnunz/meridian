@@ -1,6 +1,7 @@
 // The steering hub, grip sockets and the player's pose share one local
 // coordinate frame. +Z points astern and Y=0 is the unladen waterline.
 import * as T from 'three'
+import { swivelAt, swivelTurn, throttleGrip } from './valley/keel/pattern.js'
 import { cabinRig, wrist } from './grip.js'
 import { solve } from './joints.js'
 import { footAnchor, hipLength, shinLength } from './pedals.js'
@@ -32,13 +33,53 @@ export function deckRig() {
   }
   return bones
 }
-export function wheelPose(matrices, steer) {
+// Unit grip describes the closed hand at the actual centre of the
+// brass and timber handles. Both palms clear the controls before
+// their respective elbows fall to the resting position.
+const shaft = new T.Vector3()
+export function leverCentre(gas, p) {
+  return p
+    .set(...throttleGrip)
+    .applyMatrix4(turn.makeRotationX(swivelTurn(gas)))
+    .add(shaft.set(...swivelAt))
+}
+export function palmOpen(progress) {
+  return 1 - smooth(0.739, 1, progress)
+}
+function drawBack(m, side, t) {
+  if (t >= 1) return
+  const q = m.elements
+  t = smooth(0, 0.737, t)
+  const leave = 1 - t,
+    arc = t * leave * 4,
+    open = palmOpen(t)
+  if (side < 0) {
+    q[12] -= 0.019 * leave + 0.067 * arc + 0.026 * open
+    q[13] += 0.034 * open - 0.292 * smooth(0.347, 1, leave)
+    q[14] += 0.319 * leave + 0.094 * arc
+    m.multiply(turn.makeRotationX(-0.712 * leave))
+  } else {
+    q[12] -= 0.098 * leave
+    q[13] += 0.063 * open + 0.116 * arc + 0.021 * leave
+    q[14] += 0.14 * leave + 0.031 * arc
+    m.multiply(turn.makeRotationX(-0.378 * leave))
+  }
+}
+export function wheelPose(matrices, steer, gas, left = 1, right = 1) {
   const rotation = steerAngle(steer)
   for (let i of [0, 6]) {
     const side = i ? 1 : -1
-    turn.makeRotationZ(side * 0.542 + rotation)
-    basis.makeScale(side, 1, 1).setPosition(side * helmRadius, 0, 0)
-    matrices[i].copy(hub).multiply(turn).multiply(basis)
+    if (i && gas != null) {
+      leverCentre(gas, target)
+      turn.makeRotationX(-0.178 - 0.123 * gas)
+      basis.makeRotationZ(Math.PI / 2)
+      matrices[i].copy(turn).multiply(basis).setPosition(target)
+    } else {
+      turn.makeRotationZ(side * 0.542 + rotation)
+      basis.makeScale(side, 1, 1).setPosition(side * helmRadius, 0, 0)
+      matrices[i].copy(hub).multiply(turn).multiply(basis)
+    }
+    drawBack(matrices[i], side, i ? right : left)
     target.set(...wrist).applyMatrix4(matrices[i])
     shoulder.set(x + side * 0.221, 1.461, 0.163)
     const d = shoulder.distanceTo(target)

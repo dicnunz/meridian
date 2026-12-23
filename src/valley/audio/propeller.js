@@ -58,6 +58,7 @@ export function marineSensors(p, t) {
     stern: back,
     view: !!b.view,
     pan: 0.69 * sin(angle),
+    wipe: b.wiperLoad || 0,
     spray: b.spray || 0,
     thruster: b.thruster || 0,
     idler: clip(throttle * 2.83 + s * 0.712),
@@ -78,6 +79,7 @@ export class Screw {
     this.sprayR = new Chamber(sr, 1371, 0.873)
     this.airbox = new Chamber(sr, 351, 0.832)
     this.plate = new Chamber(sr, 98, 1.751)
+    this.rack = this.mill = 0
     this.froth = 0
     this.blade = this.jet = this.pump = this.press = this.level = this.rpm = this.pan = 0
     this.filterL = this.filterR = this.wet = this.distant = 0
@@ -92,6 +94,9 @@ export class Screw {
     const impeller = (tau * 277) / sr
     const volume = u.enabled ? 1 : 0
     const chase = u.view ? 1 : 0
+    const wipe = (u.wipe || 0) * volume
+    let rack = this.rack,
+      mill = this.mill
     for (let i = 0; i < n; i++) {
       level += (volume - level) * drag
       press += (u.load - press) * speed
@@ -124,10 +129,20 @@ export class Screw {
       filterL += muffle * (left[i] - filterL)
       filterR += muffle * (right[i] - filterR)
       const space = 0.81 - distant * 0.143
-      const dry = (core + housing) * level
+      // Quiet commutator and the rubber edge as its speed rises.
+      rack += (wipe - rack) * drag
+      mill += (tau * (107 + 86 * rack)) / sr
+      if (mill > tau) mill -= tau
+      const bladeSound =
+        rack *
+        (1 - 0.72 * distant) *
+        (0.00186 * sin(mill) + 0.00064 * sin(3 * mill) + 0.0136 * (sprayR + sprayL))
+      const dry = (core + housing) * level + bladeSound
       left[i] = space * (1 - 0.51 * pan) * (0.873 * filterL + 0.127 * left[i] + dry) + washL
       right[i] = space * (1 + 0.51 * pan) * (0.873 * filterR + 0.127 * right[i] + dry) + washR
     }
+    this.rack = rack
+    this.mill = mill
     this.rpm = rpm
     this.blade = blade
     this.seed = seed

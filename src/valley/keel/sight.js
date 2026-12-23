@@ -1,15 +1,17 @@
 // A single sweep across the port windscreen. The arm and the
 // wet arcs are evaluated in the same inclined glass plane.
 import * as T from 'three'
-import {Frame} from '../../airframe.js'
-import {mesh,shader,U} from '../../render.js'
-import {paneInputs,rainGlass} from '../rainGlass.js'
-import {paneOptics} from '../caustic.js'
-import {screenAt,bladeSpindle,bladeTilt,finish as F} from './pattern.js'
-import {clamp,smooth} from '../../land.js'
+import { Frame } from '../../airframe.js'
+import { mesh, shader, U } from '../../render.js'
+import { paneInputs, rainGlass } from '../rainGlass.js'
+import { paneOptics } from '../caustic.js'
+import { screenAt, bladeSpindle, bladeTilt, finish as F } from './pattern.js'
+import { clamp } from '../../land.js'
+import { sweepMotor, arcLimit as gauge } from './crank.js'
 
-const gauge=1.341,axis=bladeSpindle[0],span=.39514
-const paneVertex=`
+const axis = bladeSpindle[0],
+  span = 0.39514
+const paneVertex = `
 varying vec3 plain,filmNormal;
 varying vec2 sheet;
 void main(){
@@ -22,7 +24,7 @@ void main(){
  sheet=uv;plain=position;
  filmNormal=mat3(modelMatrix)*normal;
 }`
-const paneLight=`
+const paneLight = `
 ${paneOptics}
 varying vec2 sheet;
 varying vec3 plain,filmNormal;
@@ -92,76 +94,79 @@ void main(){
  finish(atmos(c.rgb,vPos),c.a);
 }`
 
-function bladeMesh(){
- const b=new Frame()
- const boot=0x171c1b,iron=0x434d4d,alloy=0xa6ada8
- b.box(0,.195,-.0049,.009,.288,.009,boot,F.tyre)
- b.box(0,.195,-.0127,.014,.291,.008,iron,F.iron)
- b.box(0,.192,-.0199,.012,.173,.007,boot,F.tyre)
- for(let v of [.088,.284]){
-    b.box(0,v,-.018,.014,.019,.008,iron,F.iron)
-    b.rod([0,v,-.017],[0,.198,-.027],.0047,iron,F.iron,7)
- }
- b.rod([0,0,-.038],[0,.198,-.029],.0072,alloy,F.lead,11,.005)
- for(let v of [0,.198]){
-   b.rod([0,v,-.023],[0,v,-.042],.011,boot,F.tyre,11)
-   b.rod([0,v,-.042],[0,v,-.045],.0078,alloy,F.chrome,6)
- }
- const g=b.build(),n=g.getAttribute('position').count
- g.setAttribute('reach',new T.BufferAttribute(new Uint8Array(2*n).fill(227),2,true))
- const t=g.attributes.tint.array
- const bytes=Uint8Array.from(t,(v,i)=>Math.round(i%4===3?v:v*255))
- g.setAttribute('tint',new T.BufferAttribute(bytes,4,true))
- return g
+function bladeMesh() {
+  const b = new Frame()
+  const boot = 0x171c1b,
+    iron = 0x434d4d,
+    alloy = 0xa6ada8
+  b.box(0, 0.195, -0.0049, 0.009, 0.288, 0.009, boot, F.tyre)
+  b.box(0, 0.195, -0.0127, 0.014, 0.291, 0.008, iron, F.iron)
+  b.box(0, 0.192, -0.0199, 0.012, 0.173, 0.007, boot, F.tyre)
+  for (let v of [0.088, 0.284]) {
+    b.box(0, v, -0.018, 0.014, 0.019, 0.008, iron, F.iron)
+    b.rod([0, v, -0.017], [0, 0.198, -0.027], 0.0047, iron, F.iron, 7)
+  }
+  b.rod([0, 0, -0.038], [0, 0.198, -0.029], 0.0072, alloy, F.lead, 11, 0.005)
+  for (let v of [0, 0.198]) {
+    b.rod([0, v, -0.023], [0, v, -0.042], 0.011, boot, F.tyre, 11)
+    b.rod([0, v, -0.042], [0, v, -0.045], 0.0078, alloy, F.chrome, 6)
+  }
+  const g = b.build(),
+    n = g.getAttribute('position').count
+  g.setAttribute('reach', new T.BufferAttribute(new Uint8Array(2 * n).fill(227), 2, true))
+  const t = g.attributes.tint.array
+  const bytes = Uint8Array.from(t, (v, i) => Math.round(i % 4 === 3 ? v : v * 255))
+  g.setAttribute('tint', new T.BufferAttribute(bytes, 4, true))
+  return g
 }
-export function windscreen(paint){
- const body=new Frame()
- body.patch(46,1,(u,v)=>screenAt((2*u-1)*2.373,v),0xffffff)
- const clear=shader(paneVertex,paneLight,{transparent:true,forceSinglePass:true,depthWrite:false})
- const screen=mesh(body.build(),clear,6)
- const arm=mesh(bladeMesh(),paint,1)
- const drive=new T.Vector4()
- const u=Object.assign(Object.create(U),paneInputs(),{marineWiper:{value:drive}})
- clear.uniforms=clear.economy.uniforms=u
- const film=rainGlass(u,(navigator.deviceMemory||8)<4?2:0,6421)
- const pivot=new T.Vector3(),q=new T.Quaternion(),e=new T.Euler()
- screen.userData.kind='marine-glass'
- arm.userData.kind='marine-blade'
- screen.userData.noCast=true
- screen.userData.rigidRadius=2.85;arm.userData.rigidRadius=.48
- let rain=0,last=0,phase=0,rate=0,active=false
- screen.onBeforeRender=(r,s,cam,g,m)=>{
-    if(m.uniforms!==u||U.mirroring.value||U.casting.value)return
-    const d=U.eye.value.distanceTo(arm.position)
-    film.show(r,cam,m,d,U.clock.value,rain)
- }
- return (boat,p,t)=>{
-   const dt=clamp(t-last,0,.18)
-   last=t
-   const d=U.eye.value.distanceTo(boat.position)
-   screen.visible=arm.visible=boat.visible&&d<45
-   if(!screen.visible){
-     if(u.rainFilm.value)film.release()
-     phase=rate=0;active=false
-     return
-   }
-   const age=t-(p.boat?.fender?.t??-10)
-   const peak=p.boat?.fender?.speed||0
-   const strike=smooth(1.34,11,peak)*Math.exp(-4.46*Math.max(0,age))
-   const fast=smooth(13,24,Math.abs(p.v))*clamp((p.boat?.spray||0)*.811)
-   rain=clamp((p.rainLevel||0)+.877*strike+.388*fast)
-   const run=p.mode==='boat'&&rain>.067
-   if(run){active=true;rate=3.181+3.189*rain}
-   if(active){
-      phase+=dt*rate
-      if(phase>=Math.PI*2&&!run){phase=rate=0;active=false}
-      phase%=Math.PI*2
-   }
-   drive.set(phase,rate,rain,0)
-   screen.position.copy(boat.position)
-   screen.quaternion.copy(boat.quaternion)
-   arm.position.copy(boat.position).add(pivot.set(...bladeSpindle).applyQuaternion(boat.quaternion))
-   q.setFromEuler(e.set(bladeTilt,0,gauge*Math.cos(phase),'XYZ'))
-   arm.quaternion.copy(boat.quaternion).multiply(q)
- }
+export function windscreen(paint) {
+  const body = new Frame()
+  body.patch(46, 1, (u, v) => screenAt((2 * u - 1) * 2.373, v), 0xffffff)
+  const clear = shader(paneVertex, paneLight, {
+    transparent: true,
+    forceSinglePass: true,
+    depthWrite: false,
+  })
+  const screen = mesh(body.build(), clear, 6)
+  const arm = mesh(bladeMesh(), paint, 1)
+  const drive = new T.Vector4()
+  const u = Object.assign(Object.create(U), paneInputs(), { marineWiper: { value: drive } })
+  clear.uniforms = clear.economy.uniforms = u
+  const film = rainGlass(u, (navigator.deviceMemory || 8) < 4 ? 2 : 0, 6421)
+  const pivot = new T.Vector3(),
+    q = new T.Quaternion(),
+    e = new T.Euler()
+  screen.userData.kind = 'marine-glass'
+  arm.userData.kind = 'marine-blade'
+  screen.userData.noCast = true
+  screen.userData.rigidRadius = 2.85
+  arm.userData.rigidRadius = 0.48
+  const motor = sweepMotor()
+  let rain = 0,
+    last = 0
+  screen.onBeforeRender = (r, s, cam, g, m) => {
+    if (m.uniforms !== u || U.mirroring.value || U.casting.value) return
+    const d = U.eye.value.distanceTo(arm.position)
+    film.show(r, cam, m, d, U.clock.value, rain)
+  }
+  return (boat, p, t) => {
+    const dt = clamp(t - last, 0, 0.18)
+    last = t
+    const d = U.eye.value.distanceTo(boat.position)
+    screen.visible = arm.visible = boat.visible && d < 45
+    if (!screen.visible) {
+      if (u.rainFilm.value) film.release()
+      motor(null)
+      return
+    }
+    const sample = motor(p, t, dt)
+    rain = sample.rain
+    const { phase, rate } = sample
+    drive.set(phase, rate, rain, 0)
+    screen.position.copy(boat.position)
+    screen.quaternion.copy(boat.quaternion)
+    arm.position.copy(boat.position).add(pivot.set(...bladeSpindle).applyQuaternion(boat.quaternion))
+    q.setFromEuler(e.set(bladeTilt, 0, gauge * Math.cos(phase), 'XYZ'))
+    arm.quaternion.copy(boat.quaternion).multiply(q)
+  }
 }
