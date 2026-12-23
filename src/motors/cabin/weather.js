@@ -1,16 +1,19 @@
 // Optical film and water share the sweep angle with the actual blades.
 // The cleared band follows both the upstroke and the return stroke.
+import { reflectedDeck } from './radiance.js'
 import { paneOptics } from '../../valley/caustic.js'
 import { layout, lengths, pivots } from './sweep.js'
 import { swingIn } from './hinge.js'
 export const glassVertex = `
  ${swingIn}
  uniform vec4 paneFit;
+ varying vec3 screenNormal;
  varying vec2 pane,pixel;
  varying float side;
  attribute vec4 tint;
  void main(){
     side=tint.a*255.;
+    screenNormal=normal;
     vec3 p=position,n=normal;
     if(side>63.5){side-=64.;leaf(p,n);}
     pixel=uv;
@@ -26,6 +29,7 @@ export const windshield = `
  uniform vec4 bladeMotor;
  uniform vec4 paneFit;
  uniform mat3 pilotFrame;
+ ${reflectedDeck}
  varying vec2 pane,pixel;
  varying float side;
  float wiperAge(vec2 p,float radius){
@@ -146,12 +150,17 @@ export const windshield = `
     float width=max(.02,fwidth(spacing)*.63);
     float demist=1.-smoothstep(.014-width,.014+width,abs(fract(spacing+.5)-.5));
     if(side>1.5)seal=max(seal,.48*demist*min(1.,.03/width));
+    if(side<.5&&!mirroring&&!casting){
+       vec4 image=returnOfDeck(local);
+       float w=(1.-alpha)*image.a;
+       c=(c*alpha+image.rgb*w)/(alpha+w);
+       alpha+=w;
+    }
     if(!fast){
-       // Faint out-of-focus dash reflection in the lower third, and
-       // the thin fan of ordinary dust visible looking into the sun.
+       // Window mouldings and dust visible looking into the sun.
        float ledge=pixel.y+.063*local.x+.044*sin(5.76*local.x+1.4);
        float crown=1.-smoothstep(.212,.341,ledge);
-       float dash=side>.5?.157*crown:.51*crown+.47*exp(-abs(ledge-.287)*61.);
+       float dash=side>.5?.157*crown:0.;
        float dust=noise(pane*364.)*.44+noise(pane*61.)*.36+noise(pane*21.)*.2;
        float grit=smoothstep(.64,.844,dust);
        float sunspot=halo*(.31+.29*dust+1.56*grit);

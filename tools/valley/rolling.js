@@ -121,6 +121,16 @@ export async function audit(page, o) {
             speed: p.v,
             heading: p.heading,
             view: p.driveCam,
+            back:
+              p.mode === 'drive' && !p.driveCam && U.rearGuide
+                ? {
+                    warp: U.rearGuide.value.z,
+                    x: U.rearGuide.value.x,
+                    y: U.rearGuide.value.y,
+                    depth: !!U.rearDepth.value?.isDepthTexture,
+                    correction: U.rearPlane.value.elements.slice(12, 16),
+                  }
+                : null,
             fast: U.fast.value,
             calls: r.info.render.calls,
             tri: r.info.render.triangles,
@@ -143,6 +153,10 @@ export async function audit(page, o) {
     const { images, ...f } = record
     assert(!f.error && !f.lost && f.eye.every(Number.isFinite), JSON.stringify(f))
     if (reduced) assert.equal(f.dt, 0)
+    if (f.back) {
+      assert(f.back.depth && f.back.x > 0 && f.back.y > 0 && f.back.correction.every(Number.isFinite))
+      if (!f.fast) assert.equal(f.back.warp, 0)
+    }
     if (f.native) assert(f.dt > 0 && !f.weight && f.present)
     if (drive?.chase !== false && drive && f.dt > 0) assert(f.box[0] > 0.9)
     if (!auto && f.dt > 0) assert(images.control)
@@ -154,6 +168,7 @@ export async function audit(page, o) {
     out,
     count,
     history: series.filter((f) => f.weight > 0).length,
+    reusedMirror: series.filter((f) => f.back?.warp).length,
     moving: series.filter((f) => f.fast).length,
     exposed: series.filter((f) => f.dt > 0).length,
     last: series.at(-1).dt,

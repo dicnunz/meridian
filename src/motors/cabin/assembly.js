@@ -9,6 +9,7 @@ import { seating } from './interior.js'
 import { pointer, gaugeData } from './instruments.js'
 import { library } from '../../archive.js'
 import { orderCabin } from './crop.js'
+import { shapeReturn } from './radiance.js'
 
 export function rawCabin(id) {
   const o = spec(id),
@@ -45,6 +46,7 @@ function prepare(g, part) {
   g.setAttribute('tint', new BufferAttribute(ink, 4, true))
   g.setAttribute('normal', pack(n, Int8Array, 127))
   g.setAttribute('uv', pack(u, Uint16Array, 65535))
+  if (part === 0) g.userData.panelLight = shapeReturn(g)
   return g
 }
 const stock = new Map()

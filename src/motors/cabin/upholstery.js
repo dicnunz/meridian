@@ -1,3 +1,4 @@
+import { returnedRay } from './mirror.js'
 import { lightInCabin } from './sun.js'
 import { clearCoat } from '../../chrome.js'
 import { carReturn } from '../clearcoat.js'
@@ -113,7 +114,8 @@ vec3 windowLight(vec3 point,vec3 dir){
  vec3 liner=mix(vec3(.097,.079,.068),vec3(.235,.246,.248),smoothstep(.15,.42,edge.y));
  return mix(liner,sky,area)*(.09+.91*day)*(1.-storm*.347);
 }
-vec3 rearReflect(float id,vec2 image,float ao){
+${returnedRay}
+vec3 rearReflect(float id,vec2 image,float ao,vec3 local,vec3 normal){
  vec2 p=image-.5;
  bool side=id>19.;
  float lo=step(20.5,id);
@@ -122,13 +124,18 @@ vec3 rearReflect(float id,vec2 image,float ao){
  // The wing glasses see opposite parts of the same wide, live pass.
  // A convex outer edge enlarges their field of view at the blind spot.
  if(side){
-   uv*=vec2(.392,.798);
+   uv*=vec2(.354,.755);
    uv+=vec2(mix(.256,-.256,lo),-.054);
  }else{
-   uv*=vec2(.532,.643);
+   uv*=vec2(.424,.553);
    uv.y+=.021;
  }
- vec3 reflected=texture2D(rearMap,clamp(.5+uv,.001,.999)).rgb;
+ // The eye moves against the glass while steering and braking.
+ // A convex wing reduces the angular change at the edge.
+ vec2 lean=driverParallax(cabinRest,local,normal);
+ uv+=clamp(lean,vec2(-.068,-.113),vec2(.068,.113))*(side?.392:.581);
+ vec2 live=rearCoordinates(uv);
+ vec3 reflected=texture2D(rearMap,clamp(.5+live,.002,.998)).rgb;
  float value=.77+.124*ao;
  if(side){
     float d=mix(1.-image.x,image.x,lo);
@@ -192,7 +199,7 @@ void main(){
  vec3 spill=vec3(0.);
  float px=max(.00003,.632*length(fwidth(cabinRest)));
  if(mat==3.||mat==20.||mat==21.){
-    vec3 image=rearReflect(mat,st,ao);
+    vec3 image=rearReflect(mat,st,ao,local,pilotFrame*n);
     finish(image+.061*gleam+.32*sunSpot*effect,1.);return;
  }
  if(mat==5.){

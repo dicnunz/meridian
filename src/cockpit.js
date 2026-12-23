@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { shader, mesh, uni, U, renderer } from './render.js'
+import { width as deckWidth, height as deckHeight } from './motors/cabin/radiance.js'
 import { WaterBlade, lengths } from './motors/cabin/sweep.js'
 import { paneInputs, rainGlass } from './valley/rainGlass.js'
 import { rainy } from './tempest.js'
@@ -87,7 +88,13 @@ export function cockpit() {
     forceSinglePass: true,
   })
   const drive = new WaterBlade()
+  const deckTexture = new T.DataTexture(null, deckWidth, deckHeight)
+  deckTexture.generateMipmaps = true
+  deckTexture.magFilter = T.LinearFilter
+  deckTexture.minFilter = T.LinearMipmapLinearFilter
   const wind = Object.assign(Object.create(U), paneInputs(), {
+    panelLight: { value: deckTexture },
+    panelSeat: { value: posture },
     bladeWater: { value: drive.hose },
     bladeMotor: { value: new T.Vector4() },
   })
@@ -146,6 +153,8 @@ export function cockpit() {
     g = gaugeData(model)
     const [interior, rim, paint, pin] = interiorStock(model)
     complete = shell.geometry = interior
+    deckTexture.image.data = interior.userData.panelLight
+    deckTexture.needsUpdate = true
     wheel.geometry = rim
     lid.geometry = paint
     for (let needle of needles) needle.geometry = pin

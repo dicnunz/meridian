@@ -42,7 +42,7 @@ export function cluster() {
       last = ''
       latest = -1
     }
-    if (latest <= clock && latest + 0.068 > clock) return
+    if (latest < clock && latest + 0.068 > clock) return
     const speed = Math.round(Math.abs(p.v) * 3.6)
     const heading = Math.round(mod((p.heading * 180) / Math.PI, 360)) % 360
     const date = pad(Math.floor(hour)) + ':' + pad(Math.floor(hour * 60) % 60)

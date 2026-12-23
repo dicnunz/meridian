@@ -1,3 +1,4 @@
+import { rearAngle, backingGlass } from './motors/cabin/mirror.js'
 import { sheet as canalSheet, canalWater } from './cays/edgewater.js'
 import { groundCharts } from './surveyPaper.js'
 import { railLight } from './railLight.js'
@@ -459,10 +460,15 @@ function alignLight() {
   U.lightGrid.value.set(snap(u, 8), snap(v, 8), snap(u, 64), snap(v, 64))
 }
 const mirror = new T.WebGLRenderTarget(1, 1, { depthBuffer: true })
-const rear = new T.WebGLRenderTarget(640, 144, { depthBuffer: true })
+const rear = new T.WebGLRenderTarget(640, 144, {
+  depthBuffer: true,
+  depthTexture: new T.DepthTexture(640, 144, T.UnsignedIntType),
+})
+const rearView = backingGlass()
 uni('rearMap', null)
-let mirrorTime = -1,
-  mirrorPose = 0
+uni('rearDepth', null)
+uni('rearPlane', rearView.plane)
+uni('rearGuide', rearView.guide)
 uni('shade', null)
 uni('casting', false)
 uni('lightGrid', new T.Vector4())
@@ -664,44 +670,35 @@ export function draw(fast = false, balanced = false, driver = null) {
     for (let ob of hiding) ob.visible = true
     hiding.length = 0
   }
-  if (driver) {
-    let now = U.clock.value
-    if (
-      !fast ||
-      mirrorTime < 0 ||
-      now - mirrorTime > 0.089 ||
-      now < mirrorTime ||
-      Math.abs(mirrorPose - driver.heading) > 0.071
-    ) {
-      mirrorTime = now
-      mirrorPose = driver.heading
-      let aspect = camera.aspect,
-        fov = camera.fov,
-        rot = camera.rotation.clone()
-      camera.aspect = rear.width / rear.height
-      camera.fov = 32.85
-      camera.rotation.set(-driver.pitch + 0.016, -driver.heading + Math.PI, 0, 'YXZ')
-      camera.updateProjectionMatrix()
-      hideCabin()
-      U.rearMap.value = null
-      U.fast.value = true
-      fine.visible = false
-      coarse.visible = true
-      camera.layers.set(0)
-      visibility(true)
-      renderer.setRenderTarget(rear)
-      renderer.render(scene, camera)
-      U.rearMap.value = rear.texture
-      showCabin()
-      camera.aspect = aspect
-      camera.fov = fov
-      camera.rotation.copy(rot)
-      camera.updateProjectionMatrix()
-      fine.visible = !fast
-      coarse.visible = fast
-      U.fast.value = fast
-    }
-  } else mirrorTime = -1
+  if (rearView.prepare(U.eye.value, driver, U.clock.value, fast, U.civicHour.value, U.storm.value)) {
+    let aspect = camera.aspect,
+      fov = camera.fov,
+      rot = camera.rotation.clone()
+    camera.aspect = rear.width / rear.height
+    camera.fov = rearAngle
+    camera.rotation.set(-driver.pitch + 0.016, -driver.heading + Math.PI, 0, 'YXZ')
+    camera.updateProjectionMatrix()
+    hideCabin()
+    U.rearDepth.value = U.rearMap.value = null
+    U.fast.value = true
+    fine.visible = false
+    coarse.visible = true
+    camera.layers.set(0)
+    visibility(true)
+    renderer.setRenderTarget(rear)
+    renderer.render(scene, camera)
+    U.rearMap.value = rear.texture
+    U.rearDepth.value = rear.depthTexture
+    rearView.capture(camera)
+    showCabin()
+    camera.aspect = aspect
+    camera.fov = fov
+    camera.rotation.copy(rot)
+    camera.updateProjectionMatrix()
+    fine.visible = !fast
+    coarse.visible = fast
+    U.fast.value = fast
+  }
   polish(!balanced && !fast && !driver)
   const headlights = U.lampPower.value.x + U.lampPower.value.y > .0001 && U.pierce.value
   U.hasDetail.value = U.closeShadows.value && !balanced && !fast && !headlights
