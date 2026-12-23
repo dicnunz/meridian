@@ -69,6 +69,8 @@ export const M = {
  bract: finish(-1,0xffd1a4,1,.351,0,.0001),
  potting: finish(6,0x554633,.924,.833,.0,.007),
  ringSkin: finish(-1,0xffffff,1,.477,.0,.00026),
+ tuft: finish(-1,0xf1debf,1,.869,.0,.0),
+ twill: finish(6,0x364f60,.219,.83,.0,.003),
  braid: finish(6,0xbfaa7a,1,.667,.0,.0011),
 }
 export const surfaces=samples

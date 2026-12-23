@@ -54,6 +54,22 @@ export function relax(pattern){
        const rx=o.half[0]+skin,ry=o.half[1]+skin,rz=o.half[2]+skin
        const px=rx-abs(x),py=ry-abs(y),pz=rz-abs(z)
        if(min(px,py,pz)<=0)continue
+       // Minkowski-sum contact for a seat rail or a padded shoulder.
+       // Treat the corners as spheres and the long edges as cylinders.
+       if(o.round){
+         const r=o.round
+         const u=x-min(rx-r,max(r-rx,x)),v=y-min(ry-r,max(r-ry,y)),w=z-min(rz-r,max(r-rz,z))
+         const length=sqrt(u*u+v*v+w*w)
+         if(length>=r)continue
+         if(length>1.e-9){
+           const t=r/length-1
+           a+=u*t
+           b+=o.pitch?(o.cos*v-o.sin*w)*t:v*t
+           c+=o.pitch?(o.sin*v+o.cos*w)*t:w*t
+           contact[i/3]=1
+           continue
+         }
+       }
        if(o.form==='barrel'){
          const n=sqrt(x*x/(rx*rx)+y*y/(ry*ry))
          if(n>=1)continue
@@ -101,15 +117,18 @@ export function relax(pattern){
     touch()
    }
  }
- let sum=0,peak=0,count=0
+ let sum=0,peak=0,count=0,largest=null
  for(let i=0;i<links.length;i+=4){
    if(links[i+3]<.9)continue
    const a=links[i],b=links[i+1]
    const d=Math.hypot(F[b]-F[a],F[b+1]-F[a+1],F[b+2]-F[a+2])
    const strain=abs(d/links[i+2]-1)
    sum+=strain;count++
-   peak=max(peak,strain)
+   if(strain>peak){
+     peak=strain
+     largest=[a,b].map(i=>[i/3%(nx+1),Math.floor((i/3)/(nx+1)),...F.slice(i,i+3)].map(t=>+t.toFixed(5)))
+   }
  }
- if(!(sum/count<.035&&peak<.44))throw Error('excessive distortion '+[sum/count,peak])
- return {F,nx,ny,mean:sum/count,peak}
+ if(!(sum/count<.035&&peak<.44))throw Error('excessive distortion '+[sum/count,peak]+' at '+JSON.stringify(largest))
+ return {F,nx,ny,mean:sum/count,peak,largest}
 }

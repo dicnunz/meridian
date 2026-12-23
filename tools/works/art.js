@@ -1,3 +1,4 @@
+import {rugFaces} from '../../src/works/tapestry.js'
 import assert from 'node:assert/strict'
 import {border} from '../../src/works/verges.js'
 import {Casting} from '../../src/works/casting.js'
@@ -23,7 +24,7 @@ border(outer,()=>0)
 for(const {data} of [...construct(),...outer.finish()]){
  for(let i=0;i<data.length;i+=4*stride){
    const code=data[i+11]
-   if(code!==M.faience.id&&code!==M.letterpress.id&&code!==M.porcelain.id)continue
+   if(code!==M.ringSkin.id&&code!==M.tuft.id&&code!==M.faience.id&&code!==M.letterpress.id&&code!==M.porcelain.id)continue
    const key=Object.keys(folio).find(k=>inside(data[i+6],data[i+7],folio[k]))
    assert(key)
    used.set(key,(used.get(key)||0)+1)
@@ -43,5 +44,6 @@ for(const {data} of [...construct(),...outer.finish()]){
 }
 assert.equal(n,2304)
 assert.equal(grid.size,576)
-for(const [key] of Object.entries(folio))assert.equal(used.get(key),key==='tide'?576:1,key)
+const expected={paper:1+20*14,tide:576,loom:rugFaces,lifesaving:4*(40*36+3*24*14)}
+for(const key of Object.keys(folio))assert.equal(used.get(key),expected[key]??1,key)
 console.log(used,'all print bleed boundaries, orientations and joint registration passed')

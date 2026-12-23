@@ -1,6 +1,9 @@
 // Each rectangle has a sacrificial border before its first printed rule.
-export const bedHeight=3264
+export const bedHeight=4096
 export const folio={
+   loom:[0,3264,1120,832],
+   moon:[1120,3264,464,656],rotary:[1584,3264,464,656],
+   permit:[1120,3920,320,176],picture:[1440,3920,304,176],notes:[1744,3920,304,176],
    lifesaving:[0,2816,2048,448],
    tide:[0,0,2048,1152],
    pool:[0,1152,640,896],

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {trunnion} from './ventPlan.js'
 import {shoreline} from './bounds.js'
 
 // Cull long batches by all six support planes in the tangent frame of
@@ -18,7 +19,11 @@ export function spaceForMotion(geometry,options){
  if(options.drift)return geometry.boundingBox
  const b=geometry.boundingBox.clone()
  if(options.animated){
-   if(geometry.name==='extractors'){
+   if(geometry.name==='oscillator'||geometry.name==='vanes'){
+     // All four corners turn about the stem. The front rolled hoop
+     // describes a larger horizontal circle than the visible blade.
+     b.setFromCenterAndSize(new T.Vector3(...trunnion),new T.Vector3(.674,.531,.674))
+   }else if(geometry.name==='extractors'){
      // Allow the whole swept disk, regardless of blade count.
      b.expandByVector(new T.Vector3(.31,.31,.012))
    }else if(geometry.name==='rotor'){

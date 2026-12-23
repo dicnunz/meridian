@@ -3,6 +3,7 @@
 // Doing the rotation there gives small, depth-tested cross sections even
 // at grazing angles. All the air stays in the world frame.
 import * as T from 'three'
+import {spout,enamelCup,regulator} from './tea.js'
 import {shoreline,bearings,tail} from './bounds.js'
 import {rates,offset,rodSeats,reliefPosition} from './crank.js'
 import {delivery} from './delivery.js'
@@ -23,6 +24,8 @@ export function condensers(){
     for(const [j,x] of rodSeats.entries())source(2,[x+.392,2.261,1.173],j)
     source(3,[delivery.x,tail.level,delivery.z])
  }
+ parts.push({origin:[...spout,4],crank:[...regulator,2.94]})
+ parts.push({origin:[...enamelCup,5],crank:[.716,.317,6.74]})
  return parts
 }
 export function steamGeometry(level=0){
@@ -40,9 +43,11 @@ export function steamGeometry(level=0){
  }
  g.setAttribute('supply',new T.InstancedBufferAttribute(source,4))
  g.setAttribute('stroke',new T.InstancedBufferAttribute(gas,4))
- g.setAttribute('layers',new T.InstancedBufferAttribute(new Float32Array([n]),1,count))
+ // Supply the integration order on every instance. With a single
+ // scalar and divisor 1 the value beyond the first slice was zero.
+ g.setAttribute('layers',new T.InstancedBufferAttribute(new Float32Array(count).fill(n),1))
  g.instanceCount=count
- g.boundingSphere=new T.Sphere(new T.Vector3(-1,2,2),20.)
+ g.boundingSphere=new T.Sphere(new T.Vector3(-5.4,2,3.9),26.1)
  return g
 }
 
@@ -68,6 +73,9 @@ void main(){
    mid=fromVent(vec3(1.347,.187,.0));extent=vec3(1.514,1.064,1.015);
  }else if(source<2.5){
    mid=vec3(.099,.713,.084);extent=vec3(.481,.902,.486);
+ }else if(source>3.5){
+   float k=source<4.5?1.:.639;
+   mid=k*vec3(.017,.246,.075);extent=k*vec3(.157,.347,.183);
  }else{
    mid=vec3(.403,.822,-.581);extent=vec3(1.014,1.349,1.376);
  }
@@ -79,7 +87,7 @@ void main(){
  float count=max(4.,layers/(1.+max(.0,d-6.)*.077));
  float dl=2./count;
  float distanceOnAxis=dl*(stroke.w+.5-.5*layers);
- if(d>66.||abs(distanceOnAxis)>=1.){
+ if(d>66.||(source>3.5&&d>13.)||abs(distanceOnAxis)>=1.){
    gl_Position=vec4(5.,5.,5.,1.);return;
  }
  vec3 right=vec3(viewMatrix[0].x,viewMatrix[1].x,viewMatrix[2].x);
@@ -166,6 +174,21 @@ float suspension(vec3 p){
    float release=cos(phase-age*reciprocate.x);
    thickness=.043+.271*pow(max(.0,release),3.);
    evaporate=(1.-.624*rod)*smoothstep(.0,.089,s)*(1.-smoothstep(.347,1.432,s));
+ }else if(form>3.5){
+   bool teapot=form<4.5;
+   q*=teapot?1.:1.565;
+   s=q.y;
+   if(s<-.002||s>.534)return .0;
+   age=s*(1.873+1.437*s);
+   float piston=cos(phase-age*reciprocate.x);
+   float heat=teapot?.046+.954*smoothstep(.27,.896566,piston):.71+.234*piston;
+   float path=teapot?.069*(1.-exp(-s*32.)):.0;
+   float draught=s*.063*sin(clock*1.32-age*2.);
+   offset=q.xz-vec2(.493*path+draught,.871*path+.145*s);
+   radius=(teapot?.0128:.033)+.167*s;
+   evaporate=smoothstep(.004,.029,s)*(1.-smoothstep(.113,.513,s));
+   thickness=(teapot?.291:.084)*heat;
+   if(!teapot)offset-=vec2(-.206,-.141)*s;
  }else{
    s=q.y;
    if(s<-.028||s>2.21)return .0;
@@ -184,7 +207,9 @@ float suspension(vec3 p){
       .311*born+.284*id,.201*offset.y/(radius+.157)+.123*id);
  vec3 bulk=curlParcel(flow*vec3(.471,.518,.484)+vec3(.028,.023,-.037)*age);
  vec3 curl=curlParcel(flow+.173*bulk.gbr+vec3(.049*age,.0,-.073*s));
- vec2 edges=offset/radius+1.788*bulk.rb+1.064*curl.bg;
+ vec2 shift=1.788*bulk.rb+1.064*curl.bg;
+ float bend=form>3.5?smoothstep(.013,.151,s):1.;
+ vec2 edges=offset/radius+mix(.163,1.,bend)*shift;
  float e=dot(edges,edges);
  if(e>2.62)return .0;
  vec3 stretched=flow.yxz*2.43+bulk.brg*.381+curl.gbr*.487-vec3(.035,.039,.08)*age;
@@ -193,6 +218,13 @@ float suspension(vec3 p){
  float ragged=dot(wisps.rb,edges)*2.116;
  float water=clamp(billow+.288*ragged,.0,1.614)*exp(-1.269*e);
  if(form<.5)water=mix(exp(-1.946*dot(offset,offset)/(radius*radius)),water,smoothstep(.027,.196,s));
+ // At low pressure the nearly laminar stem stays coherent until
+ // entrainment. Do not let the eddies detach it from the spout.
+ if(form>3.5){
+    float core=exp(-1.628*e)*(.924+.216*bulk.g+.22*wisps.r);
+    water=mix(core,water,.19+.717*bend);
+    if(form<4.5)water+=core*.103;
+ }
  return water*evaporate*thickness/radius;
 }
 
@@ -203,6 +235,7 @@ void main(){
  float dl=stepPlane.w/max(.361,abs(dot(direction,stepPlane.xyz)));
  float fall=(1.-smoothstep(.709,1.,dot(vapourUnit,vapourUnit)))*smoothstep(.04,.231,d)*(1.-smoothstep(38.,64.,d));
  if(fall<.004)discard;
+ if(exhaust.w>3.5)fall*=1.-smoothstep(7.,12.98,d);
  float density=suspension(vapourPos);
  float tau=fall*dl*density;
  if(tau<.00078)discard;
@@ -212,6 +245,7 @@ void main(){
  vec3 spectral=mix(vec3(1.024,.978,.911),vec3(1.353,.748,.305),gold*gold);
  vec3 glint=spectral*(openAir*through*(1.161+.74*beam+1.674*pow(beam,9.)));
  vec3 radiance=glint+mix(vec3(.019,.035,.052),vec3(.185,.212,.231),day);
+ if(exhaust.w>3.5)radiance+=vec3(.148,.095,.043)*(.764+.431*day);
  vec3 lamp=railLight(vapourPos);
  radiance+=vec3(1.,.531,.227)*(.113+.877*(1.-through))/(.42+dot(lamp,lamp));
  #ifndef TEST_PLANT

@@ -1,8 +1,11 @@
 // Room drawings in metres. The final arguments are yaw and optional
 // rotation about the transverse and longitudinal axes, in degrees.
 // Individual hand tools rest at the height of the actual worktop or tray.
+import {pot} from './tea.js'
+import {trunnion} from './ventPlan.js'
 import {stock} from './stock.js'
 const locations=[]
+export const deskSeat=Object.freeze([-13.78,.0148,22.672,12])
 export const madeToFit=[]
 export const kit=locations
 export function furnish(name,cells){
@@ -13,6 +16,11 @@ export function furnish(name,cells){
     if(Math.max(w,h,d)<.42&&key!=='boots')continue
     const angle=yaw*Math.PI/180
     const depth=.5*(d*Math.cos(pitch*Math.PI/180)+h*Math.abs(Math.sin(pitch*Math.PI/180)))
+    if(key==='chair'&&x===deskSeat[0]&&z===deskSeat[2]){
+      // Sleeve cuffs reach past the seat, mostly behind the chair.
+      const k=Math.sin(angle),t=Math.cos(angle)
+      madeToFit.push([x-.267*k,z-.267*t,h+y+.057,t,k,.429,.146,y+.184])
+    }
     madeToFit.push([x,z,h+y,Math.cos(angle),Math.sin(angle),w*.5,depth,y])
  }
 }
@@ -40,10 +48,10 @@ furnish('repairs',[
  ['chest',8.635,.178,9.176,-90],
 ])
 furnish('backWall',[
- ['shelf',9.821,.002,20.243,-90],
- ['tin',9.833,.926,20.46,-87],
- ['chest',9.811,.434,20.248,-90],
- ['oiler',9.668,1.416,20.464,-76],
+ ['shelf',9.601,.002,20.243,-90],
+ ['tin',9.613,.926,20.46,-87],
+ ['chest',9.591,.434,20.248,-90],
+ ['oiler',9.448,1.416,20.464,-76],
  ['fuses',9.829,1.689,17.953,-90],
  ['boots',8.628,.003,19.968,-112],
  ['dolly',8.233,.003,22.267,119],
@@ -56,20 +64,20 @@ furnish('transfer',[
  ['hose',10.185,.993,-8.9,-90],
  ['pail',9.162,.003,-9.348,118,0,0,0x958481],
  ['drum',9.416,.004,-10.876,80],
- ['shelf',9.718,.002,-20.368,-90,0,0,0x8fa4a5],
+ ['shelf',9.587,.002,-20.368,-90,0,0,0x8fa4a5],
  ['pail',9.716,.004,-19.327,-66],
- ['tin',9.832,.926,-20.554,-93],
- ['tin',9.757,.926,-20.714,-84],
- ['toolbox',9.603,1.416,-20.357,-90],
+ ['tin',9.701,.926,-20.554,-93],
+ ['tin',9.626,.926,-20.714,-84],
+ ['toolbox',9.472,1.416,-20.357,-90],
 ])
 furnish('watch',[
  ['desk',-13.792,.004,23.852,180],
  ['taskLight',-13.116,.84,23.99,48],
  ['book',-14.434,.8044,23.581,174],
- ['chair',-13.78,.004,22.672,12],
+ ['chair',...deskSeat,0,0,0x78553e],
  ['handset',-11.217,1.518,23.796,-90],
- ['kettle',-16.816,.882,19.32,122],
- ['chair',-15.187,.004,23.547,226,0,0,0xb7d1c3],
+ ['kettle',...pot],
+ ['chair',-15.187,.004,23.547,226,0,0,0x46594e],
  ['book',-16.883,.881,20.343,-81,0,0,0x95989d],
  ['boots',-12.16,.004,18.268,-26],
 ])
@@ -108,6 +116,7 @@ export const fixtures=[
  [-12.427,-11.147,7.061,7.712],[-12.208,-11.147,7.826,8.426],
  [-11.892,-11.114,17.781,19.832],
  [-17.228,-16.433,18.862,20.854],
+ [-17.276,-16.93,20.954,22.323],
  [-17.16,-16.298,22.454,24.331],
  [-17.103,-16.019,-10.176,-6.738],
  [-12.071,-11.206,-16.971,-11.431],
@@ -115,6 +124,9 @@ export const fixtures=[
 ]
 export function kitObstacle(x,y,z,r){
  if(x< -10.43&&y<3.88){
+   // Sweep of the oscillating guard. Reserve its front as well as
+   // its base so the player's shoulder cannot go through the cage.
+   if(Math.hypot(x-trunnion[0],z-trunnion[2])<.335+r)return true
    for(let i=0;i<fixtures.length;i++){
      const a=fixtures[i]
      if(x>a[0]-r&&x<a[1]+r&&z>a[2]-r&&z<a[3]+r)return true

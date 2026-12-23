@@ -20,6 +20,13 @@ export const legend={
  high:[1920,3360,1024,352],phone:[2944,3360,1152,352],
  historic:[0,3712,1488,384],name:[1488,3712,1328,384],closed:[2816,3712,1280,384]
 }
+// Keep over 11 pixels of space to the circular instrument face. These
+// labels use only the four square offcuts in the corners of each sheet.
+for(let s=0;s<16;s++){
+ const i=s>>2,u=s&1,v=s&2
+ const name=s<10?'number'+((s+1)%10):(s===10?'exchange':'stock'+(s-11))
+ legend[name]=[i*512+(u?445:3),2336+(v?445:3),64,64]
+}
 export const plateUV=(name,pad=3.0)=>{
  const [x,y,w,h]=legend[name]
  const u=(x+pad)/4096,v=1-(y+pad)/4096

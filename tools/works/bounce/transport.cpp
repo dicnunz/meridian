@@ -46,7 +46,7 @@ float rnd(unsigned x){return (scramble(x)>>8)*5.960464477539063e-8f;}
 float frac(float x){return x-floorf(x);}
 struct Material {
  V albedo;
- int x,y,w,h,turn,grid;
+ int x,y,w,h,turn,grid,round;
  float emission;
 };
 struct Vertex { V p,n; };
@@ -127,7 +127,7 @@ void readSource(const string& base){
    indices[2*k]={a,a+1,a+2};indices[2*k+1]={a,a+2,a+3};
    auto& m=f.m;
    m.x=readFloat(in);m.y=readFloat(in);m.w=readFloat(in);m.h=readFloat(in);m.turn=readFloat(in);
-   m.albedo=readV(in);m.emission=readFloat(in);readFloat(in);m.grid=readFloat(in);readFloat(in);
+   m.albedo=readV(in);m.emission=readFloat(in);readFloat(in);m.grid=readFloat(in);m.round=readFloat(in);
  }
  for(auto& e:light){
   e.p=readV(in);e.radius=readFloat(in);e.power=readFloat(in);e.directivity=readFloat(in);
@@ -362,12 +362,21 @@ void netLight(vector<Transfer>& tmp){
    auto n=surface[key].n;
    Transfer total{};
    float mass=0;
-   for(int y=max(0,m.y-2);y<=min(height-1,m.y+2);y++){
+   auto sample=[&](int x,int y){
+      if(y<0||y>=height)return none;
+      unsigned at=indexMap[y*width+x];
+      if(at==none||form[surface[at].index].m.grid!=m.grid)return none;
+      return at;
+   };
+   // The sleeve closes around itself. Use the reserved disc field
+   // as a period only for a tube. Grid indices are unique per cut.
+   for(int t=-2;t<=2;t++){
      for(int x=max(0,m.x-2);x<=min(width-1,m.x+2);x++){
-       unsigned at=indexMap[y*width+x];
-       if(at==none||form[surface[at].index].m.grid!=m.grid)continue;
+       unsigned at=sample(x,m.y+t);
+       if(at==none&&m.round>1)at=sample(x,m.y+t+(t<0?m.round:-m.round));
+       if(at==none)continue;
        float a=clamp01((dot(n,surface[at].n)-.22f)*1.282051f);
-       float weight=a*expf(-.327f*((x-m.x)*(x-m.x)+(y-m.y)*(y-m.y)));
+       float weight=a*expf(-.327f*((x-m.x)*(x-m.x)+t*t));
        mass+=weight;
        total+=direct[at]*weight;
      }
@@ -378,8 +387,150 @@ void netLight(vector<Transfer>& tmp){
    const auto& m=form[fi].m;
    if(!m.grid)continue;
    unsigned key=indexMap[indexOf(m,0,0)];
+   // Make the limiting value on the two sides of a closed seam
+   // identical even where the bilinear filter clamps at its edge.
    direct[key]=tmp[key];
+   if(m.round>1){
+     for(int t:{-1,1}){
+       int row=m.y+t*(m.round-1);
+       if(row<0||row>=height)continue;
+       unsigned at=indexMap[row*width+m.x];
+       if(at!=none&&form[surface[at].index].m.grid==m.grid){
+          direct[key]=(tmp[key]+tmp[at])*.5f;
+          break;
+       }
+     }
+   }
  }
+}
+// Adjacent bevels and end-caps are parameterised independently, so
+// filtering solely in atlas coordinates leaves wedge-shaped bands on
+// small smooth parts. Assemble a second graph across geometric seams.
+// It is built after transport so disjoint pieces of a curved surface
+// cannot transmit light through a wall during the diffuse exchange.
+struct Rim {
+ uint64_t key;
+ unsigned sample,face;
+};
+uint64_t vertexKey(V p){
+ // 62.5 micrometre cells, +/- 65.5 m in the local survey frame.
+ auto quant=[](float x){
+   int v=(int)roundf(x*16000.f);
+   if(v<=-1048576||v>=1048576)throw runtime_error("seam key out of range");
+   return uint64_t(v+1048576);
+ };
+ return (quant(p.x)<<42)|(quant(p.y)<<21)|quant(p.z);
+}
+void edgeLight(vector<Transfer>& tmp){
+ vector<Rim> rims;
+ rims.reserve(4*startOfEquipment+count-startOfEquipment);
+ for(int k=0;k<count;k++){
+    const auto& f=form[k];
+    const auto& m=f.m;
+    if(m.grid||m.emission>.0f)continue;
+    const unsigned n=indexMap[indexOf(m,0,0)];
+    if(m.round||k>=int(startOfEquipment)){
+       rims.push_back({vertexKey(f.q[0].p),n,(unsigned)k});
+       continue;
+    }
+    uint64_t seen[4];
+    unsigned id[4];
+    for(int j=0;j<4;j++){
+       int u=(j==1||j==2)?m.w-1:0,v=j>1?m.h-1:0;
+       const auto key=vertexKey(f.q[j].p);
+       seen[j]=key;
+       id[j]=n+u+v*m.w;
+       bool other=false;
+       for(int i=0;i<j;i++)if(seen[i]==key&&id[i]==id[j])other=true;
+       if(!other)rims.push_back({key,id[j],(unsigned)k});
+    }
+ }
+ sort(rims.begin(),rims.end(),[](const Rim& a,const Rim& b){
+   return a.key==b.key?a.sample<b.sample:a.key<b.key;
+ });
+ vector<float> mass(samples,0.f);
+ fill(tmp.begin(),tmp.end(),Transfer{});
+ size_t bundles=0,joined=0,discs=0,worst=0;
+ double step=0,after=0;
+ vector<array<unsigned,2>> neighbours;
+ for(size_t begin=0;begin<rims.size();){
+   size_t end=begin+1;
+   while(end<rims.size()&&rims[begin].key==rims[end].key)end++;
+   const auto l=begin;
+   begin=end;
+   if(end-l<2)continue;
+   bundles++;
+   worst=max(worst,end-l);
+   if(end-l>256)throw runtime_error("ambiguous seam");
+   // On a printed subscriber disc all triangles meet at the eyelet
+   // and the whole surface fits into one or two transport intervals.
+   // Average real incident flux over it before compression. The moving
+   // sun and its shadows are separate from these three diffuse banks.
+   Transfer t{};
+   unsigned total=0;
+   for(size_t u=l;u<end;u++){
+     auto p=rims[u];
+     const auto& m=form[p.face].m;
+     if(!m.round)continue;
+     for(int i=0;i<m.w*m.h;i++){t+=direct[p.sample+i];total++;}
+   }
+   if(total){
+     if(total<6)throw runtime_error("incomplete centre fan");
+     t=t*(1.f/total);
+     discs++;
+     for(size_t u=l;u<end;u++){
+       auto p=rims[u];
+       const auto& m=form[p.face].m;
+       if(m.round)for(int i=0;i<m.w*m.h;i++)direct[p.sample+i]=t;
+     }
+   }
+   for(size_t u=l;u<end;u++){
+     auto p=rims[u];
+     if(form[p.face].m.round)continue;
+     const auto& a=surface[p.sample];
+     for(size_t v=u+1;v<end;v++){
+       auto q=rims[v];
+       if(p.face==q.face||form[q.face].m.round)continue;
+       const auto& b=surface[q.sample];
+       // Vertex normals identify the dihedral. A second limit on AO
+       // prevents light from crossing the lip of a recess. Two charts
+       // sharing a corner still need nearby actual sample locations.
+       float cosine=dot(a.n,b.n);
+       if(cosine<.884f)continue;
+       V d=a.p-b.p;
+       const float spatial=clamp01(1.f-dot(d,d)*638.f);
+       float normal=clamp01((cosine-.884f)*9.5f);
+       const float shell=clamp01(1.f-2.933f*fabs(localAO[p.sample]-localAO[q.sample]));
+       const float weight=normal*normal*spatial*shell;
+       if(weight<.021f)continue;
+       mass[p.sample]+=weight;
+       mass[q.sample]+=weight;
+       tmp[p.sample]+=direct[q.sample]*weight;
+       tmp[q.sample]+=direct[p.sample]*weight;
+       if(weight>.681f){
+         neighbours.push_back({p.sample,q.sample});
+         step+=norm(direct[p.sample].sky-direct[q.sample].sky)+norm(direct[p.sample].lamp-direct[q.sample].lamp);
+       }
+       joined++;
+     }
+   }
+ }
+ int touched=0;
+ for(int i=0;i<samples;i++)if(mass[i]>0.f){
+    // A lone neighbour at equal confidence has the same weight as
+    // the centre. Many neighbours must not wash out narrow details.
+    float bias=max(1.f,mass[i]*.496f);
+    direct[i]=(direct[i]*bias+tmp[i])*(1.f/(mass[i]+bias));
+    touched++;
+ }
+ for(const auto& e:neighbours){
+   const auto& a=direct[e[0]];
+   const auto& b=direct[e[1]];
+   after+=norm(a.sky-b.sky)+norm(a.lamp-b.lamp);
+ }
+ printf("seams: %zu groups, max %zu, %zu links, %d samples, %zu discs, %zu close pairs, residual %.5f -> %.5f\n",
+    bundles,worst,joined,touched,discs,neighbours.size(),step/max<size_t>(1,neighbours.size()),after/max<size_t>(1,neighbours.size()));
+ if(!joined||after>step)throw runtime_error("seam convergence");
 }
 void radiosity(){
  vector<Transfer> smooth(samples);
@@ -409,6 +560,7 @@ void radiosity(){
  soften(direct,smooth,4,.737f);
  for(int i=0;i<samples;i++)direct[i]=direct[i]*(.66f+.34f*localAO[i]);
  netLight(smooth);
+ edgeLight(smooth);
 }
 unsigned char compress(float x){
  x=max(0.f,x);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {build} from 'esbuild'
 import {chromium} from 'playwright'
 import {launchOptions} from '../chromium.js'
-import {fieldAt,fanPressure} from '../../src/works/acoustics.js'
+import {fieldAt,fanPressure,pedestalPath,boilingPath} from '../../src/works/acoustics.js'
 import {worksPoint} from '../../src/works/bounds.js'
 import {rates,offset,ventY,ventX,ventSpeed} from '../../src/works/crank.js'
 import {roomResponse} from '../../src/works/resonance.js'
@@ -19,6 +19,34 @@ const office=fieldAt(place(-15.665,1.72,20.94),0)
 const high=fieldAt(place(-14.05,6.012,-14.8),0)
 assert(hall.hall>.99&&office.office>.97&&high.office===0)
 assert(door.openness>brick.openness+.4&&office.openness<.31)
+
+let near=fieldAt(place(-13.391,1.391,23.518),.1)
+const front=pedestalPath(near,1.086)
+assert(front.gain>pedestalPath(office,1.089).gain*2)
+assert(front.gain>pedestalPath(hall,1.089).gain*250)
+assert(front.gain>pedestalPath(near,1.089,true).gain*4)
+assert(Math.abs(front.pan+pedestalPath(fieldAt(place(-13.391,1.391,23.518),Math.PI+.1),1.086).pan)<.00001)
+let top=0,bottom=Infinity,cycles=0,last=0
+for(let k=0;k<=6000;k++){
+ const p=pedestalPath(near,k*.005)
+ assert(p.amplitude>.6&&p.amplitude<1.294)
+ assert(Math.abs(p.pan)<.865&&p.cut>200&&p.cut<9800)
+ top=Math.max(top,p.cut)
+ bottom=Math.min(bottom,p.cut)
+ const u=(p.amplitude-.791-.332*((p.cut-5921)/3747))
+ if(u>0&&last<=0)cycles++
+ last=u
+}
+assert(top-bottom>2400)
+assert(Math.abs(cycles-30*4*14.679/(2*Math.PI))<2)
+console.log('Portable fan',cycles,'blade passages, cutoffs',bottom,top)
+
+const nearPot=fieldAt(place(-15.911,1.33,19.305),0)
+const on=boilingPath(nearPot,4),off=boilingPath(nearPot,38)
+assert(on.gain>.065&&on.amplitude>.99&&off.amplitude<.05&&on.cut>off.cut*2)
+assert(on.pan<-.69&&boilingPath(hall,3).gain===0&&boilingPath(high,4).gain===0)
+assert(on.gain>boilingPath(nearPot,4,true).gain*5)
+console.log('Tea service',on.gain,off.amplitude,on.cut)
 assert.equal(hall.sources.length,3)
 assert(hall.sources.every(s=>s.id!==2))
 for(const q of [hall,door,brick,office,high])for(let m of q.sources)for(let s of [m.bearing,m.spill,m.relief]){

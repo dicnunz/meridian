@@ -1,5 +1,6 @@
 // The endpoint of each crank link must stay inside its journal through
 // a whole turn and at the extremes of the slider stroke.
+import {trunnion,swing,armature} from '../../src/works/ventPlan.js'
 import assert from 'node:assert/strict'
 import {bearings} from '../../src/works/bounds.js'
 import {ventAngle,ventX,ventY,ventR,rates,crankAt,shaftHeight,throwRadius,rodLength} from '../../src/works/crank.js'
@@ -29,6 +30,22 @@ for(const g of construct()){
  if(!g.options.animated)continue
  for(let k=0;k<g.data.length;k+=stride){
    const a=g.data
+   if(g.name==='oscillator'||g.name==='vanes'){
+     const turn=g.name==='vanes'
+     assert.equal(a[k+12],turn?-9:-8)
+     assert(Math.abs(a[k+13]-trunnion[1])<1e-6)
+     const x=a[k]-trunnion[0],y=a[k+1]-trunnion[1],z=a[k+2]-trunnion[2]
+     if(turn)assert(Math.hypot(x,y)<.206)
+     for(let p=0;p<52;p++){
+       const t=p*.1879,alpha=swing(t),beta=turn?armature(t):0
+       const u=Math.cos(beta)*x-Math.sin(beta)*y,v=Math.sin(beta)*x+Math.cos(beta)*y
+       const px=u*Math.cos(alpha)+z*Math.sin(alpha)
+       const pz=z*Math.cos(alpha)-u*Math.sin(alpha)
+       assert(Math.hypot(px,pz)<.335&&Math.abs(v)<.265)
+     }
+     verts++
+     continue
+   }
    if(g.name==='extractors'){
      assert.equal(a[k+12],-7)
      const x=a[k+13]

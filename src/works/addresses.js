@@ -32,13 +32,13 @@ for(let i=0;i<7;i++){
  const z=-21.49+6.142*i
  add('shop',-13.46,3.189,z,.257,3.348,.643,i%3?'soft':'gold')
 }
-add('office',-14.729,3.157,21.292,.25,3.845,.592,'soft')
+add('office',-14.729,3.157,21.292,.25,5.339,.592,'soft')
 add('rise',-15.71,6.26,12.427,.211,5.13,.618)
 add('gate',-18.351,3.243,.085,.188,3.282,.289)
 add('gate',-18.351,3.201,-21.517,.188,3.282,.289)
 // Fitted to the enamel shade and the filament in the survey mesh.
 // The axis points from the open rim toward the socket.
-export const task=add('task',-13.24959,1.60347,23.87606,.049,.881,.975,'soft',
+export const task=add('task',-13.24959,1.60347,23.87606,.049,1.531,.989,'soft',
  [.47114567,.87689425,.09527976])
 export const portable=add('hand',gantryPosition.x,gantryPosition.h-1.391,gantryPosition.z,.069,1.758,.729,'soft',[0,1,0])
 export const extension=add('drop',8.482,1.821,9.937,.057,1.416,.976,'soft',

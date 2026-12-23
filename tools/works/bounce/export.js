@@ -3,7 +3,7 @@ import {construct} from '../../../src/works/design.js'
 import {stride} from '../../../src/works/casting.js'
 import {surfaces,M} from '../../../src/works/material.js'
 import {electric,lampGas} from '../../../src/works/addresses.js'
-import {atlasSize,defaultDensity,parcelLight} from '../../../src/works/charts.js'
+import {atlasSize,defaultDensity,parcelLight,cuts} from '../../../src/works/charts.js'
 import {createHash} from 'node:crypto'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
@@ -18,10 +18,11 @@ let f=0
 const put=(...a)=>{data.set(a,f);f+=a.length}
 put(7925,metadata.faces+metadata.vertices,metadata.size,metadata.rows,electric.length,metadata.density,metadata.area,3)
 const check=new Uint8Array(metadata.size*metadata.rows)
-let used=0
+let used=0,seams=0
 for(const g of parts){
  if(!g.regions)continue
  let a=g.data
+ const grids=cuts(g).map(c=>({...c,id:++seams}))
  for(let i=0;i<g.count;i++){
    const q=i*4*stride,code=Math.round(a[q+11]),info=surfaces[code]
    const [x,y,w,h,r]=g.regions.subarray(i*5,i*5+5)
@@ -37,9 +38,13 @@ for(const g of parts){
    }
    const shine=code===M.chart.id?.306:code===M.faience.id?.354:code===M.letterpress.id?.504:1-info.metal*.714
    const emit=code===M.globe.id||code===M.lamp.id?1:0
-   const grid=(code===M.canvas.id||code===M.drill.id)&&g.options.net
-   const flexible=grid&&i>=grid.at&&i<grid.at+grid.nx*grid.ny
-   put(x,y,w,h,r,a[q+8]**2*shine,a[q+9]**2*shine,a[q+10]**2*shine,emit,code,flexible?grid.nx:0,0)
+   const grid=grids.length?grids.find(c=>i>=c.at&&i<c.at+c.nx*c.ny):null
+   if(grid)assert(w===1&&h===1&&[M.canvas.id,M.drill.id,M.twill.id].includes(code))
+   // A small round inlay is cut into triangles around its centre.
+   // Mark that seam in the reserved field of the transport surface.
+   const disc=code===M.chart.id&&[0,1,2].every(k=>a[q+k]===a[q+3*stride+k])&&
+      Math.hypot(...[0,1,2].map(k=>a[q+k]-a[q+stride+k]))<.026
+   put(x,y,w,h,r,a[q+8]**2*shine,a[q+9]**2*shine,a[q+10]**2*shine,emit,code,grid?.id||0,grid?.loop?grid.ny:disc?1:0)
  }
 }
 for(const g of parts){

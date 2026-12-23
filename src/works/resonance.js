@@ -93,6 +93,24 @@ export function fallSample(index){
  return level(clip,.0612)
 }
 export const fallCount=7
+// Quiet nucleation at the foot of a kettle and the broad hiss above
+// it. Modes have a positive glide as vapour bubbles shrink in cooler
+// water. The gain of the loop follows the thermal cycle at the spout.
+export function boilingSample(){
+ const r=stream(776833),x=make(6.517)
+ band(x,0,6.52,r,403,3.7,.483)
+ band(x,0,6.52,r,1327,2.44,.737)
+ band(x,0,6.52,r,3287,1.637,.883)
+ band(x,0,6.52,r,6392,1.071,.687)
+ for(let i=0;i<1747;i++){
+   const s=(r()+1)*.5,t=(r()+1)*3.259,f=681+3316*s*s
+   const gain=(.119+.276*(1-s))*(.718+.564*r())
+   mode(x,t,f,.0057+.0043*s,gain,-.27-.214*s)
+   mode(x,t+.0028,f*1.86,.0027,gain*.326,-.183)
+   band(x,t,.049,r,f*1.157,1.713,gain,.00948)
+ }
+ return loop(x,4947)
+}
 export function ventSample(){
  const r=stream(791307)
  const x=make(6.375)
@@ -130,6 +148,27 @@ export function draughtSample(){
  }
  return loop(x,6743)
 }
+// Fractional-horsepower shaded-pole motor. The short guard rings a
+// little above 800 Hz. The deeper resonances belong to the upper bay.
+export function ventilatorSample(){
+ const random=stream(220374),x=make(4.287)
+ band(x,0,4.29,random,151,2.4,.68)
+ band(x,0,4.29,random,218,.70,.54)
+ band(x,0,4.29,random,607,2.29,.44)
+ band(x,0,4.29,random,838,9.1,.49)
+ band(x,0,4.29,random,2402,.674,.153)
+ band(x,0,4.29,random,4743,1.827,.067)
+ let wobble=0
+ for(let k=0;k<x.length;k++){
+   const t=k/sampleRate
+   wobble+=.0028*(random()-wobble)
+   const phase=TAU*60.017*t+wobble*.029
+   x[k]+=.051*Math.sin(2*phase)+.023*Math.sin(4*phase)
+          +.018*Math.sin(2.624*phase+.67*Math.sin(TAU*2.325*t))
+ }
+ return loop(x,4561)
+}
+
 export function bearingSample(){
  const r=stream(9571341)
  const x=make(5.344)
@@ -208,5 +247,5 @@ export function roomResponse(rate,channel){
 }
 
 export function snapshots(rate){
- return [jetSample(),bearingSample(),strokeSample(0),strokeSample(1),strokeSample(2),strokeSample(3),roomResponse(rate,0),roomResponse(rate,1),ventSample(),draughtSample(),...Array.from({length:fallCount},(_,i)=>fallSample(i))]
+ return [jetSample(),bearingSample(),strokeSample(0),strokeSample(1),strokeSample(2),strokeSample(3),roomResponse(rate,0),roomResponse(rate,1),ventSample(),draughtSample(),...Array.from({length:fallCount},(_,i)=>fallSample(i)),ventilatorSample(),boilingSample()]
 }

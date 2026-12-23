@@ -1,6 +1,13 @@
 // On the night desk the working drawings are a measured longitudinal
 // section of the room next door. The roster and journal on the board
 // are printed from separate plates, down to the initials of the staff.
+import {workCoat} from './twill.js'
+import {heating} from './heating.js'
+import {telephone} from './receiver.js'
+import {circulator} from './circulator.js'
+import {venetian} from './blinds.js'
+import {wallPrints} from './paperGoods.js'
+import {floorCloth} from './tapestry.js'
 import {M,tone,colour} from './material.js'
 import {PI,TAU,X,Y,Z,plus,add,blend,mul,pseudo,radial} from './casting.js'
 import {labelUV} from './folio.js'
@@ -22,6 +29,7 @@ const mint=colour(M.cladding,0x768579)
 const primrose=colour(M.warn,0xc3923d)
 const shelf=colour(M.paint,0x2d524d)
 const copper=colour(M.copper,0xb17749)
+const bronzePin=colour(M.copper,0x93522e)
 function porcelain(g,p,mat,angle){
  g.yaw(p,angle,()=>{
    g.lathe([0,0,0],Y,[[0,0],[0,.036],[.008,.043],[.073,.045],[.082,.048],[.088,.048,trim],[.088,.044,trim],
@@ -212,6 +220,7 @@ function pad(g){
 function recordOffice(g){
  files(g)
  board(g)
+ heating(g)
  // Flat file under the window and enamel tea things.
  g.yaw([-16.837,.003,19.858],PI*.5,()=>{
    const w=1.864
@@ -232,9 +241,14 @@ function recordOffice(g){
    porcelain(g,[.219,.877,.096],trim,-.87)
    g.lathe([-.088,.877,-.184],Y,[[0,.062],[.193,.062],[.201,.054,M.brass],[.202,0,M.brass]],enamelBlue,16)
    g.ring([-.088,1.019,-.184],Y,.063,.003,.021,M.brass,16)
-   tube(g,[[-.48,.91,-.071],[-.521,.956,-.26],[-.382,.933,-.396],[-.003,1.057,-.459],
-    [.074,1.162,-.468],[.116,1.163,-.51]],.006,M.rubber,.049,6,4)
-   g.box(.124,1.155,-.537,.124,.172,.069,beige,2)
+   // The connector is on the side opposite the spout. Leave a
+   // little slack beside the kettle before the cord meets the wall.
+   tube(g,[[.6843,.8996,-.0133],[.767,.894,-.031],[.811,.889,-.092],[.762,.887,-.174],
+     [.566,.887,-.215],[.373,.89,-.276],[.205,.907,-.347],[.162,.977,-.378],
+     [.147,1.028,-.388],[.137,1.028,-.425]],.0054,M.rubber,.031,8,4)
+   g.bevel(.137,1.031,-.476,.117,.137,.08,.006,beige)
+   g.lathe([.137,1.028,-.437],Z,[[0,.034],[.017,.035],[.024,.031],[.031,.013],[.039,.008],[.039,0]],black,12)
+   for(let t of both)g.rod([.137,1.028+t*.052,-.439],[.137,1.028+t*.052,-.433],.0037,bronzePin,8,true)
  })
  // Open space at the desk for writing, with a drawing weighted at the
  // back and a scratched enamel mug.
@@ -242,7 +256,7 @@ function recordOffice(g){
  g.yaw([-13.798,.8055,23.877],PI,()=>{
    const rng=pseudo(7132)
    g.accuracy(6.43,()=>g.yaw([-.022,.0,.094],.044,()=>{
-     g.box(0,.0,0,.746,.003,.516,M.rail)
+     g.box(0,.0,0,.746,.003,.516,M.rail,32)
      stamp(g,[0,.002,0],[.74,0,0],[0,0,-.467],'plan')
    }))
    paperRoll(g,[-.195,.031,-.239],X,.716,.03)
@@ -285,6 +299,12 @@ function bench(g){
  })
 }
 export function archiveRoom(g){
+ floorCloth(g)
+ wallPrints(g)
+ venetian(g)
+ circulator(g)
+ telephone(g)
+ workCoat(g)
  g.batch('watchOffice',{sampling:.945},()=>recordOffice(g))
  g.batch('drill',{sampling:.781},()=>bench(g))
 }

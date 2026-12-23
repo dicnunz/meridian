@@ -9,6 +9,7 @@ export const defaultDensity=18
 const densityByRun={
  quay:.52,tiles:1.43,drains:.82,piers:.712,roof:.316,masonry:.943,ties:.63,sashes:.54
 }
+export const cuts=part=>part.options.net?[part.options.net,...(part.options.extraNets||[])]:[]
 export function parcelLight(parts,size=atlasSize,density=defaultDensity,strict=true){
  const bins=Array.from({length:size+1},()=>[])
  const units=[],bolts=[]
@@ -20,10 +21,10 @@ export function parcelLight(parts,size=atlasSize,density=defaultDensity,strict=t
   const square=densityByRun[part.name]||part.options.sampling||1
   const entries=new Uint16Array(part.count*5)
   part.regions=entries
-  const cloth=part.options.net
-  if(cloth)bolts.push([part,cloth])
+  const cloth=cuts(part)
+  for(let cut of cloth)bolts.push([part,cut])
   for(let i=0;i<part.count;i++){
-   if(cloth&&i>=cloth.at&&i<cloth.at+cloth.nx*cloth.ny)continue
+   if(cloth.length&&cloth.some(c=>i>=c.at&&i<c.at+c.nx*c.ny))continue
    const k=i*stride*4
    const x=(data[k]+data[k+2*stride])*.5
    const y=(data[k+1]+data[k+2*stride+1])*.5

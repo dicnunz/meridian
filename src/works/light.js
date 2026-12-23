@@ -326,6 +326,58 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
  #ifndef POLISHED
  #ifndef SIDING
  if(code==${M.potting.id})return bedSoil(frame,V,uv,dx,dy);
+ if(code==${M.twill.id}){
+   // Faded herringbone across the yoke and sleeves. The little wales
+   // are tilted so light grazes them from opposite directions.
+   vec2 cm=uv*142.;
+   float angle=sign(sin(3.1*cm.x));
+   vec2 warp=vec2(cm.x*.832-angle*.54*cm.y,cm.y*.633);
+   vec2 fp=(abs(dx)+abs(dy))*142.;
+   float thread=1.-smoothstep(.033,.167,max(fp.x,fp.y));
+   float cord=1.-smoothstep(.19,.53,max(fp.x,fp.y));
+   vec2 weft=sin(warp*vec2(13.49,27.131));
+   float stitch=sin(6.29*(1.773*cm.x-cm.y*.61*angle))*cord;
+   vec2 u=uv*2.919;
+   vec3 rough=textureGrad(worksScan,vec3(u,6.),dx*2.919,dy*2.919).rgb;
+   vec2 roughN=textureGrad(worksScan,vec3(u,18.),dx*2.919,dy*2.919).xy-.5;
+   float salt=crease(cm*1.172);
+   float mottled=crease(cm*.17+.131*salt);
+   float stain=smoothstep(.566,.83,.75*mottled+.25*salt);
+   float fibres=.048*stitch+(.106*weft.x+.117*weft.y)*thread;
+   float glint=pow5w(1.-lim(dot(normW,V)));
+   vec3 dye=wPaint.rgb*clamp(.663+.486*luminaire(rough)+.179*salt+fibres,.527,1.401);
+   dye*=1.-.321*stain;
+   dye+=vec3(.147,.146,.139)*glint;
+   vec2 n=roughN*.413+vec2(.1,-.099)*stitch+weft*.154*thread;
+   return Skin(dye*dye,normalize(frame*vec3(n,1.)),.794-.262*stain,.0,.0,.917+.063*mottled);
+ }
+ if(code==${M.tuft.id}){
+   // Residual knots, low-pile tracks, one-way grazing sheen and a finer
+   // crossed thread. Fade each thread independently across a pixel.
+   vec2 knot=vec2(5.65,11.17);
+   vec2 p=uv*knot;
+   vec2 seams=vec2(281.,312.)*6.283185*p;
+   vec2 footprint=fwidth(seams);
+   vec2 warp=cos(seams)*(1.-smoothstep(vec2(1.1),vec2(3.1),footprint));
+   vec2 fibre=p*1.47;
+   vec2 selvedge=knot*1.47;
+   vec3 wool=textureGrad(worksScan,vec3(fibre,6.),dx*selvedge,dy*selvedge).rgb;
+   vec2 bend=textureGrad(worksScan,vec3(fibre,18.),dx*selvedge,dy*selvedge).rg-.5;
+   float f=crease(p*4.671);
+   float grain=crease(p*81.);
+   float fleck=crease(p*151.);
+   float fade=smoothstep(.27,.81,.37*f+.43*grain+.31*luminaire(wool));
+   vec3 dye=textureGrad(printedStock,uv+.000285*(bend+vec2(grain,fleck)-.5),dx,dy).rgb;
+   float stain=smoothstep(.619,.821,.52*f+.63*crease(p*8.318));
+   dye=mix(dye,vec3(.57,.476,.378),.084+.21*fade);
+   float thread=.123*warp.x+.159*warp.y+.21*grain+.13*fleck;
+   dye*=clamp(.507+.433*luminaire(wool)+thread,.531,1.234);
+   float shine=pow5w(1.-lim(dot(normW,V)));
+   dye*=1.-.382*stain;
+   dye+=shine*vec3(.112,.088,.063);
+   vec3 n=normalize(frame*vec3(.491*bend+warp*.211,1.));
+   return Skin(dye*dye,n,.876,.0,.0,.873+.12*fade);
+ }
  if(code==${M.braid.id}){
    // Three laid cords, finer fibres counter-twisted around each cord.
    float course=uv.x*3.+uv.y*4.71;
@@ -800,7 +852,13 @@ vec3 indirectPlant(vec3 p,vec3 N){
    vec3 k=vec3(max(.0,-blend),1.-abs(blend),max(.0,blend));
    vec3 diffuseSun=dot(k,warm)*tintedSun()*vec3(4.39,4.146,3.513);
    float directPower=day*(1.-storm*.871);
-   vec3 electric=lit*mix(1.,.266+.169*storm,day);
+   // The bench and drawing room circuits stay lit through the day.
+   // Use a smooth join in the open doorways so the cast light from
+   // the same inverted mantle keeps its colour across the threshold.
+   float west=smoothstep(10.864,12.036,-p.x)*(1.-smoothstep(3.712,4.117,p.y));
+   float desk=smoothstep(16.36,19.732,p.z);
+   float indoor=west*(1.-smoothstep(24.422,25.167,abs(p.z)))*(1.-smoothstep(17.208,17.978,-p.x));
+   vec3 electric=lit*mix(1.,mix(.266+.169*storm,.563+.29*desk+.046*storm,indoor),day);
    // At the shore the long face sees the opposite bank above the water,
    // with high albedo concrete below the sky. The transport volume only
    // knows about the local quay. Fold that extra fill into the sky term

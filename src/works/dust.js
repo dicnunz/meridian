@@ -7,6 +7,7 @@ import {suspended} from '../valley/reflector.js'
 import {closestPendant} from './scatter.js'
 import {electric} from './addresses.js'
 import {shoreline,length as L} from './bounds.js'
+import {trunnion,pivotShader} from './ventPlan.js'
 import {ventX,ventY,ventSpeed} from './crank.js'
 export function dustGeometry(level=0){
  const g=new T.InstancedBufferGeometry()
@@ -47,6 +48,7 @@ export function dustGeometry(level=0){
 }
 export const fleckVertex=`
 ${closestPendant}
+${pivotShader}
 precision highp sampler2DShadow;
 attribute vec4 dSeed,dDrift;
 uniform vec3 worksEye;
@@ -90,6 +92,19 @@ void main(){
      p+=vec3(.213*sin(w+s.z)+.127*cos(1.765*w),
         .146*cos(w*1.933+.374*s.z)+.1063*sin(w*2.987),
         .366*cos(w*.817)+.106*sin(w*3.23+s.z));
+     if(p.z>18.&&p.x< -12.&&p.y<2.47){
+        // A puff emitted on the previous sweep reaches a desk a few
+        // moments later. The pulse narrows again as the head turns.
+        vec3 delta=p-vec3(${trunnion.join(',')});
+        float d=max(.01,length(delta));
+        float a=pedestalYaw(clock-.329*d);
+        vec3 dir=vec3(sin(a),-.061,cos(a));
+        float crossflow=length(delta-max(.0,dot(delta,dir))*dir);
+        float reach=1.-smoothstep(2.3,4.3,d);
+        float stream=reach*(1.-smoothstep(.1,.274+.153*d,crossflow));
+        p+=stream*(.488+.136*sin(w))*dir;
+        p.y+=stream*.118*sin(7.26*w);
+     }
    }
    vec3 ray=p-worksEye;
    float d=length(ray);

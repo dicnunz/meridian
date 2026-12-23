@@ -1,6 +1,8 @@
+import {spout,simmer} from './tea.js'
+import {trunnion,swing,armature} from './ventPlan.js'
 import {weeps} from './seepage.js'
 import {pulses} from './filmFlow.js'
-import {fallSample,fallCount,bearingSample,jetSample,ventSample,draughtSample,sampleRate,roomResponse,strokeSample} from './resonance.js'
+import {fallSample,fallCount,bearingSample,jetSample,ventSample,draughtSample,ventilatorSample,boilingSample,sampleRate,roomResponse,strokeSample} from './resonance.js'
 import {shoreline as O,bearings,width as W,length as L} from './bounds.js'
 import {delivery} from './delivery.js'
 import {rates,offset,shaftHeight,reliefAt,reliefPosition,ventX,ventY,ventAngle} from './crank.js'
@@ -31,6 +33,31 @@ const vents=[-ventX,ventX].map(x=>({x,y:ventY,z:-L}))
 export function fanPressure(x,t){
  const phase=ventAngle(x,t)
  return .319+.061*cos(5*phase-.917)+.026*sin(10*phase)+.014*cos(phase)
+}
+// The armature is audible through the glazed return. High frequencies
+// follow the vane axis into the room and pass across the seated head
+// position twice per full travel of the reduction gear.
+export function pedestalPath(r,time,vehicle=false){
+ const dx=trunnion[0]-r.x,dy=trunnion[1]-r.y,dz=trunnion[2]-r.z
+ const distance=hypot(dx,dy,dz)
+ const onset=time-distance/343
+ const yaw=swing(onset),blade=armature(onset)
+ const cone=max(0,-(sin(yaw)*dx+cos(yaw)*dz)/max(.265,distance))**6
+ const amplitude=.791+.332*cone+.111*cos(blade*4.-.327)+.033*sin(blade)
+ const power=.148*(.046+.872*r.office+.082*r.wing)
+ const gain=power*r.level*(vehicle?.221:1)*(1.-smooth(7.,13.,distance))/(1+(distance/1.521)**1.75)
+ const cut=(528.+((4932.+3747.*cone)*r.office+461.*r.wing))*(vehicle?.42:1)
+ const pan=.864*(dx*r.c+dz*r.s)/hypot(.271,dx,dy,dz)
+ return {amplitude,gain,distance,pan,cut}
+}
+export function boilingPath(r,time,vehicle=false){
+ const dx=spout[0]-r.x,dy=spout[1]-r.y,dz=spout[2]-r.z
+ const distance=hypot(dx,dy,dz)
+ const amplitude=simmer(time-distance/343)
+ const gain=.126*r.level*(.011+.142*r.wing+.847*r.office)*(vehicle?.16:1)*(1.-smooth(6.,12.,distance))/(1.+(distance/1.027)**2.)
+ const cut=(718.+r.office*(2197.+4432.*amplitude))*(vehicle?.522:1.)
+ const pan=.843*(dx*r.c+dz*r.s)/hypot(.239,dx,dy,dz)
+ return {amplitude,gain,distance,pan,cut}
 }
 function fanPath(r,source,vehicle){
  const path=earPath(r,source,false,vehicle)
@@ -130,7 +157,7 @@ function buffers(ctx,waves){
  })
  const ir=ctx.createBuffer(2,waves[6].length,ctx.sampleRate)
  for(let ch=0;ch<2;ch++)ir.copyToChannel(waves[6+ch],ch)
- return {jet:data[0],wheel:data[1],taps:data.slice(2,6),vent:data[6],draught:data[7],falls:data.slice(8),ir}
+ return {jet:data[0],wheel:data[1],taps:data.slice(2,6),vent:data[6],draught:data[7],falls:data.slice(8,8+fallCount),circulator:data[8+fallCount],kettle:data[9+fallCount],ir}
 }
 function init(ctx,master,feet,clips,start){
  const space=ctx.createConvolver()
@@ -150,6 +177,8 @@ function init(ctx,master,feet,clips,start){
    bearing:channel(ctx,master,room,clips.wheel,.76+.186*m.speed,start,1.17*(m.id+1))
  }))
  const fans=vents.map((v,i)=>channel(ctx,master,room,clips.draught,i?.927:1.016,start,3.913*i))
+ const pot=channel(ctx,master,room,clips.kettle,1,start,.779)
+ const smallFan=channel(ctx,master,room,clips.circulator,1,start,.157)
  const count=[0,0,0,0]
  const falling=ctx.createGain()
  falling.connect(master);falling.connect(room)
@@ -184,6 +213,10 @@ function init(ctx,master,feet,clips,start){
    const listenerField=fieldAt(ear,yaw,vehicle)
    const {hall,wing,openness,level,sources}=listenerField
    valves(listenerField,vehicle,t,time)
+   const head=pedestalPath(listenerField,time,vehicle)
+   smallFan.aim(t,head,head.amplitude)
+   const heat=boilingPath(listenerField,time,vehicle)
+   pot.aim(t,heat,heat.amplitude)
    for(let j=0;j<fans.length;j++){
       const image=listenerField.fans[j]
       fans[j].aim(t,image,fanPressure(vents[j].x,time-image.distance/343))
@@ -223,7 +256,7 @@ function init(ctx,master,feet,clips,start){
      line[key].aim(t,{gain:0,cut:880,pan:0},0)
      line[key].stop(t+.35)
    }
-   for(const fan of fans){
+   for(const fan of [...fans,smallFan,pot]){
      fan.aim(t,{gain:0,cut:407,pan:0},0)
      fan.stop(t+.35)
    }
@@ -252,7 +285,7 @@ function preload(rate){
      release()
      const next=typeof requestIdleCallback==='function'?f=>requestIdleCallback(f,{timeout:900}):f=>setTimeout(f,0)
      const parts=[jetSample,bearingSample,...[0,1,2,3].map(i=>()=>strokeSample(i)),
-       ()=>roomResponse(rate,0),()=>roomResponse(rate,1),ventSample,draughtSample,...Array.from({length:fallCount},(_,i)=>()=>fallSample(i))]
+       ()=>roomResponse(rate,0),()=>roomResponse(rate,1),ventSample,draughtSample,...Array.from({length:fallCount},(_,i)=>()=>fallSample(i)),ventilatorSample,boilingSample]
      const out=[]
      const step=()=>{out.push(parts.shift()());if(parts.length)next(step);else resolve(out)}
      next(step)

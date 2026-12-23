@@ -296,6 +296,30 @@ section('water',verm,(w,h)=>{
  letters(70,83,72,'H',cream,grotesk,'bold')
  letters(70,113,18,'HYDRANT',cream,grotesk,'bold',1)
 })
+// Unused bits of paper outside the four circular pressure dials.
+// The rings are drilled right through so these digits are registered
+// on the stationary disc, not stamped on the moving finger wheel.
+for(let k=0;k<10;k++){
+  const n=String((k+1)%10)
+  section('number'+n,cream,(w,h)=>{
+     circle(32,32,28,buff,2)
+     letters(32,47,42,n,char,grotesk)
+  })
+}
+section('exchange',cream,()=>{
+ circle(32,32,29,verm,1.34)
+ letters(32,23,10,'HAVEN',char,grotesk,'bold',.54)
+ line(10,26,54,26,char,1.2)
+ letters(32,43,17,'0284',char,mono)
+ letters(32,53,9,'OFFICE',char,grotesk)
+})
+for(let [k,txt] of ['A 1','B 2','C 3','D 4','E 5'].entries()){
+ section('stock'+k,navy,()=>{
+    box(4,4,56,56,'none',brass,2)
+    letters(32,23,11,'BAY',cream,grotesk,'bold',2)
+    letters(32,47,25,txt,cream,grotesk)
+ })
+}
 const all='<svg width="4096" height="4096" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4096 4096">'+svg+'</svg>'
 writeFileSync(dir+'/marks.svg',all)
 execFileSync('inkscape',[dir+'/marks.svg','--export-filename='+dir+'/marks.png','--export-width=4096'])

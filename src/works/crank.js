@@ -1,10 +1,11 @@
 // The eccentric, the sliding block and the connecting rod use the same
 // two endpoints. Motion stays constrained at either dead centre. The
 // cogs and pins are real geometry in the camera and shadow passes.
+import {trunnion,pivotShader,circulatorMotion} from './ventPlan.js'
 import {bearings} from './bounds.js'
 export const shaftHeight=3.321,throwRadius=.591,rodLength=2.794
 export const rodSeats=[-2.665,-5.392]
-export const motionCodes=['rotor','return','linkA','linkB','rodA','rodB','extractors']
+export const motionCodes=['rotor','return','linkA','linkB','rodA','rodB','extractors','oscillator','vanes']
 // Shutters and motor mounts keep the aft propellers just clear of both
 // faces of the gable. Their casings share these two axis centres.
 export const ventX=6.763,ventY=8.176,ventR=1.143
@@ -31,9 +32,11 @@ export function crankAt(index,t,side=0) {
  return {theta,y,z,block:y+d,cos:d/rodLength,sin:-z/rodLength}
 }
 export const machineTransform=`
+${pivotShader}
 void engineTrack(inout vec3 p,inout vec3 n,vec2 ticket,float t){
  if(ticket.x>-.5)return;
  int code=int(-ticket.x+.5);
+${circulatorMotion}
  if(code==7){
     float h=t*(ticket.y>0.?${ventSpeed[1]}:${ventSpeed[0]})+.172*sin(1.593*t+ticket.y);
     float c=cos(h),s=sin(h);
@@ -77,7 +80,7 @@ export function prepareMotion(parts){
      // furthest rim remains 1.57 m from the boundary even at full lift.
      const n=Math.max(0,Math.min(3,Math.floor((a[j+2]+19.2)/9.6)))
      a[j+12]=-code-1
-     a[j+13]=code===6 ? Math.sign(a[j])*ventX : bearings[n]
+     a[j+13]=code>=7?trunnion[1]:code===6 ? Math.sign(a[j])*ventX : bearings[n]
    }
  }
 }

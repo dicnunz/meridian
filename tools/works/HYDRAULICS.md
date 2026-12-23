@@ -12,5 +12,5 @@ Run the following from the repository root.
 - `node tools/works/ripple.js` for the impact clock, dynamic contact, wet boundaries, fixed-step invariance and warm CPU cost.
 - `node tools/works/tread.js /path/to/heights` for the two-floor pedestrian and audio contact checks.
 - `node tools/works/listen.js` for an offline room and stereo mix test in a browser.
-- `MOMENT=4.219 TREAD=2 node tools/works/render.js qa/works/tmp/evidence pressure,bead,locus,sparkle,impact 1248` for the close pressure wave and boot comparison. Omit TREAD for roof drops alone.
+- `MOMENT=4.219 TREAD=2 node tools/works/render.js qa/works/tmp/evidence footPressure,bead,locus,sparkle,impact 1248` for the close pressure wave and boot comparison. Omit TREAD for roof drops alone.
 - In the development studio, submit `{"audit":"wetWalk"}` for a live route from wet paving onto dry stone. The test uses the movement keys, player gait, actual contact material, wet prints and draw path.

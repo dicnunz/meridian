@@ -5,6 +5,8 @@ import {waterside} from './waterside.mjs'
 import {folio,bedHeight} from '../../src/works/folio.js'
 import {drawing} from './drawing.mjs'
 import {printshop} from './press.mjs'
+import {carpet} from './carpet.mjs'
+import {deskPress} from './deskPress.mjs'
 import {ceramic} from './ceramic.mjs'
 const dir='qa/works/print'
 mkdirSync(dir,{recursive:true})
@@ -13,6 +15,8 @@ ceramic(p)
 printshop(p)
 waterside(p)
 safety(p)
+deskPress(p)
+carpet(p)
 writeFileSync(dir+'/folio.svg',p.output(2048,bedHeight))
 execFileSync('inkscape',[dir+'/folio.svg','--export-filename='+dir+'/folio.png','--export-width=2048'])
 execFileSync('ffmpeg',['-loglevel','error','-y','-i',dir+'/folio.png','-c:v','libwebp','-quality','95','-compression_level','5','assets/folio.webp'])

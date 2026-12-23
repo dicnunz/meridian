@@ -16,7 +16,7 @@ void printChart(inout vec3 base,inout vec3 surface,inout float rough,mat3 frame,
  vec2 pixel=vec2(coords.x,1.-coords.y)*4096.;
  base=textureGrad(foundryType,coords,dx,dy).rgb;
  bool timepiece=pixel.y>2336.&&pixel.y<3360.&&pixel.x>=2048.&&pixel.x<3072.&&length(pixel-vec2(2560.,2848.))<513.;
- bool meter=pixel.y>2336.&&pixel.y<2848.&&pixel.x<2048.;
+ bool meter=pixel.y>2336.&&pixel.y<2848.&&pixel.x<2048.&&length(vec2(mod(pixel.x,512.)-256.,pixel.y-2592.))<257.;
  bool paper=pixel.y>=1216.&&pixel.y<=2336.;
  bool brass=(pixel.x>=3072.&&pixel.y>2336.&&pixel.y<2848.)||(pixel.y>448.&&pixel.y<1216.&&pixel.x<2048.);
  float edge=0.;
@@ -80,7 +80,7 @@ export const instrumentResponse=`
 void crystalLight(vec3 p,vec3 N,vec3 V,vec2 uv,inout vec3 bounce,inout vec3 lobe){
  vec2 px=vec2(uv.x,1.-uv.y)*4096.;
  bool wall=px.x>=2048.&&px.x<3072.&&px.y>2336.&&px.y<3360.&&length(px-vec2(2560.,2848.))<513.;
- bool dial=px.x<2048.&&px.y>2336.&&px.y<2848.;
+ bool dial=px.x<2048.&&px.y>2336.&&px.y<2848.&&length(vec2(mod(px.x,512.)-256.,px.y-2592.))<257.;
  if(wall){
     bounce=mix(vec3(.158,.113,.068),vec3(.197,.199,.179),day);
     return;

@@ -6,7 +6,7 @@ import {chooseSet} from './locker.js'
 // time. Near a fitting, draw only the solid hand-scale parts once more
 // on a short, world-stabilised section. Keeping sash and roof shadows
 // on the broad source preserves their penumbra on the surfaces below.
-const fittings=new Set(['watchOffice','drill','switchgear','lockers','electrics','delivery','instruments',
+const fittings=new Set(['watchOffice','twill','drill','switchgear','lockers','electrics','delivery','instruments',
   'windfallSouth','windfallNorth','lighting','dropCord','raceScreens','workshop','repairLine','toolSteel','unloading','stores','wiping','steps','fenders',
   'entrance','gullies','screen','porte','dispatch','pipework','consignment','dressing',
   'jetty','landing','wrap','ironheads','northWall'])

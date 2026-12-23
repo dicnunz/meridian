@@ -1,36 +1,15 @@
 import assert from 'node:assert/strict'
 import {construct} from '../../src/works/design.js'
-import {parcelLight} from '../../src/works/charts.js'
+import {parcelLight,cuts} from '../../src/works/charts.js'
 import {stride} from '../../src/works/casting.js'
 import {skid,packCase,benchEdge} from '../../src/works/dispatch.js'
 import {net} from '../../src/works/textile.js'
-import {sheet,cover,towel} from '../../src/works/folds.js'
+import {jacket} from '../../src/works/pattern.js'
+import {sheet,cover,towel,blanket} from '../../src/works/folds.js'
 import {mag,sub,cross,norm,dot,add} from '../../src/works/casting.js'
 
-function crosses(a,b,c,d,e){
- const ab=sub(b,a),u=sub(d,c),v=sub(e,c)
- const h=cross(ab,v),t=sub(a,c)
- const det=dot(u,h)
- if(Math.abs(det)<1e-13)return false
- const f=dot(t,h)/det
- if(f<0||f>1)return false
- const q=cross(t,u)
- const g=dot(ab,q)/det
- if(g<0||g+f>1)return false
- const k=dot(v,q)/det
- return k>.00001&&k<.99999
-}
-function collision(a,b){
- if(a.v.some(v=>b.v.includes(v)))return false
- for(let i=0;i<3;i++){
-   if(a.min[i]>b.max[i]||a.max[i]<b.min[i])return false
- }
- for(let i=0;i<3;i++){
-   if(crosses(a.v[i],a.v[(i+1)%3],...b.v)||crosses(b.v[i],b.v[(i+1)%3],...a.v))return true
- }
- return false
-}
-for(let [key,array] of Object.entries({sheet,towel,cover})){
+import {collision} from './creaseTest.js'
+for(let [key,array] of Object.entries({sheet,towel,cover,blanket,jacket})){
  const {nx,ny,p,n}=net(array)
  const polys=[]
  let errors=0,bad=0,spans=[]
@@ -65,6 +44,7 @@ for(let [key,array] of Object.entries({sheet,towel,cover})){
  if(process.argv.includes('--strict')){assert.equal(errors,0);assert.equal(bad,0)}
 }
 
+if(process.argv.includes('--pieces'))process.exit(0)
 const parts=construct()
 // Inspect the actual two triangles per patch against the cargo, not
 // only a box clearance estimate. The stitched binding is exempt.
@@ -117,9 +97,7 @@ let keys=0
 for(let [size,density] of [[1536,6],[2816,13],[3072,15],[4096,24]]){
  const info=parcelLight(parts,size,density)
  let points=0
- for(let q of parts){
-   if(!q.options.net)continue
-   const {at,nx,ny}=q.options.net
+ for(let q of parts)for(let {at,nx,ny,loop} of cuts(q)){
    const uv=(i,j,k)=>{
      const idx=((at+j*nx+i)*4+k)*stride+12
      return [q.data[idx],q.data[idx+1]]
@@ -139,8 +117,16 @@ for(let [size,density] of [[1536,6],[2816,13],[3072,15],[4096,24]]){
        points++
      }
    }
+   if(loop)for(let i=0;i<nx;i++){
+     const point=(i,j,k)=>{
+       const start=((at+j*nx+i)*4+k)*stride
+       return q.data.slice(start,start+6)
+     }
+     assert.deepEqual(point(i,ny-1,1),point(i,0,0))
+     assert.deepEqual(point(i,ny-1,2),point(i,0,3))
+   }
    keys++
  }
  console.log(size,density,points,'adjacent textile samples')
 }
-assert.equal(keys,12)
+assert.equal(keys,32)
