@@ -82,6 +82,7 @@ for(const dt of [1/30,1/60,1/120])for(const velocity of [0,7,17,24])for(let i=0;
     assert(openWater(p.x,p.z))
   }
   if(p.boat.fender){
+    assert(Number.isFinite(p.boat.fender.x+p.boat.fender.z+p.boat.fender.speed))
     hits++
     if(!velocity)idle++
     if(hypot(p.x-boat(p.now).x,p.z-boat(p.now).z)>5.71)free++

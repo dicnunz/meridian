@@ -80,6 +80,6 @@ export function fend(p,dt,legal){
     boat.sway=clamp((boat.sway||0)+across*response,-8,8)
     boat.kick=clamp((boat.kick||0)+(px*nz-pz*nx)*response*.051,-.98,.98)
     p.roll=clamp((p.roll||0)-across*min(response*.017,.13),-.34,.34)
-    if(approach>.77&&(!boat.fender||p.now-boat.fender.t>.39))boat.fender={t:p.now,speed:approach,side:across}
+    if(approach>.77&&(!boat.fender||p.now-boat.fender.t>.39))boat.fender={t:p.now,speed:approach,side:across,x:wrap(p.x+px),z:p.z+pz}
   })
 }

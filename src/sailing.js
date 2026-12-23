@@ -147,6 +147,11 @@ export function sail(p, dt, f, s, boost, brake) {
     p.z = z
   } else {
     p.cruise = null
+    if(Math.abs(p.v)>.88&&(!p.boat.fender||p.now-p.boat.fender.t>.39)){
+      const arm=p.v>0?3.717:-2.16
+      p.boat.fender={t:p.now,speed:Math.abs(p.v),side:0,
+        x:wrap(p.x+Math.sin(p.heading)*arm),z:p.z-Math.cos(p.heading)*arm}
+    }
     p.v *= -0.19
     // Let the rudder turn the bow even with very little forward motion.
     const turn = steer * dt + s * dt * 0.79

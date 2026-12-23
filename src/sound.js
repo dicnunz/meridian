@@ -30,6 +30,9 @@ import { inGarden } from './bell/survey.js'
 import {acoustics,mixable} from './works/acoustics.js'
 import {switches} from './valley/audio/contact.js'
 import {airTape,atmosphere} from './valley/audio/air.js'
+import {stock} from './valley/audio/stock.js'
+import {waterEar} from './valley/audio/shore.js'
+let moorings
 let snap, footBus, arcade, hollis, passers, intake, soundstage
 import { balloonAudio } from './capstan.js'
 import { launchSound } from './launchSound.js'
@@ -140,6 +143,9 @@ export function toggle(unlocked) {
     connectReceiver(ctx, master)
     bursts = airTape(ctx)
     air = atmosphere(ctx, master, bursts)
+    stock(ctx).then(kit=>{
+      moorings=waterEar(ctx,master,kit)
+    }).catch(error=>console.warn('Lake audio',error))
     stereo = houseMusic(ctx, master, bursts)
     footBus = ctx.createGain()
     footBus.connect(master)
@@ -356,6 +362,7 @@ export function ambience(time, weather, day, ear = p) {
     if (p.pastime?.throwing) p.pastime.sounds.length = 0
     intake?.(ctx?.currentTime ?? 0, time, null, 0)
     bySea?.(null, p)
+    moorings?.(ctx.currentTime,time,null)
     spouts?.(p, ctx?.currentTime ?? 0, null)
     p.resultBell = null
     jazzPlayer?.(null, time)
@@ -505,6 +512,7 @@ export function ambience(time, weather, day, ear = p) {
   }
   if (p.stock?.distance < 28 && t > bellow && !indoors && !driving && !inFlight) lowing(t, p.stock, day)
   const climate = air(t, time, p, ear)
+  moorings?.(t,time,p,ear,climate)
   const outside = !p.dive && !p.pod && !orbital
   if (p.thunder && !thunder) thunder = soundStorm(ctx, master, bursts)
   if (thunder) thunder(p, t, outside, indoors || driving || inRail)

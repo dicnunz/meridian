@@ -1,3 +1,6 @@
+import {instruments} from '../../src/valley/audio/stock.js'
+import {audioFrames} from '../../src/valley/audio/table.js'
+import {waterEar} from '../../src/valley/audio/shore.js'
 import {airTape,atmosphere} from '../../src/valley/audio/air.js'
 import {switches} from '../../src/valley/audio/contact.js'
 import {acoustics} from '../../src/works/acoustics.js'
@@ -33,6 +36,9 @@ window.takeSound=async ({sampleRate,plan,rate,stride,contacts,summary})=>{
  const stage=await acoustics(ctx,machine,feet,snapshots(sampleRate))
  const step=shoeSound(ctx,feet),snap=switches(ctx,feet)
  const ambient=atmosphere(ctx,air,airTape(ctx))
+ const arrivals=[]
+ const kit=instruments(ctx,audioFrames())
+ const shore=waterEar(ctx,lake,kit,a=>arrivals.push(a))
  let drive=null,n=0,k=0,q=0
  const ear={x:0,y:0,z:0}
  const p={mode:'walk',rainLevel:0,roadWater:0,weatherCode:plan.weather,storm:0}
@@ -52,6 +58,7 @@ window.takeSound=async ({sampleRate,plan,rate,stride,contacts,summary})=>{
    }
    drive=stage(t,time,ear,yaw)
    const climate=ambient(t,time,p,ear)
+   shore(t,time,p,ear,climate)
    if(i%rate===0)gauges.push([i/rate,...drive])
    while(k<contacts.length&&time>=contacts[k].time){
      const c=contacts[k++]
@@ -65,7 +72,7 @@ window.takeSound=async ({sampleRate,plan,rate,stride,contacts,summary})=>{
  if(k!==contacts.length||n!==events.length||q!==plan.light.length)throw Error('Incomplete sound cues')
  const output=await ctx.startRendering()
  waves=pairs.flatMap((_,j)=>[output.getChannelData(j*2),output.getChannelData(j*2+1)])
- return {pairs,channels,length,lead,tail,drive,gauges,contacts:k,actions:events,torches:q}
+ return {pairs,channels,length,lead,tail,drive,arrivals,gauges,contacts:k,actions:events,torches:q}
 }
 window.printSound=(start,n)=>{
  const data=new Float32Array(n*channels)
