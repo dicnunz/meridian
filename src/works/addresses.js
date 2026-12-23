@@ -55,6 +55,9 @@ export const inspection=bearings.map(z=>add('drain',tail.left+.124,-.167,
  z+delivery.z-.628,.093,.186,.081,'mercury'))
 for(const [x,y,z] of hoists)add('pickup',x,y,z,.141,3.683,.721)
 for(const [x,y,z] of lightPosts)add('beacon',x,y,z,.209,5.679,.216)
+// Portable caged lamp hanging over the pattern trolley. The glass,
+// shadow casting wire guard, baked light and lobe have one origin.
+export const trouble=add('trouble',-16,2.235,-12.946,.079,3.628,.328,'gold')
 export const lampGas={
  gold:[1,.531,.216],
  soft:[1,.734,.411],

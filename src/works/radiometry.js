@@ -1,5 +1,5 @@
 import {nightDesk,returnLine} from './scatter.js'
-import {electric,benchLamp} from './addresses.js'
+import {electric,trouble,benchLamp} from './addresses.js'
 import {bayLength as B} from './bounds.js'
 const fixed=n=>Number(n).toFixed(4)
 const vector=(fixture)=>'vec4('+[fixture.x,fixture.y,fixture.p,fixture.focus].map(fixed).join(',')+')'
@@ -42,6 +42,15 @@ vec3 sheen(vec3 p,vec3 N,vec3 V,vec3 R,float rough,vec3 f0,inout vec3 bounce){
     float fade=1.-smoothstep(1.71,3.233,abs(position.z));
     vec3 tint=vec3(1.,.711,.392)*(1.-day*(.748-.129*storm));
     ornament=lampRay(position,N,V,R,rough,f0,.112,bay.w,bay.z*fade,tint,drive,bounce);
+    if(abs(p.z-troubleLamp.z)<3.29){
+       vec3 to=troubleLamp.xyz-p;
+       float q=dot(to,to);
+       float outside=1.-smoothstep(5.08,10.8,q);
+       float edge=smoothstep(-.137,.043,to.y*inversesqrt(q+.0001));
+       vec3 filament=vec3(1.,.531,.216)*(1.-day*(.42-.05*storm));
+       ornament+=lampRay(to,N,V,R,rough,f0,${fixed(trouble.r)},${fixed(trouble.focus)},
+         troubleLamp.w*outside*edge,filament,drive,bounce);
+    }
     if((office&&p.z>21.21)||abs(p.z+5.918)<4.78){
        bool rack=!office&&p.z> -5.918;
        vec4 source=office?drawingLamp:rack?shelfLamp:toolLamp;

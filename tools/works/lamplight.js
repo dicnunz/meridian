@@ -98,3 +98,23 @@ for(let i=0;i<oak.count;i++){
 }
 console.log('scissor lamp',at,high/at,out,low/out)
 assert(at>=20&&out>=20&&high/at>.25&&high/at>1.8*low/out,'lamp misses the vise')
+
+// The curved paper on the key board is a useful test for the shadow
+// on a small part facing sideways to the light. Check the decoded,
+// compressed final sheet across all four raised slips.
+const keyCase=parts.find(r=>r.name==='troubleLight')
+let counts=0,amber=0,blue=0,printed=0
+for(let i=0;i<keyCase.count;i++){
+  if(keyCase.data[i*4*stride+11]!==M.letterpress.id)continue
+  const [x,y,w,h,r]=keyCase.regions.subarray(5*i,5*i+5)
+  printed++
+  for(let v=0;v<h;v++)for(let u=0;u<w;u++){
+     const j=3*(x+(r?v:u)+sheet.size*(y+(r?u:v)))
+     amber+=decode(rgb[j]/255)
+     blue+=decode(rgb[j+2]/255)
+     counts++
+  }
+}
+console.log('key case',printed,counts,amber/counts,blue/counts)
+assert(printed===24&&counts>420)
+assert(amber>blue*1.65&&amber/counts>.09,'lost the warm bounce on the key case')

@@ -1,3 +1,4 @@
+import {benchWall} from './benchWall.js'
 import {mooring} from './warps.js'
 import {landing} from './landing.js'
 import {crestWall} from './outfallWall.js'
@@ -60,6 +61,7 @@ export function construct(){
  gravelField(g)
  growth(g)
  gullies(g)
+ benchWall(g)
  const parts=g.finish()
  // The glazing has no lightmap. Preserve its corner coordinates so
  // condensation and rain can stop against the rebate of each sash,

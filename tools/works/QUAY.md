@@ -30,6 +30,25 @@ node tools/works/overlaps.js wharf,hawser,hitch,openDoors,upperBay,ceramic,scupp
 
 The overlap test checks visible faces at the selected poses. The clearance test samples standing points with a radius of 28 cm. The separate traverse test follows service lanes, upper and lower stairs, handrails and door stops with different support radii. The rope test measures segment spacing, clearance to the base plate and contact around the drum.
 
+## West workshop
+
+The service entrance, loading bay and doors to the engine floor are on fixed survey marks. The workbench, lower shelf, sill and hanging rail use the same reference. The drill body comes from the packed stock. Its plug sits partway up the wall, so the bench carries a raised power socket at that height. The fit test samples the actual three pins from the unpacked model.
+
+A wire cage over the pattern trolley surrounds a 79 mm source. It is one of 67 lights in the indirect solve. Glossy surfaces see an area light at that same point, and the volume integrates its intensity over the beam segment. The noticeboard curves are part of the light solve. Check the decoded lamp bank over the curled sheets after a bake.
+
+```sh
+node tools/valley/shopFit.js
+node tools/works/overlaps.js workSill,workOil,workRack,workLight,workFuses,workKeys,workTips,workGloves,workLegs 1272
+node tools/works/lamplight.js
+```
+
+The browser checks for the switchboard and working clearances can run in the same fresh studio. Start from the intake. The first check switches number two off and on at the control itself, then measures the indicated current, line power and pilot lens colours.
+
+```json
+{"audit":"feederCycle","out":"panelB","frozen":true}
+{"audit":"benchProof","out":"shopA","frozen":true}
+```
+
 ## Rebuilding after changes
 
 Run `node tools/works/drape.js` to change the cut and drape of the cloth. The packed positions in `src/works/folds.js` are consumed directly by the game. The offline solver has a rotated backrest collider.
@@ -37,7 +56,7 @@ Run `node tools/works/drape.js` to change the cut and drape of the cloth. The pa
 Recompute the static lighting after changing the drawings or furnishings. The full bake also traces the directional field in REFLECTIONS.md.
 
 ```sh
-bash tools/works/bounce/solve.sh qa/works/tmp/wakeLight 18 3584 108 4
+bash tools/works/bounce/solve.sh qa/works/tmp/wakeLight 18 3584 120 4
 node tools/works/bounce/register.js qa/works/tmp/wakeLight
 npm run build
 ```
