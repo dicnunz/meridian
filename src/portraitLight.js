@@ -88,6 +88,25 @@ vec3 portraitBounce(vec3 col,vec3 n,vec3 cam,vec3 pt,float id,vec2 tex,vec4 iden
 `
 export const portraitPass = `
 #ifndef STREET_CAST
+// Light returning from the pavement is broader and a little cooler
+// than the sunlight. Lift the underside of a cheek and the hollow
+// below a brow without bleaching the lit side of a face.
+float intimate=1.-smoothstep(3.41,7.51,d);
+float ambientShade=1.-smoothstep(.539,.958,initialKey);
+float openAir=day*(1.-.59*storm)*(1.-.91*aboard)*intimate;
+if(id==9.&&openAir>.001){
+  float diffuse=dot(colour,vec3(.238,.581,.181));
+  float sheenMask=smoothstep(.012,.156,diffuse)*(1.-smoothstep(.341,.66,diffuse));
+  float bounce=(.432+.442*ambientShade)*(.832-.471*n.y)*openAir*sheenMask;
+  float face=smoothstep(-.074,.089,restPoint.y);
+  colour+=bounce*(.37+.63*face)*(.084*c+vec3(.036,.043,.052));
+}
+if(id==17.||(materialTint.w>1.1&&materialTint.w<1.4)){
+  // Skin on the back of a hand takes the same open-sky colour as the
+  // knuckles, including the cast shadow from a canopy or balcony.
+  float root=1.-smoothstep(.19,.43,restPoint.y);
+  colour*=1.-openAir*root*(.051+.148*ambientShade);
+}
 colour=portraitBounce(colour,n,view,restPoint,id,portraitUV,variation,d);
 #endif
 `

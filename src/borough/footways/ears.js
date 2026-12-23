@@ -25,6 +25,7 @@ export function hearOutside(person, time, x, z, speed, id, pair, reading) {
   q.z = z
   q.h = person.base
   q.mates = pair
+  q.speech = person.exchange?.voice
   q.id = person.actor
   q.phase = k
 }
@@ -148,7 +149,7 @@ export function streetVoices(ctx, master) {
         steps++
       }
       const seat = tracks[q.id % tracks.length]
-      const talk = q.mates ? 0.157 : q.reading ? 0.005 : 0.039
+      const talk = q.speech != null ? 0.011 + 0.194 * q.speech : q.mates ? 0.157 : q.reading ? 0.005 : 0.039
       const power =
         ((talk * (1 - smooth(72, 225, d))) / (1 + d * 0.128)) * (0.848 + 0.151 * sin(p.now * 1.683 + q.id))
       seat.level += power

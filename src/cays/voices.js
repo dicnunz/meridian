@@ -1,3 +1,4 @@
+import { conversation } from '../valley/people/conversation.js'
 import { waterPassengers } from './commute.js'
 import { strand, travel } from './rambles.js'
 import { invitations, traders } from './calls.js'
@@ -103,6 +104,7 @@ export function waiting() {
       paper,
     )
   }
+  const tables = new Map()
   for (let seat of streets().gardens.seats) {
     if (seat.order > 0.531) {
       chairs.push({
@@ -115,8 +117,16 @@ export function waiting() {
       continue
     }
     visit(seat.x, seat.z, seat.a, quay, 'café', floor(24 * random()), {
-      role: seat.side > 0 ? 'chat' : 'listen',
+      role: 'rest',
+      atTable: 0.812,
     })
+    const key = seat.table.index
+    if (!tables.has(key)) tables.set(key, [])
+    tables.get(key).push(visitors[visitors.length - 1])
+  }
+  for (const [index, party] of tables) {
+    const turns = conversation(party, 2650991 + index)
+    for (let i = 0; i < turns.length; i++) party[i].turn = turns[i]
   }
   return visitors
 }
@@ -196,9 +206,14 @@ export function portCompany(p, time, people, U) {
       across = dx * cos(q.a) - dz * sin(q.a)
     const hello = forward > 0 ? min(1, max(0, 1.534 - d * 0.067)) : 0
     pose.look = 0.179 * look + hello * min(0.32, max(-0.32, across * 0.184))
+    if (q.turn) {
+      pose.exchange = active >= 0.4 ? q.turn(time) : null
+      pose.role = pose.exchange ? 'listen' : 'rest'
+      if (pose.exchange) pose.look *= 0.13
+    }
     q.away = forward < -0.1 && !seated
     if (pose.counter) pose.counter.quiet = 1 - hello
-    show(q, d, t, 0, seated, !seated, pose.base)
+    show(q, d, t, 0, seated, !seated || !!pose.exchange, pose.base)
   }
   const x = eye.x,
     z = eye.z

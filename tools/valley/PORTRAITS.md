@@ -25,3 +25,20 @@ node tools/heads.js look 0,1,2,3,5,6,9,10,12,13,14,15,16,19,22,23 rehearse 560 2
 ```
 
 The last two commands render production geometry and shaders under controlled light with the game camera close to the subject. They isolate the face and exclude the world and final exposure pass. Use the game to judge the result in context. The browser tests accept `MERIDIAN_MESA=1` on a CPU renderer.
+
+## Seated groups
+
+The terrace, market, harbour and high railway use a shared conversation clock for each group. It runs independently of visibility. Eyes move toward the next speaker ahead of the turn of the face. The lips close within a syllable and the eyebrows, fingers and head respond over the longer phrase. A listener can smile and nod while someone else has the floor. These are ambient conversations. In the streets that have voices the envelope controls the background murmur. The animation does not claim to match a spoken recording.
+
+The height of each seat, distance to the front edge and height of the table dictate the arm path. The forearm pivots around a solved elbow. The shortest tables keep the leading hand above the rim. Elsewhere the person raises it from the knee, sweeps around the edge, turns the palm, then settles. Grip releases on emphasis. A single patron rests with both forearms down.
+
+Run these from the project root to reconstruct the real seating plan and clothes. The optional first argument is a saved set of terrace positions for rapid tuning. Omit it for release checks.
+
+```sh
+node tools/valley/people/diners.js
+SAMPLES=440 node tools/valley/people/china.js
+SAMPLES=55 node tools/valley/people/touch.js
+node tools/valley/people/hem.js 6
+```
+
+The first test tracks speaker changes and wrist and elbow continuity. The second poses the close sleeves, skin and finger morphs and checks vertices against the tabletops and conservative service volumes at the actual offsets. The third compares the moving hand triangles with the fitted shirt and trouser triangles, including the folded hem. These are sampled checks. Inspect hands at the terraces and café, particularly at the beginning and end of a gesture.

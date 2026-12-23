@@ -1,5 +1,6 @@
 // Use the train's actual streamlined nose and tail offsets. Share one
 // centreline and time for the arrivals, the viewing scope and the tracks.
+import { conversation } from './valley/people/conversation.js'
 import { C, R, mod, clamp } from './land.js'
 import { headAt, trackSpeed, coachHeight, noseLength, tailLength } from './transit.js'
 export const watchPoints = [-57, -25, 7, 39]
@@ -95,18 +96,37 @@ export function openBench(p) {
   }
   return chosen ? { spot: chosen, c: { x: d.x, z: d.z, floor: d.top } } : null
 }
+const conversations = []
+function regulars(line) {
+  const partners = new Map()
+  return riders[line].map((i) => {
+    // A couple on the same bench. Never pair seats across the aisle.
+    const side =
+      i % 6 !== 5 && riders[line].includes(i + 1) ? 1 : i % 6 !== 0 && riders[line].includes(i - 1) ? -1 : 0
+    const lo = side > 0 ? i : i - 1
+    if (!side) return { i, side }
+    if (!partners.has(lo)) {
+      const pair = [
+        { ...benches[lo], a: 0.18 },
+        { ...benches[lo + 1], a: -0.18 },
+      ]
+      partners.set(lo, conversation(pair, 411091 + line * 61 + lo))
+    }
+    return { i, side, turn: partners.get(lo)[i - lo] }
+  })
+}
 export function terraceGuests(p, t, people, sites) {
   for (const d of sites) {
     if (Math.abs(p.y - d.top) > 75 || Math.abs(p.z - d.z - 34) > 94 || Math.abs(p.x - d.x) > 164) continue
-    const occupied = riders[d.line]
+    const occupied = (conversations[d.line] ??= regulars(d.line))
     const approach = passes(d.x, -1, t)
     const glance = clamp(approach.signed / 374, -1, 1) / (1 + (approach.signed / 416) ** 2)
-    for (const i of occupied) {
+    for (const { i, side, turn } of occupied) {
       const { x, z } = benches[i]
-      const paired = occupied.includes(i + 1) ? 1 : occupied.includes(i - 1) ? -1 : 0
-      const role = paired > 0 ? 'chat' : paired ? 'listen' : i % 4 ? 'listen' : 'rest'
-      const look = paired ? 0.411 * paired : -0.928 * glance
-      people.place(p, d.x + x, d.z + z, t + i * 0.755, i * 5 + d.line * 7, paired * 0.18, 0, {
+      const role = turn || i % 4 ? 'listen' : 'rest'
+      const look = turn ? -0.173 * glance : -0.928 * glance
+      people.place(p, d.x + x, d.z + z, t + i * 0.755, i * 5 + d.line * 7, side * 0.18, 0, {
+        exchange: turn?.(t),
         base: d.top,
         role,
         look,

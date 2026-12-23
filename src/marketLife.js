@@ -1,3 +1,4 @@
+import { conversation } from './valley/people/conversation.js'
 import { includesMarket, stands, dining, square } from './market.js'
 import { ground, hash, mod, smooth } from './land.js'
 
@@ -16,6 +17,17 @@ for (const [id, [u, v, angle]] of dining.entries()) {
     const taken = [1, 2, 3, 6, 8, 9].includes(chairs.length)
     chairs.push({ x: a, z: b, cx: x, cz: z, angle: forward, occupied: taken, id: chairs.length })
   }
+}
+// The two chairs share a scanned folding table. Reserve the same
+// partner even when the other chair is outside the draw radius.
+let paired = false
+function seatParties() {
+  for (let i = 0; i < chairs.length; i += 2) {
+    const group = chairs.slice(i, i + 2).filter((q) => q.occupied)
+    const turns = conversation(group, 902312 + i, true)
+    for (let j = 0; j < group.length; j++) group[j].turn = turns[j]
+  }
+  paired = true
 }
 export function marketSeat(p) {
   if (!includesMarket(p) || p.y - ground(p.x, p.z) > 2.25) return
@@ -54,6 +66,7 @@ export function circuit(n, time) {
 }
 export function marketGuests(p, t, people, fast) {
   if (!includesMarket(p, fast ? 32 : 64)) return
+  if (!paired) seatParties()
   const nearby = (x, z) => Math.hypot(p.x - x, p.z - z) < (fast ? 24 : 50)
   // Stall holders reach over the tables. Customers stand at the edge
   // of the awning where turning to face the aisle leaves a clear path.
@@ -92,7 +105,9 @@ export function marketGuests(p, t, people, fast) {
     const base = ground(q.cx, q.cz) - 0.059
     people.place(p, q.x, q.z, t + q.id * 2.36, 9 + q.id * 5, q.angle, 0, {
       base,
-      role: q.id === 1 ? 'rest' : q.id % 2 ? 'listen' : 'chat',
+      role: q.turn ? 'listen' : 'rest',
+      atTable: 0.773,
+      exchange: q.turn?.(t),
       aboard: 'bench',
       shop: 413311 + q.id,
     })
