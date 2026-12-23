@@ -13,10 +13,13 @@ function opening(variant) {
   const rearSill = gt || utility ? (utility ? -0.516 : -0.764) : -0.91
   const paired = !utility && !gt
   const scale = 1 + (axleStation(variant) - 1.44) / 0.968
-  const hinge = front * scale - 0.039
+  // The fastback's lower shoulder turns in 54 mm earlier than the
+  // flank at the wheel arch. Recess the pair of pins on the same
+  // vertical line and advance the axis clear of the shut line.
+  const hinge = front * scale + (gt ? 0.036 : -0.039)
   const end = (paired ? post : back) * scale
   const span = hinge - end
-  const side = halfWidth(variant) - 0.091
+  const side = halfWidth(variant) - (gt ? 0.145 : variant === 7 ? 0.101 : 0.091)
   return { front, back, post, frontSill, rearSill, paired, hinge, end, span, side }
 }
 export const doors = Array.from({ length: 8 }, (_, i) => opening(i))
