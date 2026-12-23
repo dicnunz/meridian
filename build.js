@@ -45,7 +45,9 @@ const res = await build({
       + ',SQUALL_SOURCE=' + JSON.stringify(squall.outputFiles[0].text)
       + ',IGNITION_SOURCE=' + JSON.stringify(ignition.outputFiles[0].text) + ';',
   },
-  plugins: process.env.MERIDIAN_PROFILE ? [(await import('./tools/instrument.js')).instrument()] : [],
+  plugins: process.env.MERIDIAN_DRILL === '1'
+    ? [(await import('./tools/valley/calibrate.js')).calibrate()]
+    : process.env.MERIDIAN_PROFILE ? [(await import('./tools/instrument.js')).instrument()] : [],
   entryPoints: ['src/main.js'],
   bundle: true,
   write: false,

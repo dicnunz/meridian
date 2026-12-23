@@ -7,6 +7,7 @@ import { dryArcade } from './cays/crosshall.js'
 import { dripEdge } from './borough/gardens/umbrellas.js'
 import { trading } from './borough/stores/visit.js'
 import { discharges } from './lightning.js'
+import { soleContact } from './valley/contact.js'
 import { pavementRain } from './rainfall.js'
 import * as T from 'three'
 import { C, ground, smooth, rng } from './land.js'
@@ -17,6 +18,7 @@ import { shader, mesh, geo, uni, U } from './render.js'
 // length around X divides the full cylinder exactly.
 export function precipitation() {
   const painted = enamelWeather(U)
+  const footstep = soleContact()
   const splatter = pavementRain(),
     thunder = discharges()
   const count = 8616,
@@ -109,6 +111,7 @@ export function precipitation() {
     const height = ground(p.x, p.z)
     thunder(p, U.clock.value, weather === 5)
     U.rainLevel.value = p.rainLevel
+    footstep(p, fast)
     drops.visible = p.rainLevel > 0.001
     U.snowfall.value = smooth(345, 468, height)
     p.snowfall = U.snowfall.value

@@ -4,6 +4,8 @@ import { analog, clearSticks, radial } from '../controller.js'
 import { audio, toggle, holdAudio, snapSwitch } from '../sound.js'
 import { pointScope } from '../scope.js'
 import { facing } from './passages.js'
+import { lower } from './stride.js'
+import { canHike, faceTrail } from '../hiking.js'
 
 export const settings = { scale: 'auto', hour: 16.11, cycle: 3, weather: 0, fov: 63, lamp: false }
 const $ = (id) => document.getElementById(id)
@@ -113,6 +115,7 @@ function resume() {
 }
 function changeView() {
   if (p.scope) return pointScope(p, (p.scope.index + 1) % 3, settings.fov)
+  if (canHike(p)) return lower(p, p.hiker ?? faceTrail(p))
   if (p.mode === 'tractor') {
     const back = Math.cos(p.yaw - p.heading) < -0.2
     p.yaw = p.heading + (back ? 0 : Math.PI)

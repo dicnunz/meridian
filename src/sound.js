@@ -661,7 +661,7 @@ export function ambience(time, weather, day, ear = p) {
   passing.o.frequency.setTargetAtTime(96 + doppler, t, 0.086)
   gain(wheels, volume * 0.29, 0.09)
   wheels.b.frequency.setTargetAtTime(980 + 13 * doppler, t, 0.106)
-  if (p.mode === 'walk' && !p.belt && s > 0.37 && Math.abs(p.vy) < 0.5) {
+  if (p.mode === 'walk' && !p.belt && (s > 0.37 || p.contactStep?.landing) && Math.abs(p.vy) < 0.5) {
     const next = p.contactStep
     if (p.hiker) {
       if (next && next.serial === p.impact && next.serial !== impact) {

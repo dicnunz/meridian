@@ -25,8 +25,8 @@ for(let j=4;j<=88;j+=4){
 }
 approach.push([4.77,39.719],[4.779,32.947],[4.74,25.085],[4.679,19.246])
 export const marches={lap,desk,terrace,receiving,apron,approach}
-export async function walkTest(page,fast=false){
- const data=await page.evaluate(({shoreline:S,walks,fast})=>{
+export async function walkTest(page,fast=false,profiles=null){
+ const data=await page.evaluate(({shoreline:S,walks,fast,profiles})=>{
    const {p,keys,landAt,move,blocked}=check
    const results=[]
    const pt=()=>[p.x-S.x,p.z-S.z,p.y-S.y-1.72]
@@ -81,14 +81,14 @@ export async function walkTest(page,fast=false){
        delta:+delta.toFixed(4),grounded,ms:+elapsed.toFixed(2),log}
    }
    for(const [name,route] of Object.entries(walks)){
-     for(const [dt,boost,back,order] of (fast?[[1/60,0,0,0]]:[
-       [1/60,0,0,0],[1/60,0,1,1],[1/35,1,0,1],[1/90,1,0,0],[1/24,0,0,0],[1/144,0,0,1]])){
+     for(const [dt,boost,back,order] of (profiles|| (fast?[[1/60,0,0,0]]:[
+       [1/60,0,0,0],[1/60,0,1,1],[1/35,1,0,1],[1/90,1,0,0],[1/24,0,0,0],[1/144,0,0,1]]))){
        results.push(travel(name+'-'+Math.round(1/dt)+(boost?'-run':'')+(back?'-back':'')+(order?'-return':''),
          order?[...route].reverse():route,dt,boost,back))
      }
    }
    return results
- },{shoreline,walks:marches,fast})
+ },{shoreline,walks:marches,fast,profiles})
  const failures=data.filter(x=>!x.ok)
  console.log('walk',data.length-failures.length,'of',data.length,'frames',data.reduce((v,c)=>v+c.frames,0))
  if(failures.length)console.log(JSON.stringify(failures.slice(0,4)))

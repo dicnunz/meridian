@@ -4,6 +4,7 @@
 // number of cells around the circumference. All products used for the
 // event phase are multiples of a power-of-two fraction.
 import {C} from '../land.js'
+import {wetTrail} from './footWave.js'
 const {imul,floor,abs,max,min,fround}=Math
 export const around=229376, spacing=C/around
 export function seedDrop(i,j){
@@ -104,7 +105,7 @@ vec3 sprayCell(ivec2 tile){
 }
 // The deep central cavity dies before the travelling wave reaches its
 // largest radius. A reversed, weaker depression trails the bright crest.
-vec3 raindropRing(vec2 p,float d){
+vec3 stormRing(vec2 p,float d){
   if(rainAir.x<.001||d>27.||eye.y>421.)return vec3(.0);
   ivec2 i=ivec2(floor(p/hitSpan));
   vec3 seed=sprayCell(i);
@@ -124,5 +125,9 @@ vec3 raindropRing(vec2 p,float d){
   float gate=event.y*(1.-smoothstep(.013,.391,age))*(1.-smoothstep(8.,27.,d));
   float reflectance=.146*core+.043*trailing;
   return vec3(dx*(shoulder/max(.004,radius)),reflectance)*gate;
+}
+${wetTrail}
+vec3 raindropRing(vec2 p,float d){
+  return stormRing(p,d)+soleWaves(p,d);
 }
 `

@@ -215,7 +215,7 @@ export function soleSample(material, variant = 0) {
 export function shoeSound(ctx, destination) {
   const cache = new Map()
   let serial = 0
-  return (t, event, interior = false) => {
+  function step(t, event, interior = false, catchFoot = false) {
     const material = (event.groundType === 'road' || event.groundType === 'tile') && event.wet > 0.12 ? 'wet' : event.groundType
     serial++
     const index = (serial * 3 + Math.floor(serial / 3) + Math.floor(serial / 9)) % 7
@@ -232,8 +232,10 @@ export function shoeSound(ctx, destination) {
       ear = ctx.createStereoPanner()
     source.buffer = buffer
     source.playbackRate.value = 0.889 + Math.min(8, event.speed) * 0.033 + 0.029 * Math.sin(serial * 18.64)
-    ear.pan.value = event.side * (interior ? 0.103 : 0.149)
+    if (event.landing) source.playbackRate.value *= catchFoot ? .817 : .939
+    ear.pan.value = event.side * (interior ? 0.103 : 0.149) * (catchFoot ? -1 : 1)
     gain.gain.value = (interior ? 0.612 : 1) * (0.469 + event.impulse * 0.671) * (0.979 + 0.063 * Math.sin((serial * 41) % 197))
+    if (catchFoot) gain.gain.value *= .518
     source.connect(gain)
     gain.connect(ear)
     ear.connect(destination)
@@ -243,5 +245,7 @@ export function shoeSound(ctx, destination) {
       ear.disconnect()
     }
     source.start(t)
+    if (event.landing && !catchFoot) step(t + .083 - .041 * event.landing, event, interior, true)
   }
+  return step
 }

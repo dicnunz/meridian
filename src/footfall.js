@@ -1,3 +1,5 @@
+import {disturb,clearScatter} from './valley/grains.js'
+import {floor as footPlane} from './land.js'
 import {worksSole,hallFlags,displaceWater} from './works/tread.js'
 import { driveMaterial, ribbonPaving } from './ribbon/survey.js'
 import { civicTread } from './downtown/promenade.js'
@@ -32,6 +34,7 @@ const footprints = []
 const lifespan = [0, 294, 128, 99, 18, 23, 17, 21]
 let previous = -1
 export function erasePrints() {
+  clearScatter()
   footprints.length = 0
   previous = -1
 }
@@ -85,7 +88,7 @@ export function treadAt(p, x, z, tyre = false) {
   return woods(x, z) > 0.641 ? 'leaves' : 'grass'
 }
 
-export function tread(p, side, back, across, speed) {
+export function tread(p, side, back, across, speed, landing = 0) {
   const pose = p.hiker,
     heading = pose.heading
   const f = sin(heading),
@@ -142,11 +145,13 @@ export function tread(p, side, back, across, speed) {
     kind,
     groundType,
     wet,
-    impulse: clamp(0.42 + speed / 11, 0.39, 1),
+    landing,
+    impulse: clamp(0.42 + speed / 11 + .269 * landing - .249 * (pose.fold || 0), 0.18, 1),
     serial: p.impact,
     deposit: kind === 7 ? Math.exp(-p.soleWet.length * 0.206) : 1,
   }
   p.contactStep = impact
+  if (!polished && !p.sheltered && !grate && !p.deck) disturb(impact,p.y-1.72,footPlane)
   // Elevated interior floors use the appropriate sound only. Do not
   // project shoe marks through a roof onto the street below it.
   if (!kind || (kind !== 7 && (p.sheltered || ground(x, z) < -0.02 || abs(ground(x, z) + 1.72 - p.y) > 0.596))) return

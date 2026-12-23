@@ -28,6 +28,7 @@ import { architecturalGlass, architecturalSkin, stencil, windowHaze } from './pr
 import { pathAtlas } from './alder.js'
 import { waterSurface } from './swell.js'
 import { temperatureInversion, bridgeLamp, inversionNoise } from './afterdark.js'
+import { wetReach } from './valley/footWave.js'
 import { imprintCount } from './footfall.js'
 import { streetReflections } from './reflection.js'
 import { cityFinish } from './cityFinish.js'
@@ -137,6 +138,9 @@ uni('clock', 0)
 uni('civicHour', 0)
 uni('shoeBox', new T.Vector4())
 uni('shoeCount', 0)
+uni('wakeCount', 0)
+uni('heelMark', new Float32Array(wetReach * 4))
+uni('toeMark', new Float32Array(wetReach * 4))
 uni('walker', new T.Vector4())
 uni(
   'shoeData',

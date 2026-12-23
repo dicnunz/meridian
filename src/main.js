@@ -574,6 +574,13 @@ async function init() {
         plants(p, fast)
         U.eye.value.set(p.x, p.y + p.bob, p.z)
       }
+      if (manual === undefined && !carStep && p.mode === 'walk' && p.hiker && !p.footView && !p.scope) {
+        const { sway = 0, bank = 0, nod = 0 } = p.hiker
+        const weight = 1 / Math.max(1, p.zoom || 1)
+        U.eye.value.x += weight * sway * Math.cos(p.yaw)
+        U.eye.value.z += weight * sway * Math.sin(p.yaw)
+        camera.rotation.set(p.pitch + weight * nod, -p.yaw, p.roll + weight * bank, 'YXZ')
+      }
       explorer(p, clock, manual !== undefined)
       station(p, clock, fast, settings)
       streets(p, clock, fast, settings)

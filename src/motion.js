@@ -55,7 +55,9 @@ import { roadsideBarrier } from './fences.js'
 import { assist } from './shoulder.js'
 import { animateFeet } from './pedals.js'
 import { pedal, leaveCycle } from './cycle.js'
-import { advanceHiker, canHike } from './hiking.js'
+import { advanceHiker, canHike, faceTrail } from './hiking.js'
+import { pace, spring, eyeMotion } from './valley/stride.js'
+import { glide, sill } from './valley/slide.js'
 import { chassis } from './powertrain.js'
 import { recenter } from './follow.js'
 import { steerExplorer, changePath } from './orbit.js'
@@ -228,6 +230,7 @@ export function settle() {
 export function landAt(x, z, ang = 0, pitch = 0.04, alt = 0) {
   releaseView()
   p.trial?.retire()
+  p.contactStep = null
   leaveCoach(p)
   trading()?.shut()
   p.shopUntil = 0
@@ -518,7 +521,18 @@ export function look(dx, dy) {
 function driveBlock(x, y, z, r) {
   return blocked(wrap(x), y, z, r, false, true)
 }
+function clearOnFoot(x, z) {
+  return p.deck ? onDeck(p.deck, wrap(x), z, p.y) : !blocked(wrap(x), p.y, z, .28)
+}
 export function move(dt) {
+  if (!(dt > 0)) return
+  // A low display rate or a batched control edge can span more than
+  // one stair. Resolve those contacts in order with the same controls.
+  if (dt > .023 && canHike(p) && !p.carStep) {
+    const count = Math.ceil(dt / .015)
+    for (let i = 0; i < count; i++) move(dt / count)
+    return
+  }
   p.now += dt
   localTraffic.observe(p)
   branchFleet.observe(p)
@@ -590,6 +604,8 @@ export function move(dt) {
   let drive = p.mode === 'drive',
     fly = p.mode === 'fly'
   if (!p.cruise?.passenger && (s || f || rise || brake)) p.cruise = null
+  const hiking = !p.cruise && canHike(p) ? (p.hiker ?? faceTrail(p)) : null
+  let landing = 0
   let vx = 0,
     vz = 0
   if (drive && !p.cruise) {
@@ -658,6 +674,10 @@ export function move(dt) {
     animateFeet(p, f, dt)
     if (!p.cruise?.passenger) recenter(p, dt)
     p.roll = mix(p.roll, steer * p.v * 0.0016 * profile[3], 1 - Math.exp(-dt * 5))
+  } else if (hiking) {
+    pace(p, hiking, f, s, boost, down('ControlLeft', 'ControlRight'), rise > 0, dt)
+    vx = hiking.dx / dt
+    vz = hiking.dz / dt
   } else {
     let speed = fly
       ? (p.cruise?.speed ?? p.flySpeed * (boost ? 7.5 : 1))
@@ -718,6 +738,7 @@ export function move(dt) {
   }
   let r = drive ? 1 : 0.28
   if (drive && !p.cruise && p.dynamics) advanceGround(p, dt, driveBlock, roadStep)
+  else if (hiking) glide(p, hiking, wrap(x - p.x), z - p.z, clearOnFoot, wrap)
   else {
     if (p.deck ? onDeck(p.deck, x, p.z, p.y) : fly || p.cruise || !blocked(x, p.y, p.z, r)) p.x = x
     else if (drive) p.v *= 0.1
@@ -758,10 +779,22 @@ export function move(dt) {
       p.y - low < 0.208
     )
       p.y = low
-    if (!drive && !p.wet && rise > 0 && p.y <= low + 0.03 && p.vy <= 0)
-      p.vy = orbital ? 2.24 : high ? 3.32 : 5.1
-    p.vy -= dt * (high ? (9.81 * (R - p.y)) / R : 12.7)
-    p.y += dt * p.vy
+    if (hiking && !p.wet) {
+      if (spring(p, hiking, low)) p.vy = 4.495
+      const gravity = 9.81 * (R - p.y) / R
+      p.y += dt * (p.vy - dt * gravity * .5)
+      p.vy -= dt * gravity
+      if (p.vy < 0 && !p.deck && (hiking.perched || fromY > low + .018)) {
+        const support = sill(p, hiking, fromY, Math.max(p.y, low), blocked)
+        if (hiking.perched) low = Math.max(low, support)
+      }
+      if (p.y <= low) landing = -p.vy
+    } else {
+      if (!drive && !p.wet && rise > 0 && p.y <= low + 0.03 && p.vy <= 0)
+        p.vy = orbital ? 2.24 : high ? 3.32 : 5.1
+      p.vy -= dt * (high ? (9.81 * (R - p.y)) / R : 12.7)
+      p.y += dt * p.vy
+    }
     if (p.y <= low || drive || p.wet) {
       p.y = low
       p.vy = 0
@@ -777,20 +810,20 @@ export function move(dt) {
     }
   }
   if (store && p.vy > 0) avoidLintel(store.r, p)
-  if (!fly && !drive) advanceHiker(p, fromX, fromZ, dt)
+  if (!fly && !drive) advanceHiker(p, fromX, fromZ, dt, landing)
   if (p.trial) tickClock(p, dt)
   p.dist += Math.abs(p.v) * dt
   if (!fly && !drive) {
+    const amount = stepAmount(controls.steps)
     if (p.hiker) {
-      const h = p.hiker
-      const amp = 0.014 + 0.021 * clamp((h.speed - 1.3) / 3)
-      p.bob = -Math.cos((h.gait - 0.038) * Math.PI * 4) * amp * clamp(h.speed / 1.52) * (1 - h.air)
+      const ds = Math.hypot(wrap(p.x - fromX), p.z - fromZ)
+      const slope = grounded && !p.vy && ds > .002 ? clamp((p.y - fromY) / ds, -.55, .55) : 0
+      p.bob = eyeMotion(p, p.hiker, slope, dt, amount)
     } else
       p.bob =
         orbital && (p.belt || p.y > helios.top + 1.76)
           ? 0
-          : Math.sin(p.dist * 3.54) * 0.035 * clamp(p.v / 3)
-    p.bob *= stepAmount(controls.steps)
+          : Math.sin(p.dist * 3.54) * 0.035 * clamp(p.v / 3) * amount
     p.bob += stepMotion(
       p,
       grounded && p.vy === 0 && (!p.deck || p.deck.suite) && !p.wet ? p.y - fromY : 0,
