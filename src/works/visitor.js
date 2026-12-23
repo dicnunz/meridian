@@ -64,6 +64,14 @@ export function visitor(u,local,origin){
     wardrobe.add(mesh)
     return mesh
   }
+  // The public rig already exists when the local scene is surveyed.
+  // Compile the shared depth/colour program without changing its pose,
+  // showing the wardrobe or marking a footprint.
+  function prepare(actor,sun){
+    if(!actor?.visible||actor.position.distanceToSquared(origin)>=70*70)return
+    if(!body)body=model(actor.geometry,0)
+    sun.set(body.material,actor.geometry)
+  }
   function update(actor,field){
     present=!!actor?.visible&&actor.position.distanceToSquared(origin)<70*70
     foot[15]=0
@@ -104,5 +112,5 @@ export function visitor(u,local,origin){
     try { renderer.render(local,camera) }
     finally { wardrobe.visible=false }
   }
-  return {stats,update,render}
+  return {stats,update,render,prepare}
 }

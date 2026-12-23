@@ -2,11 +2,13 @@ import assert from 'node:assert/strict'
 import {
   bindScene,
   visiblePrograms,
+  incomingPrograms,
   framePresented,
   shadowPrograms,
   gatherEye,
 } from '../../src/firstLight.js'
-import { Mesh, Scene, BufferGeometry, InstancedBufferGeometry, ShaderMaterial } from 'three'
+import { omitEmpty } from '../../src/emptyBatches.js'
+import { Mesh, Scene, BufferGeometry, InstancedBufferGeometry, ShaderMaterial, PerspectiveCamera } from 'three'
 
 const scene = new Scene()
 const fixture = (mask, visible, fixed, count, caster = true) => {
@@ -46,6 +48,16 @@ assert.deepEqual([...after.sun.keys()], [a.caster, b.caster, c])
 tree.visible = true
 tree.geometry.instanceCount = 0
 assert.deepEqual([...gatherEye(scene, new Map()).keys()], [b])
+tree.userData.primeTransient = true
+const lit = incomingPrograms(scene)
+const camera = new PerspectiveCamera()
+omitEmpty(scene, { value: true })
+scene.onBeforeRender(null, scene, camera, null)
+assert.equal(tree.visible, false)
+assert.deepEqual([...visiblePrograms(scene, false, saved, null, lit).view.keys()], [a, b])
+assert.deepEqual([...incomingPrograms(scene).keys()], [])
+scene.onAfterRender(null, scene, camera)
+assert.equal(tree.visible, true)
 tree.geometry.instanceCount = 1
 const mirror = gatherEye(scene, saved)
 assert.equal(mirror.get(a), tree.geometry)

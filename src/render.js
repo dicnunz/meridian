@@ -11,7 +11,7 @@ import {seesWater} from './valley/lakes.js'
 import { deckBottom, trimMirror } from './mirrorGate.js'
 import { texturePlan, decodeMaps, fitMap } from './texturePlan.js'
 import { shaderLibrary } from './shaderLibrary.js'
-import { visiblePrograms, shadowPrograms, gatherEye, queuePrograms, preflight } from './firstLight.js'
+import { visiblePrograms, shadowPrograms, gatherEye, incomingPrograms, queuePrograms, preflight } from './firstLight.js'
 import { beamProfile } from './valley/lowBeam.js'
 import { lampUniforms, reflectors } from './valley/projection.js'
 import { dippedLights } from './dipped.js'
@@ -599,10 +599,11 @@ export function firstView(fast, data = null) {
   scene.userData.valley?.prepare(sun)
   scene.userData.pumphouse?.prepare(sun)
   if (!fast) planar(null, null, sun)
+  const incoming = incomingPrograms(scene)
   if (U.instanceCull.value) instanceView.select(frustum, U.eye.value, 0, cityScreen(U))
   try {
     scene.onBeforeRender(renderer, scene, camera, null)
-    return { ...visiblePrograms(scene, fast, sun, data), fast }
+    return { ...visiblePrograms(scene, fast, sun, data, incoming), fast }
   } finally {
     scene.onAfterRender(renderer, scene, camera)
     instanceView.restore()

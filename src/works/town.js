@@ -202,6 +202,9 @@ function spawn(parts,u,plan,water){
  beadMat.uniforms=beadMat.economy.uniforms=siteUniforms
  const drops=mesh(beads.geometry,beadMat,1.978)
  drops.name='Waterworks drops'
+ // Condensation is evaluated at draw time, after the first-view survey.
+ // Resolve both depth variants before any real triangles are in flight.
+ drops.userData.primeTransient=true
  drops.userData.bays=eye=>{
    drops.layers.mask=1
    drops.visible=!U.mirroring.value&&Math.abs(eye.x-shoreline.x)<32&&Math.abs(eye.z-shoreline.z)<44&&eye.y<30
@@ -300,6 +303,7 @@ function spawn(parts,u,plan,water){
    if(distance>223)return
    const {x,y,z}=closePose
    if(x> -18.345&&x<13.6&&Math.abs(z)<31.47&&y<16.)fog.prepare(sun)
+   escort.prepare(scene.userData.explorer,sun)
    const reflect=distance<64&&y>-.12&&canReflect(camera,closePose,true)
    // The workroom and the window trees share a local reflection scene.
    // Their camera has its own depth convention. Use the actual local

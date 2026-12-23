@@ -31,8 +31,19 @@ export function gatherEye(scene, view, data) {
   }
   return view
 }
-export function visiblePrograms(scene, fast, sun = shadowPrograms(scene, fast), data) {
-  return { view: gatherEye(scene, new Map(), data), sun }
+// The normal pass removes empty batches before gatherEye. Survey
+// transient emitters while the camera's masks are still intact. A drop
+// or a breath can start between this survey and the first draw.
+export function incomingPrograms(scene) {
+  const view = new Map()
+  for (const o of scene.children) {
+    if (o.userData.primeTransient && o.visible && o.layers.isEnabled(0))
+      view.set(o.material, o.geometry)
+  }
+  return view
+}
+export function visiblePrograms(scene, fast, sun = shadowPrograms(scene, fast), data, view = new Map()) {
+  return { view: gatherEye(scene, view, data), sun }
 }
 
 // Keep the real world attached to its scene. Compile a one-object sample
