@@ -32,7 +32,13 @@ export function parcelLight(parts,size=atlasSize,density=defaultDensity,strict=t
    const ny=data[k+4]
    const normalAxis=Math.abs(data[k+4])>.812
    let scale=density*square
-   if(y<-.817)scale*=.237
+   // Below the lip of the old quay most stonework is in the lake.
+   // The new curved footbridge is walkable all the way down. Retain
+   // tile resolution for the tops of its tapered planks at both ends.
+   if(part.name==='gangway'){
+     if(y< -2.11)scale*=.237
+     else if(ny>.947&&chart[i*2]>1.84)scale=density*densityByRun.tiles
+   }else if(y<-.817)scale*=.237
    if(y>9.78&&part.name!=='roof')scale*=.613
    if(y>11.18&&normalAxis&&ny>0.)scale*=.493
    if(part.name==='tiles'&&(ny<.81||y<-.014))scale*=.081

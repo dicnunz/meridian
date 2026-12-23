@@ -3,8 +3,9 @@
 // bilinear. Verify against the actual height map in valley/forecourt.
 import {apron} from './bounds.js'
 const {west,east,bottom}=apron
-const westLip=.15502107338187138,eastLip=-.45274870264034733
-const split=7.019423636569236,low=-.489659
+const westLip=.15502107338187138,eastLip=-.44540151127457545
+export const split=7.019423636569236
+const low=-.489659
 export const endLine=50.43
 export function rampElevation(x,z){
  const h=x<split?westLip+(low-westLip)*(x-west)/(split-west):

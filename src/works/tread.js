@@ -1,3 +1,4 @@
+import {footway} from './pierWay.js'
 import {shoreline as O,apron as A,width,length,tail} from './bounds.js'
 import {gallery as G,annex as W} from './walkways.js'
 import {bySiding,roadEnd} from './approach.js'
@@ -12,7 +13,8 @@ export function worksSole(wx,wy,wz){
    if(wz<roadEnd&&x>A.west&&x<A.east)return 'tile'
    return bySiding(wx,wz)?'road':bySiding(wx,wz,.592)?'gravel':null
  }
- if(x<A.west||x>A.east)return null
+ if(x>A.east)return footway(x,z)!=null?'wood':null
+ if(x<A.west)return null
  const high=wy>O.y+4.493
  if(high&&x>G.west&&x<G.east&&Math.abs(z)<G.end)return 'steel'
  if(!high&&x<W.east&&x>W.west&&z>W.partition&&z<W.end)return 'wood'

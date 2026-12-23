@@ -18,6 +18,7 @@ import {shop} from './shop.js'
 import {access} from './bridge.js'
 import {benches} from './furniture.js'
 import {gantry} from './gantry.js'
+import {slip} from './catwalk.js'
 import {rails} from './rails.js'
 import {growth} from './growth.js'
 import {plumb} from './delivery.js'
@@ -48,6 +49,7 @@ export function construct(){
  typography(g)
  circuits(g)
  rails(g)
+ slip(g)
  lodge(g)
  civic(g)
  stores(g)

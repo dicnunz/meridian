@@ -11,7 +11,7 @@ import {chooseSet} from './locker.js'
 const fittings=new Set(['conductors','maintenance','troubleLight','watchOffice','changing','restore','toolRack','twill','drill','switchgear','lockers','electrics','delivery','instruments',
   'windfallSouth','windfallNorth','lighting','dropCord','raceScreens','workshop','repairLine','toolSteel','unloading','stores','wiping','steps','fenders',
   'entrance','gullies','strainers','screen','porte','dispatch','pipework','consignment','dressing',
-  'jetty','landing','wrap','ironheads','northWall'])
+  'jetty','gangway','landing','wrap','ironheads','northWall'])
 export function closeSun(u,scene,objects,depth,size){
  const extent=3.15,grid=2*extent/Math.max(1,size)
  const bias=new T.Matrix4().makeScale(.5,.5,.5).setPosition(.5,.5,.5)

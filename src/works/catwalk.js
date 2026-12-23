@@ -257,7 +257,7 @@ function lamp(g, p) {
   )
 }
 export function slip(g) {
-  g.batch('gangway', { sampling: 0.581 }, () => {
+  g.batch('gangway', { sampling: 0.794 }, () => {
     deck(g)
     beneath(g)
     flank(g, -1)

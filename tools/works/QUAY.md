@@ -34,7 +34,7 @@ The overlap test checks visible faces at the selected poses. The clearance test 
 
 The service entrance, loading bay and doors to the engine floor are on fixed survey marks. The workbench, lower shelf, sill and hanging rail use the same reference. The drill body comes from the packed stock. Its plug sits partway up the wall, so the bench carries a raised power socket at that height. The fit test samples the actual three pins from the unpacked model.
 
-A wire cage over the pattern trolley surrounds a 79 mm source. It is one of 67 lights in the indirect solve. Glossy surfaces see an area light at that same point, and the volume integrates its intensity over the beam segment. The noticeboard curves are part of the light solve. Check the decoded lamp bank over the curled sheets after a bake.
+A wire cage over the pattern trolley surrounds a 79 mm source. It is one of 71 lights in the indirect solve. Glossy surfaces see an area light at that same point, and the volume integrates its intensity over the beam segment. The noticeboard curves are part of the light solve. Check the decoded lamp bank over the curled sheets after a bake.
 
 ```sh
 node tools/valley/shopFit.js
@@ -47,6 +47,25 @@ The browser checks for the switchboard and working clearances can run in the sam
 ```json
 {"audit":"feederCycle","out":"panelB","frozen":true}
 {"audit":"benchProof","out":"shopA","frozen":true}
+```
+
+## East gate
+
+The sliding fit between the end posts at the east apron and the west face of Haven Pier follows a double bend. `pierWay.js` supplies the rail, foot and boat contacts. The bridge drops 1.919 m across a horizontal span of 17.68 m. Each of twelve panels carries eight tapered boards. Every board top receives floor chart density, even at the water end where most surfaces would be submerged. The four bronze guards enclose live light sources in the indirect solve.
+
+Use `node tools/works/lamplight.js` to check the brightness of the deck under each guard against the midway span in the final compressed bank. The service ramp across the other apron follows the same split as the terrain survey. Check its interpolation along both possible diagonals of each slab.
+
+```sh
+node tools/valley/forecourt.js "$SURVEY"
+node tools/valley/slipKeys.js
+node tools/valley/slipTrial.js
+node tools/valley/fromDoor.js
+```
+
+The slip tests check player support at walk and run speeds on the way to the pier. The Studio audit records the same path from inside the engine hall and follows the passage to the helm and onto the lake.
+
+```json
+{"audit":"slipRoute","out":"east","full":true,"frozen":true}
 ```
 
 ## Rebuilding after changes

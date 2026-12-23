@@ -1,6 +1,6 @@
 import {apron} from './bounds.js'
 import {Y,plus,pseudo} from './casting.js'
-import {rampElevation as height,endLine,sideBollards} from './slope.js'
+import {rampElevation as height,split,endLine,sideBollards} from './slope.js'
 import {M,colour,tone} from './material.js'
 const iron=colour(M.coal,0x1b211f)
 const rim=colour(M.zinc,0x706d58)
@@ -9,12 +9,17 @@ const calcite=colour(M.keystone,0xbcae95)
 const lane=M.floor
 export function slab(g){
  const {west,east,bottom}=apron
- const columns=38
+ // A grid line in the elevation survey runs just east of the gate.
+ // Keep a full joint on it so the rendered slab has the same drainage
+ // channel as the tread, even at the maximum change of sidefall.
+ const columns=38,rows=8
+ const seam=Math.round(columns*(split-west)/(east-west))
+ const section=i=>i<seam?west+(split-west)*i/seam:split+(east-split)*(i-seam)/(columns-seam)
  const q=(x,z)=>[x,height(x,z),z]
  for(let i=0;i<columns;i++){
-   const a=west+(east-west)*i/columns,b=west+(east-west)*(i+1)/columns
-   for(let j=0;j<6;j++){
-     const z=bottom+j*(endLine-bottom)/6,t=bottom+(j+1)*(endLine-bottom)/6
+   const a=section(i),b=section(i+1)
+   for(let j=0;j<rows;j++){
+     const z=bottom+j*(endLine-bottom)/rows,t=bottom+(j+1)*(endLine-bottom)/rows
      g.face(q(a,z),q(a,t),q(b,t),q(b,z),lane)
    }
    g.face(q(a,bottom),q(b,bottom),[b,-.065,bottom],[a,-.065,bottom],iron)

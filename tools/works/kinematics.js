@@ -3,11 +3,12 @@
 import {trunnion,swing,armature} from '../../src/works/ventPlan.js'
 import assert from 'node:assert/strict'
 import {handwheel,closedSet} from '../../src/works/admission.js'
-import {bearings} from '../../src/works/bounds.js'
+import {bearings,worksPoint} from '../../src/works/bounds.js'
+import {pumpBlocks} from '../../src/works/yardstick.js'
 import {ventAngle,ventX,ventY,ventR,rates,crankAt,shaftHeight,throwRadius,rodLength} from '../../src/works/crank.js'
 import {construct} from '../../src/works/design.js'
 import {stride} from '../../src/works/casting.js'
-let tracks=0,verts=0
+let tracks=0,verts=0,clearances=0
 for (let n=0;n<bearings.length;n++){
  for(let j=0;j<2;j++){
   let upper=-Infinity,lower=Infinity
@@ -59,6 +60,15 @@ for(const g of construct()){
      assert(m>=0&&m<4&&m!==closedSet)
      const radius=Math.hypot(a[k]-handwheel.x[m],a[k+1]-handwheel.y)
      assert(radius<.157&&Math.abs(a[k+2]-a[k+13]-handwheel.z)<.091)
+     // The two extrema of the radial projection cover all yaw positions
+     // of each vertex about the spindle. Use a point at torso height,
+     // and a player-sized capsule grazing the most exposed knurling.
+     for(const side of [-1,1]){
+       const [x,y,z]=worksPoint(handwheel.x[m]+side*radius,1.72,a[k+2])
+       assert(pumpBlocks(x,y,z,0),'exposed crank at '+[m,radius,a[k+2]])
+       assert(pumpBlocks(x,y,z+.28,.28),'walk through grip')
+       clearances+=2
+     }
      verts++
      continue
    }
@@ -83,3 +93,13 @@ for(const g of construct()){
  }
 }
 console.log('Constrained positions',tracks,'animated vertices',verts)
+
+for(const [i,bay] of bearings.entries()){
+ const [x,y,z]=worksPoint(handwheel.x[i],1.72,bay+handwheel.z)
+ for(const r of [.234,.28,.31]){
+   assert(!pumpBlocks(x,y,z+r+.097,r),'blocked before reaching the crank')
+   assert.equal(pumpBlocks(x,y,z+r+.089,r),i!==closedSet,'swept tip')
+ }
+}
+assert(clearances>1000)
+console.log('Crank clearance checks',clearances)

@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {setHeightMap,ground,floor} from '../../src/land.js'
-import {rampElevation,endLine} from '../../src/works/slope.js'
-import {shoreline as E} from '../../src/works/bounds.js'
+import {slab} from '../../src/works/ramp.js'
+import {rampElevation,endLine,split} from '../../src/works/slope.js'
+import {apron,shoreline as E} from '../../src/works/bounds.js'
 import {suspension,border,cable} from '../../src/works/verges.js'
 import {cabinet,poles,markerPosts,roadside,rails,signs} from '../../src/works/paddock.js'
 import {factoryWay} from '../../src/works/approach.js'
@@ -12,11 +13,27 @@ import {turnpike,roadPiers,sidePiers,openWings,gateZ} from '../../src/works/gate
 setHeightMap(readFileSync(process.argv[2]||'/tmp/heights'))
 const height=(x,z)=>ground(E.x+x,E.z+z)-E.y
 const surfaces=(x,z)=>floor(E.x+x,E.z+z)-E.y
-for(let x=-20.399;x<15.609;x+=.0073){
+for(let x=apron.west+.001;x<apron.east;x+=.0073){
  const expected=height(x,endLine)+.053
  assert(Math.abs(rampElevation(x,endLine)-expected)<1e-6)
  for(let z=40.37;z<50.43;z+=.429)assert(Math.abs(surfaces(x,z)-rampElevation(x,z))<1e-6)
 }
+// Check the two possible diagonal interpolants at each patch centre.
+let error=0,patches=0,ends=0
+slab({face(a,b,c,d){
+ if(a[0]===c[0]||a[2]===c[2])return
+ assert(a[0]>=split-1e-9||c[0]<=split+1e-9)
+ const x=(a[0]+c[0])*.5,z=(a[2]+c[2])*.5
+ const mid=surfaces(x,z)
+ error=Math.max(error,Math.abs(mid-(a[1]+c[1])*.5),Math.abs(mid-(b[1]+d[1])*.5))
+ if(Math.abs(c[2]-endLine)<1e-8){
+    ends++
+    assert(Math.abs((b[1]+c[1])*.5-height(x,endLine)-.053)<1e-6)
+ }
+ patches++
+}})
+assert(patches>200&&ends>30&&error<.00081)
+console.log('ramp',patches,ends,'max diagonal error in mm',error*1000)
 const spans=suspension(height)
 const g=new Casting()
 border(g,height)
@@ -71,5 +88,5 @@ for(let d=-3.695;d<3.71;d+=.137)for(let z=26.96;z<51;z+=.118){
  clear++
 }
 for(let x of [...roadPiers,...sidePiers])assert(hit(x,gateZ,.298))
-for(let a of openWings)assert(hit(a.x,a.z-a.span+.01,.298))
+for(let a of openWings)assert(hit(a.x+a.c*(a.span-.01),a.z-a.s*(a.span-.01),.298))
 console.log('structure contacts tested',blocks+6,'unobstructed through lane',clear)

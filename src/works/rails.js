@@ -4,6 +4,7 @@ import {belt} from './preserver.js'
 import {M,tone,colour} from './material.js'
 import {PI,TAU,X,Y,Z,norm,sub,add,cross,blend,plus,mul,mag} from './casting.js'
 import {tube,nut} from './fittings.js'
+import {gateN,gateS} from './pierWay.js'
 import {tail,apron} from './paving.js'
 import {length as L,bearings} from './bounds.js'
 import {delivery} from './delivery.js'
@@ -135,9 +136,9 @@ function screens(g){
 }
 function quay(g){
  const x=apron.east,z=apron.top
- for(let t of [apron.west,apron.east]){
-   safety(g,[t,.008,z+.198],[t,.008,apron.bottom-.221],1.095,true)
- }
+ safety(g,[apron.west,.008,z+.198],[apron.west,.008,apron.bottom-.221],1.095,true)
+ safety(g,[x,.008,z+.198],[x,.008,gateN],1.095,true)
+ safety(g,[x,.008,gateS],[x,.008,apron.bottom-.221],1.095,true)
  safety(g,[apron.west+.198,.012,z],[x-.198,.012,z],1.095,true)
  belt(g,11.72,.672,z+.123,0,1,.123)
  belt(g,x-.134,.693,-12.694,-PI*.5,2,.134)

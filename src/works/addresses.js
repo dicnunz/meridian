@@ -1,4 +1,5 @@
 import {hoists} from './dockplan.js'
+import {bridgePosts} from './pierWay.js'
 import {lightPosts} from './gateplan.js'
 import {bayLength,bearings,tail,gantryPosition} from './bounds.js'
 import {delivery} from './delivery.js'
@@ -58,6 +59,7 @@ for(const [x,y,z] of lightPosts)add('beacon',x,y,z,.209,5.679,.216)
 // Portable caged lamp hanging over the pattern trolley. The glass,
 // shadow casting wire guard, baked light and lobe have one origin.
 export const trouble=add('trouble',-16,2.235,-12.946,.079,3.628,.328,'gold')
+for(const p of bridgePosts)add('slip',...p,.138,1.817,.331)
 export const lampGas={
  gold:[1,.531,.216],
  soft:[1,.734,.411],

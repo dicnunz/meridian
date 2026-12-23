@@ -6,7 +6,8 @@ import {statSync,existsSync,readFileSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {execFileSync} from 'node:child_process'
-import {shoreline,loft} from '../../src/works/bounds.js'
+import {shoreline,apron,loft} from '../../src/works/bounds.js'
+import {westLip,eastLip,gateN,footway} from '../../src/works/pierWay.js'
 import {footLevel} from '../../src/works/walkways.js'
 import {pumpBlocks} from '../../src/works/yardstick.js'
 import assert from 'node:assert/strict'
@@ -20,7 +21,7 @@ const groups=kit.flatMap(([name,list])=>list.map((a,i)=>[name+'-'+a[0]+i,[a]]))
 const models=rooms.concat(stockRoom(stock,groups))
 const points=[]
 const step=+(process.argv[2]||.117)
-for(let z=-31.772;z<40.22;z+=step)for(let x=-20.321;x<15.611;x+=step){
+for(let z=-31.772;z<40.22;z+=step)for(let x=-20.321;x<apron.east;x+=step){
  const walk=[footLevel(x,z,1.72)],top=footLevel(x,z,loft+1.72)
  if(top>0&&top!==walk[0])walk.push(top)
  for(let y of walk){
@@ -28,6 +29,17 @@ for(let z=-31.772;z<40.22;z+=step)for(let x=-20.321;x<15.611;x+=step){
    if(ok)points.push(x,y,z)
  }
 }
+// Walk the actual curved, graded plank surfaces. A wider rectangular
+// mask would place test bodies in the lake beyond the rail.
+let deckSamples=0
+for(let x=westLip;x<eastLip;x+=step)for(let z=gateN;z<2.414;z+=step){
+ const y=footway(x,z)
+ if(y===null||pumpBlocks(shoreline.x+x,shoreline.y+y+1.72,shoreline.z+z,.28))continue
+ points.push(x,y,z)
+ deckSamples++
+}
+console.log('gangway standing points',deckSamples)
+assert(deckSamples*step*step>28)
 const n=points.length/3
 const data=[Buffer.from(new Uint32Array([models.length,n]).buffer)]
 for(const m of models){

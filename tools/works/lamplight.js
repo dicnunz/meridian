@@ -118,3 +118,49 @@ for(let i=0;i<keyCase.count;i++){
 console.log('key case',printed,counts,amber/counts,blue/counts)
 assert(printed===24&&counts>420)
 assert(amber>blue*1.65&&amber/counts>.09,'lost the warm bounce on the key case')
+
+// The four lights are above the handrails. A step toward either
+// fitting should give a warm pool across the traffic side of the
+// board. The two ends have quite different elevations in this atlas.
+const gangway=parts.find(r=>r.name==='gangway')
+const pools=electric.filter(f=>f.kind==='slip').map(()=>({samples:0,power:0,blue:0}))
+const posts=electric.filter(f=>f.kind==='slip')
+let boards=0,receiverCount=0,dark=0,centreSamples=0
+assert.equal(posts.length,4)
+for(let i=0;i<gangway.count;i++){
+ const k=i*4*stride,v=gangway.data
+ if(v[k+11]!==M.timber.id||v[k+4]<.947||gangway.chart[i*2]<1.84)continue
+ const [x,y,w,h,r]=gangway.regions.subarray(5*i,5*i+5)
+ assert(w>=68&&h>=5,'plank entered the underwater light map')
+ boards++
+ for(let q=0;q<h;q++)for(let p=0;p<w;p++){
+    const j=3*(x+(r?q:p)+sheet.size*(y+(r?p:q)))
+    const u=p/(w-1),t=q/(h-1)
+    const pos=c=>{
+      const a=v[k+c]*(1-u)+v[k+stride+c]*u
+      const b=v[k+stride*3+c]*(1-u)+v[k+stride*2+c]*u
+      return a*(1-t)+b*t
+    }
+    const X=pos(0),Z=pos(2)
+    const red=decode(rgb[j]/255),blue=decode(rgb[j+2]/255)
+    receiverCount++
+    let nearest=Infinity
+    for(let l=0;l<posts.length;l++){
+      const lamp=posts[l],pool=pools[l]
+      const d=Math.hypot(X-lamp.x,Z-lamp.z)
+      nearest=Math.min(nearest,d)
+      if(d<.417||d>1.49||u<.064||u>.936)continue
+      pool.samples++
+      pool.power+=red
+      pool.blue+=blue
+    }
+    if(nearest>4.15&&u>.24&&u<.76){dark+=red;centreSamples++}
+ }
+}
+const output=pools.map(({samples,power,blue})=>[samples,power/samples,blue/samples])
+console.log('gangway',boards,receiverCount,centreSamples,dark/centreSamples,output)
+assert.equal(boards,96)
+assert(receiverCount>41000&&centreSamples>1000)
+for(const [samples,red,blue] of output){
+ assert(samples>1150&&red>.04&&red>blue*1.3&&red>dark/centreSamples*1.31,'dark footbridge')
+}
