@@ -27,3 +27,18 @@ node tools/valley/scanTake.js master
 ```
 
 The verifier checks every requested timestamp against the produced sequence, the player's travel and gaze, step order, handle use, lamp, presentation, monotone shutoff and the shape and duration of every video fragment. Use `--sample` only for an intentionally sparse rehearsal that still crosses the control and finishes at the quay.
+
+## Sound and print
+
+The decoder clock and the game clock advance independently during capture. The sound pass reconstructs the listener, plant, reservoir, air and contacts on a single sample clock from the recorded input. It calls the same Web Audio routines as play. It gives the pump two seconds of history before the first frame, records the wheel and switch events at their own times, and retains the dry and wet step data. The room also receives the early reflection of the foot contact.
+
+```sh
+node tools/valley/dub.js master masterMix
+OPENBLAS_NUM_THREADS=1 python3 tools/valley/faders.py masterMix
+OPENBLAS_NUM_THREADS=1 python3 tools/valley/press.py masterMix
+python3 tools/valley/print.py master masterMix cinema
+```
+
+`pickup.f32` has four 48 kHz stereo pairs. The sidecar binds them to the walk with a SHA-256. The stereo master uses the original pairs with fixed trims, a 26.4 Hz high-pass, two short edge fades and a linked peak limiter. Each stereo sample is checked at four times the output rate during mastering. No backing music is added.
+
+The film encoder converts the consecutive full-range RGB sources to a single HD matrix, then encodes with H.264, AAC and the MP4 index at the front. It verifies every decode and display time, checks the two track lengths and measures the decoded audio with FFmpeg. The result and a measurement record are at `qa/works/tmp/cinema/Waterworks.mp4` and `Waterworks.json`. For a pipeline test, use a separate destination with `--proof 1` for just one finished fragment.
