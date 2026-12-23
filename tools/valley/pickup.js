@@ -80,7 +80,8 @@ window.takeSound=async ({sampleRate,plan,rate,stride,contacts,summary,headTrack}
  const p={mode:'walk',rainLevel:0,roadWater:0,weatherCode:plan.weather,storm:0}
  const events=summary.actions.map(([t,id,index])=>({t,id,index}))
  const gauges=[]
- let pose=0
+ const flights=summary.flights||[]
+ let pose=0,bird=0
  for(let i=-lead*rate;i<(seconds+tail)*rate;i++){
    const t=lead+i/rate,time=plan.start+i/rate
    const [x,z,y,bob,yaw,pitch,gait,speed,err,inside]=stride[clamp(i-1,0,stride.length-1)]
@@ -114,6 +115,7 @@ window.takeSound=async ({sampleRate,plan,rate,stride,contacts,summary,headTrack}
    drive=stage(t,time,ear,p.yaw)
    const climate=ambient(t,time,p,ear)
    shore(t,time,p,ear,climate)
+   while(bird<flights.length&&flights[bird].k<=i)p.flightNoise=flights[bird++]
    canopy(t,time,p,ear,climate,1,false)
    if(i%rate===0)gauges.push([i/rate,...(drive??[])])
    while(k<contacts.length&&time>=contacts[k].time){
@@ -125,7 +127,7 @@ window.takeSound=async ({sampleRate,plan,rate,stride,contacts,summary,headTrack}
      q++
    }
  }
- if(k!==contacts.length||n!==events.length||q!==plan.light.length)throw Error('Incomplete sound cues')
+ if(k!==contacts.length||n!==events.length||q!==plan.light.length||bird!==flights.length)throw Error('Incomplete sound cues')
  const output=await ctx.startRendering()
  waves=pairs.flatMap((_,j)=>[output.getChannelData(j*2),output.getChannelData(j*2+1)])
  return {pairs,channels,length,lead,tail,drive,auxiliary,arrivals,gauges,contacts:k,actions:events,torches:q}

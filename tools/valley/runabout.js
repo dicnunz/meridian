@@ -133,6 +133,8 @@ async function open(page, plan, rate, scale) {
       p.now = plan.start
       const beginning = [p.x, p.y, p.z, p.mode]
       const epoch = performance.now()
+      const flights = []
+      let lastFlight = p.flightNoise
       let contact = p.contactStep?.serial,
         n = 0,
         steps = 0,
@@ -254,6 +256,12 @@ async function open(page, plan, rate, scale) {
           throw Error('Bad program')
         const image = cv.toDataURL(png ? 'image/png' : 'image/jpeg', 0.975).split(',')[1]
         const u = c.lens.uniforms
+        // A perched bird flushes on the first rendered approach, which can
+        // be a different step from the nearest input or shoe contact.
+        if (p.flightNoise && p.flightNoise !== lastFlight) {
+          lastFlight = p.flightNoise
+          flights.push({ k, ...lastFlight })
+        }
         const local = U.eye.value
         return {
           k,
@@ -290,6 +298,7 @@ async function open(page, plan, rate, scale) {
           contacts,
           summary: {
             beginning,
+            flights,
             end,
             rate,
             count: n,
