@@ -14,6 +14,10 @@ const { abs, max } = Math
 setHeightMap(surveyImage().rgba)
 streets()
 const list = [
+  [14, -29],
+  [25, 2],
+  [-19, 26],
+  [-32, -30],
   [-3, 21],
   [9, -21],
   [-16, -5],
@@ -36,11 +40,11 @@ let tiles = 0,
   glyph = 0
 for (const [i, j] of list) {
   const off = hamlet(i, j)?.offset || 0
-  for (let step = 0; step < 12; step++) {
+  for (let step = 0; step < 16; step++) {
     const a = off
         ? Math.floor(off / 76) + (step % 2) - (step > 2 ? 1 : 0)
-        : [0, -3, 1, 4, -1, 2, 6, -6, 7, -8, 9, -10][step],
-      b = off ? Math.floor(step / 2) - 3 : [-1, 2, 3, -2, 0, -3, 5, 1, -4, 3, -2, -1][step]
+        : [0, -3, 1, 4, -1, 2, 6, -6, 7, -8, 9, -10, 5, -6, -1, 0][step],
+      b = off ? Math.floor(step / 2) - 3 : [-1, 2, 3, -2, 0, -3, 5, 1, -4, 3, -2, -1, 0, -1, 5, -6][step]
     for (let level = 0; level < 2; level++) {
       const old = loadCargo(dressTile(i, j, a, b, level, Batch))
       const job = loadCargo(dressTile(i, j, a, b, level))

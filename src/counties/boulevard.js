@@ -1,3 +1,4 @@
+import { gardens } from './woodlots.js'
 import { perimeter, pavingEdge } from '../downtown/promenade.js'
 import { avenues } from '../mill/green.js'
 import { entrance, garden } from '../parcels.js'
@@ -236,7 +237,7 @@ export function nursery(plan) {
         }
       }
   }
-  open = { ...apron(plan, stock, forest), crossings }
+  open = gardens(plan, { ...apron(plan, stock, forest), crossings })
   memory.set(plan, open)
   return open
 }
@@ -249,7 +250,11 @@ export function wardTrees(x, z, w, plant) {
       const p = suburbs(i, j)
       if (!p) continue
       if (x - p.x > -272 && x + w - p.x < 272 && z - p.z > -224 && z + w - p.z < 224) continue
-      for (const [a, b, h, type] of nursery(p).forest) {
+      const { forest, fringe } = nursery(p)
+      for (const [a, b, h, type] of fringe) {
+        if (a >= x && a < x + w && b >= z && b < z + w) plant(a, b, h, type, true, undefined, false, false)
+      }
+      for (const [a, b, h, type] of forest) {
         if (a >= x && a < x + w && b >= z && b < z + w) plant(a, b, h, type, true)
       }
     }

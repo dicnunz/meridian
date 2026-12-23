@@ -18,7 +18,7 @@ import { blocks as publicSquares, streetStock } from '../downtown/grid.js'
 import { streetItem } from '../downtown/furnish.js'
 import { center, plotsAt } from '../downtown/blocks.js'
 import { completeBlock } from '../downtown/facades.js'
-import { gate, inTrade } from './yards.js'
+import { gate, inTrade, borderGarden } from './yards.js'
 import { footprint } from './underfoot.js'
 import { showcase, subject } from './showcase.js'
 import { nursery } from './boulevard.js'
@@ -39,7 +39,7 @@ export function parcels(plan) {
   const tiles = new Map()
   const grounds = plan.mill ? plantings(plan) : nursery(plan)
   const stock = plan.mill ? millPlots(plan).plots : lots(plan).plots
-  for (let b of [...stock, ...grounds.stock]) {
+  for (let b of [...stock, ...grounds.stock, ...(grounds.beds || [])]) {
     const cell = floor((b.x - plan.x) / tileWidth) + 64 * floor((b.z - plan.z) / tileWidth)
     let bucket = tiles.get(cell)
     if (!bucket) {
@@ -48,7 +48,7 @@ export function parcels(plan) {
     }
     bucket.push(b)
   }
-  for (let tree of grounds.forest) {
+  for (let tree of [...grounds.forest, ...(grounds.fringe || [])]) {
     const cell = floor((tree[0] - plan.x) / tileWidth) + 64 * floor((tree[1] - plan.z) / tileWidth)
     const bucket = tiles.get(cell)
     if (bucket) (bucket.trees ??= []).push(tree)
@@ -77,7 +77,8 @@ export function dressTile(i, j, a, b, detail, Builder = StreetBatch) {
   function fit(plots, p) {
     for (const site of plots) {
       if (site.kind === 'granary') continue
-      if (site.sector == null) fixture(B, site, detail)
+      if (site.kind === 'hedge') borderGarden(B, site, detail)
+      else if (site.sector == null) fixture(B, site, detail)
       else {
         facade(B, site, p, detail)
         gate(B, site, p, detail)

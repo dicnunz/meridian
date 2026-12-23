@@ -58,6 +58,13 @@ function hedgerow(B, b, x, z, w, d, h, c, stonework, fine) {
   }
   B.block(x, y + h * 0.389, z, w, h * 1.126, d)
 }
+export function borderGarden(B, site, fine) {
+  const b = { ...site, sector: site.style }
+  place(B, b)
+  hedgerow(B, b, 0, 0, b.w, b.d, b.h, leaf[b.sector % leaf.length], b.bank, fine)
+  if (b.bloom && fine)
+    border(B, 0, -b.d * 0.5 - 0.371, b.w * 0.928, b.seed + 1951, b.bank ? 1.18 : 0.914)
+}
 function rail(B, b, x, v, width, col, iron, fine) {
   let n = max(1, round(width / 1.813))
   const w = width / n

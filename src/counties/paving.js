@@ -103,11 +103,20 @@ vec3 boulevardGround(vec3 c,vec4 way,vec2 p,vec2 r,float d,float aa,vec3 tar,flo
    float section=4.04-length(min(vec2(radial,fillet)-4.04,vec2(0.)));
    float activeRoad=min(radial,way.y-way.w);
    c=approachStreet(c,p,a,major,ring,grain,width,tar,d);
-   if(activeRoad>43.)return c;
+   // Where a house row ends before the ring road, keep a grassed
+   // verge returning to the first garden instead of exposing the field
+   // substrate right up to the pavement. Avoid the crossing approaches.
+   float station=max(a.x,a.y);
+   float sodEdge=major-10.812;
+   float lawn=smoothstep(351.,378.,station)*(1.-smoothstep(609.,662.,station));
+   lawn*=smoothstep(-.14,.411,sodEdge)*(1.-smoothstep(29.3,46.4,major));
+   lawn*=smoothstep(2.04,7.72,activeRoad)*smoothstep(6.88,10.638,ring);
+   if(activeRoad>43.&&lawn<=0.)return c;
    float influence=apron*(1.-smoothstep(6.,11.,activeRoad))*(1.-smoothstep(10.1,13.,min(ring,way.y)));
    float approaches=1.-smoothstep(384.,426.,max(a.x,a.y));
    float field=1.-smoothstep(18.,41.,activeRoad);
    float garden=apron*field*smoothstep(6.56+19.*approaches,12.2+33.*approaches,major);
+   garden=max(garden,lawn);
    float stipple=noise(p*.313)*.78+.22*hash(floor(p*.17));
    vec3 verge=vec3(.285,.361,.182)*(.81+.21*stipple+grain*.681);
    #ifndef ECONOMY
@@ -121,6 +130,14 @@ vec3 boulevardGround(vec3 c,vec4 way,vec2 p,vec2 r,float d,float aa,vec3 tar,flo
       verge*=.731+.349*scatter+.129*stripes;
    }
    #endif
+   if(lawn>.003&&d<96.){
+     float wear=exp(-3.771*abs(sodEdge-.108));
+     float slide=smoothstep(.36,.703,stipple+.625*grain);
+     float stripes=.548+.451*sin(major*2.412+stipple*.586);
+     vec3 tint=mix(vec3(.818,1.07,.859),vec3(1.034,.982,.801),slide);
+     verge*=mix(vec3(1.),tint*(.904+.082*stripes-.41*wear),lawn);
+     verge=curledLeaves(verge,p,d,stipple,sodEdge-.619);
+   }
    c=mix(c,verge,.952*garden);
    if(influence<.003)return c;
    nearest=min(nearest,section+4.28);
