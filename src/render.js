@@ -1,3 +1,4 @@
+import { hullTouch } from './valley/keel/waterline.js'
 import { clearWater } from './valley/capillary.js'
 import { rearAngle, backingGlass } from './motors/cabin/mirror.js'
 import { sheet as canalSheet, canalWater } from './cays/edgewater.js'
@@ -102,6 +103,7 @@ uni('torch', new T.Vector4())
 uni('torchRay', new T.Vector3())
 uni('boat', new T.Vector3())
 uni('skiff', new T.Vector4())
+uni('hullTrim', new T.Vector2())
 uni('mirroring', false)
 uni('deckMirror', false)
 uni('mirrorMap', null)
@@ -332,6 +334,7 @@ function packChannel(base, channel) {
 export const base = `
 uniform vec3 eye,sun,boat;
 uniform vec4 skiff;
+uniform vec2 hullTrim;
 uniform vec4 lightGrid;
 uniform mat4 sunProjection;
 uniform bool detailCast,hasDetail,lampCast;
@@ -1281,21 +1284,7 @@ function makeGrid(n, min, levels, compact = false) {
  if(h<=.296){
  vec3 bankBed=c;
  ${clearWater}
- if(d<170.){
-   if(abs(boat.z)>.09){
-     float speed=smoothstep(.15,13.,abs(boat.z));
-     float trail=-dot(vPos.xz-skiff.xy,boat.xy)*sign(boat.z);
-     float side=abs(dot(vPos.xz-skiff.xy,vec2(-boat.y,boat.x)));
-     float line=side-1.2-.28*trail+.26*f1+.38*f3;
-     float foam=exp(-abs(line)*2.44/(.78+.079*max(0.,trail)));
-     float wake=(1.-smoothstep(1.,2.35+.13*trail,side))*step(.0,trail);
-     float plume=(foam+wake*.8)*smoothstep(-4.,.14,trail)*(1.-smoothstep(12.,46.+51.*speed,trail));
-     plume*=1.-skiff.z*smoothstep(1.3,9.,trail);
-     float foamLight=clamp(plume*speed*(.47+f1*.41+f2*.59+f4*.46),0.,.93);
-     c=mix(c,vec3(.86,.97,1.),foamLight);
-     realReflection*=1.-foamLight;
-   }
- }
+ ${hullTouch}
  quayWater(p,d,f1,swell.z,c,realReflection);
  impact(p,c,realReflection);
  // Small wavelets advance a little way up the wet beach. The shallows

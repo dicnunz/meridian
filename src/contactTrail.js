@@ -10,10 +10,23 @@ export function waterContact(p, q, power) {
   }
   if (power <= 0.014 && !(tail?.power > 0.014)) return
   if (tail && t - tail.t < 0.053) return
-  if (tail && t - tail.t > 0.27) path.length = 0
+  if (tail && t - tail.t > 0.27 && p.boat !== q) path.length = 0
   const sign = p.v < 0 ? -1 : 1
   const u = Math.sin(p.heading) * sign,
     v = -Math.cos(p.heading) * sign
-  path.push({ x: p.x, z: p.z, t, u, v, power, phase: t % 7 })
+  path.push({
+    x: p.x,
+    z: p.z,
+    t,
+    u,
+    v,
+    power,
+    phase: t % 7,
+    speed: p.v,
+    blow: q.spray || 0,
+    heel: p.roll || 0,
+    lever: q.throttle || 0,
+    rudder: q.steer || 0,
+  })
   if (path.length > 106) path.shift()
 }

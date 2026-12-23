@@ -2,13 +2,15 @@
 // movement controller/camera and the decoded height field. No sky pass or
 // colour grading here, so atlas and mesh errors are easy to see.
 import * as T from 'three'
-import { scene, renderer, camera, U, uni } from '../../../src/render.js'
+import { scene, renderer, camera, U, uni, mesh, shader } from '../../../src/render.js'
 import { harbour } from '../../../src/harbour.js'
 import { setHeightMap, piers } from '../../../src/land.js'
 import { scanArray } from '../../../src/works/scans.js'
-import { launch } from '../../../src/sailing.js'
+import { hullTouch } from '../../../src/valley/keel/waterline.js'
+import { waterSurface } from '../../../src/swell.js'
+import { launch, sail } from '../../../src/sailing.js'
 import { p, move, keys, landAt } from '../../../src/motion.js'
-let ships
+let ships, tank
 const errors = []
 export async function start(w, h, level = 1) {
   renderer.setSize(w, h)
@@ -25,7 +27,7 @@ export async function start(w, h, level = 1) {
   window.marineData = new Uint8Array(data)
   const loader = new T.TextureLoader()
   await Promise.all(
-    ['complexion', 'locks', 'printer', 'wardrobe', 'creases'].map(async (name) => {
+    ['complexion', 'locks', 'printer', 'wardrobe', 'creases', 'spindrift'].map(async (name) => {
       const tx = await loader.loadAsync('/' + name + '.webp')
       tx.wrapS = tx.wrapT = T.RepeatWrapping
       tx.anisotropy = 3
@@ -80,6 +82,8 @@ function draw({
   boost = false,
   steer = 0,
   linked = false,
+  drive = null,
+  reduced = false,
 } = {}) {
   const [x, y, z] = angle
   U.sun.value.set(...sun).normalize()
@@ -94,7 +98,7 @@ function draw({
   camera.lookAt(target[0] - x, target[1] - y, target[2] - z)
   landAt(98.71, -25841.97, -Math.PI / 2, -0.44)
   Object.assign(p, { now: t, x, y, z, storm, rainLevel: storm, v: 0, wet: false, weatherCode: storm * 4 })
-  if (power || slip) {
+  if (power || slip || drive) {
     landAt(98.534, -25841.926, -Math.PI / 2, -0.48)
     p.now = t
     launch(p)
@@ -110,6 +114,49 @@ function draw({
       p.slip.time = t - p.slip.span * slip
     }
   }
+  if (tank) tank.visible = false
+  U.fast.value = reduced
+  if (drive) {
+    const { seconds = 7, rate = 60, turn = 1.787, gas = 1, brake = 0 } = drive
+    p.now = t - seconds
+    for (let n = 1; n <= Math.round(seconds * rate); n++) {
+      p.now += 1 / rate
+      sail(p, 1 / rate, gas, n / rate > seconds - turn ? steer : 0, boost, n / rate > seconds - brake)
+    }
+    p.yaw += p.heading
+    U.eye.value.set(p.x + x, y, p.z + z)
+    if (!tank) {
+      const g = new T.PlaneGeometry(165, 165, 212, 212)
+      tank = mesh(
+        g,
+        shader(
+          waterSurface +
+            `
+        varying vec2 incline;
+        void main(){
+          vec2 q=modelMatrix[3].xz+position.xy;
+          vec3 v=lakeAt(q,-4.);
+          incline=v.xy;
+          project(vec3(q.x,v.z,q.y));
+        }`,
+          `
+        varying vec2 incline;
+        void main(){
+          vec3 n=normalize(vec3(-incline.x,1.,-incline.y));
+          float edge=1.-abs(dot(n,normalize(vPos)));
+          vec3 c=mix(vec3(.048,.197,.232),vec3(.681,.778,.794),pow(edge,2.96));
+          float d=length(vPos),ripple=.23*noise(vPos.xz*2.176)-.11;
+          vec3 swell=vec3(incline,0.);
+          ${hullTouch}
+          finish(lit(c),1.);
+        }`,
+        ),
+      )
+      tank.userData.kind = 'tank'
+    }
+    tank.position.set(p.x, 0, p.z)
+    tank.visible = true
+  }
   const keep = U.eye.value.clone(),
     rot = camera.quaternion.clone()
   ships(p, t)
@@ -117,9 +164,15 @@ function draw({
     U.eye.value.copy(keep)
     camera.quaternion.copy(rot)
   }
+  if (drive && outside) {
+    const ob = scene.children.find((m) => m.userData.kind === 'skiff')
+    U.skiff.value.set(ob.position.x - keep.x, ob.position.z - keep.z, ob.position.y, 1)
+  }
   const hidden = []
   for (const thing of scene.children) {
     const label = thing.userData.kind
+    if (drive && reduced && thing.userData.reduced) thing.material = thing.userData.reduced
+    else if (thing.userData.complete) thing.material = thing.userData.complete
     if (!thing.visible) continue
     if (
       (!outside && thing.userData.shadowOnly) ||
@@ -156,6 +209,7 @@ function draw({
     diagnostics,
     errors,
     eye: U.eye.value.toArray(),
+    phase: drive && [p.heading, p.x, p.z, p.v, p.boat.spray],
     count: renderer.info.render.triangles,
     draw: renderer.info.render.calls,
     img: renderer.domElement.toDataURL('image/png'),

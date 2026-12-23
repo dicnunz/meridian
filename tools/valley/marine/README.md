@@ -10,6 +10,17 @@ The spring lines change length as the hull rises. These are animations driven by
 
 `node tools/valley/marine/plate.js assets/marine.bin 192` generates five indexed castings. It uses a C++20 compiler with OpenMP and Embree 4. Set EMBREE_INCLUDE to the header directory if it isn't on the compiler search path. The stock command links libembree4.so.4. The script measures the clearance of each side of the surface, stores positions relative to each mesh and compares the decoded indices, positions and normals against the originals. The near vessel has 82,324 triangles in the hull and equipment. The wheel, throttles, clothing, pilot and windshield are separate. The local pier has three distance ranges with 73,272 triangles up close. Distant versions use an index prefix. The generated file in the project is sufficient to play or rebuild the web page.
 
+## Pressure wake
+
+The waterline darkens at the actual beam of the launch, through pitch, heave and roll. A moving launch displaces two separate crests above that lake. The chine wave and central boil are driven by the contact history. A sharp reversal breaks the strip into sections. Each older crest can still expand while the boat comes back the other way. Strike at the bow drives both the sound and the spray. The spray uses instanced packets launched at a fixed cadence. Their release velocities include instantaneous heading, speed, heel and the local wave field. One packet may resolve to mist or several beads at a distance. This is a real-time approximation, with a finite history of five to six seconds. The separate twin-pontoon wake of the floatplane still stops on lift-off.
+
+The supplied `assets/spindrift.webp` contains three channels of periodic turbulence and cellular coverage. To regenerate it on Linux with libwebp 7, run
+
+```
+g++ -std=c++20 -fopenmp -O3 tools/valley/marine/cavitation.cpp -l:libwebp.so.7 -o /tmp/m3-rolling-foam
+/tmp/m3-rolling-foam assets/spindrift.webp
+```
+
 ## Checks
 
 Run the following from the root. Set SURVEY to the RGBA output of this build's surveyImage to reuse it across processes. Omit SURVEY to compute it again.
@@ -19,6 +30,7 @@ node tools/valley/marine/moor.js
 node tools/valley/marine/sill.js
 node tools/valley/marine/hand.js
 node tools/valley/marine/motor.js
+node tools/valley/marine/rouse.js
 node tools/valley/marine/trim.js
 node tools/valley/marine/return.js
 node tools/valley/marine.js
@@ -35,4 +47,4 @@ The isolated inspector loads the same skin and hair assets as the main pass. To 
 
 The sill test projects the gangway and both piers onto the contact boxes using the source vertices plus closely spaced samples along the edges of larger triangles. It also checks the rails and walking surfaces. Boat contacts include 44 mm of fender space on each box.
 
-The hand test samples the vertices against the nominal cross sections of the timber wheel and the grip on the throttle. It does not establish clearance against every stitch, buckle or curved spoke. The two camera tests include both approaches and both sides of the transition. Their update rates are simulated. The last tool isolates the launch and pier in WebGL. A plain background there is intentional. The full game adds weather, water, shadows, tone mapping and the rest of the station.
+The hand test samples the vertices against the nominal cross sections of the timber wheel and the grip on the throttle. It does not establish clearance against every stitch, buckle or curved spoke. The two camera tests include both approaches and both sides of the transition. Their update rates are simulated. The last tool isolates the launch and pier in WebGL. A plain background there is intentional. Pass `'{"wake":{"view":1,"drive":{"seconds":7},"linked":true,"boost":true,"outside":true,"angle":[3.195,4.33,7.16],"target":[0,0.4,0],"fov":52}}'` after the width and scan level for an exterior test above a neutral reference plane. The plane still follows the wave field. The full game adds weather, water, shadows, tone mapping and the rest of the station.

@@ -22,8 +22,8 @@ const ribbonVertex =
     float side=uv.x;
     float across=position.y;
     float stretch=1.31+(.712+power*2.813)*age+power*.816;
-    float beam=mix(1.249,.571,skiff.w);
-    float crossFlow=mix(across,max(across,-beam/stretch),skiff.w);
+    float beam=1.249;
+    float crossFlow=across;
     vec2 q=position.xz+abeam*side*(beam+stretch*crossFlow);
     foamPosition=q;
     field.x=crossFlow*stretch;
@@ -49,13 +49,12 @@ const ribbonFragment = `
     float crest=exp(-abs(centre)*2.621/(.661+.76*age));
     float bubbles=exp(-abs(offset-.074*age)*1.92/(1.41+.354*age));
     float side=1.-smoothstep(.52,1.97+.192*age,abs(offset-.58*wake));
-    float churn=.74*exp(-abs(offset+.26)*1.27/(1.52+.356*age))*(1.-smoothstep(.76,4.93,age));
-    float run=(.81*crest+.56*bubbles+.41*side)+churn*skiff.w;
+    float run=.81*crest+.56*bubbles+.41*side;
     // Break up the feathered leading and outer edges before tapering
     // the strips to the last sample. No four-sided patch at the transom.
     float start=smoothstep(.0,.184,age+.092*(froth-.58));
     float edge=1.-smoothstep(.639,.989,bandAt+.12*(drift-.44));
-    float inner=mix(smoothstep(.001,.188,bandAt),1.,skiff.w);
+    float inner=smoothstep(.001,.188,bandAt);
     float alpha=start*edge*inner*f*power*run*clamp(ripples*2.11-.141,.0,1.);
     vec3 col=mix(vec3(.47,.733,.732),vec3(.932,.988,1.),clamp(.984*ripples+.38*run,.0,1.));
     finish(atmos(lit(col),vPos),min(.859,alpha));
@@ -87,8 +86,7 @@ const dropsVertex =
     float spread=fract(53.724*total);
     float backstep=.17+2.326*fract(total*2.2713);
     float back=backstep+time*(.44+5.262*fract(72.254*total));
-    float across=mix(1.368,.958,skiff.w)+.24*spread+time*(1.424+4.628*spread)*(.46+.543*power);
-    back-=skiff.w*(1.144+.473*energy);
+    float across=1.368+.24*spread+time*(1.424+4.628*spread)*(.46+.543*power);
     vec2 point=position.xz+side*right*across-along*back;
     float height=lakeAt(point,-4.).z+.017+4.59*time*(life-time);
     float radius=(.028+.055*a+.048*spread)*(.39+.684*power);
@@ -168,7 +166,7 @@ export function floatWake() {
     buffer.needsUpdate = true
   }
   return (p) => {
-    const q = p.mode === 'boat' ? p.boat : p.plane,
+    const q = p.mode === 'plane' ? p.plane : null,
       contacts = q?.path
     if (!contacts || contacts.length < 2 || q.started - contacts.at(-1).t > 5.631) {
       if (surface) surface.visible = rain.visible = false

@@ -515,7 +515,7 @@ async function init() {
     const chase = p.mode === 'drive' && p.driveCam === 3
     U.lampShape.value.set(0, 0, 0, 0)
     U.lampTail.value.set(0, 0, 0)
-    U.skiff.value.set(0, 0, 0, p.mode === 'boat' ? 1 : 0)
+    U.skiff.value.set(0, 0, 0, 0)
     U.boat.value.set(Math.sin(p.heading), -Math.cos(p.heading), p.mode === 'boat' ? p.v : 0)
     const slope = p.mode === 'tractor' ? tractor.slope : p.mode === 'drive' ? groundPitch() : 0
     const load = p.mode === 'drive' ? p.dynamics : null
@@ -651,13 +651,6 @@ async function init() {
       steam(p)
       fibres(fast, underGlass(U.eye.value, 0.75) ? hallAir : null)
       ships(p, clock)
-      if (p.mode === 'boat')
-        U.skiff.value.set(
-          p.x - U.eye.value.x,
-          p.z - U.eye.value.z,
-          Math.min(1, (p.boat?.path?.length || 0) / 6),
-          1,
-        )
       rail(p, clock)
       terraces(p, clock)
       tram(p, settings.hour, fast)

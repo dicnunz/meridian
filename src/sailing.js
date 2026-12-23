@@ -192,8 +192,8 @@ export function sail(p, dt, f, s, boost, brake) {
     1 - Math.exp(-dt * 5.84),
   )
   p.boat.steer = mix(p.boat.steer, s, 1 - Math.exp(-dt * 6.8))
-  waterContact(p, p.boat, clamp((Math.abs(p.v) - 0.9) / 14.72))
   floatHull(p, steer, dt)
+  waterContact(p, p.boat, clamp((Math.abs(p.v) - 0.9) / 14.72))
   p.y = 1.69
   p.wet = false
 }

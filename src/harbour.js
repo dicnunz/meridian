@@ -1,4 +1,5 @@
 import { Vector4 } from 'three'
+import { wakes } from './valley/keel/froth.js'
 import { armShade } from './valley/keel/soft.js'
 import { outboard } from './valley/keel/outboard.js'
 import { embarkView, bySlip } from './valley/keel/boarding.js'
@@ -46,6 +47,7 @@ export function harbour() {
   uni('marineMotion', controls)
   uni('marineType', instrumentFaces())
   const gloss = shader(castVertex, castLight, { mask: 'void main(){gl_FragColor=vec4(1.);}' })
+  const wash = wakes()
   const helm = skipperView(gloss, wheel, lever, spencer)
   const lines = dockLine(mesh, gloss),
     glass = windscreen(gloss)
@@ -102,8 +104,16 @@ export function harbour() {
     lines(boat, p, t, heading)
     const rig = helm(boat, p, t)
     boarding(p, t, U.eye.value, camera)
+    if (boat.visible) {
+      U.boat.value.set(Math.sin(heading), -Math.cos(heading), afloat ? p.v : 0)
+      U.hullTrim.value.set(boat.rotation.x, boat.rotation.z)
+      const v = boat.position,
+        eye = U.eye.value
+      U.skiff.value.set(v.x - eye.x, v.z - eye.z, v.y, 1)
+    } else U.skiff.value.w = 0
     handShadows(boat, rig)
     glass(boat, p, t)
+    wash(p)
     fleet(p, t)
   }
 }

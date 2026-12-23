@@ -1,3 +1,4 @@
+import { hullTouch } from './valley/keel/waterline.js'
 import { travelField, waveGlare } from './valley/capillary.js'
 import { herbariumShade } from './valley/flower.js'
 import {ringSource} from './valley/cloudburst.js'
@@ -187,13 +188,7 @@ void main(){
      c=mix(water,vec3(.71,.845,.94),f*.8)+ripple*.139;
      c+=vec3(1.,.94,.75)*pow(max(0.,dot(reflection,sun)),160.)*(1.22+2.*ripple);
    }
-   if(abs(boat.z)>.8&&d<84.){
-     float trail=-dot(vPos.xz-skiff.xy,boat.xy)*sign(boat.z);
-     float side=abs(dot(vPos.xz-skiff.xy,vec2(-boat.y,boat.x)));
-     float wake=side-1.2-.28*trail+.67*ripple;
-     float foam=exp(-abs(wake)*1.4)*smoothstep(-3.,.4,trail)*(1.-smoothstep(8.,54.,trail));
-     c+=foam*(1.-skiff.z*smoothstep(1.3,9.,trail))*vec3(.38,.39,.35)*smoothstep(.8,10.,abs(boat.z));
-   }
+   ${hullTouch}
    float attenuation=0.;
    quayWater(p,d,ripple,swell.z,c,attenuation);
    impact(p,c,attenuation);
