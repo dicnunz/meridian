@@ -29,7 +29,9 @@ import {
 } from '../decks.js'
 import { control as roomSwitch, toggleLight } from '../residence.js'
 import { snapSwitch } from '../sound.js'
-import { launch, moor } from '../sailing.js'
+import {putIn,takeLine} from './keel/boarding.js'
+import {boardAt} from './keel/pontoons.js'
+import { launch, moor, clearBoat } from '../sailing.js'
 import { berth, tieUp } from '../cays/skiff.js'
 import { atFloat, ports } from '../airroute.js'
 import { boardFloat } from '../flying.js'
@@ -42,7 +44,7 @@ const range = (spot) => Math.hypot(wrap(p.x - spot.x), p.z - spot.z)
 const carDoor = () => hire()
 // A prompt for getting out is momentary. The door stays operable.
 export function facing(settings) {
-  if (p.lift || p.climb) return null
+  if (p.lift || p.climb || (p.slip && !p.slip.enter)) return null
   if (p.scope) return task('Step back', () => useScope(p, settings.fov), true)
   if (p.cafeSeat) return task('Stand', () => takeSeat(p), true)
   if (p.deck === helios)
@@ -82,6 +84,15 @@ export function facing(settings) {
   if (p.mode === 'boat') {
     if (Math.abs(p.v) > 2) return null
     const spot = tieUp(p) || moor(p)
+    const d=spot&&piers.find(q=>q.name===spot.name)
+    if(d){
+      const landing=putIn(p,d,clearBoat)
+      if(landing)return task('Moor',()=>{
+         visit(spot)
+         takeLine(p,landing)
+      })
+      return null
+    }
     if (spot && range(spot) < 22) return task('Moor', () => visit(spot))
     return null
   }
@@ -128,7 +139,7 @@ export function facing(settings) {
   if (air && range(air.pin) < 10) return task('Board', () => boardFloat(p, air))
   if (atBalloon(p) && range(balloonPin) < 8) return task('Board', () => startBalloon(p))
   const landing = jetty(p.x, p.z)
-  const onPier = landing && (!piers.includes(landing) || range(landing) > 31)
+  const onPier = landing && (!piers.includes(landing) || boardAt(p,landing))
   if (!p.deck && p.y < 9 && (berth(p) || onPier)) return task('Board skiff', () => launch(p))
   return null
 }

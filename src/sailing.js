@@ -1,3 +1,8 @@
+import {stepAboard,mooringHeading,berthProximity} from './valley/keel/boarding.js'
+import {boardAt} from './valley/keel/pontoons.js'
+import {pumpReserve} from './works/yardstick.js'
+import {footway} from './works/pierWay.js'
+import {shoreline} from './works/bounds.js'
 import { pileContact, graze } from './valley/keel/abutments.js'
 import { fend, inWay } from './valley/keel/fender.js'
 import { anchored } from './cays/moorings.js'
@@ -37,7 +42,8 @@ export function openWater(x, z, whole = false) {
     quayWall(x, z, 1.33) ||
     anchored(x, z, 1.33) ||
     ground(x, z) > -0.43 ||
-    jetty(x, z, 1.59) ||
+    jetty(x,z,whole ? .11 : 1.59) ||
+    (!whole&&(pumpReserve(x,z,1.29)||footway(x-shoreline.x,z-shoreline.z)!=null)) ||
     !channel(x, z)
   )
     return false
@@ -61,6 +67,10 @@ export function launch(p, resume = false) {
   const canal = !resume && berth(p)
   let spot = canal?.bay || null
   if (canal) p.yaw = canal.yaw
+  if(!resume&&!heron&&!spot&&boardAt(p,home)){
+    spot=stepAboard(p,home)
+    p.yaw=mooringHeading(home)
+  }
   if (!spot && (local || resume)) {
     for (let j = 0; j < 96; j++) {
       let d = j * 0.54,
@@ -106,7 +116,7 @@ export function launch(p, resume = false) {
   p.x = spot.x
   p.z = spot.z
   p.heading = p.yaw
-  if (!resume) p.pitch = 0.011
+  if (!resume) p.pitch = p.slip?-.124:.011
   p.zoom = 1
   p.bob = p.vx = p.vy = p.vz = p.v = p.roll = 0
   p.landing = p.wet = false
@@ -118,9 +128,9 @@ export function moor(p) {
   const heron = woodSites[0]
   if (p.boat?.home === heron.name || Math.hypot(heron.x - p.x, heron.z - p.z) < 141) return { ...heron }
   let d = dock(p.x, p.z)
-  return { x: d.x + d.u * 37, z: d.z + d.v * 37, yaw: d.yaw, pitch: 0.075, name: d.name }
+  return berthProximity(p,d)
 }
-function clearBoat(x,z,yaw) {
+export function clearBoat(x,z,yaw) {
   return openWater(x,z,true) && skiffHull(x,z,yaw) && !pileContact(x,z,yaw)
 }
 export function sail(p, dt, f, s, boost, brake) {

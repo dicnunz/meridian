@@ -345,7 +345,7 @@ async function init() {
     panorama(p)
     if (p.mode === 'rail') trainDisplay(p, settings.hour)
     const moving =
-      !!carStep ||
+      !!carStep || !!p.slip ||
       p.shopUntil > clock ||
       p.valveUntil > clock ||
       (p.courier && clock - p.courier.at < 0.8) ||
@@ -589,7 +589,7 @@ async function init() {
         U.eye.value.z += weight * sway * Math.sin(p.yaw)
         camera.rotation.set(p.pitch + weight * nod, -p.yaw, p.roll + weight * bank, 'YXZ')
       }
-      const lamp = settings.lamp && !carStep && manual === undefined && p.mode === 'walk' &&
+      const lamp = settings.lamp && !carStep && !p.slip && manual === undefined && p.mode === 'walk' &&
         !p.scope && !p.derby && !p.match
       const firstPerson = explorer(p, clock, manual !== undefined, lamp)
       station(p, clock, fast, settings)

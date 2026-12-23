@@ -1,3 +1,5 @@
+import {harbourShift} from './valley/keel/boarding.js'
+import {pierObjects} from './valley/keel/pontoons.js'
 import {pumpBlocks,pumpFoot} from './works/yardstick.js'
 import {ground as hillSurface} from './land.js'
 import { waterTraffic } from './cays/passage.js'
@@ -155,7 +157,7 @@ export function footing(x, z) {
   return nearPark(x, z) ? bankFloor(x - park.x, z - park.z, y) : loftFloor(x, z, p.y, y)
 }
 export function blocked(x, y, z, r = 0.29, skipTool = false, staticOnly = false) {
-  if(pumpBlocks(x,y,z,r))return true
+  if(pumpBlocks(x,y,z,r)||pierObjects(x,y,z,r,p.mode!=='boat'))return true
   if (rack(x, y, z, r) || frontWall(x, y, z, r) || ribbonWall(x, y, z, r)) return true
   if (gardenBlocked(x, y, z, r) || streetBlocked(x, y, z, r)) return true
   if (wallAt(x, y, z, r) || balloonFence(x, y, z, r)) return true
@@ -240,7 +242,7 @@ export function landAt(x, z, ang = 0, pitch = 0.04, alt = 0) {
   branchFleet.reset()
   quayCars.reset()
   resetRoad()
-  p.carStep = null
+  p.slip = p.carStep = null
   returnToBay(p)
   p.dents = null
   endMatch(p)
@@ -308,7 +310,7 @@ export function mode(name) {
   releaseView()
   p.trial?.retire()
   if (leaveCoach(p) && name === 'drive') return
-  p.carStep = null
+  p.slip = p.carStep = null
   returnToBay(p)
   if (p.aerostat) {
     if (name === 'walk') return landAt(balloonPin.x, balloonPin.z, balloonPin.yaw, balloonPin.pitch)
@@ -486,7 +488,7 @@ export function cruise() {
 }
 const down = (...list) => (list.some((x) => keys.has(x)) ? 1 : 0)
 export function look(dx, dy) {
-  if (p.carStep) return
+  if (p.carStep || p.slip) return
   if (p.pod?.gate) return freeLook(p.pod.gate, (dx * 0.003) / p.zoom, (dy * 0.003) / p.zoom)
   if (p.pod?.cabin && (dx || dy)) {
     const q = p.pod
@@ -539,6 +541,7 @@ export function move(dt) {
     countyRoads.sample(p)
   if (incidents.size && p.mode !== 'drive') roadStep(p, null, dt, driveBlock)
   waterTraffic(p, dt)
+  if (harbourShift(p,p.now)) return
   if (advanceStep(p, p.now)) {
     if (p.mode === 'drive') {
       countyRoads.sample(p)

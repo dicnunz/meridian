@@ -19,7 +19,7 @@ export function stance(h) {
   return h
 }
 export function lower(p, h) {
-  if (p.vy !== 0 || p.carStep || p.cafeSeat || p.wet) return
+  if (p.vy !== 0 || p.carStep || p.slip || p.cafeSeat || p.wet) return
   h.lowered = !h.lowered
 }
 function knee(h, target, speed, dt) {

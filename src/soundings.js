@@ -3,7 +3,13 @@ import { waterPlot } from './cays/seaPaper.js'
 // North-up navigation chart. The bottom contour grid is sampled from
 // the lake, with a sliding window tracked in metres between rebuilds.
 import * as T from 'three'
-import { raw, ground, piers, wrap, shift, X, Z, mod } from './land.js'
+import { raw, ground, piers, wrap, mod } from './land.js'
+import { streets } from './roads/state.js'
+import { nearby } from './roads/tiles.js'
+import { metre } from './roads/chain.js'
+import { fleetNear } from './valley/keel/traffic.js'
+import { shoreline, apron } from './works/bounds.js'
+import { rim } from './works/pierWay.js'
 import { shader, uni } from './render.js'
 const degrees = 180 / Math.PI
 const width = 768,
@@ -107,15 +113,39 @@ export function chartplotter() {
         b[k + 3] = 255
       }
     map.putImageData(bitmap, 0, 0)
+    // Ink the actual surveyed links, including diagonal connections,
+    // once per tile. The chart used to invent two straight bridges
+    // even over open water. Unwrap each point into this tile.
+    const net=streets()
+    if(net){
+      const links=new Set()
+      const collect=e=>links.add(e)
+      for(let u=0;u<=side;u+=13)for(let v=0;v<=side;v+=13)nearby(net,wrap(ox+u*step),oz+v*step,collect)
+      map.beginPath()
+      const q={}
+      for(const line of links){
+        const n=Math.ceil(line.length/6)
+        for(let j=0;j<=n;j++){
+          metre(line,line.length*j/n,0,q)
+          const a=wrap(q.x-ox)/step+.5,b=(q.z-oz)/step+.5
+          if(!j)map.moveTo(a,b)
+          else map.lineTo(a,b)
+        }
+      }
+      map.lineWidth=1.91
+      map.strokeStyle='#e4d6a4'
+      map.stroke()
+    }
   }
   namePlate()
+  compass(0)
   return (p, t) => {
     const course = mod(Math.round(p.heading * degrees), 360)
     const knots = Math.abs(p.v) * 1.94384
     const depth = Math.max(0, -ground(p.x, p.z))
     const canal = inPort(p.x, p.z, 260)
     const signal = [
-      canal ? Math.floor(t * 4.93) : 0,
+      Math.floor(t * (canal ? 4.93 : 2.76)),
       course,
       knots.toFixed(1),
       depth.toFixed(1),
@@ -149,27 +179,49 @@ export function chartplotter() {
       line(x(a), 0, x(a), 448, '#bce1ea32', 2)
       line(0, y(b), 512, y(b), '#bce1ea32', 2)
     }
-    const east = Math.round(p.z / Z) * Z,
-      west = X * Math.round((p.x - shift(p.z)) / X)
-    line(0, y(east), 512, y(east), '#dacb9b', 8)
-    for (let i = -240; i < 251; i += 10) {
-      let z = p.z + i
-      line(x(west + shift(z)), y(z), x(west + shift(z + 10)), y(z + 10), '#dacb9b', 8)
+    if(Math.abs(p.x-shoreline.x)<332&&Math.abs(p.z-shoreline.z)<314){
+      const X=x(shoreline.x), Z=y(shoreline.z)
+      ctx.fillStyle='#c4a66d'
+      ctx.fillRect(X+m*apron.west,Z+m*apron.top,m*(apron.east-apron.west),m*(apron.bottom-apron.top))
+      ctx.strokeStyle='#e2cf91'
+      ctx.lineWidth=4
+      ctx.beginPath()
+      for(let j=0;j<=12;j++){
+        const [a,,b]=rim(j/12)
+        ctx.lineTo(X+a*m,Z+b*m)
+      }
+      ctx.stroke()
     }
     for (const pier of piers) {
       const a = cx + m * wrap(pier.x - p.x),
         b = y(pier.z)
       if (Math.abs(a - cx) > 295 || Math.abs(b - cy) > 231) continue
       line(a, b, a + 58 * m * pier.u, b + 58 * m * pier.v, '#f2c87d', 8)
+      const u=a+34*m*pier.u,v=b+34*m*pier.v
+      line(u-26*m*pier.v,v+26*m*pier.u,u+26*m*pier.v,v-26*m*pier.u,'#f2c87d',4)
       disk(a, b, 14, '#1b3036')
       disk(a, b, 8, brass)
-      const label = Math.max(101, Math.min(414, a))
-      const h = Math.max(32, b - 23)
-      ctx.fillStyle = '#0b2733b0'
+      // Keep the vessel's symbol and the first fifty metres of
+      // the course line unobstructed, even while tied alongside.
+      const label = Math.max(103, Math.min(409, a))
+      let h = b>347?b-23:b+47
+      if(Math.abs(label-cx)<135 && Math.abs(h-cy)<79)
+        h=b>=cy?cy+98:cy-87
+      h=Math.max(39, Math.min(428, h))
+      line(a,b,label,h-8,'#efcd8fcc',2)
+      ctx.fillStyle = '#0b2733dc'
       ctx.fillRect(label - 99, h - 25, 198, 34)
       text(pier.name.toUpperCase(), label, h, 21, '#f8eed5', 'center')
     }
     if (canal) waterPlot(ctx, p, x, y, m)
+    fleetNear(p.x,p.z,t,331,q=>{
+      const u=x(q.x),v=y(q.z)
+      if(q.raised){
+         line(u,v,u+q.speed*q.dx*6.4,v+q.speed*q.dz*6.4,'#a5efde',2.1)
+         disk(u,v,6.3,'#104653')
+         disk(u,v,4.3,'#76f7d2')
+      }else disk(u,v,3.33,'#538886')
+    })
     ctx.strokeStyle = '#d3edf87a'
     ctx.lineWidth = 2
     for (const r of [105, 210]) {
@@ -227,14 +279,31 @@ export function panelMaterial() {
     if(tint.w==1.)st=mix(vec2(0.,.41927),vec2(.999,.999),q);
     else if(tint.w==2.)st=mix(vec2(.012,.017),vec2(.388,.393),q);
     else st=mix(vec2(.408,.063),vec2(.969,.355),q);
-    project((modelMatrix*vec4(position,1.)).xyz);
+    vec3 rel=modelMatrix[3].xyz-eye+mat3(modelMatrix)*position;
+    float a=rel.x/R,hs=sin(.5*a),r=R-rel.y-eye.y;
+    vPos=vec3(r*sin(a),rel.y+2.*r*hs*hs,rel.z);
+    gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.);
+    depth=1.+gl_Position.w;
+    placeDepth();
   }`,
     `
   uniform sampler2D marineChart;
+  uniform vec4 marineMotion;
   varying vec2 st;
   void main(){
     vec3 c=texture2D(marineChart,st).rgb;
-    finish(atmos(c*(.834+.166*day)+.029*day,vPos),1.);
+    if(st.y>=.419){
+       vec3 n=normalize(cross(dFdx(vPos),dFdy(vPos)));
+       vec3 ray=normalize(vPos);
+       vec3 r=reflect(ray,n);
+       float glare=pow(max(dot(sun,r),.0),181.);
+       float sky=smoothstep(-.23,.64,r.y);
+       float f=1.-min(1.,abs(dot(ray,n)));
+       vec3 glass=vec3(.084,.113,.128)*(.24+.76*day)*(.51+.667*sky);
+       glass+=vec3(.93,.896,.737)*glare*day*(1.-storm);
+       c=c*(.574+.393*day)*marineMotion.z*(.971-.446*f*f)+glass;
+    }else c=c*(.386+.547*day)+.017*day;
+    finish(atmos(c,vPos),1.);
   }`,
   )
 }

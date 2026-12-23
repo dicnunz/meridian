@@ -116,6 +116,14 @@ function resume() {
 function changeView() {
   if (p.scope) return pointScope(p, (p.scope.index + 1) % 3, settings.fov)
   if (canHike(p)) return lower(p, p.hiker ?? faceTrail(p))
+  if(p.slip)return
+  if(p.mode==='boat'&&p.boat){
+    p.boat.view=!p.boat.view
+    p.yaw=p.heading
+    p.pitch=p.boat.view?-.246:-.124
+    p.zoom=1
+    return
+  }
   if (p.mode === 'tractor') {
     const back = Math.cos(p.yaw - p.heading) < -0.2
     p.yaw = p.heading + (back ? 0 : Math.PI)
@@ -162,7 +170,7 @@ export function nearby() {
   const show = name && (!action.subtle || mobile || p.now < showing)
   // Keep the prompt out of sight during the reach. Its action and
   // accessible name stay in step with the seat and the input device.
-  if (use.hidden !== (!show || !!p.carStep)) use.hidden = !show || !!p.carStep
+  if (use.hidden !== (!show || !!p.carStep || !!p.slip)) use.hidden = !show || !!p.carStep || !!p.slip
   if (hint !== (show ? name : '')) {
     hint = show ? name : ''
     $('verb').textContent = hint

@@ -1,0 +1,151 @@
+import {Vector3,Quaternion,Euler} from 'three'
+import {clamp,smooth,mix,piers} from '../../land.js'
+import {alongside,off,landingPoint,launchPoint,pontoon,mooringHeading,mooredAt} from './pontoons.js'
+import {support} from '../../swell.js'
+const {abs,PI,cos,sin,hypot}=Math
+export {mooringHeading}
+const straight=a=>Math.atan2(sin(a),cos(a))
+const key=(t,d)=>smooth(0,1,clamp(t/d))
+function start(p,d,enter,settle,from,to){
+ const time=p.now||0
+ const path=hypot(from.x-to.x,from.z-to.z)
+ return {d,enter,time,settle,from,to,span:.798+.189*path+settle,
+   body:{x:p.x,y:p.y+(p.bob||0),z:p.z,yaw:p.yaw,pitch:p.pitch||0,roll:p.roll||0}}
+}
+export function stepAboard(p,d){
+ const spot=launchPoint(d),m=start(p,d,true,0,{x:p.x,z:p.z},spot)
+ p.slip=m
+ return spot
+}
+function shifting(m,t){
+ const v=m.position||(m.position={})
+ const ease=key(t,m.settle)
+ // Make the turn while the side of the launch is still off the wharf.
+ const turn=key(t,m.settle*.815)
+ const h=m.bodyHeading+m.turn*turn
+ v.x=mix(m.from.x,m.to.x,ease)
+ v.z=mix(m.from.z,m.to.z,ease)
+ v.heading=h
+ return v
+}
+export function berthProximity(p,d){
+ const a=p.x-d.x,b=p.z-d.z
+ const s=a*d.u+b*d.v,r=b*d.u-a*d.v
+ if(abs(s-alongside)>6.25||r> -3.72||r<off-5.25)return null
+ return landingPoint(d)
+}
+export function putIn(p,d,legal){
+ const h=cos(p.heading-d.yaw)>0?d.yaw:d.yaw+PI
+ const end=launchPoint(d)
+ const distance=hypot(p.x-end.x,p.z-end.z)
+ const swing=straight(h-p.heading)
+ const settle=.374+.235*distance+.509*abs(swing)
+ const m=start(p,d,false,settle,{x:p.x,z:p.z},end)
+ m.span=settle+1.258
+ m.turn=swing
+ m.bodyHeading=p.heading
+ m.outside=p.boat?.view
+ // Do not start the automatic final haul if the bow would sweep
+ // through timber. Include both ends of the hull all along the move.
+ const checks=Math.ceil(4+12*distance+31*abs(swing))
+ for(let i=1;i<=checks;i++){
+   const a=shifting(m,settle*i/checks)
+   if(!legal(a.x,a.z,a.heading))return null
+ }
+ m.finish=h
+ return m
+}
+export function takeLine(p,m){
+ mooredAt(m.d,m.finish)
+ p.slip=m
+}
+export function harbourShift(p,t){
+ const m=p.slip
+ if(!m)return
+ if(t-m.time>=m.span||p.mode!==(m.enter?'boat':'walk')||t<m.time-.05){
+    p.slip=null
+    return
+ }
+ if(m.enter&&p.boat){
+    const q=support(p.x,p.z,p.heading,t,p.storm)
+    p.bob=q.lift
+    p.roll=q.heel
+    p.boat.pitch=q.pitch
+ }
+ return m
+}
+export function bySlip(p,t){
+ if(p.slip&&!p.slip.enter)return shifting(p.slip,t-p.slip.time)
+ for(const d of piers){
+    if(abs(p.x-d.x)>295||abs(p.z-d.z)>295)continue
+    return {...launchPoint(d),heading:mooringHeading(d)}
+ }
+ return null
+}
+export function loaded(p,t){
+ const m=p.slip
+ return !m||m.enter&&t-m.time>m.span-.286
+}
+export function lineTension(p,t){
+ const m=p.slip
+ if(!m)return p.mode==='boat'?0:1
+ const a=t-m.time
+ return m.enter?1-key(a,.539):key(a-m.settle+.072,.447)
+}
+const from=new Quaternion(),turn=new Quaternion(),seat=new Quaternion()
+const euler=new Euler(0,0,0,'YXZ'),target=new Vector3(),place=new Vector3(),edge=new Vector3()
+// Travel from the actual last camera pose, including third-person views.
+// Pause above the near gunwale before dropping into the cockpit. The
+// final seat inherits the current heave, heading and pitch unmodified.
+export function embarkView(){
+ let stamp=-1,valid=false
+ const last=new Vector3(),attitude=new Quaternion()
+ return (p,t,eye,camera)=>{
+   const m=p.slip
+   const q=camera.quaternion
+   if(m){
+     if(!m.eye){
+       const b=m.body
+       if(valid&&abs(stamp-m.time)<.38&&hypot(last.x-b.x,last.z-b.z)<13){
+         m.eye=last.clone()
+         m.rotation=attitude.clone()
+       }else{
+         m.eye=new Vector3(b.x,b.y,b.z)
+         m.rotation=new Quaternion().setFromEuler(euler.set(b.pitch,-b.yaw,b.roll))
+       }
+     }
+     const d=m.d,side=d.yaw-PI/2
+     const a=clamp((t-m.time-m.settle)/(m.span-m.settle)),v=m.enter?a:1-a
+     const h=key(v,1)
+     target.copy(eye)
+     from.copy(m.rotation)
+     seat.copy(q)
+     place.copy(m.eye)
+     if(!m.enter){
+       const shift=shifting(m,t-m.time)
+       place.x+=shift.x-m.from.x
+       place.z+=shift.z-m.from.z
+       from.premultiply(turn.setFromEuler(euler.set(0,m.bodyHeading-shift.heading,0)))
+     }
+     const pt=pontoon(d,alongside-.628,-2.068)
+     edge.set(pt.x,3.112,pt.z)
+     // Quadratic in the horizontal plane. Maintain standing height
+     // through the step over the fender, then transfer to the seat.
+     const b=m.enter?h:1-h
+     eye.lerpVectors(place,edge,b)
+     edge.lerp(target,b)
+     eye.lerp(edge,b)
+     const deckY=m.enter?place.y:target.y,seatY=m.enter?target.y:place.y
+     const weight=smooth(.356,1,v)
+     eye.y=mix(deckY,seatY,weight)+.152*sin(PI*h)
+     turn.setFromEuler(euler.set(-.447,-side,0))
+     // Quadratic on the sphere. Keeping the middle rotation fixed
+     // prevents a hemisphere switch when boarding while facing away.
+     q.slerpQuaternions(from,turn,b)
+     turn.slerp(seat,b)
+     q.slerp(turn,b)
+   }
+   valid=true;stamp=t
+   last.copy(eye);attitude.copy(q)
+ }
+}

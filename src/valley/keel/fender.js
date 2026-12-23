@@ -1,10 +1,10 @@
+import {collisionEnvelope} from './pattern.js'
 import {fleetNear} from './traffic.js'
 import {clamp,wrap} from '../../land.js'
 const {sin,cos,hypot,abs,min,max}=Math
 // Full beam at the rub rail. Local vectors point along the keel and
 // to starboard, respectively. Test every edge of both convex outlines.
-export const skiff=[[-2.26,.973],[-1.94,1.088],[.5,1.17],[1.34,1.117],
-             [2.57,.85],[3.41,.439],[4.08,.048]]
+export const skiff=collisionEnvelope
 const sloop=[-1,-.73,-.41,-.16,0,.19,.4,.6,.8,.95,1]
     .map(s=>[6.213*s,1.819*(1-(s<0?.396:.977)*abs(s)**2.02)])
 const own=new Float64Array(skiff.length*4),target=new Float64Array(sloop.length*4)

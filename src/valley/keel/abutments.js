@@ -5,10 +5,14 @@ import { wetSupports, glassX, pierHalf, pierWidth } from '../../roads/trestle.js
 import { widening } from '../../roads/headland.js'
 import { wrapDelta } from '../../roads/frame.js'
 import { streets } from '../../roads/state.js'
+import {sillBoxes} from '../../works/pierWay.js'
+import {dockBoxes} from './pontoons.js'
 import { skiff } from './fender.js'
 const { min, max, abs, sin, cos, hypot } = Math
 
 function foundations(x, z, d, visit) {
+  sillBoxes(x,z,d,visit)
+  dockBoxes(x,z,d,visit)
   if (!streets()) return
   const r = d + (abs(z) + d > 49924 ? 13 : 5.03)
   wetSupports(x - r, z - r, 2 * r, 2 * r, (p) => {

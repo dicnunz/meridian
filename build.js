@@ -134,6 +134,8 @@ const html = shell.replace(
     JSON.stringify(forest) +
     ';const riggingData=' +
     JSON.stringify(rigging) +
+    ';const marineData=' +
+    JSON.stringify(rawPacket('marine.bin')) +
     ';const journalData=' +
     JSON.stringify(rawPacket('journal.bin')) +
     ';const propData=' +

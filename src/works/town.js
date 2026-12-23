@@ -160,6 +160,7 @@ function spawn(parts,u,plan,water){
  const siteUniforms=Object.assign(Object.create(U),u)
  // The handheld beam can occupy the near shadow atlas. The coat must
  // retain the same shafts of light as the moving machinery and floor.
+ U.marineScan=u.worksScan
  U.sleeveSun=u.quaySun
  U.sleeveFrame=u.foundryFrame
  const dustMat=shader(fleckVertex,fleckFragment,{
