@@ -43,6 +43,11 @@ export const task=add('task',-13.24959,1.60347,23.87606,.049,1.531,.989,'soft',
 export const portable=add('hand',gantryPosition.x,gantryPosition.h-1.391,gantryPosition.z,.069,1.758,.729,'soft',[0,1,0])
 export const extension=add('drop',8.482,1.821,9.937,.057,1.416,.976,'soft',
  [Math.sin(.267),Math.cos(.267),0])
+export const shelfLight=[-.294,0,.294].map(d=>add('stores',-12.211,2.473,-3.7+d,.064,.817,.811,'soft',
+ [-Math.sin(.407),Math.cos(.407),0]))
+const drillAngle=-.211
+export const drillLamp=add('drill',-16.481,1.632,-8.136,.059,1.433,.979,'gold',
+ [Math.sin(drillAngle),Math.cos(drillAngle)*Math.cos(.173),Math.cos(drillAngle)*Math.sin(.173)])
 export const inspection=bearings.map(z=>add('drain',tail.left+.124,-.167,
  z+delivery.z-.628,.093,.186,.081,'mercury'))
 for(const [x,y,z] of hoists)add('pickup',x,y,z,.141,3.683,.721)

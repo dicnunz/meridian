@@ -1,5 +1,5 @@
 import {border} from './verges.js'
-import {bedHeight} from './folio.js'
+import {bedWidth,bedHeight} from './folio.js'
 import {crop} from './sections.js'
 import {stationShadow} from './sun.js'
 import {eyeBox,spaceForMotion,roomMirror} from './sight.js'
@@ -73,7 +73,7 @@ export function preparePlant(){
  const bank=workerSheets?build.then(result=>result.bank):Promise.resolve()
  const loaded=Promise.all([build,bank.then(b=>scanArray(url,plan.level,b)),plateImage(url,plan.level),
    bank.then(b=>apparatus(url,plan.level,b)),
-   plateImage(url,Math.min(1,plan.level),'folio',2048,bedHeight),wetStone(url,plan.level),plantMaps(url,plan.level),decodeBanks(url,sheet,null,u)])
+   plateImage(url,Math.min(1,plan.level),'folio',bedWidth,bedHeight),wetStone(url,plan.level),plantMaps(url,plan.level),decodeBanks(url,sheet,null,u)])
  return async()=>{
   const [result,scans,plates,tools,leaves,water,botany]=await loaded
   Object.assign(u,tools,water.uniforms,botany)

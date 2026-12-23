@@ -1,4 +1,4 @@
-import {electric,task,inspection,extension,portable} from './addresses.js'
+import {electric,task,inspection,extension,portable,drillLamp,shelfLight} from './addresses.js'
 import {bayLength} from './bounds.js'
 const glsl=n=>Number(n).toFixed(6)
 const pick=(kind,sign)=>electric.find(f=>f.kind===kind&&Math.sign(f.x)===sign)
@@ -6,6 +6,10 @@ const literal=a=>'vec'+a.length+'('+a.map(glsl).join(',')+')'
 const filament=f=>literal([f.x,f.y,f.z,f.p])
 export const nightDesk=`
 const vec4 drawingLamp=${filament(task)};
+const vec4 shelfLamp=${filament(shelfLight[1])};
+const vec3 shelfAxis=${literal(shelfLight[1].axis)};
+const vec4 toolLamp=${filament(drillLamp)};
+const vec3 toolAxis=${literal(drillLamp.axis)};
 const vec4 handLamp=${filament(portable)};
 const vec4 repairLamp=${filament(extension)};
 const vec3 repairAxis=${literal(extension.axis)};
@@ -56,6 +60,8 @@ float lampDepth(vec3 p,vec3 D,float span){
   float d=bulbLight(bulb.xyz-p,D,span,.346,bulb.w,.338,vec3(.0,1.,.0));
   if(p.x< -10.922){
      d*=roomAir(p);
+     if(abs(p.z-shelfLamp.z)<3.6)d+=bulbLight(shelfLamp.xyz-p,D,span,.168,shelfLamp.w,1.212,shelfAxis);
+     if(abs(p.z-toolLamp.z)<3.6)d+=bulbLight(toolLamp.xyz-p,D,span,.071,toolLamp.w,.433,toolAxis);
      if(p.z>20.)d+=bulbLight(drawingLamp.xyz-p,D,span,.064,drawingLamp.w,.47,shadeAxis);
   }else if(abs(p.x)>5.54&&p.y<7.){
     vec4 side=p.x<.0?${filament(pick('bay',-1))}:${filament(pick('bay',1))};

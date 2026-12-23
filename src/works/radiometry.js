@@ -41,11 +41,22 @@ vec3 sheen(vec3 p,vec3 N,vec3 V,vec3 R,float rough,vec3 f0,inout vec3 bounce){
     float fade=1.-smoothstep(1.71,3.233,abs(position.z));
     vec3 tint=vec3(1.,.711,.392)*(1.-day*(.748-.129*storm));
     ornament=lampRay(position,N,V,R,rough,f0,.112,bay.w,bay.z*fade,tint,drive,bounce);
-    if(office&&p.z>21.21){
-       vec3 to=drawingLamp.xyz-p;
-       float angle=dot(shadeAxis,to)*inversesqrt(.001+dot(to,to));
-       float shape=smoothstep(.596,.876,angle);
-       ornament+=lampRay(to,N,V,R,rough,f0,.032,.0,drawingLamp.w*shape,tint,drive,bounce);
+    if((office&&p.z>21.21)||abs(p.z+5.918)<4.78){
+       bool rack=!office&&p.z> -5.918;
+       vec4 source=office?drawingLamp:rack?shelfLamp:toolLamp;
+       vec3 axis=office?shadeAxis:rack?shelfAxis:toolAxis;
+       vec3 to=source.xyz-p;
+       float fade=1.-smoothstep(1.69,2.2178,abs(to.z));
+       if(office)fade=1.;
+       // Of all points on the strip find the one whose projected
+       // distance to the reflection ray is smallest.
+       if(rack){
+          float zHit=R.z*dot(R.xy,to.xy)/max(.0004,dot(R.xy,R.xy));
+          to.z+=clamp(zHit-to.z,-.414,.414);
+       }
+       float angle=dot(axis,to)*inversesqrt(.001+dot(to,to));
+       float shape=rack?smoothstep(.012,.667,angle)*1.422:smoothstep(.596,.876,angle);
+       ornament+=lampRay(to,N,V,R,rough,f0,.032,.0,source.w*fade*shape,tint,drive,bounce);
     }
     return ornament;
  }

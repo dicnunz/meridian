@@ -1,4 +1,4 @@
-import {bedHeight} from '../../src/works/folio.js'
+import {bedWidth,bedHeight} from '../../src/works/folio.js'
 import * as T from 'three'
 import {stockRoom,chooseSet} from '../../src/works/locker.js'
 import {windowGroups} from '../../src/works/sight.js'
@@ -46,7 +46,7 @@ export async function stage({packed=false,quality=0,size=2560,w=1024,h=576,scale
  }):null
  const settling=wetStone(url,quality),nursery=plantMaps(url,quality)
  const maps=scanArray(url,quality),plates=plateImage(url,quality)
- const tools=apparatus(url,quality),stockSheet=plateImage(url,Math.min(quality,1),'folio',2048,bedHeight)
+ const tools=apparatus(url,quality),stockSheet=plateImage(url,Math.min(quality,1),'folio',bedWidth,bedHeight)
  const stock=new Uint16Array(await (await fetch(url('rigging.dat'))).arrayBuffer())
  const source=construct().concat(stockRoom(stock))
  const banks=sheet?decodeBanks(url,sheet,source,u):null

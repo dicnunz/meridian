@@ -2,7 +2,7 @@
 // four reflective slings. Dimensions follow a 750 mm outer envelope.
 import {PI,TAU,X,Y,Z,plus,radial,blend,sub,norm} from './casting.js'
 import {M,colour,tone} from './material.js'
-import {bedHeight,folio} from './folio.js'
+import {bedHeight,bedWidth,folio} from './folio.js'
 import {nut,tube} from './fittings.js'
 
 const {cos,sin,abs,max,min,exp}=Math
@@ -38,7 +38,7 @@ function shell(g,id){
    const ridge=weld*(1.-band)+.0024*band
    const q=polar(a,R+(r+ridge)*sin(k),(depth+ridge)*cos(k))
    const normal=norm(polar(a,sin(k)*depth,cos(k)*r))
-   const uv=[(x+3+u*(w-6))/2048,1.-(y+3+(1-v)*(h-6))/bedHeight]
+   const uv=[(x+3+u*(w-6))/bedWidth,1.-(y+3+(1-v)*(h-6))/bedHeight]
    return {q,normal,uv}
  }
  let old=null

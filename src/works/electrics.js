@@ -1,5 +1,10 @@
 // High-tension switchboard, ceramic feed-throughs, knockouts, armoured
 // cable runs and the changing lockers against the back of the turbine wall.
+import {labelUV} from './folio.js'
+import {strip} from './fitter.js'
+import {shelfLight} from './addresses.js'
+import {spares} from './bins.js'
+import {panel as benchPanel} from './pegboard.js'
 import {M,tone,colour} from './material.js'
 import {PI,TAU,X,Y,Z,plus,blend,add,pseudo} from './casting.js'
 import {nut,tube,valve,flange} from './fittings.js'
@@ -134,6 +139,7 @@ function cabinet(g){
        grille(g,0,.363,.266,4,.021)
        g.box(0,1.493,.004,.141,.061,.011,M.bronze,2)
        g.box(0,1.495,.009,.119,.031,.006,i===5?dark:milk,2)
+       if(i!==5)g.plane([0,1.495,.01233],[.117,0,0],[0,.03,0],colour(M.letterpress,0xf7eacb),labelUV('worker'+i,4))
        g.box(.153,1.016,0,.072,.231,.024,M.iron,2)
        tube(g,[[.153,1.087,0],[.153,1.087,.063],[.153,.911,.063],[.153,.911,0]],
          .012,M.bronze,.033,8,4)
@@ -201,6 +207,7 @@ function feeders(g){
 }
 const blackened=colour(M.iron,0x323234)
 export function electrics(g){
+ g.batch('toolRack',{sampling:1.528},()=>{benchPanel(g);spares(g);strip(g,shelfLight)})
  g.batch('switchgear',{sampling:.644},()=>g.yaw([-11.791,0,-14.244],-PI*.5,()=>relays(g)))
  g.batch('lockers',{sampling:.519},()=>g.yaw([-11.966,0,-7.904],-PI*.5,()=>cabinet(g)))
  g.batch('electrics',{sampling:.491},()=>feeders(g))

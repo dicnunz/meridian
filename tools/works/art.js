@@ -2,23 +2,23 @@ import {rugFaces} from '../../src/works/tapestry.js'
 import assert from 'node:assert/strict'
 import {border} from '../../src/works/verges.js'
 import {Casting} from '../../src/works/casting.js'
-import {folio,labelUV,bedHeight} from '../../src/works/folio.js'
+import {folio,labelUV,bedWidth,bedHeight} from '../../src/works/folio.js'
 import {mural} from '../../src/works/artwork.js'
 import {M} from '../../src/works/material.js'
 import {construct} from '../../src/works/design.js'
 import {stride} from '../../src/works/casting.js'
 import {execFileSync} from 'node:child_process'
 const dims=execFileSync('identify',['-format','%wx%h','assets/folio.webp']).toString()
-assert.equal(dims,'2048x'+bedHeight)
+assert.equal(dims,bedWidth+'x'+bedHeight)
 const rectangles=Object.values(folio)
 for(let [i,[x,y,w,h]] of rectangles.entries()){
- assert(x>=0&&y>=0&&w>0&&h>0&&x+w<=2048&&y+h<=bedHeight)
+ assert(x>=0&&y>=0&&w>0&&h>0&&x+w<=bedWidth&&y+h<=bedHeight)
  for(let [a,b,c,d] of rectangles.slice(0,i))assert(x>=a+c||y>=b+d||x+w<=a||y+h<=b)
 }
 const used=new Map()
 const grid=new Set()
 let n=0
-const inside=(x,y,u)=>x>=u[0]/2048&&x<=(u[0]+u[2])/2048&&1-y>=u[1]/bedHeight&&1-y<=(u[1]+u[3])/bedHeight
+const inside=(x,y,u)=>x>=u[0]/bedWidth&&x<=(u[0]+u[2])/bedWidth&&1-y>=u[1]/bedHeight&&1-y<=(u[1]+u[3])/bedHeight
 const outer=new Casting()
 border(outer,()=>0)
 for(const {data} of [...construct(),...outer.finish()]){

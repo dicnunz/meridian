@@ -15,7 +15,7 @@ const parts=construct().filter(p=>!p.options.liquid)
 // Test the small fittings in both directions. A socket or a shim can
 // pass entirely through the middle of a low-poly supporting surface
 // without ever contacting one of that surface's three edges.
-const handheld=parts.filter(p=>['toolSteel','repairLine'].includes(p.name))
+const handheld=parts.filter(p=>['toolSteel','repairLine','restore'].includes(p.name))
 const rooms=parts.filter(p=>!handheld.includes(p))
 const bytes=readFileSync('assets/rigging.dat')
 const stock=new Uint16Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/2)

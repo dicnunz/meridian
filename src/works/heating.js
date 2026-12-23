@@ -9,7 +9,7 @@ const bronze=colour(M.bronze,0x957550)
 const lead=colour(M.grate,0x393638)
 const both=[-1,1]
 const upper=.754,lower=.193
-function radiator(g,count,dye,seed){
+export function radiator(g,count,dye,seed){
  const pitch=.087
  const half=pitch*(count-1)/2
  const rng=pseudo(seed)

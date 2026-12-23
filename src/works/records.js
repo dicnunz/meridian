@@ -2,6 +2,10 @@
 // section of the room next door. The roster and journal on the board
 // are printed from separate plates, down to the initials of the staff.
 import {workCoat} from './twill.js'
+import {shade} from './fitter.js'
+import {changing} from './changing.js'
+import {overhaul} from './overhaul.js'
+import {drillLamp} from './addresses.js'
 import {heating} from './heating.js'
 import {telephone} from './receiver.js'
 import {circulator} from './circulator.js'
@@ -274,6 +278,7 @@ function recordOffice(g){
  })
 }
 function bench(g){
+ shade(g,drillLamp)
  g.yaw([-16.698,.3535,-18.341],82*PI/180,()=>{
    for(let i of both)g.box(.302*i,.014,0,.146,.028,.478,M.timber)
  })
@@ -306,5 +311,7 @@ export function archiveRoom(g){
  telephone(g)
  workCoat(g)
  g.batch('watchOffice',{sampling:.945},()=>recordOffice(g))
+ g.batch('changing',{sampling:1.184},()=>changing(g))
+ g.batch('restore',{sampling:2.328},()=>overhaul(g))
  g.batch('drill',{sampling:.781},()=>bench(g))
 }

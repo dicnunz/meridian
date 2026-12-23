@@ -1,5 +1,5 @@
 import {rose,waterGlass} from './refraction.js'
-import {bedHeight} from './folio.js'
+import {bedWidth,bedHeight} from './folio.js'
 import {porous} from './capillary.js'
 import {trafficMarks} from './pavement.js'
 import {inlaidWalk} from './encaustic.js'
@@ -354,7 +354,7 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
  if(code==${M.tuft.id}){
    // Residual knots, low-pile tracks, one-way grazing sheen and a finer
    // crossed thread. Fade each thread independently across a pixel.
-   vec2 knot=vec2(5.65,11.17);
+   vec2 knot=vec2(${5.65*bedWidth/2048},11.17);
    vec2 p=uv*knot;
    vec2 seams=vec2(281.,312.)*6.283185*p;
    vec2 footprint=fwidth(seams);
@@ -398,8 +398,8 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
  }
  if(code==${M.ringSkin.id}){
    vec3 ink=textureGrad(printedStock,uv,dx,dy).rgb*wPaint.rgb;
-   vec2 co=uv*vec2(2.048,${bedHeight*.001});
-   float t=abs(fract(uv.x*4.)-.5);
+   vec2 co=uv*vec2(${bedWidth*.001},${bedHeight*.001});
+   float t=abs(fract(uv.x*${bedWidth/512})-.5);
    float tape=1.-smoothstep(.086,.096,t);
    vec4 worn=textureGrad(worksScan,vec3(co*2.087,6.),dx*6.,dy*6.);
    vec2 rub=textureGrad(worksScan,vec3(co*2.087,18.),dx*6.,dy*6.).rg-.5;
@@ -631,6 +631,24 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
  if(code==${M.chart.id}){
    printChart(base,surface,r,frame,uv,dx,dy,p,stain);
    return Skin(max(vec3(.003),base*base),surface,r,.04,.0,.982);
+ }
+ if(code==${M.rack.id}){
+    // Backing board centres use a 34 mm pitch. Filter the small holes
+    // through a pixel footprint so distant rows cannot scintillate.
+    vec2 reg=uv/.034;
+    vec2 p=fract(reg)-.5;
+    float r0=length(p);
+    float aa=.627*max(length(dx),length(dy))/.034;
+    float sharp=1.-smoothstep(.144,.518,aa);
+    float size=.109;
+    float hole=1.-smoothstep(size-aa-.005,size+aa+.005,r0);
+    float eyelet=(1.-smoothstep(.02,.055+aa,abs(r0-size)))*sharp;
+    hole=mix(.037,hole,sharp);
+    base=mix(base,vec3(.533,.452,.323),eyelet*.531);
+    base*=1.-hole*.86;
+    cavity*=1.-hole*.716;
+    metal=mix(metal,.519,eyelet*.718);
+    surface=normalize(surface+frame*vec3(p*.713/max(.01,r0)*eyelet,.0));
  }
  if(code==${M.betula.id}){
    // Horizontal lenticels, splits and strips of old silver bark.

@@ -71,6 +71,7 @@ export const M = {
  ringSkin: finish(-1,0xffffff,1,.477,.0,.00026),
  tuft: finish(-1,0xf1debf,1,.869,.0,.0),
  twill: finish(6,0x364f60,.219,.83,.0,.003),
+ rack: finish(4,0x36504a,1,.539,.136,.001),
  braid: finish(6,0xbfaa7a,1,.667,.0,.0011),
 }
 export const surfaces=samples
