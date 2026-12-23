@@ -110,14 +110,25 @@ function item(kind, a, b, side, seed, r, high, variant = 0) {
 function reserveHouse(a) {
   return nearGate(a.x, a.z) || (abs(a.z - homeZ + 113) < 19 && abs(wrap(a.x) + 38) < 36)
 }
+// Both ends of a wire must qualify for a physical pole. The final
+// span near an end wall can otherwise reach past the last tile's
+// roadside limit, leaving all three conductors hanging in midair.
+function canFurnish(e, d, q) {
+  return (
+    abs(q.z) <= 49935 &&
+    d >= 15 &&
+    d + 17 <= e.length &&
+    raw(q.x, q.z) >= 4.21 &&
+    !urbanAt(q) &&
+    !nearGate(q.x, q.z + 1)
+  )
+}
 function powerPoint(net, e, i, off, side) {
   if (i < 4 || 4 * i > e.length - 17) return null
   const q = metreAt(e, 4 * i, off),
     a = place(q, side, 10.82)
   if (
-    raw(q.x, q.z) < 4.21 ||
-    urbanAt(q) ||
-    nearGate(q.x, q.z + 1) ||
+    !canFurnish(e, i * 4, q) ||
     urbanAt(a) ||
     reserveHouse(a) ||
     a.y < 4.6 ||
@@ -246,15 +257,7 @@ function makePatch(x0, z0) {
     tag = -1
   stations(net, x0 - 19, z0 - 19, fenceSize + 38, fenceSize + 38, 4, (e, k, q, off) => {
     const d = k * 4
-    if (
-      abs(q.z) > 49935 ||
-      d < 15 ||
-      d + 17 > e.length ||
-      raw(q.x, q.z) < 4.21 ||
-      urbanAt(q) ||
-      nearGate(q.x, q.z + 1)
-    )
-      return
+    if (!canFurnish(e, d, q)) return
     const id = e.id * 4096 + floor(k / 8)
     if (id !== tag) {
       block = sameCurve(e, k, off)
@@ -335,7 +338,7 @@ export function roadsideAt(i, j) {
   services.set(id, list)
   return list
 }
-export function roadsideBarrier(x, y, z, r) {
+export function roadsideBarrier(x, y, z, r, driving = false) {
   if (abs(z) > 49956 && serviceBarrier(x, y, z, r)) return true
   const clearance = roadGap(x, z)
   if (clearance > 13.3 + r || clearance < 5.25 - r) return false
@@ -345,6 +348,7 @@ export function roadsideBarrier(x, y, z, r) {
   for (let i = floor((x - pad) / fenceSize); i <= east; i++)
     for (let j = floor((z - pad) / fenceSize); j <= south; j++) {
       for (const o of roadsideAt(i, j)) {
+        if (driving && o.kind === reflector) continue
         if (x < o.x0 - r || x > o.x1 + r || z < o.z0 - r || z > o.z1 + r) continue
         const a = x - o.a.x,
           b = z - o.a.z

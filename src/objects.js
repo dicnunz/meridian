@@ -37,6 +37,7 @@ import { contact } from './batch.js'
 import { trainFinish } from './express.js'
 import { vegetableSurface } from './potager.js'
 import { pumpSurface } from './pump.js'
+import { postMotion } from './roads/delineators.js'
 import { roadside } from './roads/furniture.js'
 import { marketLamps } from './market.js'
 import { stairGlass } from './stairwell.js'
@@ -517,6 +518,7 @@ export function architecture(mat = solid()) {
   const bridgeRails=stream(128,2,bridgeDetail,mat,0)
   return (p) => {
     edges(p)
+    postMotion(p.now)
     water(p)
     bridgeRails(p)
     homes(p)

@@ -22,6 +22,7 @@ import { stamp } from './dent.js'
 import { stand, incidents, claimed, harbourKey, capitalKey } from './claims.js'
 import { vehicle, place } from './impacts.js'
 import { sweep } from './walls.js'
+import { brushMarkers } from '../roads/roadContact.js'
 import { from, scheduled, exchange } from './encounter.js'
 const { sin, cos, abs, hypot, atan2, max, min, sign, sqrt, exp } = Math
 const bodies = [],
@@ -224,6 +225,7 @@ function candidates(p, dt, radius, visit = null) {
     }
   }
 }
+const passengerContact = { now: 0, y: 0 }
 export function roadStep(p, hero, dt, staticQuery) {
   bodies.length = 0
   if (!hero && !incidents.size) return
@@ -289,8 +291,14 @@ export function roadStep(p, hero, dt, staticQuery) {
     }
   }
   exchange(bodies, dt, hit, advance)
+  // Resolve the car paths before sampling yielding posts. A neighbouring
+  // car can roll over a post without moving the driver's controller.
+  if (hero) brushMarkers(p, hero)
   for (const [uid, e] of incidents) {
     shifted(e)
+    passengerContact.now = p.now
+    passengerContact.y = e.body.y + 1.52
+    brushMarkers(passengerContact, e.body)
     e.steer *= exp(-dt * 2.23)
     if (e.bay && p.now - e.hit > 0.35 && e.v === 0 && e.body.omega === 0) {
       e.bay.rolling = false

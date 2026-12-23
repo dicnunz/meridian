@@ -34,13 +34,13 @@ function segment(x,z,a,b,r){
  const v=min(1,max(0,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz)))
  return (x-a.x-v*dx)**2+(z-a.z-v*dz)**2<r*r
 }
-export function roadside(x,y,z,r=.29){
+export function roadside(x,y,z,r=.29,driving=false){
  x-=E.x;z-=E.z
  if(x< -76-r||x>17+r||z<50-r||z>95+r||y<.1||y>19)return false
  if(abs(x-cabinet.x)<cabinet.w*.5+r+.13&&abs(z-cabinet.z)<cabinet.d*.5+r+.184&&y<10.1)return true
  for(let p of poles)if((x-p.x)**2+(z-p.z)**2<(r+.179)**2)return true
  for(let p of signRoots)if((x-p.x)**2+(z-p.z)**2<(r+.081)**2)return true
- for(let p of markerPosts)if((x-p.x)**2+(z-p.z)**2<(r+.082)**2)return true
+ if(!driving)for(let p of markerPosts)if((x-p.x)**2+(z-p.z)**2<(r+.082)**2)return true
  if(z<53-r)return false
  for(let line of rails){
     for(let i=1;i<line.length;i++){

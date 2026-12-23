@@ -122,6 +122,22 @@ export class Metal {
     this.add(0.003, 247 / this.size, 0.018, 0.063 * g, side, 2.38)
     this.add(0.019, 1578 / this.size, 0.005, 0.026 * g, side, 2.81)
   }
+  // A thin polymer blade on a spring foot. The click from the lens
+  // precedes the lower slap of the shaft against the valance. The time
+  // between them follows the distance the bumper has to travel.
+  reflector({ speed, pan }, cabin) {
+    const u = clamp((speed - 0.72) / 22)
+    const g = (0.219 + 0.781 * Math.sqrt(u)) * (0.907 + this.rand() * 0.182)
+    const sharp = g * (cabin ? 0.34 : 1)
+    const h = 0.908 + this.rand() * 0.173
+    const dt = min(0.126, 0.371 / max(1, speed))
+    this.band(0.0004, 3277 * h, 1.74, 0.0042, 0.028 * sharp, pan)
+    this.add(0.0009, 795 * h, 0.009, 0.032 * sharp, pan, 1.44)
+    this.add(0.0022, 407 * h, 0.016, 0.036 * g, pan, 1.71)
+    this.band(dt, 586 * h, 1.1, 0.021, 0.022 * g, pan)
+    this.add(dt + 0.0007, 149 / this.size, 0.022, 0.051 * g, pan * 0.752, 1.29)
+    this.band(dt + 0.008, 2171 * h, 0.629, 0.021, 0.011 * sharp, pan, 0.4)
+  }
   impact(contact, cabin) {
     this.strikes++
     const speed = abs(contact.energy)

@@ -41,8 +41,8 @@ export function pumpRoof(p){
  return coveredShop(x,y,z)
 }
 export const pumpInterior=p=>pumpRoof(p)!==null
-export function pumpBlocks(x,y,z,r=.29){
- if(buildingBlocks(x,y,z,r))return true
+export function pumpBlocks(x,y,z,r=.29,driving=false){
+ if(buildingBlocks(x,y,z,r,driving))return true
  const a=x-shoreline.x,b=y-shoreline.y,c=z-shoreline.z
  if(tubEdge(a,b,c,r))return true
  if(a<7.613-r||a>10.132+r||b<.51||b>3.12||Math.abs(c)>25+r)return false
@@ -58,8 +58,8 @@ export function pumpBlocks(x,y,z,r=.29){
  }
  return false
 }
-export function buildingBlocks(x,y,z,r=.29){
- if(roadside(x,y,z,r))return true
+export function buildingBlocks(x,y,z,r=.29,driving=false){
+ if(roadside(x,y,z,r,driving))return true
  if(!closeWorks(x,z,r+18))return false
  x-=shoreline.x
  z-=shoreline.z

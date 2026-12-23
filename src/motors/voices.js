@@ -35,6 +35,7 @@ export class Driveline {
     const m = this.metal
     if (u.close) m.door(u.enabled && u.cabin)
     if (u.contact) m.impact(u.contact, u.cabin)
+    if (u.brush) m.reflector(u.brush, u.cabin)
     if (u.gearChange) m.gear(u.gas)
     if (u.reverseWiper) m.flip(u.reverseWiper > 0)
     if (u.shock > 0) m.shock(u.shock, u.pan)

@@ -1,5 +1,6 @@
 import {readGauges} from './admission.js'
 import {sashes} from './wetSashes.js'
+import {attachPosts} from '../roads/delineators.js'
 import {border} from './verges.js'
 import {bedWidth,bedHeight} from './folio.js'
 import {crop} from './sections.js'
@@ -248,6 +249,7 @@ function spawn(parts,u,plan,water){
    const opts=part.options
    const key=opts.custody?'shop':opts.leaf?'leaf':opts.glass?'glass':opts.proxy?'far':opts.siding?'drive':opts.polished?'floor':opts.liquid?'water':'solid'
    const geometry=opts.leaf?hedgeGeometry(part):worksGeometry(part)
+   if(part.guides)attachPosts(geometry,part.guides)
    const material=shade(key,opts)
    const solid=mesh(geometry,material,opts.glass?1.77:.171)
    solid.name='Waterworks '+part.name

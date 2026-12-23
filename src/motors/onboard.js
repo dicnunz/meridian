@@ -20,6 +20,7 @@ export function sensors() {
     boatWipe = -1,
     lastGear = 0,
     lastClash,
+    marker,
     lastId = 0
   const blank = {}
   return (p, time, rainy, muted = false) => {
@@ -59,7 +60,8 @@ export function sensors() {
     const pan = clamp((w.ay || 0) * -0.022, -0.24, 0.24)
     const delta = (w.springSpeed || 0) - previous
     let shock = 0,
-      contact = null
+      contact = null,
+      brush = null
     if (enabled) {
       if (!entering && time - lastShock > 0.137 && abs(delta) > 0.365 && s > 1.32) {
         shock = clamp((abs(delta) - 0.325) * 0.754)
@@ -70,6 +72,12 @@ export function sensors() {
         const angle = p.heading - p.yaw
         const at = (c.side || 0) * cos(angle) + (c.forward || 0) * sin(angle)
         contact = { energy: c.energy ?? c.force, slide: c.slide || 0, pan: clamp(0.632 * at, -0.8, 0.8) }
+      }
+      if (p.markerTap && p.markerTap !== marker && abs(p.now - p.markerTap.at) < 0.154) {
+        marker = p.markerTap
+        const angle = p.heading - p.yaw
+        const at = marker.side * cos(angle) + marker.forward * sin(angle)
+        brush = { speed: marker.speed, pan: clamp(at * 0.669, -0.78, 0.78) }
       }
       lastClash = c
     }
@@ -100,6 +108,7 @@ export function sensors() {
       gearChange: enabled && !entering && gear !== lastGear,
       shock,
       contact,
+      brush,
     }
     lastId = id
     lastGear = gear

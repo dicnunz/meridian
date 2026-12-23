@@ -1,5 +1,6 @@
 import { halfWidth, halfLength } from './platform.js'
 import { wrap } from '../land.js'
+import { freePosts, parkOnPosts } from '../roads/delineators.js'
 // A collision releases the car from its timetable. Until it leaves the
 // occupied neighbourhood, that registration belongs to one physical body.
 // The identity ranges are separate from the depot and roadside bay names.
@@ -20,10 +21,12 @@ export function stand(car) {
   const id = (car.colour >> 4) & 7
   const { x, y, z, c, s, heading } = car
   const body = { x, y, z, c, s, heading, half: halfLength(id), width: halfWidth(id) }
+  freePosts(car.id)
+  parkOnPosts(car.id, body)
   standing.set(car.id, { body, y, car, at: new WeakMap() })
 }
 export function freeBay(id) {
-  standing.delete(id)
+  if (standing.delete(id)) freePosts(id)
 }
 export const roadBlocks = {
   get size() {

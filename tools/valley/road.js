@@ -24,7 +24,7 @@ const at = (x, z, heading, model) => ({
   now: 0,
   trip: 0,
 })
-const blocked = (x, y, z, r) => pumpBlocks(x, y, z, r) || roadsideBarrier(x, y, z, r)
+const blocked = (x, y, z, r) => pumpBlocks(x, y, z, r, true) || roadsideBarrier(x, y, z, r, true)
 export function run(p, steps, hz = 60, block = blocked) {
   const list = [],
     events = [],

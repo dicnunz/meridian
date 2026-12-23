@@ -21,6 +21,8 @@ export function contactForce(p, turnTime) {
       const hit = sqrt(wheel.impact)
       return [0.19 + 0.524 * hit, 0.113 + 0.398 * hit, 59 + 80 * hit, 174, true]
     }
+    if (p.markerTap && just(t, p.markerTap.at, 0.073))
+      return [0.035, 0.071 + level(p.markerTap.speed / 19) * 0.143, 42, 127]
     if (wheel.shifting > 0 && wheel.shifting <= 0.59 * wheel.shiftTime && wheel.gas > 0.303)
       return [0.092 + 0.111 * wheel.gas, 0.067, 50, 129]
     // Suspension travel defines the bump. A slipping tyre adds a

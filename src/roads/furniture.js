@@ -1,5 +1,6 @@
 // Fit the furniture to the continuous verge. Positive local x is the
 // direction of rising chainage. Positive z is the driver's right.
+import { attachPosts } from './delineators.js'
 import { works } from './seawall.js'
 import { warning } from './attendant.js'
 import { Batch } from '../batch.js'
@@ -105,14 +106,16 @@ function wGuard(B, o) {
     v = t
   }
 }
-function marker(B, o) {
+function marker(B, o, posts) {
   const { a, kind, side: s } = o
   frame(B, a)
   if (kind === reflector) {
+    const start = B.p.length / 3
     B.box(0, 0.552, 0, 0.074, 1.431, 0.136, enamel)
     B.box(0, 1.057, 0, 0.078, 0.301, 0.14, black)
     for (const f of sides) B.box(f * 0.041, 1.067, 0, 0.011, 0.16, 0.082, f === s ? amber : enamel, 904)
-    B.box(0, 0.081, 0, 0.083, 0.254, 0.146, 0x8e7760)
+    posts.push({ start, n: B.p.length / 3 - start, x: a.x, y: a.y + 0.071, z: a.z })
+    B.box(0, 0.016, 0, 0.096, 0.146, 0.158, 0x8e7760)
     return
   }
   // A two-sided black chevron. Its point goes towards the inside
@@ -206,15 +209,18 @@ function roadLight(B, o) {
   B.box(0, 6.42, -s * 2.32, 0.467, 0.074, 0.817, 0xffde9e, 7)
 }
 export function roadside(x, z) {
-  const B = new Batch()
+  const B = new Batch(),
+    posts = []
   for (const o of roadsideAt(x / fenceSize, z / fenceSize)) {
     if (o.kind === paddockRail) splitRail(B, o)
     else if (o.kind === barrier) wGuard(B, o)
     else if (o.kind === junctionSign) warning(B, o)
     else if (o.kind === pole) overhead(B, o)
     else if (o.kind === lamp) roadLight(B, o)
-    else if (o.kind === arrow || o.kind === reflector) marker(B, o)
+    else if (o.kind === arrow || o.kind === reflector) marker(B, o, posts)
   }
   works(B, x, z, fenceSize)
-  return B.build()
+  const g = B.build()
+  attachPosts(g, posts)
+  return g
 }

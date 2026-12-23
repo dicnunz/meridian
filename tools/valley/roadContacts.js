@@ -24,7 +24,7 @@ const { abs, sin, cos, hypot, PI, max, min } = Math
 const { countyRoads: county, roadStats } = physicalTraffic
 const round = (x) => +x.toFixed(4)
 setup()
-const block = (x, y, z, r) => pumpBlocks(x, y, z, r) || roadsideBarrier(x, y, z, r)
+const block = (x, y, z, r) => pumpBlocks(x, y, z, r, true) || roadsideBarrier(x, y, z, r, true)
 function driver(x, z, heading = PI / 2, v = 0, model = 0, now = 0) {
   resetRoad()
   return {

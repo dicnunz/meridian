@@ -1,3 +1,4 @@
+import {shoreline} from './bounds.js'
 import {markerPosts,rails,signs,cabinet,poles} from './paddock.js'
 import {M,colour,tone} from './material.js'
 import {Y,Z,pseudo,norm,plus,blend} from './casting.js'
@@ -54,8 +55,9 @@ function stock(g,localHeight){
      last=[p,dir]
    }
  }
+ const posts=g.current.guides=[]
  for(let p of markerPosts){
-    const y=localHeight(p.x,p.z)
+    const y=localHeight(p.x,p.z),start=g.current.count*4
     g.yaw([p.x,y,p.z],p.yaw,()=>{
       g.bevel(0,.436,0,.133,1.107,.089,.013,tone(ivory,.89),32)
       g.box(0,.784,0,.136,.277,.092,tar,48)
@@ -63,6 +65,8 @@ function stock(g,localHeight){
         g.bevel(0,.778,s*.052,.087,.15,.017,.006,s>0?lamp:red)
         g.box(0,.09,s*.045,.129,.209,.004,tone(ivory,.651))
       }
+      posts.push({start,n:g.current.count*4-start,x:p.x,y:y+.073,z:p.z,worldX:p.x+shoreline.x,worldZ:p.z+shoreline.z})
+      g.bevel(0,.017,0,.188,.114,.156,.014,tar)
     })
  }
  for(const a of signs){

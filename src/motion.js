@@ -157,7 +157,7 @@ export function footing(x, z) {
   return nearPark(x, z) ? bankFloor(x - park.x, z - park.z, y) : loftFloor(x, z, p.y, y)
 }
 export function blocked(x, y, z, r = 0.29, skipTool = false, staticOnly = false) {
-  if(pumpBlocks(x,y,z,r)||pierObjects(x,y,z,r,p.mode!=='boat'))return true
+  if(pumpBlocks(x,y,z,r,staticOnly)||pierObjects(x,y,z,r,p.mode!=='boat'))return true
   if (rack(x, y, z, r) || frontWall(x, y, z, r) || ribbonWall(x, y, z, r)) return true
   if (gardenBlocked(x, y, z, r) || streetBlocked(x, y, z, r)) return true
   if (wallAt(x, y, z, r) || balloonFence(x, y, z, r)) return true
@@ -171,7 +171,7 @@ export function blocked(x, y, z, r = 0.29, skipTool = false, staticOnly = false)
   ))
     return true
   if (pillar(x, z, r) || atEntrance(x, z, r)) return true
-  if (roadsideBarrier(x, y, z, r)||roadRail(x,y,z,r)) return true
+  if (roadsideBarrier(x, y, z, r, staticOnly)||roadRail(x,y,z,r)) return true
   for (const b of retailShapes.select(x, z, r)) {
     if (y > b[1] - b[4] && y - 1.571 < b[1] + b[4] && contact(b, x, z, r)) return true
   }
@@ -234,7 +234,7 @@ export function landAt(x, z, ang = 0, pitch = 0.04, alt = 0) {
   leaveCoach(p)
   trading()?.shut()
   p.shopUntil = 0
-  p.dynamics = p.turnQueue = p.assist = p.highwayGoal = p.rub = null
+  p.dynamics = p.turnQueue = p.assist = p.highwayGoal = p.rub = p.markerTap = null
   p.warnUntil = 0
   passage.forget()
   infrastructure()?.traffic?.reset()
