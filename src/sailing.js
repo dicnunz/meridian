@@ -1,3 +1,4 @@
+import { pileContact, graze } from './valley/keel/abutments.js'
 import { fend, inWay } from './valley/keel/fender.js'
 import { anchored } from './cays/moorings.js'
 import { berth, tieUp, skiffHull, launchable } from './cays/skiff.js'
@@ -28,7 +29,7 @@ function dock(x, z) {
   }
   return nearest
 }
-export function openWater(x, z) {
+export function openWater(x, z, whole = false) {
   if (
     Math.abs(z) > 49980 ||
     pillar(x, z, 2.5) ||
@@ -41,8 +42,8 @@ export function openWater(x, z) {
   )
     return false
   // Bridge abutments and the piers under both families of causeways.
-  if (hitsPier(x, z, 1.35)) return false
-  if (Math.abs(z + 20312.5) < 16.7) {
+  if (!whole && hitsPier(x, z, 1.35)) return false
+  if (!whole && Math.abs(z + 20312.5) < 16.7) {
     let cx = 4 * X + shift(-20312.5)
     if (Math.abs(x - cx - 98) < 6.54 || Math.abs(x - cx - 554) < 6.54) return false
   }
@@ -66,7 +67,7 @@ export function launch(p, resume = false) {
         ang = p.yaw + 2.402 * j
       let x = wrap(p.x + Math.sin(ang) * d),
         z = p.z - Math.cos(ang) * d
-      if (!openWater(x, z) || !skiffHull(x, z, p.yaw)) continue
+      if (!clearBoat(x, z, p.yaw)) continue
       if (inWay(x,z,p.yaw,p.now)) continue
       if (!resume && roadGap(x, z) < 13) continue
       spot = { x, z }
@@ -120,7 +121,7 @@ export function moor(p) {
   return { x: d.x + d.u * 37, z: d.z + d.v * 37, yaw: d.yaw, pitch: 0.075, name: d.name }
 }
 function clearBoat(x,z,yaw) {
-  return openWater(x,z) && skiffHull(x,z,yaw)
+  return openWater(x,z,true) && skiffHull(x,z,yaw) && !pileContact(x,z,yaw)
 }
 export function sail(p, dt, f, s, boost, brake) {
   if (f || s || brake) p.cruise = null
@@ -144,10 +145,12 @@ export function sail(p, dt, f, s, boost, brake) {
   p.heading += steer * dt
   const x = wrap(p.x + Math.sin(p.heading) * p.v * dt)
   const z = p.z - Math.cos(p.heading) * p.v * dt
-  if (openWater(x, z) && skiffHull(x, z, p.heading)) {
+  const edge = pileContact(x,z,p.heading)
+  const moved = edge && graze(p,edge,x,z,steer,clearBoat)
+  if (!edge && openWater(x, z, true) && skiffHull(x, z, p.heading)) {
     p.x = x
     p.z = z
-  } else {
+  } else if (!moved) {
     p.cruise = null
     if(Math.abs(p.v)>.88&&(!p.boat.fender||p.now-p.boat.fender.t>.39)){
       const arm=p.v>0?3.717:-2.16
@@ -157,10 +160,10 @@ export function sail(p, dt, f, s, boost, brake) {
     p.v *= -0.19
     // Let the rudder turn the bow even with very little forward motion.
     const turn = steer * dt + s * dt * 0.79
-    if (skiffHull(p.x, p.z, before + turn)) {
+    if (clearBoat(p.x, p.z, before + turn)) {
       p.heading = before + turn
       p.yaw += turn - steer * dt
-    } else if (!skiffHull(p.x, p.z, p.heading)) {
+    } else if (!clearBoat(p.x, p.z, p.heading)) {
       p.heading = before
       p.yaw -= steer * dt
       steer = 0

@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { readFileSync } from 'node:fs'
-import { X, Z, setHeightMap, ground, shift, piers, wrap } from '../src/land.js'
+import { streets } from '../src/roads/state.js'
+import { metre } from '../src/roads/chain.js'
+import { setHeightMap, ground, roadGap, piers, wrap } from '../src/land.js'
 import {
   helmRadius,
   helmHub,
@@ -50,21 +52,28 @@ for (let k = 0; k <= 2000; k++) {
 }
 console.log({ gap, maxHand, reach, legs })
 assert(Math.max(gap, maxHand, reach, legs) < 1e-7)
-for (let j = -28; j < 30; j += 6)
-  for (let i = -31; i < 31; i++) {
-    let z = j * Z,
-      x = i * X + shift(z) + 259.33
-    if (!openWater(x, z) || ground(x, z) > -2) continue
-    for (let a = 0; a < 37; a++)
-      for (let aspect of [0.467, 1.6, 2.4]) {
-        const p = { x, z, pitch: -1.26 + a * 0.04, yaw: a * 0.677, v: a * 0.662, roll: 0.1, bob: 0.11 }
-        const view = followSkiff(p, aspect)
-        assert(view.y < 2.16 && view.y > 0.36)
-        assert(Number.isFinite(view.pitch) && Math.abs(view.pitch) < 1.55)
-        calls++
-      }
-    bridge++
-  }
+// Use actual crossings on the current chart. A point on a line
+// of constant latitude can be far outside the curved carriageway.
+const sampled = new Set()
+const spans = streets().edges
+for (let k = 0; k < spans.length; k++) {
+  const edge = spans[k]
+  const middle = Math.floor(edge.length / 64) * 32
+  if (middle < 8) continue
+  const { x, z } = metre(edge, middle)
+  if (ground(x, z) > -2 || !openWater(x, z)) continue
+  sampled.add(edge.basis)
+  assert(roadGap(x, z) < 0.01)
+  for (let a = 0; a < 37; a++)
+    for (let aspect of [0.467, 1.6, 2.4]) {
+      const p = { x, z, pitch: -1.26 + a * 0.04, yaw: a * 0.677, v: a * 0.662, roll: 0.1, bob: 0.11 }
+      const view = followSkiff(p, aspect)
+      assert(view.y < 2.16 && view.y > 0.36, JSON.stringify({ k, x, z, view, p, aspect }))
+      assert(Number.isFinite(view.pitch) && Math.abs(view.pitch) < 1.55)
+      calls++
+    }
+  bridge++
+}
 const p = { x: piers[0].x, z: piers[0].z, yaw: 0, now: 0 }
 launch(p)
 for (let i = 0; i < 453; i++) {
@@ -82,7 +91,10 @@ for (let i = 1; i < path.length; i++) {
   assert(Math.abs(cur.u * cur.u + cur.v * cur.v - 1) < 1e-9)
 }
 const angle = Math.abs(path[0].u - path.at(-1).u)
-console.log({ bridge, calls, length: path.length, span, angle })
+console.log({ sampled: [...sampled], bridge, calls, length: path.length, span, angle })
+// Only the two principal route families cross deep water. The
+// diagonal links join inland settlements.
+assert(sampled.has(0) && sampled.has(1) && bridge > 200)
 assert(calls > 1000 && span > 98 && angle > 0.19)
 p.boat.started += 5.711
 waterContact(p, p.boat, 0)
