@@ -54,7 +54,8 @@ export function stencil() {
 }
 
 export const panelFinish = `
-uniform sampler2D cladding,stencil;
+uniform sampler2D cladding,stencil,biomes,uplight;
+uniform highp sampler3D cloudNoise;
 const float pitch=C/1024.;
 float lineAt(float cycles,float width){
   return panes(cycles+.5,width*.5);
@@ -264,6 +265,64 @@ vec3 frameFinish(vec3 glass,vec3 ray,float dist,float r,float angle,float spokes
 
 export const architecturalSkin = panelFinish + architecture
 export const architecturalGlass = `
+
+ // A layer of light returns from the fields onto the inner glass.
+ // Frost on the outside of the panes follows the pressure wall,
+ // independently of the much nearer moving weather.
+ vec2 polarCap=vec2(cos(a),sin(a))*r;
+ float frost=.681*noise(7.1*polarCap-.319)+.22*noise(22.*polarCap+.913)+.099*noise(62.*polarCap);
+ float coating=(1.-observatory)*smoothstep(.001,.25,abs(ray.z));
+ float crownFrost=(.389+.724*frost)*coating;
+ float grazing=1.-abs(ray.z);
+ float frostLight=smoothstep(.173,.812,frost);
+ vec3 bounced=mix(vec3(.378,.515,.616),vec3(.807,.653,.534),gold*gold);
+ float returnLight=.061+.108*(1.-smoothstep(.321,.973,r))+.101*frostLight+.058*grazing*grazing;
+ glass=mix(glass,bounced,returnLight*coating*day*(1.-.68*storm));
+ glass+=day*vec3(.112,.112,.106)*crownFrost*(.641+.371*(1.-frost));
+
+ // Project what is actually opposite the window into its inner face.
+ // Offsetting the normal by a few hundredths of a degree separates
+ // neighbouring panes without displacing the rear trusses or the sky.
+ vec2 k=ray.xy+.00079*sharp*glint*vec2(1.,-.52);
+ float A2=max(.000001,dot(k,k)),B2=dot(p,k);
+ float nearGlass=1.-smoothstep(1764.,15722.,dist);
+ float backSpan=R*(sqrt(max(.0,B2*B2+A2*(1.-r*r)))-B2)/A2;
+ vec2 onLand=p+k*(backSpan/R);
+ float coast=atan(onLand.x,-onLand.y)+eye.x/R;
+ float backZ=sign(ray.z)*50000.-backSpan*ray.z;
+ vec2 reverse=vec2(coast*.159154943,backZ*.00001);
+ float landBounce=(1.-smoothstep(48610.,50100.,abs(backZ)))*(1.-smoothstep(33140.,69963.,backSpan));
+ vec3 shore=textureLod(biomes,vec2(.5)+reverse*vec2(1.,-1.),mix(.51,2.47,smoothstep(1500.,24000.,backSpan))).rgb;
+ float lamps=textureLod(uplight,reverse+.5+.5/2048.,.0).r;
+ vec2 coastHeight=textureLod(height,reverse+.5+.5/2048.,.0).rg;
+ float waterline=dot(coastHeight,vec2(1020.,255./64.))-256.;
+ shore=mix(vec3(.148,.265,.337),shore,smoothstep(-1.614,3.776,waterline));
+ float transmitted=exp(-.000032*backSpan);
+ float density=smoothstep(.087,.693,crownFrost)*.151;
+ float aerosol=1.-transmitted;
+ vec3 coldSky=vec3(.238,.406,.579)*(.831+.36*frostLight);
+ vec3 returnSky=(mix(shore,coldSky,aerosol)+.11*frostLight)*day;
+ vec2 ward=vec2(C,100000.)*reverse;
+ float roofLight=noise(ward*.0341)*noise(ward*.0573);
+ float roadLight=smoothstep(.316,.639,roofLight)+.071;
+ vec3 streetTint=mix(vec3(.974,.567,.263),vec3(.65,.903,1.),smoothstep(.409,.891,noise(ward*.0033)));
+ vec3 streets=streetTint*(.657+1.156*transmitted)*lamps*lamps*roadLight;
+ returnSky+=streets*(1.-day);
+ float fresnel=.083+.281*grazing*grazing+density;
+ glass=mix(glass,returnSky,landBounce*fresnel*(1.-.961*observatory)*nearGlass);
+
+ // The deep braces stand proud of the cold inner face. A broad
+ // penumbra runs across the film of condensed water behind them.
+ vec2 incident=sun.xy/max(.39,abs(sun.z));
+ vec2 atWall=p+(.00812*incident);
+ float hitAng=atan(atWall.y,atWall.x)+phi;
+ float hitRing=length(atWall);
+ float hit=.125*hitRing*sin(8.*hitAng);
+ float blocker=1.-smoothstep(.0031,.0173,abs(hit));
+ blocker+=1.-smoothstep(.0071,.023,abs(hitRing-.69));
+ blocker+=1.-smoothstep(.026,.038,abs(hitRing-.943));
+ float wipe=clamp(blocker,.0,1.)*day*(1.-observatory)*smoothstep(.181,.34,r);
+ glass*=1.-.394*wipe;
  // Triangulated rear truss, set 197 m behind the inner glazing.
  // It shifts against the front surface as the viewer moves past.
  vec2 rear=vec2(ba*40.74366543,br*48.);
@@ -273,23 +332,68 @@ export const architecturalGlass = `
  float reinforcement=clamp(backGrid+.94*lattice*band(bk,.0213)*smoothstep(.15,.28,br),.0,1.);
  float sight=1.-observatory;
  vec3 backing=mix(vec3(.085,.145,.181),vec3(.307,.389,.436),.44+.17*zig);
- glass=mix(glass,lit(backing),clamp(backWall+reinforcement*.57*sight,0.,1.));
+ glass=mix(glass,lit(backing),clamp(backWall+reinforcement*.382*sight,0.,1.));
  // The vertical and horizontal joints line up with the edge of each
  // glazing panel. Fine seals appear in front of the deep structure.
  float subgrid=panes(a*162.9746617,.0067)+panes(r*144.,.005);
  float trim=panes(a*20.37183272,.0143)+panes(r*24.,.0091);
- float bar=clamp(grid*.934+subgrid*.832*sight,0.,1.);
+ float bar=clamp(grid*.691+subgrid*.574*sight,0.,1.);
  float rim=clamp(grid-trim,.0,1.);
- glass*=1.-bar*.698;
+ glass*=1.-bar*(.527-.164*crownFrost);
  glass+=vec3(.099,.131,.147)*rim*day;
  glass*=mix(.98,1.14,day);
- bar*=.42;
+ bar*=.343;
 `
 
 // Both sides of the rim sit in the same moving air as the ground.
 // The thick collars eclipse the axial strip light. Its long source
 // leaves an extended penumbra behind the braces on the outer glass.
 export const windowHaze = `
+
+
+ // Diffuse aluminium returns from a swept side of each collar.
+ // Keep the splines continuous when the angle wraps through pi.
+ vec2 outwards=p/max(.00001,r);
+ vec2 tangent=vec2(-outwards.y,outwards.x)*sign(cos(8.*a));
+ float face=dot(tangent,sun.xy);
+ float shelf=dot(outwards,sun.xy);
+ float crown=band(spokes,.0054);
+ float bandLight=band(spokes-.00456,.00088)*max(.0,face)+band(spokes+.00456,.00088)*max(.0,-face);
+ float skim=band(r-.6811,.00133)*max(.0,-shelf)+band(r-.699,.00136)*max(.0,shelf);
+ float amber=band(r-.6896,.00146)+band(r-.926,.00162)+band(r-.966,.00094);
+ vec3 metalLight=vec3(.637,.521,.372)*(skim+.941*bandLight);
+ metalLight+=vec3(.484,.162,.043)*amber*(.572+.427*shelf);
+ metalLight*=day*(1.-.73*storm)*smoothstep(.142,.39,r);
+ cap+=metalLight;
+ cap*=1.-.148*crown;
+ // The load is carried by cables standing 74 m inboard of the panes.
+ // Their stays return to the main rib on 512 m centres. Use a second
+ // ray/plane intersection so that they move against the glass.
+ const float girderHeight=74.;
+ vec2 truss=p-ray.xy*(girderHeight/(R*max(.003,abs(ray.z))));
+ float tRad=length(truss)*R;
+ float tAng=atan(truss.y,truss.x)+phi;
+ float lateral=tRad*abs(mod(tAng+.19634954085,.3926990817)-.19634954085);
+ float bottom=2070.,upperRing=10356.;
+ float span=clamp((tRad-bottom)/(upperRing-bottom),.0,1.);
+ float yoke=clamp((tRad-upperRing)/(13703.-upperRing),.0,1.);
+ float curve=4.*span*(1.-span)*(522.+312.*span)+1367.*yoke*(1.-yoke);
+ float wire=lateral-107.-curve;
+ float hangerExtent=smoothstep(bottom-26.,bottom+54.,tRad)*(1.-smoothstep(13660.,13760.,tRad));
+ hangerExtent*=smoothstep(76.,211.,dist*abs(ray.z));
+ float mainStay=band(wire,8.41)+band(wire+23.,4.15);
+ float rope=lineAt((tRad-99.)/512.,.0083);
+ float stay=rope*smoothstep(89.,96.,lateral)*(1.-smoothstep(-7.,1.,wire));
+ float gusset=band(wire+14.,19.)*lineAt((tRad-99.)/512.,.068);
+ float post=clamp(mainStay+.96*stay+.96*gusset,.0,1.);
+ vec2 web=vec2(band(lateral-85.,12.2),band(lateral-95.,1.977));
+ vec3 iron=mix(vec3(.021,.037,.052),vec3(.158,.203,.236),day);
+ float sideLight=.541+.453*dot(vec2(-sin(tAng-phi),cos(tAng-phi)),sun.xy);
+ float polished=band(wire-6.,1.37)+web.y;
+ iron+=day*vec3(.876,.639,.351)*polished*(.411+.54*sideLight);
+ iron+=(.32+.68*day)*vec3(.884,.412,.139)*gusset*.699;
+ iron+=vec3(1.,.417,.203)*(1.-day)*rope*band(wire,15.56);
+ cap=mix(cap,iron,hangerExtent*clamp(post+web.x,.0,1.));
  float reach=smoothstep(1860.,18240.,dist);
  float clear=day*(1.-smoothstep(.13,.811,storm));
  float dry=1.-smoothstep(.16,.95,storm);
@@ -310,14 +414,44 @@ export const windowHaze = `
  float occlusion=clamp(.689*latticeWeight+.142*ringShadow+.189*backWall,.0,1.);
  float visibility=exp(-dist*.0000108)*reach;
  float veil=visibility*clear;
- haze*=1.-mix(.132,.187,smoothstep(25000.,53500.,dist))*veil*occlusion;
- haze+=vec3(.061,.108,.124)*aperture*veil*(1.-latticeWeight);
+ float wash=.069+.153*frostLight+.087*pow(clamp(1.+toward,.0,1.),3.);
+ vec3 skyReflection=mix(air(ray),bounced,.167);
+ haze=mix(haze,skyReflection,day*coating*wash*(.052+.948*smoothstep(1160.,9036.,dist)));
+ haze*=1.-mix(.087,.153,smoothstep(25000.,53500.,dist))*veil*occlusion;
+ haze+=vec3(.072,.112,.137)*aperture*veil*(1.-latticeWeight);
  float glow=exp(-r*6.85)*reach*clear*(.64+.38*along);
  float bloom=exp(-r*r*7.)*aperture;
- haze+=vec3(1.,.761,.481)*(glow*.708+bloom*.132*veil)*(1.-.604*occlusion);
+ haze+=vec3(1.,.761,.481)*(glow*.661+bloom*.132*veil)*(1.-.604*occlusion);
  // At night, retain the colour and parallax of the lit concourses.
  float clubs=band(r-.93913,.00187)+band(r-.69207,.00121)+band(r-.12827,.00187);
  float warmStrip=.314+.686*panes(a*61.115498,.217);
- haze+=vec3(.96,.536,.233)*visibility*(1.-day)*dry*.123*clubs*warmStrip;
+ haze+=vec3(.96,.536,.233)*visibility*(1.-day)*dry*.231*clubs*warmStrip;
+
+ // A humid layer wrings out along the inner pressure face. Sample
+ // two depths in the rotating frame. The outflow curls around the
+ // collar, in front of the metal and independently of the pane frost.
+ float aboveGround=smoothstep(.021,.167,1.-r);
+ float airPath=1.-exp(-.00033*dist);
+ float mask=(1.-observatory)*airPath*aboveGround;
+ float airShift=clock*.000151;
+ vec3 cloudBody=vec3(polarCap*.791+vec2(.27,.139),.136*sign(ray.z)-airShift*.148);
+ vec4 parcelA=textureLod(cloudNoise,cloudBody,.0);
+ vec2 delta=mat2(cos(phi),sin(phi),-sin(phi),cos(phi))*ray.xy;
+ vec2 drift=.022*delta/max(abs(ray.z),.06);
+ vec3 at=vec3(2.241*polarCap-1.34*drift+.072*(parcelA.gb-.5),.051+airShift*.498);
+ vec4 parcelB=textureLod(cloudNoise,at,.0);
+ vec4 curl=textureLod(cloudNoise,vec3(7.19,2.591,4.71)*at+.12*parcelB.bgr,.0);
+ float weight=.492*parcelA.g+.199*parcelA.b+.222*parcelB.r+.087*curl.g;
+ float curtain=smoothstep(.252,.807,weight);
+ float relief=smoothstep(.014,.874,.72*parcelB.g+.28*curl.r);
+ float reachLight=(.428+.69*along)*(.86+.2*parcelA.b);
+ float seasonal=.207+.59*gold;
+ vec3 cloudLight=mix(vec3(.806,.894,.975),vec3(1.15,.685,.361),seasonal*seasonal);
+ vec3 backLit=mix(vec3(.41,.487,.613),cloudLight,reachLight*(.516+.419*relief));
+ float airlight=mask*day*(.021+.433*curtain)*(.851+.131*along)*(1.-.51*storm);
+ float shaft=exp(-r*4.632)*(.223+.197*curtain)*reach;
+ haze=mix(haze,backLit,airlight);
+ haze+=vec3(1.,.844,.624)*shaft*clear*(.493+.459*curtain);
+ haze+=vec3(.208,.33,.581)*(.009+.037*relief)*mask*(1.-day);
  c=haze;
 `
