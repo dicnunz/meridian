@@ -327,22 +327,36 @@ function mirror(B, s, o) {
       5,
     )
 }
-function rear(B, o, k) {
-  const x = o.lux ? 361 : 353,
-    y = o.high ? 151 : 147,
-    z = min(k.z1 - 201, -534)
-  const w = o.lux ? 265 : 252,
-    h = o.high ? 82 : 74
+export function rear(B, o, k) {
+  // Measure both ends of the stalk from the actual windscreen.
+  // Its upper corners curve inward by as much as 57 mm, so the flat
+  // face has less room there than at the central mounting button.
+  const z = min(k.z1 + 11, -325)
+  const x = 13 - 0.729 * z, y = 8 - 0.273 * z
+  const w = o.lux ? 216 : 207,
+    h = o.high ? 66 : 61
   const p = anchor(x, y, z, 0.117, -0.161, 0.012)
   const pivot = p(0, 9, -28)
-  const foot = [x + 6, 171, k.z1 - 23]
-  const toe = [x + 4, 198, z - 28]
+  const [a, b, c] = k.pane(.469, .916)
+  const mount = anchor(a, b-22*sin(k.tilt), c+22*cos(k.tilt), k.tilt)
+  const foot = mount(0,6,2)
+  const toe = mount(-31,5,33)
   B.rod(pivot, toe, 10, rubber, bakelite, 12, 9)
   B.rod(toe, foot, 9, seal, matte, 12, 17)
   B.oval(...toe, 14, 13, 16, sill, bakelite, 14, 8)
-  const mount = anchor(x + 8, 178, k.z1 - 21, 1.064)
-  pad(B, mount, 102, 122, 31, 32, 12, rubber, bakelite, 7, true)
-  pad(B, local(mount, 0, 7, 3), 76, 56, 7, 17, 3.4, seal, matte)
+  pad(B, mount, 87, 81, 18.83, 26, 7, rubber, bakelite, 7, true)
+  // Bond the back of the button to the compound curve. The extrusion
+  // starts within the soft adhesive and finishes inside the moulding.
+  const border = rounded(72,65,18,5)
+  const contact = (x,y) => {
+    const v = .916 + y/k.span
+    const u = .469 + x/(2*mix(k.w0,k.w1,v))
+    const [a,b,c] = k.pane(u,v)
+    return [a, b-.219*sin(k.tilt), c+.219*cos(k.tilt)]
+  }
+  B.patch(border, 1, ([x,y],depth) => depth?mount(x,y,-17.831):contact(x,y), black, matte, true)
+  B.patch(border, 7, ([x,y],fraction) => contact(x*(1-.992*fraction),y*(1-.992*fraction)), black, matte, true)
+  pad(B, local(mount, 0, 7, 3), 65, 53, 7, 17, 3.4, seal, matte)
   for (let j = -3; j <= 3; j++) B.rod(mount(j * 7, -11, 3.5), mount(j * 7, 25, 3.5), 1, black, matte, 5)
   const r = o.gt ? 20 : 13
   edge(

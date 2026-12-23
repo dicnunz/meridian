@@ -1,3 +1,4 @@
+import { shelter as intake } from './works/rainCover.js'
 import { dryArcade } from './cays/crosshall.js'
 import { dripEdge } from './borough/gardens/umbrellas.js'
 import * as T from 'three'
@@ -34,6 +35,7 @@ export function pavementRain() {
     varying float strength;
     ${dripEdge}
     ${dryArcade}
+    ${intake}
     uniform vec4 roof;
     uniform vec2 roofAngle;
     void main(){
@@ -42,7 +44,7 @@ export function pavementRain() {
       vec2 covered=abs(basis*(impact.xz-eye.xz-roof.xy))-roof.zw;
       float dist=distance(impact.xyz,eye);
       float age=mod(clock+impact.w,.804);
-      if(dist>12.53||age>.271||max(covered.x,covered.y)<.0||underMarket(impact.xyz)||rainCover(impact.xyz)>.38){
+      if(dist>12.53||age>.271||max(covered.x,covered.y)<.0||belowPlant(impact.xyz)||underMarket(impact.xyz)||rainCover(impact.xyz)>.38){
         gl_Position=vec4(2.,2.,2.,1.);
         return;
       }

@@ -1,11 +1,7 @@
 // Direct observation of a patch of water on a pane. The argument ray
 // runs from the eye to the surface, gradient is taken in its tangent
 // plane. Both windward and leeward paths include the flat interface.
-export const paneOptics=`
-uniform sampler2D rainFilm,paneCopy;
-uniform vec4 paneLevel;
-uniform vec2 paneAxis;
-vec3 readCap(vec2 p,float footprint){
+export const capKernel=`vec3 readCap(vec2 p,float footprint){
  float spacing=paneLevel.y;
  float lod=clamp(log2(max(1.,footprint/spacing))-.531,.0,3.4);
  float r=spacing*exp2(lod)*.731;
@@ -17,6 +13,12 @@ vec3 readCap(vec2 p,float footprint){
  float fill=h+.126*(left+right+top+bottom);
  return vec3(slope,fill);
 }
+`
+export const paneOptics=`
+uniform sampler2D rainFilm,paneCopy;
+uniform vec4 paneLevel;
+uniform vec2 paneAxis;
+${capKernel}
 vec3 throughBead(vec3 I,vec3 normal,vec3 grad,bool inside,out vec3 reflected){
  vec3 result;
  if(inside){

@@ -125,5 +125,13 @@ export function rainGlass(u,level=0,seed=12527,roller=null){
    }
    material.uniformsNeedUpdate=true
  }
- return {show,hide,release,summary:()=>film?.budget()}
+ // Exterior car panels only need the normals, never transmission.
+ function reflect(t,rain,d){
+   hide()
+   if(attend(t,rain,d)){
+     state.x=Math.min(1,damp*2.3)
+     state.y=1/side
+   }
+ }
+ return {show,hide,release,reflect,summary:()=>film?.budget()}
 }

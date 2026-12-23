@@ -8,12 +8,19 @@ import assert from 'node:assert/strict'
 const names=process.argv.slice(2)
 const make=names.length?names:['mainland','edge']
 const systems={
-  mainland:['render','terrain'],edge:['valley/brink','wetland']
+  mainland:['render','terrain'],edge:['valley/brink','wetland'],
+  windows:['windowpane','panes',{a:11,b:-281,floor:4,clear:4,width:5,depth:4}],
+  weather:['weather','precipitation'],
+  motors:['motor','trafficSkin'],
+  driver:['motors/cabin/weather','windshield']
 }
 for(const m of make)assert(Object.hasOwn(systems,m))
 const src=`
  import * as T from 'three'
- import {scene,renderer,camera,uni,U} from './src/render.js'
+ import {scene,renderer,camera,uni,U,mesh,shader} from './src/render.js'
+ import {moving,coating} from './src/valley/lacquer.js'
+ import {interiorVertex,upholstery} from './src/motors/cabin/upholstery.js'
+ import {glassVertex} from './src/motors/cabin/weather.js'
  import {setHeightMap} from './src/land.js'
  ${make.map((m,i)=>"import {"+systems[m][1]+" as build"+i+"} from './src/"+systems[m][0]+".js'").join('\n')}
  window.checkPrograms=async()=>{
@@ -22,7 +29,13 @@ const src=`
    map.needsUpdate=true
    setHeightMap(bytes)
    uni('height',map)
-   ${make.map((m,i)=>'build'+i+'()').join('\n')}
+   function sample(name,mat){
+      const ob=mesh(new T.BufferGeometry(),mat)
+      ob.name=name
+   }
+   ${make.map((m,i)=>m==='motors'?'sample("platoon",build'+i+'());sample("car",shader(moving,coating));':
+      m==='driver'?'sample("seat",shader(interiorVertex,upholstery));sample("wiper",shader(glassVertex,build'+i+'));':
+      'build'+i+'('+(systems[m][2]?JSON.stringify(systems[m][2]):'')+');').join('\n')}
    const gl=renderer.getContext(),log=[],done=new Set()
    for(let o of scene.children)for(let k of ['complete','reduced','caster']){
       const m=k==='caster'?o.userData.complete?.caster:o.userData[k]

@@ -1,3 +1,5 @@
+import { enamelWeather } from './motors/clearcoat.js'
+import { shelter as intake } from './works/rainCover.js'
 import {pumpRoof} from './works/yardstick.js'
 import { canopy, across, foot, pierEnd, pierWidth } from './cays/piers.js'
 import { harbour, local as port } from './cays/book.js'
@@ -15,6 +17,7 @@ import { shader, mesh, geo, uni, U } from './render.js'
 // anchored to world positions as the observer drives through it. The
 // length around X divides the full cylinder exactly.
 export function precipitation() {
+  const painted = enamelWeather(U)
   const splatter = pavementRain(),
     thunder = discharges()
   const count = 8616,
@@ -47,6 +50,7 @@ export function precipitation() {
     uniform float snowfall,clearance;
     ${dripEdge}
     ${dryArcade}
+    ${intake}
     uniform vec4 roof;
     uniform vec2 roofAngle;
     varying vec2 st;
@@ -72,8 +76,14 @@ export function precipitation() {
       float len=mix(clamp(.0078*speed,.077,.332),.018+.024*jitter,snowfall);
       float wide=mix(clamp(d*.00102,.0054,.029),.015+.019*jitter,snowfall);
       vec3 snowUp=normalize(cross(p,side));
+      // The streak, not merely its centre, must clear a roof edge.
+      vec3 streak=mix(towards,snowUp,snowfall)*len;
+      if(belowPlant(p+eye)||belowPlant(p+eye+streak)||belowPlant(p+eye-streak)){
+        gl_Position=vec4(2.,2.,2.,1.);
+        return;
+      }
       wet=(.51+.49*jitter)*smoothstep(.35,1.93,d)*(1.-smoothstep(11.,19.9,d));
-      p+=side*uv.x*wide+mix(towards,snowUp,snowfall)*len*uv.y;
+      p+=side*uv.x*wide+streak*uv.y;
       project(eye+p);
     }`,
     `
@@ -105,6 +115,7 @@ export function precipitation() {
     U.snowfall.value = smooth(345, 468, height)
     p.snow = U.snowfall.value > 0.6
     p.rainLevel = U.rainLevel.value
+    painted(p, U.clock.value, U.rainLevel.value * (1 - U.snowfall.value), fast)
     const veil = document.getElementById('rain')
     veil.hidden = !drops.visible || p.sheltered
     splatter(p, drops.visible && !fast && p.y - Math.max(0, height) < 12.2 && U.snowfall.value < 0.24)

@@ -75,7 +75,7 @@ export function travelHistory(uniforms, U) {
       pupil.distanceToSquared(eye) < 9.1 &&
       Math.abs(orientation.dot(camera.quaternion)) > 0.994 &&
       Math.abs(camera.fov - fov) < 2.4 &&
-      storm === U.storm.value &&
+      Math.abs(storm - U.storm.value) < 0.024 &&
       volume === U.volume.value &&
       sun.dot(U.sun.value) > 0.999 &&
       sample === glow

@@ -144,7 +144,7 @@ export function streetReflections(U, cam, world, renderer, visibility) {
     target.y += 1.27
     const time = U.clock.value
     const lightingChanged =
-      Math.abs(hour - U.day.value) > 0.112 || Math.abs(sun - U.sun.value.x) > 0.141 || wet !== U.storm.value
+      Math.abs(hour - U.day.value) > 0.112 || Math.abs(sun - U.sun.value.x) > 0.141 || Math.abs(wet - U.storm.value) > 0.074
     if (lightingChanged) {
       face = 0
       stamp = -1e7

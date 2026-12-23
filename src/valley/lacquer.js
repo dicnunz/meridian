@@ -1,3 +1,4 @@
+import { carReturn } from '../motors/clearcoat.js'
 import { clearCoat } from '../chrome.js'
 import { turningMetal } from '../motors/rubber.js'
 import { creases, paintLoss } from '../motors/beaten.js'
@@ -174,6 +175,7 @@ export const moving =
   `
 export const coating =
   clearCoat +
+  carReturn +
   turningMetal +
   paintLoss +
   `
@@ -196,8 +198,6 @@ export const coating =
     #ifndef PLATOON
     uniform sampler2D complexion,locks;
     #endif
-    uniform highp samplerCube streetCube;
-    uniform vec4 around;
 
     void main(){
       float id=floor(vc.a+.5);
@@ -280,30 +280,14 @@ export const coating =
       }
       if(id==50.||id==51.||id==157.||chrome||coated){
         bool glass=id==51.||id==124.||id==127.;
-        float wet=storm>.71?1.:.0;
+        float wet=coatGauge.x;
         float rough=id==132.?.16:glass?.73:chrome?2.17:2.56;
         rough+=.67*smoothstep(12.,102.,d)-.44*wet;
         vec3 probe=reflection;
         // Close reflected trees cross the curvature of moving bodywork.
         probe.xz+=.12*vec2(sin(world.x*.416+world.z*.188),cos(world.z*.31+world.x*.213));
         probe=normalize(probe);
-        vec3 paint=lightProbe(probe,rough);
-        #ifndef ECONOMY
-        if(around.w>.0){
-          // A box projection keeps lines reflected in adjacent panes
-          // continuous as they turn away from the viewer.
-          vec3 delta=vPos-around.xyz;
-          float influence=1.-smoothstep(3.12,7.81,length(delta));
-          if(influence>.0){
-            vec3 bound=vec3(13.,reflection.y>.0?26.:1.41,16.);
-            vec3 t=(bound-sign(reflection)*delta)/max(vec3(.001),abs(reflection));
-            float range=max(.01,min(t.x,min(t.y,t.z)));
-            vec3 sampleRay=delta+range*reflection;
-            vec3 live=textureLod(streetCube,sampleRay,max(0.,rough-.39)).rgb;
-            paint=mix(paint,live,around.w*influence*(glass?.973:.926));
-          }
-        }
-        #endif
+        vec3 paint=movingImage(reflection,probe,rough,glass);
         float heat=max(.0,dot(reflection,sun));
         float glint=solarVisibility*pow(heat,glass?467.:chrome?91.:184.);
         float sheen=glass?.398+.497*angle:chrome?.572+.32*angle:id==59.?.274+.45*angle:.105+.52*angle;
@@ -348,9 +332,11 @@ export const coating =
           }
           #endif
         }
-        if(wet>.0&&d<9.5){
-          float drop=noise(vec2(local.x+local.z*.721,local.y+local.z*.56)*312.);
-          emission+=smoothstep(.864,.953,drop)*.146*day;
+        if(wet>.0&&d<8.){
+          vec4 water=lacquerDrops(local,dir,n,d,issueCode.x+issueCode.y*.731,solarVisibility);
+          c*=1.-water.a;
+          emission=mix(emission,water.rgb,water.a);
+          if(glass)alpha+=water.a*(1.-alpha)*.72;
         }
         if(day<.78&&streetLights.x>.0){
           float corona=0.;

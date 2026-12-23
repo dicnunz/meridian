@@ -1,3 +1,4 @@
+import {bayCover} from './rainCover.js'
 import {porticoCover,porticoWall} from './portico.js'
 import {rampElevation,edgeContact,endLine} from './slope.js'
 import {yardHull} from './dockplan.js'
@@ -28,7 +29,7 @@ const plantCover=[shoreline.x,top+5.91,shoreline.z,W+.326,6.18,L+.381]
 export function pumpRoof(p){
  const z=p.z-shoreline.z
  if(z< -L-.089)return porticoCover(p.x-shoreline.x,p.y-top,z)
- if(z>L+.089)return null
+ if(z>L+.089)return bayCover(p)
  const x=p.x-shoreline.x,y=p.y-top
  if(Math.abs(x)<W+.196&&y>-.3&&y<12.0+.42*(W-Math.abs(x)))return plantCover
  return coveredShop(x,y,z)

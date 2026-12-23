@@ -1,4 +1,6 @@
 import { lightInCabin } from './sun.js'
+import { clearCoat } from '../../chrome.js'
+import { carReturn } from '../clearcoat.js'
 import { articulation } from './sweep.js'
 import { swingIn } from './hinge.js'
 import { creases, paintLoss } from '../beaten.js'
@@ -48,6 +50,8 @@ void main(){
 }`
 export const upholstery = `
 ${lightInCabin}
+${clearCoat}
+${carReturn}
 ${dent(paintLoss)}
 varying vec4 vc;
 varying vec2 st;
@@ -145,19 +149,20 @@ vec3 rearReflect(float id,vec2 image,float ao){
  return reflected*vec3(.881,.973,1.)*value*(1.-.16*edge)+vec3(.019,.024,.03)*day+.021*edge*day;
 }
 vec3 carPaint(vec3 p,vec3 r,vec3 n,float litSun,float front){
- float horizon=smoothstep(-.07,.21,r.y);
- vec3 sky=air(r);
- float trees=smoothstep(.32,.73,.67*noise(r.xz*6.31)+.33*noise(r.xy*31.69));
- sky=mix(sky,vec3(.127,.161,.109),(.75*trees)*(1.-smoothstep(-.41,.415,r.y)));
  float shade=.451+.549*litSun;
- vec3 env=mix(vec3(.264,.213,.166),sky,horizon)*(.194+.784*day)*shade;
- float clear=.135+.583*pow(1.-front,4.);
- float grit=noise(p.xz*911.);
- vec3 c=lacquer*(.416+.32*day+.114*grit+.439*litSun);
+ vec3 env=movingImage(r,r,.904,false)*shade;
+ float clear=.123+.511*pow(1.-front,4.)+.091*coatGauge.x;
+ float grit=noise(p.xz*817.);
+ float footprint=length(fwidth(p.xz))*.63;
+ float grain=(grit-.5)*(1.-smoothstep(.001,.005,footprint));
+ vec3 c=lacquer*(.463+.327*day+.032*grain+.391*litSun);
  c=mix(c,env,clear);
  float glint=clamp(dot(r,sun),0.,1.);
  c+=cabinTint()*litSun*(4.43*pow(glint,497.)+.36*pow(glint,40.));
- if(storm>.48)c+=.257*smoothstep(.797,.868,noise(p.xz*269.))*day;
+ if(coatGauge.x>.0){
+    vec4 cover=lacquerDrops(p,normalize(vPos),n,length(vPos),binnacle.w,litSun);
+    c=mix(c,cover.rgb,cover.a);
+ }
  if(length(cabinFold0.zw)>.0001){
     float alpha=1.,px=length(fwidth(cabinRest))*.66;
     vec3 em=vec3(0.);
