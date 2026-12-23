@@ -1,4 +1,5 @@
 import { Matrix4, Vector2, Vector3, Quaternion, WebGLRenderTarget } from 'three'
+import { halfWidth, halfLength, roofHeight } from './motors/platform.js'
 import { R } from './land.js'
 
 // Rotate the current tangent frame into the preceding tangent frame, then
@@ -13,6 +14,92 @@ export function eyeBridge(out, last, eye) {
   return out.set(c, -s, 0, r * s, s, c, 0, y, 0, 0, 1, eye.z - last.z, 0, 0, 0, 1)
 }
 
+// Current camera to the shell of a moving car, then from the SAME
+// place on that car to the previous clip volume. This keeps mouldings,
+// glass and registration marks legible during cornering. Wheel motion
+// and impact deformation are still bounded by the per-pixel clamps.
+function chaseExposure(uniforms) {
+  const local = new Matrix4(),
+    previous = new Matrix4(),
+    size = new Vector3(),
+    surface = new Matrix4(),
+    spin = new Matrix4(),
+    lean = new Matrix4(),
+    old = new Matrix4()
+  uniforms.toCoachwork = { value: local }
+  uniforms.fromCoachwork = { value: previous }
+  uniforms.dieSize = { value: size }
+  let shell, type, prior
+  function track(obj, id) {
+    shell = obj
+    type = id
+  }
+  function meet(eye, camera, projection, accept) {
+    size.set(0, 0, 0)
+    if (shell) {
+      // Linearise the capsule map about the axles. Match the affine part
+      // of lacquer.js, including the sprung centre 443 mm off the floor.
+      const {
+        position: at,
+        quaternion: q,
+        userData: { load },
+      } = shell
+      eyeBridge(surface, eye, at)
+      const scale = 1 - at.y / R
+      surface.elements[0] *= scale
+      surface.elements[1] *= scale
+      surface.multiply(spin.makeRotationFromQuaternion(q))
+      if (load) {
+        const a = -(load.bodyLean || 0),
+          b = load.bodyPitch || 0,
+          t = 0.5 * (a * a + b * b)
+        surface.multiply(
+          lean.set(
+            1 - 0.5 * a * a,
+            -a,
+            -0.5 * a * b,
+            0.443 * a,
+            a,
+            1 - t,
+            b,
+            (load.heaveLoad || 0) + 0.443 * t,
+            -0.5 * a * b,
+            -b,
+            1 - 0.5 * b * b,
+            0.443 * b,
+            0,
+            0,
+            0,
+            1,
+          ),
+        )
+      }
+      if (accept && type === prior) {
+        size.set(halfWidth(type), roofHeight(type), halfLength(type))
+        local.copy(surface).invert().multiply(camera.matrixWorld)
+        previous.multiplyMatrices(projection, old)
+      }
+      old.copy(surface)
+    }
+    prior = shell ? type : null
+  }
+  return { track, meet }
+}
+
+const pathOfExposure = `
+uniform mat4 historyProject,toCoachwork,fromCoachwork;
+uniform vec3 dieSize;
+vec4 formerImage(vec3 cameraPoint,float margin){
+  if(dieSize.x>0.&&cameraPoint.z>-17.){
+    vec4 q=toCoachwork*vec4(cameraPoint,1.);
+    if(q.y>.027-margin*.27&&q.y<dieSize.y+.08+margin&&
+       abs(q.x)<dieSize.x+.09+margin&&abs(q.z)<dieSize.z+.058+margin){
+      return fromCoachwork*q;
+    }
+  }
+  return historyProject*vec4(cameraPoint,1.);
+}
+`
 const aperture = [
   [-0.375, 0.125],
   [0.125, 0.375],
@@ -37,6 +124,10 @@ export function travelHistory(uniforms, U) {
     projection = new Matrix4(),
     forward = new Matrix4(),
     inverse = new Matrix4()
+  const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)')
+  const chase = chaseExposure(uniforms)
+  uniforms.nativeExposure = { value: false }
+  uniforms.shutterTime = { value: 0 }
   uniforms.historyProject = { value: link }
   uniforms.historyImage = { value: null }
   uniforms.historyWeight = { value: 0 }
@@ -58,7 +149,7 @@ export function travelHistory(uniforms, U) {
     glow = 0,
     sourceWidth = 0,
     sourceHeight = 0
-  function prepare(camera, width, height, sample) {
+  function prepare(camera, width, height, sample, native = false) {
     const eye = U.eye.value,
       t = U.clock.value,
       dt = t - clock
@@ -80,26 +171,49 @@ export function travelHistory(uniforms, U) {
       sun.dot(U.sun.value) > 0.999 &&
       sample === glow
 
-    const accept = continuing && ready
-    uniforms.writeHistory.value = continuing
+    const accept = continuing && (ready || native)
+    const moving =
+      accept &&
+      (pupil.distanceToSquared(eye) > 1e-8 ||
+        Math.abs(orientation.dot(camera.quaternion)) < 0.999999999 ||
+        Math.abs(camera.fov - fov) > 0.006)
+    uniforms.shutterTime.value = moving && !reduced?.matches ? Math.min(1, 0.00733 / dt) : 0
+    // At native size use the untouched multisampled colour. A rotating
+    // camera can still expose it but never jitter, re-filter or accumulate
+    // it. A stationary camera pays no additional draw at all.
+    const nativePrint =
+      native &&
+      uniforms.shutterTime.value > 0 &&
+      (Math.abs(orientation.dot(camera.quaternion)) < 0.99999982 ||
+        pupil.distanceToSquared(eye) > 0.00019 ||
+        Math.abs(camera.fov - fov) > 0.047)
+    if (native && !nativePrint) uniforms.shutterTime.value = 0
+    uniforms.nativeExposure.value = nativePrint
+    uniforms.writeHistory.value = continuing && !native
     // At pure yaw, adjacent samples of a fine grille may alternate
     // between stone and sky but still address the same angular pixel.
     // Only penalise a depth discrepancy if it means real parallax.
     uniforms.pixelShift.value = accept
       ? pupil.distanceTo(eye) * 0.5 * height * camera.projectionMatrix.elements[5]
       : 0
-    uniforms.historyWeight.value = accept ? Math.min(0.77, 0.855 - dt * 3.2) : 0
-    uniforms.historyImage.value = accept ? front.texture : null
+    uniforms.historyWeight.value = accept && !native ? Math.min(0.77, 0.855 - dt * 3.2) : 0
+    uniforms.historyImage.value = accept && !native ? front.texture : null
     uniforms.presentation.value = null
     phase.set(0, 0)
-    if (continuing) {
+    chase.meet(eye, camera, projection, accept)
+    if (continuing || native) {
       if (accept) {
         eyeBridge(link, pupil, eye)
         link.multiply(camera.matrixWorld).premultiply(projection)
       }
+      projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    }
+    accum = uniforms.writeHistory.value || nativePrint
+    if (accum) {
       back.setSize(width, height)
       uniforms.outputPixel.value.set(1 / width, 1 / height)
-      projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    }
+    if (uniforms.writeHistory.value) {
       const [x, y] = aperture[index++ % aperture.length]
       phase.set(x / src.x, y / src.y)
       cam = camera
@@ -110,7 +224,6 @@ export function travelHistory(uniforms, U) {
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
     } else index = 0
     ready = false
-    accum = continuing
     pupil.copy(eye)
     orientation.copy(camera.quaternion)
     sun.copy(U.sun.value)
@@ -132,6 +245,10 @@ export function travelHistory(uniforms, U) {
   }
   function swap() {
     if (!accum) return false
+    if (uniforms.nativeExposure.value) {
+      uniforms.presentation.value = back.texture
+      return true
+    }
     const temp = front
     front = back
     back = temp
@@ -147,14 +264,17 @@ export function travelHistory(uniforms, U) {
     phase.set(0, 0)
     uniforms.historyImage.value = uniforms.presentation.value = null
     uniforms.historyWeight.value = 0
+    uniforms.nativeExposure.value = false
     uniforms.writeHistory.value = false
+    uniforms.shutterTime.value = 0
   }
-  return { prepare, restore, target: () => (accum ? back : null), swap, reset }
+  return { track: chase.track, prepare, restore, target: () => (accum ? back : null), swap, reset }
 }
 
 export const resolveHistory = `
 uniform sampler2D historyImage;
-uniform mat4 historyProject;
+uniform bool nativeExposure;
+${pathOfExposure}
 uniform float historyWeight,pixelShift;
 uniform bool writeHistory;
 uniform vec2 motionPhase,tanHalf;
@@ -163,7 +283,7 @@ vec3 stableMotion(vec3 colourNow,vec3 bias,float z) {
    // Reserved near depth is the cab. Its movement is in vehicle space.
    if(historyWeight<=.0||z<.42||z>125000.)return colourNow;
    vec3 cameraPoint=vec3((st*2.-1.)*tanHalf,-1.)*z;
-   vec4 oldClip=historyProject*vec4(cameraPoint,1.);
+   vec4 oldClip=formerImage(cameraPoint,.0);
    if(oldClip.w<.45)return colourNow;
    vec2 coord=.5+.5*oldClip.xy/oldClip.w;
    if(min(min(coord.x,coord.y),min(1.-coord.x,1.-coord.y))<.001)return colourNow;
@@ -186,19 +306,60 @@ vec3 stableMotion(vec3 colourNow,vec3 bias,float z) {
 }
 `
 
-// A short, limited unsharp mask is applied only to the displayed image.
-// Feeding that feedback into the next frame makes bright edges grow.
+// Resolve the exposure on the display. Never feed the exposure or the
+// unsharp mask back into history. The same angular velocity traces the same
+// arc at 30 and 120 Hz, capped by a single frame on faster displays.
 export const travelPrint = `
 varying vec2 st;
 uniform sampler2D presentation;
-uniform vec2 outputPixel;
+uniform vec2 outputPixel,tanHalf;
+uniform float shutterTime,pixelShift;
+uniform bool nativeExposure;
+${pathOfExposure}
+vec4 gather(vec2 pos,float weight,float depth,float parallax){
+  vec4 other=texture2D(presentation,pos);
+  // Leave a hand, instrument or passing car in front of the street.
+  weight*=smoothstep(.05,.08,other.a)*(1.-parallax*smoothstep(.014,.097,abs(depth-other.a)));
+  return vec4(mix(other.rgb,other.rgb*other.rgb,.66),1.)*weight;
+}
+vec3 expose(vec3 c,vec2 stepRay,float depth,float parallax){
+  vec4 sum=vec4(mix(c,c*c,.66),1.);
+  sum+=gather(st+stepRay,.944,depth,parallax)+gather(st-stepRay,.944,depth,parallax);
+  sum+=gather(st+2.*stepRay,.811,depth,parallax)+gather(st-2.*stepRay,.811,depth,parallax);
+  sum+=gather(st+3.*stepRay,.492,depth,parallax)+gather(st-3.*stepRay,.492,depth,parallax);
+  return (sqrt(.1156+2.64*sum.rgb/sum.a)-.34)/1.32;
+}
 void main(){
   vec2 d=outputPixel;
-  vec3 c=texture2D(presentation,st).rgb;
+  vec4 sampleNow=texture2D(presentation,st);
+  vec3 c=sampleNow.rgb;
+  float clarity=.47;
+  if(shutterTime>.0&&sampleNow.a>.053){
+    float z=exp2(17.4*sampleNow.a)-1.;
+    vec3 cameraPoint=vec3((st*2.-1.)*tanHalf,-1.)*z;
+    // The 8-bit log depth has a half step of about 2.4%.
+    vec4 clip=formerImage(cameraPoint,.024*(1.+z));
+    vec2 from=.5+.5*clip.xy/max(.14,clip.w);
+    vec2 falloff=(st-.5)*vec2(d.y/d.x,1.);
+    float rim=smoothstep(.083,.817,length(falloff));
+    vec2 trail=(st-from)/d*mix(.556,.964,rim)*shutterTime*smoothstep(.896,1.81,z);
+    float radius=length(trail);
+    clarity*=1.-smoothstep(.217,.824,radius);
+    if(radius>.824&&clip.w>.42){
+      trail*=min(1.,.0125/(d.y*radius));
+      // Rotating in place gives matching vectors on either side of
+      // thin railings. Translation introduces depth-dependent parallax.
+      float parallax=smoothstep(.67,3.41,pixelShift*shutterTime/min(z,4.));
+      vec3 image=expose(c,.146*trail*d,sampleNow.a,parallax);
+      gl_FragColor=vec4(mix(c,image,smoothstep(.824,2.67,radius)),1.);
+      return;
+    }
+  }
+  if(nativeExposure){gl_FragColor=vec4(c,1.);return;}
   vec3 b=.25*(texture2D(presentation,st+vec2(d.x,0.)).rgb+
     texture2D(presentation,st-vec2(d.x,0.)).rgb+
     texture2D(presentation,st+vec2(0.,d.y)).rgb+
     texture2D(presentation,st-vec2(0.,d.y)).rgb);
-  gl_FragColor=vec4(c+clamp(.47*(c-b),vec3(-.035),vec3(.035)),1.);
+  gl_FragColor=vec4(c+clamp(clarity*(c-b),vec3(-.035),vec3(.035)),1.);
 }
 `

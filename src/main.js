@@ -639,7 +639,7 @@ async function init() {
       groundCover(p, fast)
       wheat(p, fast)
       raceDay(motorway, p)
-      actors(p, clock)
+      lens.track(actors(p, clock), p.model)
       dogs(p, clock, fast)
       matches(p, clock, fast)
       steam(p)

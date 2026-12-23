@@ -135,7 +135,7 @@ void main(){
     return;
   }
   float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))))-.5;
-  gl_FragColor=vec4(c+grain/285.,1.);
+  gl_FragColor=vec4(c+grain/285.,nativeExposure?packDistance(decodeZ(texture2D(depthMap,src).r)):1.);
 }`
 
 const decodeDepth = `
@@ -286,6 +286,7 @@ export function optics(renderer, U, floatDepth = false) {
   return {
     uniforms,
     still,
+    track: history.track,
     firstExposure(fast, volume) {
       const view = new Map(),
         sun = new Map()
@@ -387,7 +388,6 @@ export function optics(renderer, U, floatDepth = false) {
     capture(cam, balanced, inverse = false, habitat = true) {
       const { width, height } = renderer.domElement
       if (
-        balanced &&
         habitat &&
         !still.active &&
         U.balancedHistory.value &&
@@ -399,7 +399,7 @@ export function optics(renderer, U, floatDepth = false) {
       ) {
         // Distinct from both travel sample counts. Reject the previous
         // image on a tier transition even if the dimensions happen to agree.
-        history.prepare(cam, width, height, 17)
+        history.prepare(cam, width, height, balanced ? 17 : 23, !balanced)
       } else history.reset()
       uniforms.viewToWorld.value.setFromMatrix4(cam.matrixWorld)
       uniforms.reduced.value = !!balanced

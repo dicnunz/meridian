@@ -1,0 +1,23 @@
+# Motion and exposure
+
+There are two different effects on a travelling frame. Between draws, the game keeps a short history of where each piece of scenery was on the curved floor. During an exposure, the game integrates the light along the local path of each visible point. These operations share the projection math. The exposed image never goes back into the history buffer.
+
+* The shutter opens for up to 7.33 ms. A complete streak spans at most 1.25 percent of the height, with less movement around the point of regard. Seven weighted samples are filtered after a partial linearisation of display light.
+* A turn about a fixed eye sweeps both sides of a railing in unison. Running introduces parallax. Compare depth when mixing these samples and keep the operator and instruments out of the streaks.
+* During pursuit the renderer has the car's transformation in both frames. Invert its position on the cylinder, its bank, its suspension and its heave, then project the local coordinates back to the last image. The piece of road next to the wheel stays in the world frame.
+* The moving and intermediate renderers share the existing presentation draw. At native size the shutter uses a separate unjittered pass for a moving camera. It skips static frames, shots over 3.12 megapixels, long pauses, hard cuts and the system's reduced-motion setting. Transfers back to the stationary view do not accumulate a trail.
+
+All samples come from the active frame. A box around the die approximates the silhouette of the car. The wheel, changing dents and individually moving bystanders have no velocity buffer, so occlusion, newly revealed material and independent motion remain approximate. This is a presentation effect. It does not change the time step, input, collision or the aiming ray.
+
+## Reproducing the checks
+
+Run `node tools/perf/rays.js` for the stationary world and `node tools/valley/exposure.js` for suspension, cuts, native frames, accessibility and timing. To reproduce the visual check in Chromium, give the studio these lines with a freshly built game. The two images for each pose share the same simulation, history, shadows, screen and exposure meter. Only the last draw is repeated. The control has zero shutter duration.
+
+```json
+{"audit":"rolling","frozen":true,"count":5,"start":17.231,"scale":1,"at":[43.615,-25813.385],"yaw":-0.211,"pitch":-0.071,"lamp":true,"rate":60,"yawRate":1.374,"out":"nativeTurn"}
+{"audit":"rolling","frozen":true,"count":5,"start":17.231,"scale":0.556,"at":[43.615,-25813.385],"yaw":-0.211,"pitch":-0.071,"lamp":true,"rate":30,"yawRate":2.32,"out":"mobileTurn","keys":["KeyW"]}
+{"audit":"rolling","frozen":true,"count":4,"start":17.231,"scale":0.558,"at":[43.615,-25813.385],"yaw":-0.211,"pitch":-0.071,"lamp":true,"rate":60,"yawRate":1.374,"out":"reducedTurn","reduced":true}
+{"audit":"rolling","frozen":true,"count":5,"start":31.723,"scale":1,"at":[1.867,-25180.44],"yaw":-0.394,"pitch":-0.148,"drive":{"v":26,"model":5,"chase":true,"paint":6},"hour":16.512,"keys":["KeyW","KeyD"],"rate":30,"yawRate":0,"out":"pursuit"}
+```
+
+The rates are simulation inputs. Readback and capture on software GL do not establish device frame rates.

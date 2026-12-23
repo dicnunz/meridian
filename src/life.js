@@ -221,7 +221,7 @@ export function life(cast) {
     const chase = p.mode === 'drive' && p.driveCam === 3 && !p.carStep
     const motorway = p.mode === 'drive' ? motoring(p) : null
     const rider = p.cruise?.passenger
-    let coach = null
+    let coach = null, driver = null
     if (rider) showRoute(U.transfers.value, rider)
     if (chase || rider) {
       const surface = motorway?.y ?? floor(p.x, p.z)
@@ -247,6 +247,7 @@ export function life(cast) {
       body.userData.serial = rider ? 60000003 : bayId(p.borrow?.id)
       if (rider) coach = body
       else {
+        driver = body
         body.userData.load = p.dynamics
         body.userData.dents = p.dents
       }
@@ -354,5 +355,6 @@ export function life(cast) {
     gulls(p, t, U.fast.value)
     packBags()
     people.end()
+    return driver
   }
 }
