@@ -1,3 +1,4 @@
+import { curtainWall, louvre } from '../valley/caisson.js'
 import {
   steel,
   white,
@@ -91,9 +92,10 @@ export function landings(B) {
     }
   }
 }
-// Cooling intakes and the yellow rolling doors line the service apron
+// Cooling intakes and their pressure gates line the service apron
 // within the same foundation plan that blocks vessels and foot traffic.
 export function abutments(B) {
+  curtainWall(B)
   B.pin(1)
   for (let k of side) {
     B.box(0, 72.2, k * 190.37, 127.2, 8.31, 1.48, steel, slotted)
@@ -129,8 +131,9 @@ export function abutments(B) {
       B.box(80.051 * k, 55.876, z, 3.758, 2.318, 3.127, orange, enamel)
       B.box(81.257 * k, 55.43, z, 1.468, 1.033, 1.658, radiant, signal)
       if (w) {
-        B.box(k * 81.306, 10.136, z, 1.11, 17.557, 17.33, coal, iron)
-        B.panel(0, k, k * 81.93, 10.182, z, 16.867, 16.87, shutter)
+        B.box(k * 81.213, 10.136, z, 1.122, 17.557, 17.33, coal, iron)
+        B.panel(0, k, k * 81.813, 10.182, z, 16.867, 16.87, shutter)
+        louvre(B, k, z)
         B.box(k * 81.191, 19.268, z, 1.603, 1.607, 19.01, steel, sleeve)
         B.box(k * 81.315, 18.551, z, 1.323, 0.551, 14.641, amber, light)
       }

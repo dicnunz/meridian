@@ -4,6 +4,7 @@
 // the entire 94 km hoop, through a 554 m change in grade below them.
 import { Float32BufferAttribute } from 'three'
 import { Batch } from '../batch.js'
+import { shellX, shellZ } from '../valley/caisson.js'
 export const side = [-1, 1]
 export const steel = 0x5c6b70,
   white = 0xb7b8ac,
@@ -183,7 +184,7 @@ export class Press extends Batch {
 export function backbone(B) {
   B.pin(1)
   // The outermost plates sit just inside the 82 × 204.5 m half-spans.
-  B.box(0, -80, 0, 163.58, 296, 408.58, fog, offices, [silver, meshDeck])
+  B.box(0, -80, 0, 2 * shellX, 296, 2 * shellZ, fog, offices, [silver, meshDeck])
   B.box(0, 77, 0, 131, 23, 380, white, sleeve, [silver, meshDeck])
   B.box(0, 84.26, 0, 132, 5.41, 381, orange, enamel)
   B.box(0, 63.92, 0, 163.756, 1.403, 408.76, radiant, light)

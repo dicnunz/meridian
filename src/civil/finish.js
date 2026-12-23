@@ -1,3 +1,4 @@
+import { caissonSurface, caisson, ventilation } from '../valley/abutment.js'
 import { trackSurface } from './soffit.js'
 // Metered in the fitted frame. Avoid normalising a very small UV triangle
 // or taking derivatives of absolute positions on the far side of the hoop.
@@ -43,6 +44,7 @@ vec3 wallTexture(vec2 uv,float right,float fade){
   return mix(mix(vec3(.622),vec3(.363,.399,.407),right),ink,fade);
 }
 ${trackSurface}
+${caissonSurface}
 float edges(vec2 q){return max(q.x,q.y);}
 float outline(vec2 p,vec2 size){return length(max(abs(p)-size,vec2(0.)));}
 float ringPlate(vec3 here,float level,vec2 span,vec2 slope){
@@ -97,7 +99,7 @@ void main(){
    float floorMarker=address.y;
    float number=address.x;
    float sheen=.064;
-   float gloss=.0;
+   float reflectivity=.0;
    vec3 fire=vec3(.0);
    float near=1.-smoothstep(2450.,8891.,d);
    vec2 face=vec2(dot(surface.xz,grain.xy),surface.y-grain.z);
@@ -125,16 +127,116 @@ void main(){
       if(side>.772)sub=surface.xz/26.;
       vec3 cladding=wallTexture(sub,.0,fade);
       c*=clamp(.31+1.13*cladding,.452,1.371);
-      if(m==1.) {
-          float stain=noise(vec2(.729*t.x,.024*face.y));
-          c*=1.+(.179*stain-.086)*(1.-smoothstep(570.,1298.,d));
-          float slot=1.-smoothstep(.61,1.338+.00014*d,abs(abs(t.x)-13.28));
-          float accent=slot*smoothstep(.65,.824,abs(local.x));
-          float inlay=clamp(1.-accent*.47-.111*relief*smoothstep(.247,.44,u.x),.0,1.);
-          c*=inlay;
-      }
-      if(m==16.)c*=.76;
       metal=.239;
+      if(m==1.) {
+         bool tower=jig<1000.;
+         float bandSlope=step(.74,abs(local.z));
+         vec2 sheet=vec2(t.x,tower?jig:face.y);
+         vec2 gradX=dFdx(sheet),gradY=dFdy(sheet);
+         vec2 pixel=max(vec2(.00027),.57*(abs(gradX)+abs(gradY)));
+         float closeTo=1.-smoothstep(284.,1360.,d);
+         float runoff=noise(vec2(.752*sheet.x,.033*sheet.y+number));
+         float salt=noise(vec2(.179*sheet.x,.029*sheet.y));
+         float wash=smoothstep(.434,.929,.626*runoff+.456*salt);
+         float flangeNearest=abs(abs(sheet.x)-13.28);
+         float slot=1.-smoothstep(.61,1.338+.00014*d,flangeNearest);
+         float accent=slot*max(.852*bandSlope,smoothstep(.68,.824,abs(local.x)));
+         float centre=flange(abs(sheet.x)-13.28,.447,pixel.x);
+         vec3 enamel=vec3(.082,.148,.184);
+         vec3 grey=mix(vec3(.431,.492,.51),stripe,.22);
+         float sector=floor((sheet.y-88.)/88.1+.5);
+         float along=sheet.y-(sector*88.1+88.);
+         float landing=1.-step(.29,min(min(abs(sector-1.),abs(sector-4.)),min(abs(sector-7.),abs(sector-9.))));
+         float lip=abs(along);
+         float below=exp(-max(.0,lip-4.9)*.079);
+         float seamLine=flange(lip-7.19,.596,pixel.y);
+         float stripeEdge=flange(lip-8.496,.176,pixel.y);
+         float stamp=flange(lip-8.013,.143,pixel.y);
+         float strip=flange(flangeNearest-1.53,.171,pixel.x);
+         float stop=flange(flangeNearest-1.37,1.094,pixel.x);
+         float skinAge=hash(vec2(floor(sheet.x/3.668),sector+number));
+         float heat=flange(abs(sheet.x)-1.614,3.873,pixel.x);
+         c=mix(c,c*.719,relief*smoothstep(.247,.47,u.x)*.47);
+         c*=1.-.196*wash*closeTo;
+         c=mix(c,c*grey*.649,accent*.984);
+         c=mix(c,enamel,.813*centre*accent);
+         if(tower){
+           c*=1.-.32*below*(.187+.813*landing);
+           float tie=flange(lip,.776,pixel.y);
+           float truss=clamp(landing*seamLine+.731*tie,.0,1.);
+           c=mix(c,grey*(.798+.18*skinAge+.061*runoff),truss);
+           c=mix(c,stripe*(.519+.37*salt),landing*stripeEdge);
+           c=mix(c,c*vec3(1.076,.781,.487),below*landing*.641*wash*step(along,.0));
+           float washer=flange(abs(fract(sheet.x*.513)-.5),.021,pixel.x*.513)*flange(lip-7.193,.072,pixel.y);
+           c*=1.+landing*(-.497*stamp-.379*stop*strip-.651*washer);
+           c=mix(c,c*grey,heat*.137);
+         }
+         float mist=1.-smoothstep(84.,213.,d);
+         if(mist>.001){
+           vec2 scale=vec2(3.481,3.617);
+           vec2 nxy;
+           vec3 stock=castRelief(sheet/scale,gradX/scale,gradY/scale,vec2(.0,1.),nxy);
+           vec3 alongWall=vec3(grain.x*dir.y,grain.x*dir.x,grain.y);
+           vec3 upright=vec3(-dir.x,dir.y,.0);
+           n=normalize(n+.224*mist*(nxy.x*alongWall+nxy.y*upright));
+           vec2 pitch=vec2(1.838,3.939);
+           vec2 lock=abs((fract(sheet/pitch)-.5)*pitch);
+           float bolt=length(lock-vec2(.801,1.841));
+           vec2 inset=lock-.5*pitch;
+           float split=max(flange(inset.x,.013,pixel.x),flange(inset.y,.011,pixel.y));
+           float angle=max(flange(inset.x+.022,.009,pixel.x),flange(inset.y+.022,.01,pixel.y));
+           float grip=1.-smoothstep(.021,.03+length(pixel),bolt);
+           float knurl=flange(bolt-.043,.009,length(pixel));
+           float finish=.771+.415*stock.x+.139*stock.z;
+           c*=mix(1.,finish*(1.-.32*split+.176*angle-.536*grip+.231*knurl),mist);
+         }
+         metal=.398;
+         sheen=.174-.083*wash;
+      }
+      if(m==16.&&d<553.){
+        vec2 sheet=side>.772?surface.xz:plate;
+        float hoop=round((jig-93.6045)/88.1);
+        float onHoop=1.-smoothstep(.08,.18,abs(jig-93.6045-hoop*88.1));
+        vec2 q=vec2(abs(sheet.x),abs(abs(sheet.y)-(129.-8.8*hoop)));
+        float gap=min(35.655-q.x,min(37.275-q.y,(62.63-q.x-q.y)*.707107));
+        vec2 dx=dFdx(sheet),dy=dFdy(sheet);
+        vec2 pixel=max(vec2(.0002),.58*(abs(dx)+abs(dy)));
+        float aa=length(pixel);
+        vec2 pitch=vec2(.836,1.272);
+        vec2 offset=(fract(sheet/pitch)-.5)*pitch;
+        vec2 faceEdge=abs(offset)-.5*pitch;
+        float cut=max(flange(faceEdge.x,.008,pixel.x),flange(faceEdge.y,.008,pixel.y));
+        float bevel=max(flange(faceEdge.x+.013,.005,pixel.x),flange(faceEdge.y+.013,.005,pixel.y));
+        float hole=length(faceEdge+vec2(.078));
+        float ring=flange(hole-.031,.007,aa);
+        float bolt=1.-smoothstep(.009,.027+aa,hole);
+        vec2 nxy;
+        vec2 scale=vec2(3.211,3.716);
+        float shade=hash(floor(sheet/pitch));
+        vec3 metalSheet=castRelief(sheet/scale,dx/scale,dy/scale,vec2(.0,1.),nxy);
+        vec3 skin=vec3(.53,.561,.581)*(.424+1.031*metalSheet)*(.859+.182*shade);
+        float flake=noise(sheet*5.32);
+        float stripe=flange(gap-1.127,.093,aa)*onHoop;
+        float channel=flange(gap-.729,.197,aa)*onHoop;
+        vec2 mesh=abs(fract(sheet/vec2(.084,.115))-.5);
+        float expanded=1.-smoothstep(.041,.091+aa,abs(mesh.x+mesh.y-.5));
+        float detail=1.-smoothstep(.009,.064,aa);
+        skin*=.894+.121*flake+.109*expanded*detail;
+        skin=mix(skin,vec3(.944,.712,.246)*(.781+.352*flake),stripe);
+        vec3 drain=mix(vec3(.121,.14,.173),vec3(.312,.336,.35),expanded*detail);
+        skin=mix(skin,drain,channel);
+        skin*=1.-.552*cut+.383*bevel;
+        skin*=1.-.481*bolt+.413*ring;
+        skin*=.77+.23*smoothstep(.073,.491,abs(gap-.31));
+        float nearby=1.-smoothstep(172.,549.,d);
+        float wetness=.382+.475*storm;
+        c=mix(c,skin*(1.-.183*wetness),nearby);
+        metal=.711;
+        sheen=.162+.264*wetness;
+        vec3 across=vec3(dir.y,dir.x,.0);
+        n=normalize(n+.23*nearby*(across*nxy.x+vec3(.0,.0,nxy.y)));
+      }
+${caisson}
    }else if(m==3.||m==13.){
       vec2 q=vec2(face.x,face.y-floorMarker);
       if(m==13.)q=plate;
@@ -162,7 +264,7 @@ void main(){
          vec3 tint=mix(vec3(.089,.171,.227),vec3(.39,.463,.518),smoothstep(-.6,.63,-ray.y+.38*n.y));
          c=mix(c,(.43*c+tint*.714)*(1.-.18*blinds)*(1.-.27*edge),mask);
          fire=room*mask*(.141+.814*night)*(.041+.77*on)*(.836+lintel*.429-blinds*.163-edge*.28);
-         gloss=.7;
+         reflectivity=.7;
       }else{
          float joint=smoothstep(.938,1.,abs(fract(face.x/27.256)-.5)*2.)*near;
          c=ink*(.939-.571*joint);
@@ -175,7 +277,7 @@ void main(){
          c*=1.+(hash(floor(t*vec2(4.,2.))+number)-.5)*.192*near;
          fire=bulb*screen*workingHours*flicker*activeDesk;
          fire+=night*vec3(.031,.092,.127)*blueGlass;
-         gloss=.133+.614*blueGlass;
+         reflectivity=.133+.614*blueGlass;
          // Footings follow the soil above and below the water line.
          if(q.y<1.23&&side<.58){
             float masonry=noise(vec2(.32,.124)*q);
@@ -185,7 +287,7 @@ void main(){
             c=vec3(.376,.376,.353)*(.63+.4*masonry)*(1.-.42*tide-.213*damp-.35*stroke);
             c+=stripe*(1.-smoothstep(.17,.201,abs(q.y-.811)))*.317;
             fire=vec3(.0);
-            gloss=.031+.322*tide;
+            reflectivity=.031+.322*tide;
          }
       }
    }else if(m==4.){
@@ -195,6 +297,15 @@ void main(){
       float grille=1.-smoothstep(.388,.497,v.y);
       float still=1.-smoothstep(.61,2.239,max(fwidth(t.x),.21*fwidth(t.y)));
       c*=.812+.66*still*(.562-grille*line);
+      if(d<127.){
+        vec2 px=max(.58*fwidth(t),vec2(.0002));
+        vec2 hole=(abs(fract(t/vec2(.147,.289))-.5)-.5)*vec2(.147,.289);
+        float mask=flange(hole.x,.014,px.x)+flange(hole.y,.017,px.y);
+        float weave=flange(mod(t.y,.289)-.245,.013,px.y);
+        float opening=1.-smoothstep(.028,.121,length(px));
+        c*=.89+.479*min(1.,mask)*opening;
+        c+=vec3(.084,.091,.108)*weave*opening;
+      }
       metal=.48;
    }else if(m==5.||m==6.||m==8.||m==14.||m==17.){
       if(m==6.)c=mix(c,stripe,.841);
@@ -203,6 +314,25 @@ void main(){
       if(d<537.)c*=.92+.12*noise(plate*.771)+.087*noise(plate*6.004)+bright*.03;
       metal=m==5.?.312:.691;
       sheen=.129;
+      vec2 dx=dFdx(plate),dy=dFdy(plate);
+      if(d<191.){
+         vec2 px=max(vec2(.00023),.54*(abs(dx)+abs(dy)));
+         vec2 uv=vec2(3.639,2.481);
+         vec2 dip;
+         vec3 laminate=castRelief(plate/uv,dx/uv,dy/uv,vec2(.0,1.),dip);
+         vec2 cell=vec2(4.882,2.438);
+         vec2 rivet=(abs(fract(plate/cell)-.5)-.5)*cell;
+         float slit=max(flange(rivet.x,.015,px.x),flange(rivet.y,.014,px.y));
+         float cap=max(flange(rivet.x+.024,.008,px.x),flange(rivet.y+.024,.008,px.y));
+         float grip=length(rivet+.124);
+         float socket=1.-smoothstep(.017,.033+length(px),grip);
+         float bolt=flange(grip-.043,.012,length(px));
+         float within=1.-smoothstep(71.,189.,d);
+         float panel=m==14.?1.:.47;
+         c*=mix(vec3(1.),vec3(.714)+.56*laminate,within);
+         c*=1.+within*panel*(-.271*slit+.286*cap-.511*socket+.396*bolt);
+         sheen+=.063*within;
+      }
    }else if(m==7.||m==15.||m==18.){
       float power=.192+1.104*night;
       if(m==15.){
@@ -210,7 +340,23 @@ void main(){
           float flash=1.-smoothstep(.017,.104,abs(phase-.21));
           power=.172+(1.087+night*2.812)*flash;
       }
-      if(m==18.)c=mix(c,stripe,.544);
+      if(m==18.){
+          c=mix(c,stripe,.544);
+          if(d<183.){
+             vec2 px=max(vec2(.0001),.54*fwidth(plate));
+             vec2 cell=vec2(.213,.033);
+             vec2 rib=(fract(plate/cell)-.5)*cell;
+             float ring=flange(rib.y,.0031,px.y);
+             float fin=flange(rib.x,.006,px.x);
+             float lens=1.-smoothstep(.002,.021,px.y);
+             float crease=clamp(.813*ring*lens+.67*fin*(1.-smoothstep(.014,.082,px.x)),.0,1.);
+             c*=1.-crease;
+             c+=vec3(.351,.331,.289)*flange(rib.y-.009,.002,px.y)*lens;
+             power*=1.11+.394*night;
+             sheen=.352;
+             metal=.528;
+          }
+      }
       fire=c*power;
       c*=.681;
    }else if(m==9.){
@@ -247,7 +393,10 @@ void main(){
       vec3 paint=textureGrad(railworks,uv,dx*factor,dy*factor).rgb;
       c=mix(vec3(.116,.214,.23),paint,cover);
       fire=c*(.032+.937*night)*(m==10.?.043:1.);
-      gloss=.28;
+      reflectivity=.28;
+      if(m==10.){
+${ventilation}
+      }
    }
    float key=day*(1.-.807*storm);
    float mask=1.;
@@ -281,7 +430,7 @@ void main(){
    float spec=max(.0,dot(sun,reflection));
    float glint=.71*pow(spec,18.)+.824*pow(spec,81.);
    vec3 sheenColor=air(reflection)*(.126+.874*max(.0,reflection.y));
-   float coat=clamp(metal+.47*gloss,.0,1.);
+   float coat=clamp(metal+.47*reflectivity,.0,1.);
    vec3 directSpec=(sheenColor*(.4+rim)+warm*glint*key*mask)*(sheen*coat+.052*storm);
    vec3 colour=diffuse*(1.-storm*.157)+directSpec+fire;
    colour+=max(.0,.101-.063*local.y)*stripe*night*exposure*ao;

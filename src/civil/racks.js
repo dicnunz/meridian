@@ -1,3 +1,4 @@
+import { inspection } from '../valley/serviceRings.js'
 import {
   steel,
   white,
@@ -108,6 +109,7 @@ export function rack(B, details = false) {
 }
 // Slender bundles terminate in shallow landing cages at every tie.
 export function fittings(B) {
+  inspection(B)
   for (let k of side) {
     for (let s of side) {
       B.between(88, 969, 1, 0)
@@ -128,7 +130,15 @@ export function fittings(B) {
         B.box(x, h, z, 6.93, 1.43, 38.3, steel, iron)
         B.box(x + s * 3.51, h, z, 0.788, 0.817, 34.16, white, paint)
         if (!(j % 3)) {
-          for (let u of side) B.box(x + s * 3.73, h + 1.13, z + u * 16.11, 0.76, 1.87, 2.882, amber, signal)
+          for (let u of side) {
+            const a = x + s * 3.73,
+              b = z + u * 16.11
+            B.casing(a, h + 1.13, b, 0.769, 1.878, 2.882, 0.193, steel, iron)
+            B.box(a + s * 0.362, h + 1.176, b, 0.197, 1.392, 2.362, amber, signal)
+            B.box(a + s * 0.316, h + 1.982, b, 0.522, 0.119, 2.663, blue, iron)
+            for (const sign of side)
+              B.box(a + s * 0.462, h + 1.176, b + sign * 0.475, 0.126, 1.624, 0.072, steel, iron)
+          }
         }
       }
     }

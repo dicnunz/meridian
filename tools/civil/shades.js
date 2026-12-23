@@ -3,11 +3,12 @@
 // the surveyed geometry instead of searching the shader's query area.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { surveyImage } from '../encode.js'
 import { X, R, rng, setHeightMap, raw, wrap, smooth } from '../../src/land.js'
 import { rings, supportX } from '../../src/viaduct.js'
 import { pierPlan } from '../../src/civil/plan.js'
 import { projectionWindow as gate } from '../../src/railLight.js'
-const survey = readFileSync(process.argv[2] || 'qa/city.rgba')
+const survey = process.argv[2] ? readFileSync(process.argv[2]) : surveyImage().rgba
 setHeightMap(survey)
 const sites = pierPlan(),
   random = rng(2990)

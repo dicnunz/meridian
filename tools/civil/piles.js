@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import { surveyImage } from '../encode.js'
 import assert from 'node:assert/strict'
 import { Vector3 } from 'three'
 import { setHeightMap, ground, R, C } from '../../src/land.js'
@@ -6,7 +7,7 @@ import { lineColours, rings, supportX, pillar } from '../../src/viaduct.js'
 import { assemblies, pierPlan, cabinHeight, elevationOf, place } from '../../src/civil/plan.js'
 import { rotor, digit, logo, shutter } from '../../src/civil/pile.js'
 
-setHeightMap(fs.readFileSync(process.argv[2] || 'qa/city.rgba'))
+setHeightMap(process.argv[2] ? fs.readFileSync(process.argv[2]) : surveyImage().rgba)
 const { abs, cos, sin, sqrt, min, max } = Math
 const piers = pierPlan()
 const catalog = assemblies()
@@ -63,9 +64,10 @@ assert.equal(colours.size, 4)
 
 const carrier = { x0: Infinity, y0: Infinity, z0: Infinity, x1: -Infinity, y1: -Infinity, z1: -Infinity }
 let signs = 0,
+  localPanels = 0,
   vents = 0,
   plates = 0
-for (const { shape } of catalog) {
+for (const { kind, shape } of catalog) {
   const { position: p, spring: s, tint: c, uv } = shape.attributes
   assert.equal(p.count, s.count)
   assert.equal(p.count, c.count)
@@ -76,7 +78,8 @@ for (const { shape } of catalog) {
   for (let i = 0; i < p.count; i += 4) {
     const check = s.getY(i)
     const m = c.getW(i)
-    if (m === digit || m === logo || m === shutter) signs++
+    if (m === digit && kind === 'services' && !check) localPanels++
+    else if (m === digit || m === logo || m === shutter) signs++
     if (m === rotor) vents++
     for (let j = i; j < i + 4; j++) {
       assert.equal(s.getY(j), check)
@@ -102,6 +105,7 @@ for (const { shape } of catalog) {
 }
 assert.equal(vents, 21)
 assert.equal(signs, 17)
+assert.equal(localPanels, 16)
 assert(carrier.x0 > 55.17 && carrier.x1 < 81)
 assert(carrier.z0 > -15.34 && carrier.z1 < 15.34)
 assert(carrier.y0 > -14 && carrier.y1 < 16.3)
@@ -115,7 +119,9 @@ let probes = 0,
   running = 0,
   tracks = 0,
   foundation = 0,
-  rollers = 0
+  rollers = 0,
+  cabinets = 0,
+  panelGap = Infinity
 const reach = {}
 const view = new Vector3()
 for (const section of catalog) {
@@ -167,6 +173,20 @@ for (const section of catalog) {
           foundation++
         }
       }
+      if (kind === 'services' && !car && shape.attributes.tint.getW(i) === digit) {
+        // Each small junction box is readable from the ledge. The whole
+        // cabinet fits between the skin of the leg and the return of the
+        // outer mast, even at the shortest telescoped span.
+        const deck = 0.5 * (y0 + y1) - 2.027
+        const jig = (y) => 88 + (881 * (y - base - 88)) / (881 - base)
+        const leg = 160 - (94.92 * (jig(deck) - 83)) / 890
+        const mast = 160.21 - (93.07 * (jig(deck + 2.7) - 85)) / 872 + 4.58 * Math.hypot(1, 93.07 / 872)
+        const centre = abs((z0 + z1) / 2 - 0.112 * Math.sign(x0))
+        const room = min(mast - centre - 1.211, centre - 1.211 - leg)
+        assert(room > 0.4, `post ${post.id}: clearance ${room}`)
+        panelGap = min(panelGap, room)
+        cabinets++
+      }
       for (let k = -1; k <= 1; k += 2) {
         // A generous loading gauge surrounds both streams.
         assert(y0 > 1066 || y1 < 1048 || z0 > 23 * k + 8.5 || z1 < 23 * k - 8.5)
@@ -196,10 +216,14 @@ for (const section of catalog) {
   assert(sqrt(extent) < radius, kind + ' ' + sqrt(extent) + ' / ' + radius)
 }
 assert(rollers >= 128 * 2)
+assert.equal(cabinets, 128 * 16)
 console.log({
   posts: piers.length,
   plates,
   signs,
+  localPanels,
+  cabinets,
+  panelGap,
   vents,
   travel,
   poses,
