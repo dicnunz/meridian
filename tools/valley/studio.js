@@ -3,6 +3,7 @@
 // finished game are always checked from an independent production build.
 import {walkTest} from './foot.js'
 import {installMeter,collecting,tally} from './meter.js'
+import {monitor} from './sampler.js'
 import {launch} from './browser.js'
 import {expose} from './frame.js'
 import {views} from './angles.js'
@@ -35,10 +36,23 @@ async function watch(name){
  console.log('loaded',name,old.length)
 }
 for(const name of base)await watch(name)
+const profile=process.env.STUDIO_BOOT
+if(profile){
+ assert(safe.test(profile))
+ defaults.before=monitor
+ defaults.instrument=true
+}
 const app=await launch(defaults)
 const {page,errors}=app
 try{
- await app.ready()
+ const elapsed=await app.ready()
+ if(profile){
+  const trace=await page.evaluate(()=>({boot:window.__qaBoot,...window.__renderTrace}))
+  const report={test:profile,scene:defaults.query,time:elapsed,hash:app.hash,errors:app.errors,...trace}
+  const dir='qa/works/tmp/profiling'
+  mkdirSync(dir,{recursive:true})
+  writeFileSync(dir+'/'+profile+'.json',JSON.stringify(report,null,1))
+ }
  await page.evaluate(()=>{
   const renderer=check.renderer
   const original=renderer.render
