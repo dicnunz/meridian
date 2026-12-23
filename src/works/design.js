@@ -28,6 +28,7 @@ import {Casting} from './casting.js'
 import {walls} from './mason.js'
 import {roof} from './roof.js'
 import {paving} from './paving.js'
+import {gullies} from './grilles.js'
 export function construct(){
  const g=new Casting()
  paving(g)
@@ -58,6 +59,7 @@ export function construct(){
  freight(g)
  gravelField(g)
  growth(g)
+ gullies(g)
  const parts=g.finish()
  // The glazing has no lightmap. Preserve its corner coordinates so
  // condensation and rain can stop against the rebate of each sash,

@@ -10,7 +10,7 @@ import {chooseSet} from './locker.js'
 // on the broad source preserves their penumbra on the surfaces below.
 const fittings=new Set(['watchOffice','changing','restore','toolRack','twill','drill','switchgear','lockers','electrics','delivery','instruments',
   'windfallSouth','windfallNorth','lighting','dropCord','raceScreens','workshop','repairLine','toolSteel','unloading','stores','wiping','steps','fenders',
-  'entrance','gullies','screen','porte','dispatch','pipework','consignment','dressing',
+  'entrance','gullies','strainers','screen','porte','dispatch','pipework','consignment','dressing',
   'jetty','landing','wrap','ironheads','northWall'])
 export function closeSun(u,scene,objects,depth,size){
  const extent=3.15,grid=2*extent/Math.max(1,size)

@@ -21,6 +21,8 @@ const tests = {
   outside: { ...stateAt(13.5, 1.75, 0) },
   door: { ...stateAt(4.81, 1.74, 24.84) },
   quay: { ...stateAt(4.73, 1.74, -28.8) },
+  cascade: { ...stateAt(8.1, 0.499, -26.687) },
+  opposite: { ...stateAt(8.1, 0.499, -26.687), yaw: Math.PI },
   drips: { ...stateAt(7.89, 1.74, -30.92), rainLevel: 0 },
   drizzle: { rainLevel: 0.047, roadWater: 0.121 },
   home: { sheltered: true, roof: [3.71, 12, -25816, 4, 4, 6] },
@@ -77,6 +79,7 @@ function render(k, sr, block, seconds = 8) {
     k,
     sr,
     events: s.stream.reduce((a, b) => a + b.count, 0),
+    strainer: s.stream.slice(7).reduce((a, b) => a + b.count, 0),
     peak: +peak.toFixed(4),
     rms: +Math.sqrt(((l2 + r2) * 0.5) / samples).toFixed(5),
     db: +(10 * Math.log10(((l2 + r2) * 0.5) / samples)).toFixed(2),
@@ -92,7 +95,7 @@ const entries = Object.keys(tests)
 const stats = entries.map((k) => render(k, 48000, 128, 16).stats)
 console.table(stats)
 for (const rate of [8000, 12000, 22050, 32000, 44100, 48000, 88200, 96000, 192000]) {
-  for (const k of ['lane', 'fast', 'outside', 'quay', 'road']) {
+  for (const k of ['lane', 'fast', 'outside', 'quay', 'road', 'cascade']) {
     const a = render(k, rate, 128, 3),
       b = render(k, rate, 417, 3)
     assert.deepEqual(a.out, b.out)
@@ -107,7 +110,12 @@ assert(summary.fast.events > 1.52 * summary.roof.events)
 assert(summary.byWindow.db > summary.centre.db + 5)
 assert(summary.door.db > summary.centre.db + 8)
 assert(summary.drizzle.db < summary.lane.db - 10)
-assert(summary.drips.events >= 41 && summary.drips.events < 200)
+const tailEvents = summary.drips.events - summary.drips.strainer
+assert(tailEvents >= 41 && tailEvents < 200)
+assert(summary.drips.strainer > 34 && summary.drips.strainer < 566)
+assert(summary.cascade.strainer > 2330 && summary.cascade.pan > 1)
+assert(summary.opposite.pan < -1 && summary.cascade.strainer === summary.opposite.strainer)
+assert(!summary.centre.strainer && !summary.roof.strainer && !summary.lane.strainer)
 assert(stats.every((x) => x.peak < 0.37 && Math.abs(x.dc) < 15 && x.millis < 177))
 let roofPairs = 0,
   localPairs = 0

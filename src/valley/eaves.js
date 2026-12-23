@@ -1,7 +1,8 @@
 import { Patter } from './patter.js'
 import { bufferedSource } from '../motors/buffered.js'
 import { mixable, listener } from '../works/acoustics.js'
-import { shoreline as O, orchard, width as W, length as L, bayLength as B } from '../works/bounds.js'
+import { shoreline as O, orchard, width as W, length as L, bayLength as B, porte } from '../works/bounds.js'
+import { drains, conditions } from '../works/conductors.js'
 import { front, lipZ, span } from '../works/portico.js'
 import { annex } from '../works/walkways.js'
 import { receiving as bay } from '../works/dockplan.js'
@@ -36,7 +37,7 @@ export function overhang(roof, ear, c, s) {
   const d = hypot(x, z)
   return { near: exp(-d * 0.415), pan: side(a * x + b * z, 1, a * z - b * x, c, s) }
 }
-function works(q, ear, time, yaw, rain, runoff) {
+function works(q, ear, time, yaw, rain, runoff, wet) {
   const r = listener(ear, yaw)
   const { x, y, z, c, s, hall, wing, office, leaky } = r
   const aim = (u, v, w) => side(u - x, v - y, w - z, c, s)
@@ -46,7 +47,11 @@ function works(q, ear, time, yaw, rain, runoff) {
   const shed = smooth(
     min(bay.half - abs(x - bay.x) + 0.69, bay.run - abs(z - bay.z) + 0.71, 4.71 - y) * 0.871,
   )
-  const covered = max(veranda, shed)
+  const glass = smooth(
+    min(porte.width / 2 - abs(x - porte.x) + .57, z - L + .22,
+      L + porte.front + porte.gutter - z + .51, porte.top - y) * .967,
+  )
+  const covered = max(veranda, shed, glass)
   const within = max(hall, wing)
   const closed = unit(within * (1 - 0.621 * leaky) + covered * 0.31)
   const outside = 1 - closed
@@ -72,8 +77,27 @@ function works(q, ear, time, yaw, rain, runoff) {
       dripPan = aim(u, 0.263, w)
     }
   }
-  drip(front - span, lipZ)
-  drip(front + span, lipZ)
+  // Match the sheet and splash density on each downpipe. Use flux
+  // for arrivals and normal impact speed for the energy of a strike.
+  const current = {}
+  for (const pipe of drains) {
+    const dx = x - pipe.x, dy = y - pipe.grate, dz = z - pipe.shoe
+    const r2 = dx * dx + dy * dy + dz * dz
+    if (r2 > 99) continue
+    conditions(time, rain, wet, pipe, current)
+    const volume = (current.flux * 3600000) / (pipe.area * 67)
+    const range = (1 - smooth((sqrt(r2) - 5.1) * 0.213)) / (1 + 0.261 * r2)
+    const speed = abs(current.vy - 9.81 * current.flight)
+    const level = range * (0.29 + 0.471 * speed) * (1 - 0.91 * within)
+    const pan = aim(pipe.x, pipe.grate, current.hit)
+    // Thin the distant spray into larger packets. Conserve mean
+    // square pressure at the ear while fewer grains need synthesis.
+    const density = sqrt(unit(level * 1.376))
+    if (level > 0.005) {
+      place(q, 7 + pipe.i, volume * density, level / sqrt(density), 0.962 * pan, 0.088 + 0.131 * range)
+    }
+    drip(pipe.x, current.hit, pipe.kind === 0 ? 1.071 : 0.817)
+  }
   drip(bay.x - bay.half, bay.z + bay.run)
   drip(bay.x - bay.half, bay.z - bay.run)
   drip(W + 0.458, bayZ + B * 0.5, 0.828)
@@ -104,15 +128,16 @@ function works(q, ear, time, yaw, rain, runoff) {
     (0.895 * (dripPan * spout + treePan * 0.41 * tree)) / max(0.14, spout + 0.41 * tree),
     0.281,
   )
-  place(q, 5, rain, roll, covered ? aim(veranda > 0 ? front : bay.x, 4.39, z) * 0.612 : 0, 0.814)
-  place(q, 6, rain, near * 1.06 + 0.114 * within, pane, 0.592)
+  const roofPan = aim(glass ? porte.x : veranda ? front : bay.x, 4.39, z) * .612
+  place(q, 5, rain, roll * (1 - .807 * glass), covered ? roofPan : 0, .814)
+  place(q, 6, rain, near * 1.06 + 0.114 * within + .764 * glass, glass ? roofPan : pane, 0.592)
   q.closed = closed
   q.air = (0.53 + 0.47 * sqrt(rain)) * rain * (0.97 - 0.746 * closed)
 }
 // Return the same slowly varying spatial controls to the worklet and
 // the queued buffer fallback. Surface water lingers when rain stops.
 export function rainEar(p, ear = p, time = 0, orbital = false) {
-  const q = { live: false, air: 0, closed: 0, sites: new Float32Array(28) }
+  const q = { live: false, air: 0, closed: 0, sites: new Float32Array(28 + drains.length * 4) }
   if (!p || p.dive || p.pod || orbital) return q
   const liquid = 1 - (p.snowfall ?? (p.snow ? 1 : 0))
   const rain = liquid * unit(p.rainLevel || 0)
@@ -136,7 +161,7 @@ export function rainEar(p, ear = p, time = 0, orbital = false) {
     ear.x < O.x + 23 &&
     ear.y < O.y + 17
   ) {
-    works(q, ear, time, yaw, rain, runoff)
+    works(q, ear, time, yaw, rain, runoff, wet)
   } else if (p.sheltered) {
     const roof =
       p.roof && p.roof.length >= 6 ? overhang(p.roof, ear, cos(yaw), sin(yaw)) : { near: 0, pan: 0 }

@@ -50,14 +50,11 @@ function column(g,side){
  const pipe=x+.229*side
  tube(g,[[x+.35*side,3.705,post+.114],[x+.35*side,3.264,post+.114],
     [pipe,3.264,post+.114],[pipe,.277,post+.114],[pipe,.277,post+.394],
-    [pipe,.073,post+.394]],.047,verde,.091,11)
+    [pipe,.073,post+.394]],.047,verde,.091,20)
  for(const h of [.471,1.642,2.756]){
    g.ring([pipe,h,post+.114],Y,.05,.014,.065,black,12)
    g.girder([x,h,.061+post],[pipe,h,post+.114],.024,.044,black,Z)
  }
- g.ring([pipe,.086,post+.394],Y,.047,.014,.046,head,12)
- g.box(pipe,.003,post+.394,.284,.027,.276,black,32)
- for(let i=-4;i<=4;i++)g.box(pipe+i*.029,.021,post+.394,.014,.009,.246,M.iron,32)
 }
 // A rolled rib with a folded brass edge. Its orientation follows the
 // continuously changing tangent of the arch across each strip.

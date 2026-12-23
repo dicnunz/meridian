@@ -2,6 +2,7 @@
 // its recoil and the stone wave solver, also when a frame is skipped.
 import * as T from 'three'
 import {shoreline} from './bounds.js'
+import {eject} from './spout.js'
 import {weeps} from './seepage.js'
 import {pulses} from './filmFlow.js'
 import {pseudo} from './casting.js'
@@ -68,7 +69,7 @@ export function condensate(level=0){
    const q=trajectory(d,-age)
    put(d.x,max(q.height,.005),d.z,r,0,-q.speed,0)
  }
- function update(cam,t,film){
+ function update(cam,t,film,line){
    time=t;eye=cam;used=0
    for(let d of weeps){
       const x=d.x-eye.x,z=d.z-eye.z
@@ -82,6 +83,7 @@ export function condensate(level=0){
      burst(x-s*.067,z+c*.067,age,id,boost,.00353,s,c,.054*speed)
      burst(x+s*.094,z-c*.094,age-min(.092,.269/(3+speed)),id+1,boost,.00423,s,c,.153*speed)
    }
+   if(line)eject(put,eye,time,line,pieces)
    g.instanceCount=used
    if(!used)return
    for(let attr of [seed,drift]){

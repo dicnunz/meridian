@@ -100,9 +100,9 @@ void wetQuay(vec3 p,vec3 N,vec2 dx,vec2 dy,float height,float stain,
  float civic=washCover(uv,vec2(${porte.x},${L+1.71}),vec2(${porte.width*.5},1.681),warp);
  float hoist=washCover(uv,vec2(${receiving.x},${receiving.z}),vec2(${receiving.half},${receiving.run}),warp);
  float dry=max(hoist,max(canopy,civic));
- float outfall=length(vec2(abs(p.x)-8.6,p.z+26.091));
+ float outfall=length(vec2(abs(p.x)-8.6,p.z+26.109));
  float posts=length(vec2(abs(p.x-${front})-${span+.229},p.z-(${columnZ+.394})));
- float drive=length(uv-vec2(9.051,25.929));
+ float drive=length(uv-vec2(9.051,25.974));
  float grate=min(outfall,min(posts,drive));
  float near=1.-smoothstep(.166,.924,grate+warp);
  float sediment=smoothstep(.278,.691,.434*curve+.387*polish+.167*stain+.224*dust);

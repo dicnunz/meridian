@@ -9,6 +9,8 @@ const TAU = PI * 2
 // Rain on sheet metal is heard through an air gap and the headliner.
 // The glass is much less lossy. Ponded water has an ascending bubble
 // transient. Its pitch follows the radius of the collapsing air pocket.
+const rush = [511, 7.8, 1536, 2.78, 432, 7691, 3.91, 0.449, 0.0441, 179]
+const rainPipe = [743, 6.1, 1967, 2.26, 530, 6211, 2.92, 0.526, 0.0464, 81]
 const materials = [
   // hard ground
   [1410, 1.16, 3811, 0.96, 1008, 9166, 1.693, 0.211, 0.0472, 188],
@@ -24,6 +26,9 @@ const materials = [
   [179, 14.48, 431, 8.72, 98, 1893, 6.43, 0.671, 0.0218, 146],
   // window
   [649, 8.1, 1327, 6.2, 408, 4213, 3.13, 0.687, 0.0372, 56],
+  // Five independent iron sumps. A change in flow at one drain
+  // must not restart the others or move the source between pipes.
+  rush, rush, rainPipe, rainPipe, rainPipe,
 ]
 const N = materials.length
 // Maintain one random stream per surface, independent of the acoustic
@@ -78,7 +83,7 @@ export class Patter {
     const sr = this.sr,
       dt = this.dt,
       m = s.form
-    const plink = s.kind === 4
+    const plink = s.kind === 4 || s.kind >= 7
     const size = 0.718 + 0.547 * s.random()
     const pressure = s.random()
     const force = s.gain * m[8] * (0.464 + 1.061 * pressure ** 2.94) * size

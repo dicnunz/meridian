@@ -11,6 +11,7 @@ import {installWater} from './tread.js'
 import {scuff} from './scuff.js'
 import {plantMaps} from './lamina.js'
 import {wetStone} from './puddles.js'
+import {dischargeMesh,spoutVertex,spoutFragment} from './spout.js'
 import {condensate,beadVertex,beadFragment} from './beads.js'
 import {steamGeometry,steamVertex,steamFragment} from './steam.js'
 import {dustGeometry,fleckVertex,fleckFragment} from './dust.js'
@@ -177,6 +178,18 @@ function spawn(parts,u,plan,water){
    vents.layers.mask=1
    vents.visible=!U.mirroring.value&&dx*dx+dy*dy+dz*dz<79*79
  }
+ const runoff=dischargeMesh(plan.level)
+ siteUniforms.discharge=runoff.discharge
+ const chute=shader(spoutVertex,spoutFragment,{
+   side:T.FrontSide,depthWrite:false,transparent:true,forceSinglePass:true
+ })
+ chute.uniforms=chute.economy.uniforms=siteUniforms
+ const sheets=mesh(runoff.geometry,chute,1.973)
+ sheets.name='Waterworks storm drains'
+ sheets.userData.bays=eye=>{
+   sheets.layers.mask=1
+   sheets.visible=!U.mirroring.value&&runoff.geometry.drawRange.count>0&&Math.abs(eye.x-shoreline.x)<32&&Math.abs(eye.z-shoreline.z)<51
+ }
  const beads=condensate(plan.level)
  const beadMat=shader(beadVertex,beadFragment,{
     side:T.FrontSide,depthWrite:false,transparent:true,forceSinglePass:true
@@ -301,7 +314,8 @@ function spawn(parts,u,plan,water){
   const previous=renderer.getRenderTarget(),now=U.clock.value
   readGauges(u,now)
   water.update(eye,now,moisture.value)
-  beads.update(eye,now,water.film)
+  runoff.update(eye,now,U.rainAir.value.x,moisture.value)
+  beads.update(eye,now,water.film,runoff.gauges)
   litter.update(eye,now,moisture.value,u.sun.value)
   camera.updateMatrixWorld()
   u.motePlane.value.set(2./(Math.max(1,U.pixels.value.y)*camera.projectionMatrix.elements[5]),1.)
