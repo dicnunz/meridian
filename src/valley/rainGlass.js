@@ -55,7 +55,7 @@ export function behindGlass(){
  }
  return {read,dispose}
 }
-export function rainGlass(u,level=0,seed=12527){
+export function rainGlass(u,level=0,seed=12527,roller=null){
  let film,clock=-1,printed=-1,acc=0,tex
  const side=level===2?512:1024
  const copy=behindGlass(),state=u.paneLevel.value
@@ -75,7 +75,7 @@ export function rainGlass(u,level=0,seed=12527){
    if(jump){
      if(!rain){if(film)release();return false}
      if(!film){
-       film=new Runnels(seed)
+       film=new Runnels(seed,roller)
        tex=new T.DataTexture(new Uint8Array(side*side),side,side,T.RedFormat)
        tex.wrapS=tex.wrapT=T.RepeatWrapping
        tex.generateMipmaps=true
@@ -94,12 +94,12 @@ export function rainGlass(u,level=0,seed=12527){
      acc+=dt*60
      // Cap catch-up on slow frames. Avoid paying a backlog of dozens
      // of physics ticks simply because the camera returned to glass.
-     if(acc>6)acc=6
+     if(acc>6){film.t=t-.1;acc=6}
      while(acc>=1-1.e-7){film.step(rain);acc--}
    }
    clock=t
    if(!rain&&(damp<.006||!film.count&&film.mark===film.tail)){release();return false}
-   const fps=(level===2?20:30)/(d<1.8?1:d<4?2:4)
+   const fps=(level===2?20:roller?60:30)/(d<1.8?1:d<4?2:4)
    if(printed<0||t-printed>=1/fps-.00001){
       film.paint(tex.image.data)
       tex.needsUpdate=true

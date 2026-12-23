@@ -1,4 +1,5 @@
 import { lightInCabin } from './sun.js'
+import { articulation } from './sweep.js'
 import { swingIn } from './hinge.js'
 import { creases, paintLoss } from '../beaten.js'
 const dent = (src) => src.replaceAll('crush', 'cabinFold').replaceAll('scrapes', 'cabinScuffs')
@@ -7,6 +8,7 @@ ${dent(creases)}
 attribute vec4 tint;
 attribute float occlusion;
 ${swingIn}
+${articulation}
 uniform bool openCabin;
 
 varying vec4 vc;
@@ -18,7 +20,8 @@ void main(){
  vc=vec4(tint.rgb,tint.a*255.);
  diffuseSky=occlusion;
  vec3 loc=position,n=normal;
- cabinRest=position;
+ layRubber(loc,n,vc.a);
+ cabinRest=loc;
  if(vc.a>127.5){
    vc.a-=128.;
    const vec3 axis=vec3(-1.,1.,-1.);

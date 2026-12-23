@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { shader, mesh, uni, U, renderer } from './render.js'
+import { WaterBlade, lengths } from './motors/cabin/sweep.js'
+import { paneInputs, rainGlass } from './valley/rainGlass.js'
 import { rainy } from './tempest.js'
 import { autoColours } from './vehicles.js'
 import { cluster } from './dash.js'
@@ -72,6 +74,8 @@ export function cockpit() {
   uni('saloon', new T.Vector3())
   uni('binnacle', new T.Vector4())
   uni('paneFit', new T.Vector4())
+  uni('bladeBed', new T.Vector4())
+  uni('bladeBow', new T.Vector4())
   uni('cabinScuffs', new T.Vector3())
   for (let j = 0; j < 3; j++) uni('cabinFold' + j, new T.Vector4())
   const daylight = sunshine(U, renderer, uni)
@@ -82,6 +86,13 @@ export function cockpit() {
     depthWrite: false,
     forceSinglePass: true,
   })
+  const drive = new WaterBlade()
+  const wind = Object.assign(Object.create(U), paneInputs(), {
+    bladeWater: { value: drive.hose },
+    bladeMotor: { value: new T.Vector4() },
+  })
+  clear.uniforms = clear.economy.uniforms = wind
+  const light = rainGlass(wind, (navigator.deviceMemory || 8) < 4 ? 2 : 0, 751, drive)
   const hold = drivingHands(daylight)
   const empty = new T.BufferGeometry()
   const list = []
@@ -109,13 +120,17 @@ export function cockpit() {
       loosePart((b) => footplate(b, i)),
     ),
   )
-  const wipers = [657, 718].map((r) =>
+  const wipers = lengths.map((radius) => Math.round(1000 * radius)).map((r) =>
     part(
       'wiper' + r,
       loosePart((b) => sweep(b, r)),
     ),
   )
   const glass = part('film', empty, clear)
+  glass.onBeforeRender = (r, scene, cam, geom, mat) => {
+    if (U.mirroring.value || U.casting.value || mat.uniforms !== wind) return
+    light.show(r, cam, mat, 0.73, U.clock.value, U.paneFit.value.z)
+  }
   const q = new T.Quaternion(),
     euler = new T.Euler(0, 0, 0, 'YXZ')
   const angle = new T.Quaternion(),
@@ -157,6 +172,7 @@ export function cockpit() {
     for (let ob of list) ob.visible = inside
     lid.visible = active && !open
     glass.visible = inside && !open
+    if (!inside && wind.rainFilm.value) light.release()
     for (const wiper of wipers) wiper.visible = inside && !open
     if (!active) {
       hold(false)
@@ -191,19 +207,17 @@ export function cockpit() {
     pointer(0, tach)
     pointer(1, kph)
     U.binnacle.value.set(tach, kph, hour, p.model)
-    const rains = rainy(weather)
-    const phase = rains ? t * 6.23 : 0
-    const angle = 0.029 + Math.pow(0.5 - 0.5 * Math.cos(phase), 1.17) * 1.196
-    for (let i = 0; i < 2; i++)
-      local(
-        wipers[i],
-        0.173 + 0.79 * i,
-        dimensions.y0 * 0.001 + 0.005,
-        dimensions.z0 * 0.001 - 0.006,
-        dimensions.tilt,
-        -angle,
-      )
-    U.paneFit.value.set(phase, dimensions.span * 0.001, rains ? 1 : 0, clamp(Math.abs(p.v) * 0.023))
+    const rain = rainy(weather) ? 1 : 0
+    const sweepAngle = drive.drive(t, rain, p.v)
+    const c = Math.cos(sweepAngle), s = Math.sin(sweepAngle)
+    const { y0, y1, z0, z1, w0, w1, span } = dimensions
+    U.bladeBed.value.set(y0, y1-y0, z0, z1-z0).multiplyScalar(.001)
+    U.bladeBow.value.set(.001*w0, .001*w1, c, s)
+    wind.bladeMotor.value.set(drive.rate, drive.phase < Math.PI ? 1 : -1, c, s)
+    p.bladePhase = drive.phase
+    p.bladeRate = drive.rate
+    for (const wiper of wipers) local(wiper, 0, 0, 0)
+    U.paneFit.value.set(drive.phase, span * .001, rain, clamp(Math.abs(p.v) * 0.023))
     local(glass, 0, 0, 0)
     daylight.expose(q, p, posture)
   }

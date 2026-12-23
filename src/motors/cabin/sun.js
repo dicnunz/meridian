@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { articulation } from './sweep.js'
 import { swingIn } from './hinge.js'
 
 // A dedicated small light camera resolves the steering rim, keycaps,
@@ -33,8 +34,11 @@ export function sunshine(U, renderer, uni) {
         : `
       attribute vec4 tint;
       ${swingIn}
+      ${articulation}
       void main(){
         vec3 p=position, n=normal;
+        float code=tint.a*255.;
+        layRubber(p,n,code);
         if(tint.a>.25&&tint.a<.5)leaf(p,n);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       }`,
@@ -54,7 +58,8 @@ export function sunshine(U, renderer, uni) {
   const currentInverse = new T.Matrix4(),
     oldTransform = new T.Matrix4()
   const qScale = new T.Vector3(1, 1, 1)
-  let steering = 11,
+  let lastRubber = -1,
+    steering = 11,
     last = -1,
     model = -1
   renderer.domElement.addEventListener('webglcontextrestored', () => {
@@ -78,6 +83,7 @@ export function sunshine(U, renderer, uni) {
       model === p.model &&
       p.now >= last &&
       delta < 0.0000021 &&
+      Math.abs(lastRubber - U.bladeBow.value.w) < 0.004 &&
       Math.abs(steering - steer) < 0.0071
     ) {
       // Rotate the frozen projection with the vehicle between redraws.
@@ -91,6 +97,7 @@ export function sunshine(U, renderer, uni) {
       return
     }
     oldSun.copy(direction)
+    lastRubber = U.bladeBow.value.w
     steering = steer
     model = p.carStep ? -1 : p.model
     oldTransform.compose(posture, attitude, qScale)

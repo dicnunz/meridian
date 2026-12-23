@@ -526,26 +526,54 @@ export function pane(B, k) {
   }
 }
 export function sweep(B, length) {
-  const end = length * 0.71
-  B.rod([0, 0, 0], [-end, 0, -6], 5.1, gunmetal, matte, 6, 3.21)
-  disk(B, anchor(0, 0, 0), 19, 11, seal, matte, 18)
-  pad(B, anchor(-end, 0, -3), 67, 23, 18, 7, 3, sill, bakelite, 4, true)
-  const path = seq(17).map((t) => [-length * (0.377 + 0.623 * t), 0, -12.3 + 38 * (t - 0.5) ** 2])
-  welt(B, path, 5.67, seal, matte, 7)
-  welt(
-    B,
-    path.map((p) => plus(p, 0, 0, 5)),
-    2.83,
-    black,
-    matte,
-    6,
+  const start = B.tints.length
+  const heel = 0.377 * length
+  const boss = 0.71 * length
+  // A narrow flexible wiping edge captured between the spring strips.
+  // Keep the contact line within 25 microns of the curved glass.
+  const rib = (profile, colour, finish = matte, density = 31) => {
+    B.patch(
+      profile,
+      density,
+      ([y, z], f) => [-(heel + (length - heel) * f), y, z],
+      colour,
+      finish,
+      true,
+    )
+  }
+  rib([
+    [-0.44,-0.024],[0.44,-0.024],[1.64,-3.19],[3.1,-3.56],[3.1,-4.31],
+    [1.42,-4.48],[1.63,-6.28],[4.38,-6.89],[4.47,-9.18],[-4.47,-9.18],
+    [-4.38,-6.89],[-1.63,-6.28],[-1.42,-4.48],[-3.1,-4.31],[-3.1,-3.56],
+    [-1.64,-3.19],[-0.44,-0.024],
+  ], rubber)
+  rib([
+    [-6.4,-10.1],[-5.8,-8.36],[5.8,-8.36],[6.5,-10.15],
+    [6.1,-11.19],[-5.8,-11.15],[-6.4,-10.1],
+  ], gunmetal, anodized)
+  rib([
+    [-6.16,-10.924],[6.31,-10.924],[6.31,-13.54],
+    [4.21,-19.86],[3.34,-20.36],[2.17,-19.77],
+    [-6.11,-13.57],[-6.16,-10.924],
+  ], sill, bakelite)
+  for (const x of [heel, length])
+    pad(B, anchor(-x, 0, -3.2), 10.74, 14, 17.47, 3.4, 1.6, seal, matte, 4, true)
+  // Riveted spring saddle, pin, pressed channel arm, splined nut.
+  pad(B, anchor(-boss, 0, -13.3), 56.2, 18.7, 14.7, 4.23, 2, black, bakelite, 5, true)
+  for (const side of [-1,1]) {
+    pad(B, anchor(-boss, 10.1*side, -17), 32, 2.83, 12.1, 1.3, .8, gunmetal, anodized, 4, true)
+    disk(B, anchor(-boss, 12.2*side, -22.7, -side*PI*.5), 3.727, 3.9, nickel, chrome, 12)
+  }
+  B.patch(
+    rounded(13.6, 8.3, 3.25, 3),
+    15,
+    ([y,z], f) => [-boss*f, y*(1.52-.63*f), z-17.21-10.6*f-5*sin(PI*f)],
+    black, matte, true,
   )
-  welt(
-    B,
-    path.map((p) => plus(p, 0, 2.78, -3)),
-    1.17,
-    gunmetal,
-    anodized,
-    4,
-  )
+  pad(B, anchor(-32, 0, -10.92), 91.4, 26.5, 14.48, 7, 3.82, seal, matte, 5, true)
+  disk(B, anchor(0, 0, -1.9), 18.31, 19.62, gunmetal, matte, 27)
+  disk(B, anchor(0, 0, -19.8), 12.3, 8.78, sill, anodized, 23)
+  disk(B, anchor(0, 0, -26.6), 8.1, 6.73, gunmetal, matte, 6)
+  const mark = length > 700 ? 192 : 160
+  for (let i = start + 3; i < B.tints.length; i += 4) B.tints[i] += mark
 }

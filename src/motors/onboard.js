@@ -56,8 +56,9 @@ export function sensors() {
       lastClash = c
     }
     const cabin = enabled && p.driveCam !== 3
-    const wiping = cabin && rainy
-    const phase = time * 6.23
+    const measured = cabin && p.driveCam === 0 && Number.isFinite(p.bladePhase)
+    const wiping = cabin && (measured ? p.bladeRate > 0.001 : rainy)
+    const phase = measured ? p.bladePhase : time * 6.23
     const flip = wiping ? floor(phase / PI) : -1
     const frame = {
       id,
