@@ -76,7 +76,7 @@ export function movingSound(ctx, destination, noise, oscillator, onEvent) {
     const moving = p.mode === 'drive' || p.mode === 'bike'
     const inside = p.mode === 'drive' && (!p.driveCam || (p.cruise?.passenger && p.driveCam !== 3))
     const cabin = inside ? 0.477 : p.mode === 'fly' ? 0.662 : p.dive ? 0.012 : p.sheltered ? 0.158 : 1
-    const rain = clamp(p.rainLevel || 0)
+    const rain = clamp(p.roadWater ?? p.rainLevel ?? 0)
     const speed = moving ? p.v : 0
     const listeners = near?.length || 0
     if (!active && !listeners && !q) return

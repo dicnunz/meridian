@@ -29,7 +29,7 @@ export function revs(p) {
 export function accelerate(p, throttle, boost, brake, grade, dt) {
   const [cap, power] = chassis[p.model]
   const speed = Math.abs(p.v),
-    wet = Math.min(1, p.rainLevel || 0)
+    wet = Math.min(1, p.roadWater ?? p.rainLevel ?? 0)
   const grip = 1 - wet * (p.snow ? 0.39 : 0.125)
   if (brake) {
     const step = Math.min(speed, dt * (10.65 * grip + speed * 0.19))

@@ -255,7 +255,7 @@ export class Passage {
     const lead = fleet[model]
     const sn = sin(p.heading),
       cs = cos(p.heading)
-    const wet = clamp(p.rainLevel || 0)
+    const wet = clamp(p.roadWater ?? p.rainLevel ?? 0)
     const frost = !!p.snow
     const rigid = abs(ux) < 1.64 && abs(uz) < 1.64
     if (

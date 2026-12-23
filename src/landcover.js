@@ -267,7 +267,7 @@ uniform highp sampler3D cloudNoise;
 uniform bool motionSurvey,motionTowns;
 uniform float volume;
 float cloudCover(vec2 p, float h){
-  if(volume<.5||(fast&&!motionSurvey)||storm>.62)return 1.;
+  if(volume<.5||(fast&&!motionSurvey)||storm>.738)return 1.;
   // Project the broad weather field onto the ground in survey metres.
   vec2 at=p+sun.xz*vec2(R/13490.,1.)*(1510.-h)/max(.371,sun.y);
   float phi=at.x/R-clock*.000245;
@@ -278,7 +278,7 @@ float cloudCover(vec2 p, float h){
   float weather=smoothstep(.08,.93,storm);
   float density=.428*a.r+.452*b.r+.12*b.g+.106*(a.b-.5)+.184*(.56*c.r+.44*c.g-.5);
   float shadow=smoothstep(.516-.226*weather,.692-.256*weather,density);
-  return 1.-.418*shadow*day;
+  return 1.-.418*shadow*day*(1.-smoothstep(.51,.738,storm));
 }
 vec3 winterTreeTint(vec3 c,vec2 p,float density,float meadow){
   vec3 foliage=mix(vec3(.194,.311,.137),vec3(.419,.231,.064),autumn(p)*.72);

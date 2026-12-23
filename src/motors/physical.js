@@ -76,7 +76,7 @@ function slow(e, p, dt) {
     rear = length + b.offset
   const f = side + front * b.omega,
     r = side - rear * b.omega
-  const mu = 1 - (p.rainLevel || 0) * (p.snow ? 0.49 : 0.19)
+  const mu = 1 - (p.roadWater ?? p.rainLevel ?? 0) * (p.snow ? 0.49 : 0.19)
   const hold = e.bay ? 0.62 : clamp((p.now - e.when - 0.181) * 4.81)
   const capacity = dt * mu * 4.517
   const a = clamp(-f / (1 + (front * front * b.ii) / b.im), -capacity, capacity)

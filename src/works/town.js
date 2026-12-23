@@ -264,7 +264,8 @@ function spawn(parts,u,plan,water){
    }
  }
  const litter=scuff(covered,water.film,siteUniforms,plan.level)
- installWater(water.film,u.storm,litter)
+ const moisture={get value(){return U.rainAir.value.y}}
+ installWater(water.film,moisture,litter)
  const contact=closeSun(u,local,covered,depth,[1792,1152,0][plan.level])
  const waterView=new T.Frustum()
  const direct=stationShadow(shadow,u,local,covered,depth,leafDepth,plan.level)
@@ -298,9 +299,9 @@ function spawn(parts,u,plan,water){
   if(distance>223)return
   const previous=renderer.getRenderTarget(),now=U.clock.value
   readGauges(u,now)
-  water.update(eye,now,u.storm.value)
+  water.update(eye,now,moisture.value)
   beads.update(eye,now,water.film)
-  litter.update(eye,now,u.storm.value,u.sun.value)
+  litter.update(eye,now,moisture.value,u.sun.value)
   camera.updateMatrixWorld()
   u.motePlane.value.set(2./(Math.max(1,U.pixels.value.y)*camera.projectionMatrix.elements[5]),1.)
   closePose.copy(eye)

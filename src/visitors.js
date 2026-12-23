@@ -45,6 +45,7 @@ export function visitors(p, t, people, d = nearbyPlot(p.x, p.z)) {
     people.place(p, d.a + u, d.b + v, time, number, a, speed, {
       base,
       shop: d.key,
+      indoors: !roof,
       walk: !role,
       role,
       aboard: chair ? 'bench' : false,

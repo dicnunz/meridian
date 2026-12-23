@@ -35,10 +35,10 @@ vec3 sash(vec3 c,vec2 q,vec2 padding,vec2 seed,float far,float m,inout vec3 lamp
   vec3 finish=c*(.964+soil-shadow-1.024*drip*stains);
   finish=mix(finish,metal,min(1.,frame));
   finish=mix(finish,vec3(.483,.481,.456)*(.937+.136*streak),ledge);
-  if(storm>.71&&far<41.){
+  if(rainAir.x>.001&&far<41.){
     vec2 rain=vec2(q.x*115.,q.y*17.+clock*.817);
     float running=pow(noise(rain),7.);
-    finish+=vec3(.137,.153,.162)*running*inside;
+    finish+=vec3(.137,.153,.162)*running*inside*rainAir.x;
   }
   lamp*=mix(1.,(1.-.986*frame)*(1.-shadow-.098*stains)*(.846+.201*full),close);
   return mix(c,finish,close);

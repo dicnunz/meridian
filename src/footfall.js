@@ -97,7 +97,7 @@ export function tread(p, side, back, across, speed) {
   const polished = hallFlags(x, p.y, z)
   const grate = polished && groundType === 'steel'
   const puddle = polished && groundType === 'tile' ? displaceWater(x, z, a, side, p.now, speed) : 0
-  const wet = grate ? 0.64 : puddle || (p.sheltered ? 0 : clamp(p.rainLevel || 0))
+  const wet = grate ? 0.64 : puddle || (p.sheltered ? 0 : clamp(p.roadWater ?? p.rainLevel ?? 0))
   const storm = wet > 0.12
   const hard = groundType === 'tile' || groundType === 'road'
   const shore = groundType === 'shore'

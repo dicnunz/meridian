@@ -152,12 +152,12 @@ void main(){
      float salt=texture2D(grass_ground,p*vec2(.021,.104)+clock*.017).a;
      ripple=salt-.37+(.34*fastWave+.46*shortWave+.31*ripple)*(1.-smoothstep(225.,1240.,d));
      float ring=.0;
-     if(storm>.62&&d<45.){
+     if(rainAir.x>.001&&d<45.){
         vec2 grid=p*1.4;
         float phase=fract(clock*2.11+hash(floor(grid))*6.);
         float radius=length(fract(grid)-.5);
         ring=exp(-73.*abs(radius-phase*.48))*(1.-phase);
-        ripple+=.37*ring-.179*sin(41.*(radius-phase*.48))*(1.-phase)*smoothstep(.19,.61,noise(p*6.+clock));
+        ripple+=rainAir.x*(.37*ring-.179*sin(41.*(radius-phase*.48))*(1.-phase)*smoothstep(.19,.61,noise(p*6.+clock)));
      }
      float scale=.69+windForce()*.292;
      vec2 slope=vec2(.086*shortWave+.061*sparkle,.137*fastWave+.021*sparkle)*scale-swell.xy;
@@ -286,7 +286,7 @@ void main(){
        float stripe=(1.-smoothstep(.17,.28,abs(fract(crossAxis+.5)-.5)))*(1.-smoothstep(.84,1.12,gap));
        street=mix(street,vec3(.89,.84,.72),max(stripe,1.-smoothstep(.07,.147,abs(major-10.2)))*city);
      }
-     if(storm>.7)street*=.82+.13*grain;
+     street*=1.+(.13*grain-.18)*rainAir.y;
      c=mix(c,street,edgeAlpha);
    }
    if(motionPaving&&city>.0&&h>1.&&d<118.&&dist<18.){

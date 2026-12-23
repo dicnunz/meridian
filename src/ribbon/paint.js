@@ -61,7 +61,7 @@ vec3 serviceWalk(vec3 c,vec2 p,float offset,float d,float aa,float grain){
      if(across>1.4)ground=curledLeaves(ground,p,d,patina,across-3.31);
      #endif
   }
-  ground*=1.-.15*storm;
+  ground*=1.-.15*rainAir.y;
   return mix(c,ground,broad*tail*wear*gutter);
 }
 `

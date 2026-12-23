@@ -274,7 +274,7 @@ export function dynamics(p, dt, throttle, right, brake, quick, grade = 0, roughn
   w.turn = w.spin = w.dx = w.dz = w.meters = 0
   w.event = 0
   w.rough = approach(w.rough, roughness, 13.2, dt)
-  const rain = clamp(p.rainLevel || 0)
+  const rain = clamp(p.roadWater ?? p.rainLevel ?? 0)
   const wetGrip = p.snow ? 0.53 : 0.19
   // The component of weight normal to the contact patch falls on
   // grades. Also handle a step in the survey without a zero divisor.

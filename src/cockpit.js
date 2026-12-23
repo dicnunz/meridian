@@ -207,7 +207,7 @@ export function cockpit() {
     pointer(0, tach)
     pointer(1, kph)
     U.binnacle.value.set(tach, kph, hour, p.model)
-    const rain = rainy(weather) ? 1 : 0
+    const rain = p.rainLevel ?? (rainy(weather) ? 1 : 0)
     const sweepAngle = drive.drive(t, rain, p.v)
     const c = Math.cos(sweepAngle), s = Math.sin(sweepAngle)
     const { y0, y1, z0, z1, w0, w1, span } = dimensions

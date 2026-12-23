@@ -30,7 +30,7 @@ const angles = new Euler(),
   rot = new Quaternion(),
   prop = {}
 export function equip(person, key, t, pace, wait, seat, staff, eye, fast) {
-  if (!person || !key) return
+  if (!person || !key || person.userData.weatherGear) return
   let { x, y, z } = person.position
   const d = (x - eye.x) ** 2 + (z - eye.z) ** 2 + (y + 1.37 - eye.y) ** 2
   if (d > (fast ? 18 * 18 : 38 * 38)) return

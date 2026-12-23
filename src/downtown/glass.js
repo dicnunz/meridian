@@ -263,10 +263,10 @@ vec3 curtainWall(vec2 q,vec3 n,vec3 side,vec3 up,float d,float sunlight){
       pane=mix(pane,lit(vec3(.706,.497,.226))+.234*reflection,latch*clear);
    }
 #ifndef ECONOMY
-   if(d<58.&&storm>.421){
+   if(d<58.&&rainAir.x>.001){
       vec2 run=plane*vec2(39.,6.12)+vec2(.0,clock*.831)+paneCode;
       float water=pow(noise(run)+.047,8.);
-      pane+=storm*vec3(.113,.147,.171)*water*(1.-divider)*close;
+      pane+=rainAir.x*vec3(.113,.147,.171)*water*(1.-divider)*close;
    }
 #endif
    float directional=.798+.197*max(.0,sunSide);

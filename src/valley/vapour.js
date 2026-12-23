@@ -11,9 +11,9 @@ float shape(vec3 q,float h,float weather,bool coarse){
  // Banks collect in broad valleys of humidity. Their common condensation
  // level is nearly flat while the top is free to grow into sunlit towers.
  float base=clamp(.094+.079*(zone.r-.5)+.044*(mid.b-.5)+.027*weather,.017,.178);
- if(weather>.231){
+ if(weather>.001){
    float relief=parcel(q*.000286+vec3(.142,.613,.091)).b;
-   base+=weather*(.277*(.64-zone.g)+.212*(.514-mid.b)+.177*(.579-relief));
+   base+=weather*smoothstep(.001,.257,weather)*(.277*(.64-zone.g)+.212*(.514-mid.b)+.177*(.579-relief));
    base=clamp(base,.007,.394);
  }
  float energy=smoothstep(.273,.807,.61*zone.g+.39*mid.b);

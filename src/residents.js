@@ -917,6 +917,7 @@ export function residents(forms = new Map()) {
     obj.userData.boundPose = !crew && !!busy && !pose?.act
     obj.userData.number = id
     obj.userData.joints.grasp = 0
+    obj.userData.weatherGear = false
     obj.userData.hiddenHead = pose?.hiddenHead
     const identity = subjectKey(number, pose)
     obj.userData.subject = identity

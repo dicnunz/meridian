@@ -136,8 +136,11 @@ uniform sampler2D basinImage,foundryBounce,foundryGas,foundryLamp,foundryType,pr
 uniform bool worksMirror;
 uniform float switchTime;
 #ifdef TEST_PLANT
+#define filmDamp storm
 uniform vec3 sun;
 uniform float clock,storm,gold,day;
+#else
+#define filmDamp rainAir.y
 #endif
 ${pigmentsGL()}
 const float TAU_SITE=6.2831853;
@@ -436,7 +439,7 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
    ink*=.731+.295*d+.172*grain-.147*edge-.581*tar;
    ink-=min(ink,vec3(.018,.031,.038)*tape*(.547+.39*grain));
    vec2 grainy=rub*(.161+.476*scrape)+vec2(.067,.089)*(ck-.5);
-   float rough=.478+.174*worn.a-.324*tape-.128*storm;
+   float rough=.478+.174*worn.a-.324*tape-.128*filmDamp;
    return Skin(ink*ink,normalize(frame*vec3(grainy,1.)),rough,.028+.074*tape,.026,.98-.22*edge);
  }
  #endif
@@ -729,7 +732,7 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
      base*=.914+.257*repair+.112*spots+.57*grit-.158*path-.223*joints;
      base+=vec3(.133,.121,.086)*smoothstep(2.941,3.77,abs(q.x)+.259*grit);
    }
-   float water=storm*smoothstep(.314,.696,scuff+.043*path+.193*storm);
+   float water=filmDamp*smoothstep(.314,.696,scuff+.043*path+.193*filmDamp);
    base*=1.-.41*water;
    r=mix(r-.116*path,.121+.116*tex.a,water);
    surface=normalize(mix(surface,normW,water*.852));
@@ -755,7 +758,7 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
     inlay(at,micro.b,stain,tex.a,deviation,aa,base,surface,r,cavity);
   }
   vec3 poolMap=texture(millPond,p.xz/vec2(22.,52.)+.5).rgb;
-  float depth=mix(poolMap.r,poolMap.b,storm);
+  float depth=mix(poolMap.r,poolMap.b,filmDamp);
   // Shallow edges break around small protrusions in the actual stone.
   // Keep the water level independent of the viewer's tile projection.
   float column=depth+.172*(.592-micro.b)+.063*(stain-.487);
@@ -768,7 +771,7 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
   float pool=texture(worksScan,vec3(p.xz*vec2(.094,.134)+vec2(.321,.546),9.)).r;
   float runoff=1.-smoothstep(1.1,4.314,abs(p.x-1.684));
   float cracks=crease(p.xz*2.576);
-  float mask=2.83*(.303-pool)+.338*crease(p.xz*.661)+.106*stain+.157*runoff+.118*storm;
+  float mask=2.83*(.303-pool)+.338*crease(p.xz*.661)+.106*stain+.157*runoff+.118*filmDamp;
   if(layer==1){
     float water=crease(p.xz*vec2(.49,.205)+2.1951);
     mask+=runoff*(smoothstep(.391,.731,water)*.159-.027);

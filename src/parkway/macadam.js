@@ -181,7 +181,7 @@ vec3 carriageway(vec2 st,vec2 aa,float edge,float width,float d,float grit,bool 
 const guard = `
 vec3 screenwork(float part,vec2 st,vec2 aa,float grit,vec3 N,vec3 I,float d,vec3 paint,out vec3 glimmer){
    float h=st.x,run=st.y;
-   float wet=smoothstep(.36,.89,storm);
+   float wet=rainAir.y;
    vec3 c=vec3(.606,.591,.55);
    float mortar=tick(run,.028,4.,aa.y);
    float stain=noise(st*vec2(1.74,.967));
@@ -254,7 +254,7 @@ void main(){
     vec2 at=tar?layer.xy:layer.zy;
     vec2 aa=max(fwidth(at),vec2(.002));
     vec3 enamel=badge(faceCode.y);
-    float rain=smoothstep(.546,.88,storm);
+    float rain=rainAir.y;
     float grit=.0;
     if(d<317.){
         vec2 uv=at/6.;

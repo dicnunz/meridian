@@ -13,7 +13,7 @@ void walkLamp(vec2 uv,float m,inout vec3 c,inout vec3 glow){
     c*=under;
     float lamp=1./(.42+7.931*p.x*p.x+3.511*kerb*kerb);
     float wash=.087+.11*max(0.,1.-abs(p.y-1.522))+.413*lamp;
-    float damp=storm*(.52+.24*cos(47.*uv.x+uv.y));
+    float damp=rainAir.y*(.52+.24*cos(47.*uv.x+uv.y));
     glow+=vec3(1.,.69,.354)*(1.-day)*c*wash*(1.+damp);
 }
 `

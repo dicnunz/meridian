@@ -7,10 +7,9 @@ import { dryArcade } from './cays/crosshall.js'
 import { dripEdge } from './borough/gardens/umbrellas.js'
 import { trading } from './borough/stores/visit.js'
 import { discharges } from './lightning.js'
-import { rainy } from './tempest.js'
 import { pavementRain } from './rainfall.js'
 import * as T from 'three'
-import { C, ground, smooth, clamp, rng } from './land.js'
+import { C, ground, smooth, rng } from './land.js'
 import { shader, mesh, geo, uni, U } from './render.js'
 
 // Wrap precipitation in a volume about the viewer. The pattern stays
@@ -95,7 +94,7 @@ export function precipitation() {
       k=mix(k,1.-smoothstep(.24,1.,dot(st,st)),snowfall);
       vec3 c=mix(vec3(.44,.54,.68),vec3(.803,.887,.933),day);
       c+=vec3(.139,.14,.167)*snowfall;
-      finish(c,k*wet*mix(.59,.86,snowfall)*rainLevel);
+      finish(c,k*wet*mix(.59,.86,snowfall)*sqrt(rainLevel));
     }
   `,
     { side: T.DoubleSide, forceSinglePass: true, transparent: true, depthWrite: false },
@@ -108,19 +107,19 @@ export function precipitation() {
     v = U.observer.value
   return (p, weather, fast) => {
     const height = ground(p.x, p.z)
-    const level = 1 - smooth(1550, 2500, p.y)
     thunder(p, U.clock.value, weather === 5)
-    drops.visible = rainy(weather) && level > 0.01
-    U.rainLevel.value = drops.visible ? level : 0
+    U.rainLevel.value = p.rainLevel
+    drops.visible = p.rainLevel > 0.001
     U.snowfall.value = smooth(345, 468, height)
     p.snow = U.snowfall.value > 0.6
-    p.rainLevel = U.rainLevel.value
     painted(p, U.clock.value, U.rainLevel.value * (1 - U.snowfall.value), fast)
     const veil = document.getElementById('rain')
-    veil.hidden = !drops.visible || p.sheltered
+    veil.hidden = !drops.visible || p.sheltered || p.mode === 'drive'
+    if (!veil.hidden) veil.style.opacity = p.rainLevel.toFixed(2)
     splatter(p, drops.visible && !fast && p.y - Math.max(0, height) < 12.2 && U.snowfall.value < 0.24)
     if (!drops.visible) return
-    g.setDrawRange(0, fast ? count * 3 : count * 6)
+    const density = Math.sqrt(U.rainLevel.value) * (fast ? 0.5 : 1)
+    g.setDrawRange(0, 6 * Math.ceil(density * count))
     const driving = p.mode === 'drive',
       boat = p.mode === 'boat'
     if (driving || boat) v.set(p.v * Math.sin(p.heading), 0, -p.v * Math.cos(p.heading))

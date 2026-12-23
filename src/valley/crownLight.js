@@ -27,7 +27,7 @@ export const crownVertex = `    attribute vec2 info;
       vec3 location=plant.xyz+p;
       // The trunk and the bases of attached petioles share a sway.
       // A faster second wave moves the exposed tips independently.
-      float phase=location.x*.1823+location.z*.231+clock*(1.48+.493*storm);
+      float phase=location.x*.1823+location.z*.231+clock*1.48+.738*storm*sin(clock*.667);
       float force=(.73+1.371*storm)*height*height;
       float gust=.053*sin(phase)+.052*cos(phase*.83-clock*.51);
       p.x+=gust*force;

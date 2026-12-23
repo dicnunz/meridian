@@ -155,7 +155,7 @@ vec3 branchStreet(vec3 original,vec3 tar,vec2 p,float arterial,float d,float gra
   float fade=(1.-smoothstep(.218,.617,width))*close;
   vec2 q=vec2(along,nearKerb);
   vec3 slab=gutterWalk(q,p,d,fine,width,grain,seed);
-  slab*=1.-.22*storm;
+  slab*=1.-.22*rainAir.y;
   float handoff=smoothstep(0.,2.287,laneOther.x-radius);
   vec3 t=tar*(.899+.131*mix(.52,seed,handoff));
   if(close>.0&&edge<.253){
@@ -166,7 +166,7 @@ vec3 branchStreet(vec3 original,vec3 tar,vec2 p,float arterial,float d,float gra
     float seal=enamel(abs(across+.213*(age-.45)),.019,width)*fade;
     float reflectivity=pow(1.-abs(clamp(dot(view,normal),-1.,1.)),5.7);
     t*=1.-.179*seal*handoff-.092*roll*close+.11*(age-.5)*close+.14*(grit-.5)*fine;
-    t+=vec3(.822,.902,1.02)*reflectivity*(.11*storm+.054)*day*close*(.41+roll);
+    t+=vec3(.822,.902,1.02)*reflectivity*(.11*rainAir.y+.054)*day*close*(.41+roll);
     #ifndef ECONOMY
     // Small patches against the kerb where driveways were re-laid.
     vec2 cell=vec2(floor(along*.0625),seed);
@@ -186,7 +186,7 @@ vec3 branchStreet(vec3 original,vec3 tar,vec2 p,float arterial,float d,float gra
     float crossing=branchPaint(laneHit,(laneTag&32768)!=0?3.175:4.55,width,close);
     float paintBond=1.-smoothstep(.642,.844,grit*.723+.28*age)*fine;
     t=mix(t,vec3(.876,.848,.754)*(.96+.211*grain),crossing*paintBond*(.632+.237*age));
-    t*=1.-.116*storm;
+    t*=1.-.116*rainAir.y;
   }
   if(nearKerb<.182&&nearKerb>-.91)t=branchChannel(t,p,q,d,fine,width);
   float cut=1.-smoothstep(.052-.571*width,.074+.56*width,edge);

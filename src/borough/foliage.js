@@ -51,7 +51,7 @@ void main(){
    st=uv;
    if(kind>=0.){
      vec3 loc=p+siting.xyz;
-     float f=loc.x*.362+loc.z*.267+clock*(1.718+storm*.552);
+     float f=loc.x*.362+loc.z*.267+clock*1.718+storm*.717*sin(clock*.77);
      float shear=.94+1.28*storm;
      float gust=(.072*sin(f)+.049*cos(f*.731-clock*.551))*position.y;
      p.x+=shear*(gust+.032*st.y*sin(f*3.32+loc.y*1.47));

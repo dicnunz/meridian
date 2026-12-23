@@ -73,7 +73,7 @@ vec3 distantPaving(vec3 c,vec2 p,vec2 u,vec2 aa,float type,float w,float span,fl
    float x=abs(u.y);
    float edge=w-x;
    if(type<9.){
-     c*=1.-.224*storm;
+     c*=1.-.224*rainAir.y;
      if(type<8.){
        if(type==5.){
          float centre=1.-smoothstep(4.139-aa.y*.49,4.139+aa.y*.49,x);
@@ -195,8 +195,8 @@ void main(){
   float sunN=clamp(dot(N,sun),.0,1.);
   float view=clamp(-dot(I,N),.0,1.);
   float fresnel=pow(1.-view,4.);
-  float cover=garden&&storm>.13 ? rainCover(vPos+eye)*(1.-smoothstep(21.,38.,d)) : 0.;
-  float wet=smoothstep(.31,.89,storm)*(1.-cover);
+  float cover=garden&&rainAir.y>.001 ? rainCover(vPos+eye)*(1.-smoothstep(21.,38.,d)) : 0.;
+  float wet=rainAir.y*(1.-cover);
   if(type==14.){
     vec3 r=reflect(I,N);
     c=mix(c,air(r)*vec3(.997,.942,.91),.172+.621*fresnel);

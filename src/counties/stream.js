@@ -38,7 +38,7 @@ function sheetGlass() {
          pane*=vec3(.813,.964,.911);
          pane+=vec3(.133,.178,.195)*cloud+.719*angle+vec3(.11,.182,.233)*storm;
          pane+=.061*rim+.029*streak+.023*dust;
-         float water=storm*pow(noise(st*vec2(107.,31.)+vec2(0.,clock*.86)),6.);
+         float water=rainAir.x*pow(noise(st*vec2(107.,31.)+vec2(0.,clock*.86)),6.);
          pane+=.131*water;
          finish(atmos(pane,vPos),clamp(reflected+.12*st.y+.231*rim+water,.092,.769));
       }

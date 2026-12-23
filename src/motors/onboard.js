@@ -31,7 +31,7 @@ export function sensors() {
     const s = abs(speed)
     const drive = ease(s, 2.65, 13)
     const grain = clamp(w.rough || 0)
-    const wet = enabled ? clamp(p.rainLevel || 0) : 0
+    const wet = enabled ? clamp(p.roadWater ?? p.rainLevel ?? 0) : 0
     const slip = max(abs(w.slipFront || 0), abs(w.slipRear || 0))
     const turn = ease(slip, 0.056, 0.243) * drive
     const rotation = clamp(w.wheelSlip || 0)

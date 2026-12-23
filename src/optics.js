@@ -9,6 +9,7 @@ import { exposureMeter, darkAdaptation } from './afterdark.js'
 import { photographicPlate } from './negative.js'
 import * as T from 'three'
 import { mobileClouds } from './cloudShell.js'
+import { sprayTexture } from './valley/spectrum.js'
 import { volumePass } from './cumulus.js'
 
 // Keep the authored light response and preserve over-range highlights.
@@ -174,6 +175,8 @@ export function optics(renderer, U, floatDepth = false) {
     gold: U.gold,
     storm: U.storm,
     stormPulse: U.stormPulse,
+    rainAir: U.rainAir,
+    waterArc: { value: sprayTexture() },
     eye: U.eye,
     clock: U.clock,
     sun: U.sun,

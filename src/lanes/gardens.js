@@ -74,7 +74,7 @@ vec3 drivewayBed(LotHit b,vec2 p,float d,float age,float width,float grain,float
      if(d<39.)c=curledLeaves(c,p,d,.511*deep+.164,cut);
      #endif
    }
-   return c*(1.-storm*(.117+.184*deep))+vec3(.137,.153,.188)*rain*deep;
+   return c*(1.-rainAir.y*(.117+.184*deep))+vec3(.137,.153,.188)*rain*deep;
 }
 
 // Ground cut to a few centimetres. Use real plant litter at blade
@@ -139,7 +139,7 @@ vec3 privateGround(vec3 original,vec2 p,float h,float d,float grain,float dist,v
    if((b.flags&128)!=0&&q.x<1.62&&front>-.22){
      float glass=1.-smoothstep(-.231,1.47,q.x);
      float chip=.161*film+.632*pore;
-     vec3 concrete=vec3(.426,.41,.386)*(.954+.614*grain+chip*close+.19*age-.189*storm);
+     vec3 concrete=vec3(.426,.41,.386)*(.954+.614*grain+chip*close+.19*age-.189*rainAir.y);
      green=mix(green,concrete,glass);
    }
    float wash=wall-.212-.264*age-.169*film;
@@ -152,7 +152,7 @@ vec3 privateGround(vec3 original,vec2 p,float h,float d,float grain,float dist,v
    float edge=dist-(radius<=dist+.005?7.637:walkStation.y>-.019?7.814:4.568);
    float fade=1.-smoothstep(857.,1597.,d);
    float border=smoothstep(-.089-.37*width,.17+.47*width,edge);
-   float rain=storm*pow(1.-abs(clamp(dot(view,normal),-1.,1.)),5.)*day;
+   float rain=rainAir.y*pow(1.-abs(clamp(dot(view,normal),-1.,1.)),5.)*day;
    vec3 c=mix(original,green,farm*border);
    if((b.flags&7)!=0&&b.hard<.228+width*.73){
      vec3 paving=drivewayBed(b,p,d,age,width,grain,pore,close,rain);

@@ -150,7 +150,7 @@ void main(){
    }
    if(tint.w==134.||tint.w==143.){
       float u=uv.x,v=uv.y;
-      float t=clock*(2.394+storm*.548)+detail.w*1.234;
+      float t=clock*2.394+storm*.814*sin(clock*.673)+detail.w*1.234;
       float a=1.097+.867*storm+.392*sin(t*.312);
       float roll=t-u*10.79+sin(v*5.43+u*1.51+t*.339)*.479;
       float small=sin(2.167*roll+v*7.12);
@@ -696,7 +696,7 @@ void main(){
         base=mix(base,vec3(.779,.529,.264)*(.952+.112*fleck),gilt);
         emission=base*.289*gilt*dark;
       }
-      float damp=storm*(.517+.56*noise(plot.xz*.718));
+      float damp=rainAir.y*(.517+.56*noise(plot.xz*.718));
       base*=1.-.28*damp;
       spec=.045+.138*damp;
    }

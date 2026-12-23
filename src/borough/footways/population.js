@@ -140,7 +140,7 @@ export function installFootways(data, directory, pins, crossings, works) {
         pose.dog=heel((group.dog??=resident(actor)),time,d.dog,speed,grass)
       }else pose.dog=null
       const person = people.place(p, bell.x + x, bell.z + z, time, id, d.a, speed, pose)
-      if (!d.dog && (!wet || pose.indoors || pose.hood || hash(actor, 621, 308) < 0.156)) {
+      if (!d.dog && person && !person.userData.weatherGear) {
         equip(person, pose.item, time, speed, d.shop, false, false, p, fast)
         if (d.stall && distance < 380) browsing(person, pose.item, time, d.shop, d.stall.side)
       }

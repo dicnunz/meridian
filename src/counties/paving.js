@@ -77,7 +77,7 @@ vec3 approachStreet(vec3 c,vec2 p,vec2 a,float major,float ring,float grain,floa
       float score=1.-smoothstep(.005,.031+width*.38,min(tile.x,tile.y));
       float wet=exp(-11.73*abs(major-7.211));
       concrete*=1.-score*.22;
-      road*=1.-.261*wet-.143*storm;
+      road*=1.-.261*wet-.143*rainAir.y;
       road=mix(road,vec3(.86,.817,.69),finish*fade*open*(.767+grain));
    }
    float lip=vergeLine(band,.113,width);
@@ -132,7 +132,7 @@ vec3 boulevardGround(vec3 c,vec4 way,vec2 p,vec2 r,float d,float aa,vec3 tar,flo
    float rim=1.-smoothstep(.09,.17+width,abs(section));
    float head=abs(offset-size*.479);
    float tyre=exp(-9.34*abs(head-.826));
-   vec3 road=tar*(.997-.15*tyre-.186*storm+.064*grain+.039*stipple);
+   vec3 road=tar*(.997-.15*tyre-.186*rainAir.y+.064*grain+.039*stipple);
    road*=1.-.133*exp(-5.27*abs(section+.224));
    vec3 pale=vec3(.936,.911,.803)*clamp(.954+.74*grain,.61,1.);
    if(d<178.){

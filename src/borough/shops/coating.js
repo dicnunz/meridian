@@ -78,7 +78,7 @@ void main(){
    if(stretch.w==-31.&&m!=151.)at.y=position.y;
    if(stretch.w<=-100.)at.y+=(stretch.w+100.)*position.z;
    if(m==137.){
-      float t=clock*(2.41+storm*1.34)+siting.x*1.366+siting.z*.31;
+      float t=clock*2.41+storm*1.13*sin(clock*1.186)+siting.x*1.366+siting.z*.31;
       float w=clamp((position.z-.163)*1.12,0.,1.);
       float lift=-position.y*.563+.268;
       float wave=.116*sin(t+9.17*at.z+position.y*2.216)+.049*cos(t*1.61-position.y*7.443+12.371*at.z);

@@ -181,6 +181,8 @@ uni('day', 1)
 uni('gold', 0.28)
 uni('storm', 0)
 uni('stormPulse', new T.Vector4(0, 1, 0, 0))
+// Drops in the air, road saturation, spectral scatter, receding bank.
+uni('rainAir', new T.Vector4())
 uni('voltage', 0)
 uni('sun', new T.Vector3(0.69, 0.55, -0.48).normalize())
 // The streets and contour survey only need the height field. Decode
@@ -391,7 +393,7 @@ vec4 shadowClip(vec3 p){
  return vec4(shadowLoc(p),1.);
 }
 uniform float clock,day,gold,storm;
-uniform vec4 stormPulse;
+uniform vec4 stormPulse,rainAir;
 const float R=15000.,C=${C},X=C/64.,Z=1562.5,home=${homeZ}.0;
 uniform highp sampler2D height;
 vec3 bend(vec3 p){
@@ -771,7 +773,7 @@ function planar(hideCabin, showCabin, collect = null) {
   // Reuse the one planar pass while beside the raised model basin.
   // Its water level stays horizontal across the slope of the towpath.
   const pond = scene.userData.basinReflection?.(eye) || 0
-  const wetRoad = atrium || pond ? 0 : mirrorStreet(eye, U.storm.value)
+  const wetRoad = atrium || pond ? 0 : mirrorStreet(eye, U.rainAir.value.y)
   const terminal =
     Math.abs(eye.x - south.x) < 93 &&
     Math.abs(eye.z - south.z) < 54 &&
@@ -951,6 +953,7 @@ uniform vec4 torch;
 uniform vec3 torchRay;
 vec3 lit(vec3 c){
  vec3 diffuse=mix(vec3(.125,.18,.29),vec3(1.04,1.,.94)+gold*vec3(.11,.005,-.13),day)*(1.-.34*storm);
+ diffuse*=mix(vec3(1.),vec3(.749,.864,.996),day*smoothstep(.413,.875,storm));
  diffuse+=stormPulse.w*vec3(.267,.31,.471);
  vec3 flux=photometric(vPos);
  return c*(diffuse+flux/(1.+.31*flux));
@@ -1286,13 +1289,13 @@ function makeGrid(n, min, levels, compact = false) {
  f1+=.44*f4*(1.-smoothstep(10.,74.,d));
  ripple+=(.34*f1+.46*f2+.38*f3)*(1.-smoothstep(225.,1240.,d));
  
- if(storm>.62&&d<45.){
+ if(rainAir.x>.001&&d<45.){
    vec2 grid=p*1.4;
    float phase=fract(clock*2.11+hash(floor(grid))*6.);
    float radius=length(fract(grid)-.5);
    float ring=exp(-73.*abs(radius-phase*.48))*(1.-phase);
    float signWave=sin(41.*(radius-phase*.48));
-   ripple+=.37*ring-.179*signWave*(1.-phase)*smoothstep(.19,.61,noise(p*6.+clock));
+   ripple+=rainAir.x*(.37*ring-.179*signWave*(1.-phase)*smoothstep(.19,.61,noise(p*6.+clock)));
  }
  vec3 swell=vec3(0.);
  if(d<567.)swell=lakeAt(p,h)*(1.-smoothstep(186.,567.,d));
@@ -1426,9 +1429,9 @@ function makeGrid(n, min, levels, compact = false) {
    paver*=.97-.36*grout+.36*grain;
    c=mix(c,paver,1.-smoothstep(edge,edge+1.,radius));
  }
- if(storm>.65&&h>0.&&h<371.&&nearestStreet<4.6){
+ if(rainAir.y>.001&&h>0.&&h<371.&&nearestStreet<4.6){
  float wet=smoothstep(.25,.69,noise(p*.41)+grain*.63);
- c=mix(c,c*.53+vec3(.27,.35,.41)*pow(1.-abs(ray.y),6.),wet*.82);
+ c=mix(c,c*.53+vec3(.27,.35,.41)*pow(1.-abs(ray.y),6.),wet*.82*rainAir.y);
  }
  if((nearCity>.0||privatePage!=0||vergeDist<9.3||way.w>0.||village.edge<9.)&&d<73.&&autoCount>0)c*=roadContact(vPos);
  c*=tractorAO(p);
@@ -1465,11 +1468,11 @@ function makeGrid(n, min, levels, compact = false) {
    float pool=exp(-dot(corner,corner)*.0158);
    float spill=exp(-dot(shop*vec2(.54,1.),shop*vec2(.54,1.))*.054)*step(32.,abs(x))*step(abs(x),211.);
    float litRoad=across*.95+along*.86+pool*.98;
-   float damp=storm>.65?.26:1.;
+   float damp=1.-.74*rainAir.y;
    c+=(vec3(.483,.335,.212)*litRoad+vec3(.548,.295,.145)*spill+.064)
       *twilight*nearCity*(.33+.84*max(.0,unlit.r))*mix(.67,1.,damp);
    c+=vec3(.033,.039,.061)*twilight*nearCity;
-   if(storm>.65&&d<170.){
+   if(rainAir.y>.001&&d<170.){
      vec2 tang=normalize(ray.xz+vec2(.0001,0.));
      vec2 side=vec2(-tang.y,tang.x);
      vec2 loc=dot(east,east)<dot(north,north)&&abs(t)>.5?east:north;
@@ -1477,12 +1480,12 @@ function makeGrid(n, min, levels, compact = false) {
      float width=abs(dot(loc,side)+grain*.74+.43*(n-.5));
      float lengthwise=-dot(loc,tang);
      float film=smoothstep(-.58,.5,grain*2.+noise(p*vec2(1.2,3.1))-.47);
-     c+=vec3(.75,.48,.24)*film*twilight*nearCity*exp(-1.82*width-.145*abs(lengthwise))*smoothstep(-2.,.2,lengthwise);
+     c+=vec3(.75,.48,.24)*rainAir.y*film*twilight*nearCity*exp(-1.82*width-.145*abs(lengthwise))*smoothstep(-2.,.2,lengthwise);
    }
  }
  if(village.edge<26.&&h>1.)c+=millGlow(village,d,grain);
  if(atFair(p))c+=fairSpill(p,d,grain);
- if(abs(p.y)>49840.&&h>1.)c+=kerbSpill(d,smoothstep(.55,.891,storm))*(.34+.765*unlit);
+ if(abs(p.y)>49840.&&h>1.)c+=kerbSpill(d,rainAir.y)*(.34+.765*unlit);
  if(way.w>0.&&h>1.)c+=pavementSpill(way,p,d,grain,unlit);
  if(districtFlag>.5&&city.x<444.&&city.y<390.&&h>1.)c+=downtownSpill(way,p,r,d,grain,unlit);
  if(wetMirror>.001&&h>2.)c=wetPaving(c,p,ray,normal,nearestStreet,nearCity,d,grain,h);

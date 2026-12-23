@@ -105,7 +105,7 @@ import { outcrop } from './gorge.js'
 import { ambience } from './sound.js'
 import { signs, trainDisplay } from './lettering.js'
 import { elevator } from './lookout.js'
-import { stormLevel } from './swell.js'
+import { front } from './valley/front.js'
 import { harbour } from './harbour.js'
 import { takeLift } from './decks.js'
 import { framePresented, bindScene } from './firstLight.js'
@@ -300,6 +300,11 @@ async function init() {
   }
   let fromMotion = false,
     preparingStop = false
+  function climate(t) {
+    front(p, p.x, p.z, t, settings.hour, settings.weather, !test || !!settings.front)
+    p.rainLevel *= 1 - smooth(1550, 2500, p.y)
+    p.snow = ground(p.x,p.z) > 415
+  }
   function frame(t, manual, freeze) {
     if (!arrival) pollPad(t)
     if (queue && !queue.ready(t)) {
@@ -322,7 +327,7 @@ async function init() {
       clock = freeze
       elapsed = 0
     }
-    p.storm = stormLevel(settings.weather)
+    climate(clock + elapsed)
     if (elapsed) {
       playerInput.advance(t, elapsed, move)
       clock += elapsed
@@ -421,7 +426,7 @@ async function init() {
         !renderer.getContext().isContextLost()
       ) {
         holding = true
-        ambience(clock, settings.weather, U.day.value, U.eye.value)
+        ambience(clock, p.weatherCode, U.day.value, U.eye.value)
         requestAnimationFrame(frame)
         return
       }
@@ -449,14 +454,14 @@ async function init() {
         .finally(() => {
           preparingStop = false
         })
-      ambience(clock, settings.weather, U.day.value, U.eye.value)
+      ambience(clock, p.weatherCode, U.day.value, U.eye.value)
       requestAnimationFrame(frame)
       return
     }
     fromMotion = U.fast.value && !p.dive && !p.pod
     if (stillId) nextStill = performance.now() + budget.interval
     if (!arrival && !paused()) nearby()
-    ambience(clock, settings.weather, U.day.value, U.eye.value)
+    ambience(clock, p.weatherCode, U.day.value, U.eye.value)
     if (!frames++) {
       if (!test) {
         framePresented(renderer).then(() => {
@@ -480,7 +485,10 @@ async function init() {
     let elev = Math.cos(((settings.hour - 12.5) * Math.PI) / 12)
     U.day.value = smooth(-0.24, 0.29, elev)
     U.gold.value = 1 - smooth(0, 0.99, elev)
-    U.storm.value = p.storm = stormLevel(settings.weather)
+    // Initial compilation and the first still can run outside frame().
+    if (p.weatherCode === undefined || aim || collect) climate(clock)
+    U.storm.value = p.storm
+    U.rainAir.value.set(p.rainLevel, p.roadWater, p.prism, p.showers)
     U.sun.value
       .set(Math.sin(((settings.hour - 12.5) * Math.PI) / 12), Math.max(0.14, elev * 0.76), -0.48)
       .normalize()
@@ -533,7 +541,7 @@ async function init() {
         }
         stepView(carStep, p, U.eye.value, camera)
       }
-      car(p, settings.hour, clock, slope + suspension, settings.weather)
+      car(p, settings.hour, clock, slope + suspension, p.weatherCode)
       U.fast.value = fast
       town(p)
       cabin(p)
@@ -586,7 +594,7 @@ async function init() {
       projectLights(U, p, slope)
       p.sheltered = pumpInterior(p) || insideLaunch(p) || inArcade(p) || dryBoat(p) || sheltered(p)
       fieldwork(p, clock, fast)
-      mill(p, clock, fast, settings.weather)
+      mill(p, clock, fast, p.weatherCode)
       fair(p, clock)
       islands(p, clock)
       letterBox(p, clock)
@@ -594,7 +602,7 @@ async function init() {
       insects(p, clock, fast)
       aerial(p, clock, fast)
       game(p, clock)
-      weather(p, settings.weather, fast)
+      weather(p, p.weatherCode, fast)
       U.walker.value.set(
         p.x - U.eye.value.x,
         p.z - U.eye.value.z,

@@ -75,7 +75,7 @@ export function solid() {
    suspendedSeat(world,vc);
    if(tint.w==183.||tint.w==184.){
      float free=uv.y*uv.y;
-     float wave=clock*(2.933+.873*storm)+world.x*.73+.171*world.z;
+     float wave=clock*2.933+.823*storm*sin(clock*1.061)+world.x*.73+.171*world.z;
      world.x+=free*(.016+.031*storm)*sin(wave+1.);
      world.z+=free*(.039+.057*storm)*sin(wave);
      world.y+=free*.016*cos(1.73*wave);

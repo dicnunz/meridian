@@ -87,7 +87,7 @@ float pave(inout vec3 t,inout vec3 bank,vec2 p,vec2 road,float across,float widt
     // Polishing in the wheel tracks picks up the low sky at glancing
     // angles. The dry return is small. Rain fills the same depressions.
     float grazing=1.-clamp(abs(dot(viewRay,n)),.0,1.);
-    float sky=pow(grazing,4.95)*(.038+.053*storm)*day;
+    float sky=pow(grazing,4.95)*(.038+.053*rainAir.y)*day;
     t*=1.-nearField*(.128*seam+.093*tread+.046*(age-.5));
     t+=vec3(.811,.907,1.044)*sky*(.364+1.47*tread)*(1.-.67*fresh)*nearField;
     float coarse=smoothstep(4.21,4.82,cut+.27*grain);

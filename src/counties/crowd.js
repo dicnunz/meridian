@@ -8,7 +8,7 @@ import { equip } from '../bell/baggage.js'
 import { walkDelay } from '../neighbours.js'
 import { gradient } from '../borough/footways/traffic.js'
 import { hearOutside } from '../borough/footways/ears.js'
-import { ground, hash } from '../land.js'
+import { ground } from '../land.js'
 import { tip } from './wander.js'
 
 const { abs, cos, sin, max } = Math
@@ -16,7 +16,6 @@ export function afternoon(p, t, people, U) {
   if (abs(p.y - ground(p.x, p.z)) > 113) return
   const fast = U.fast.value
   const range = fast ? 58 : 105.87
-  const wet = U.rainLevel.value > 0.052 && U.snowfall.value <= 0.49
   function show(plan, actor, walk, speed, ds, seated, block) {
     const { x, z, angle } = walk
     const height = seated ? actor.y : ground(x, z)
@@ -48,8 +47,7 @@ export function afternoon(p, t, people, U) {
     }
     pose.dog = walk.dog ? heel((actor.dog ??= resident(actor.actor)), time, walk.dog, speed) : null
     const body = people.place(p, x, z, time, who, angle, speed, pose)
-    if (seated || !wet || hash(actor.actor, 621, 308) < 0.156)
-      equip(body, actor.prop, time, speed, 1, seated, false, p, fast)
+    equip(body, actor.prop, time, speed, 1, seated, false, p, fast)
   }
   aroundAvenues(p.x, p.z, range, (plan) => {
     residentsHere(plan, p.x, p.z, range, t, U.day.value, walkDelay, (q, step, speed, ds, seated) =>

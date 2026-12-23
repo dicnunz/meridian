@@ -87,7 +87,7 @@ float streak(vec3 p,vec3 camera,vec3 bulb,float grit,float jitter){
  return (.194*halo+pin)*smoothstep(.017,.286,z)*(.381+1.316*grit);
 }
 vec3 wetRear(vec3 point){
- if(lampShape.z+lampShape.w<.0003||storm<.51)return vec3(0.);
+ if(lampShape.z+lampShape.w<.0003||rainAir.y<.001)return vec3(0.);
  vec3 p=(lampFrame*vec4(point,1.)).xyz;
  vec3 camera=lampFrame[3].xyz;
  float h=lampTail.y-p.y;
@@ -98,7 +98,7 @@ vec3 wetRear(vec3 point){
  float grit=smoothstep(.334,.732,.167*noise(q*2.84)+.468*speck+.365*noise(q*40.32));
  float a=streak(p,camera,lampTail*vec3(-1.,1.,1.),grit,jitter)*lampShape.z;
  float b=streak(p,camera,lampTail,grit,jitter)*lampShape.w;
- return vec3(1.,.071,.029)*(.637*(a+b)*smoothstep(.51,.919,storm)*smoothstep(.32,.74,h)*(1.-smoothstep(1.36,2.1,h)));
+ return vec3(1.,.071,.029)*(.637*(a+b)*rainAir.y*smoothstep(.32,.74,h)*(1.-smoothstep(1.36,2.1,h)));
 }
 vec3 photometric(vec3 point){
  if(lampPower.x+lampPower.y+lampShape.z+lampShape.w<=.0001)return vec3(.0);

@@ -180,7 +180,7 @@ vec3 esplanade(vec3 ground,vec2 district,vec2 r,vec2 p,float d,float road,float 
    }
    #endif
    paving=mix(paving,white*1.159,course);
-   paving*=1.-.303*seal*shine-.17*storm;
+   paving*=1.-.303*seal*shine-.17*rainAir.y;
    float bed=1.-smoothstep(.14,1.96,abs(along-.184));
    lawn*=1.-bed*(.313+.234*verge);
    lawn=mix(lawn,paving,walk);

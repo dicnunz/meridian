@@ -124,7 +124,7 @@ vec3 downtownSpill(vec4 way,vec2 p,vec2 r,float d,float g,vec3 albedo){
    }
    vec3 lit=vec3(.461,.319,.17)*fade*(1.-live)*pools;
    if(live>.0&&overlapSpill(way)<.5){
-      float wet=smoothstep(.589,.944,storm)*smoothstep(-.39,.51,g*3.+noise(p*vec2(.62,1.27))-.44);
+      float wet=rainAir.y*smoothstep(-.39,.51,g*3.+noise(p*vec2(.62,1.27))-.44);
       lit+=kerbSpill(d,wet);
    }
    return lit*(.494+.895*albedo.r)*edge*(1.-smoothstep(760.,1280.,d));
@@ -140,7 +140,7 @@ vec3 pavementSpill(vec4 way, vec2 p, float d, float g,vec3 albedo){
    float distance=mod(t+5.613,25.471)-12.735;
    float along=exp(-distance*distance*.026)*exp(-.041*lawn*lawn);
    float burn=1.-smoothstep(4.35,24.,lawn);
-   float wet=smoothstep(.589,.944,storm)*smoothstep(-.39,.51,g*3.+noise(p*vec2(.62,1.27))-.44);
+   float wet=rainAir.y*smoothstep(-.39,.51,g*3.+noise(p*vec2(.62,1.27))-.44);
    vec3 light=kerbSpill(d,wet);
    vec3 glow=vec3(.071,.059,.046)*burn+vec3(.174,.104,.051)*along*(1.-live);
    return (glow*fade+light)*(.494+.895*albedo.r);

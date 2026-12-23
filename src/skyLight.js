@@ -21,7 +21,8 @@ vec3 air(vec3 ray){
  c+=sunGlow*(.187*broad+.283*forwardLobe+.56*rim)*bend;
  c+=vec3(.107,.109,.092)*column+.045*low*(1.-h);
  vec3 stormAir=mix(vec3(.342,.41,.508),vec3(.574,.625,.688),.86*column+.14*broad);
- stormAir=mix(stormAir,vec3(.636,.672,.684),smoothstep(.71,1.,storm));
+ stormAir*=1.-.273*smoothstep(.394,.792,storm);
+ stormAir=mix(stormAir,vec3(.636,.672,.684),smoothstep(.88,1.,storm));
  c=mix(c,stormAir,smoothstep(.07,1.,storm));
  vec3 night=mix(vec3(.022,.038,.087),vec3(.077,.101,.158),column);
  vec3 light=mix(night,c,day);

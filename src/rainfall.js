@@ -44,7 +44,9 @@ export function pavementRain() {
       vec2 covered=abs(basis*(impact.xz-eye.xz-roof.xy))-roof.zw;
       float dist=distance(impact.xyz,eye);
       float age=mod(clock+impact.w,.804);
-      if(dist>12.53||age>.271||max(covered.x,covered.y)<.0||belowPlant(impact.xyz)||underMarket(impact.xyz)||rainCover(impact.xyz)>.38){
+      float turn=floor((clock+impact.w)/.804);
+      float open=smoothstep(.0,.131,1.131*rainAir.x-fract(impact.w*83.37+turn*.618034));
+      if(open<.001||dist>12.53||age>.271||max(covered.x,covered.y)<.0||belowPlant(impact.xyz)||underMarket(impact.xyz)||rainCover(impact.xyz)>.38){
         gl_Position=vec4(2.,2.,2.,1.);
         return;
       }
@@ -60,7 +62,7 @@ export function pavementRain() {
       vec2 jump=dir*age*(.311+.268*energy);
       vec3 at=impact.xyz+vec3(jump.x-.088*age,height+.011,jump.y);
       float size=clamp(.0022*dist,.006,.019)*(.86+.228*energy);
-      strength=(1.-smoothstep(.07,.224,age))*(1.-smoothstep(4.829,12.53,dist));
+      strength=open*(1.-smoothstep(.07,.224,age))*(1.-smoothstep(4.829,12.53,dist));
       float stretch=1.+1.26*abs(speed-9.81*age);
       vec3 p=at+vec3(size*uv*vec2(1.,stretch),.0)*mat3(viewMatrix);
       project(p);

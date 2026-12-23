@@ -120,7 +120,7 @@ export function wheelSpray() {
     },
     vehicle(x, h, z, angle, speed, distance, grade = null) {
       if (distance > 81 || Math.abs(speed) < 1.7 || (n === max && distance > band[max - 1].d)) return
-      const rain = U.rainLevel.value
+      const rain = smooth(.084,.968,U.rainAir.value.y)
       const snow = U.snowfall.value
       let kind = 0,
         volume = rain
