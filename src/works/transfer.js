@@ -1,5 +1,6 @@
 // Packing shared by the QA cameras, the habitat renderer and the light
 // solver. Local positions and normals remain unaffected by projection.
+import {dressStone} from './arris.js'
 import * as T from 'three'
 import {paneInputs} from '../valley/rainGlass.js'
 import {gauges} from './admission.js'
@@ -8,7 +9,9 @@ import {registerCurve} from './journal.js'
 import {forge} from './forge.js'
 export function worksGeometry(part,curves){
  const g=new T.BufferGeometry()
- const {data,ink,facing}=part.ink?part:forge(part)
+ const streams=part.ink?part:forge(part)
+ if(!part.ink)dressStone(streams,part.options)
+ const {data,ink,facing}=streams
  const vertices=new T.InterleavedBuffer(data,7)
  const put=(id,n,offset)=>g.setAttribute(id,new T.InterleavedBufferAttribute(vertices,n,offset))
  put('position',3,0);put('uv',2,3);put('receipt',2,5)

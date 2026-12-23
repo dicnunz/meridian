@@ -1,3 +1,4 @@
+import {dressStone} from './arris.js'
 import {forge} from './forge.js'
 import {parcelSections} from './partition.js'
 import {windowGroups} from './sight.js'
@@ -21,6 +22,7 @@ export function constructPlant(packet){
   parcelSections(part)
   const {name,indices,options}=part
   const streams=options.leaf?{data:part.data}:forge(part)
+  dressStone(streams,options)
   parts.push({name,indices,...streams,options})
   for(const view of [indices,streams.data,streams.ink,streams.facing]){
     if(!view)continue

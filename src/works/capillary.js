@@ -33,11 +33,41 @@ Skin bedSoil(mat3 frame,vec3 view,vec2 st,vec2 x,vec2 y){
 }
 #endif
 
+#ifndef POLISHED
+// On the original cut faces the nearest free edge is recorded in
+// survey metres. The gradient points into the face, even on the
+// tapered voussoirs. Work with the silhouette left by the actual cut.
+void easedStone(vec3 p,vec3 N,vec2 at,bool brick,float crest,float variation,
+     float distance,inout vec3 base,inout vec3 normal,inout float rough,inout float cavity){
+ float edge=min(min(setbacks.x,setbacks.y),min(setbacks.z,setbacks.w));
+ vec3 dP=dFdx(p),dQ=dFdy(p);
+ vec2 dS=vec2(dFdx(edge),dFdy(edge));
+ if(edge>.035||distance>37.)return;
+ float footprint=max(.00016,length(dS));
+ float salt=crease(at*vec2(44.11,37.83)+.267*variation);
+ float chip=crease(at*vec2(93.12,71.16)+salt);
+ float erosion=smoothstep(.583,.817,chip*.443+.33*salt+.526*(.616-crest)+.163*variation);
+ float r=(brick?.0036:.0065)*(.49+.663*salt+.583*chip)+.0121*erosion;
+ float reach=.54*footprint;
+ float ridge=smoothstep(-reach,.0012+reach,r-edge);
+ float outer=1.-smoothstep(.0,r+reach,edge);
+ float age=1.-smoothstep(.0064,.038,footprint);
+ vec3 tangent=dS.x*cross(dQ,N)+dS.y*cross(N,dP);
+ vec3 inward=tangent*inversesqrt(max(1.e-21,dot(tangent,tangent)));
+ float across=age*ridge*(.141+.652*outer+.368*erosion);
+ normal=normalize(normal-inward*across);
+ float pale=ridge*(.274+.271*salt+.372*erosion)*age;
+ vec3 quarry=(brick?vec3(.631,.337,.173):vec3(.758,.687,.526))*(.657+.479*chip);
+ base=mix(base,quarry,pale);
+ rough=mix(rough,.762+.12*salt,ridge*age);
+ cavity*=1.-.388*ridge*erosion;
+}
+#endif
 // Humidity follows porous joints and the height of the waterline.
 // Mineral tide marks sit above the moss. The lower line is soaked.
 // Only the wall in reach of a sill gets the corresponding rain trails.
 void seepage(vec3 p,int code,vec3 N,vec2 at,float crest,float bruise,
-   float viewDistance,inout vec3 base,inout vec3 normal,inout float rough,
+   float viewDistance,vec3 V,inout vec3 base,inout vec3 normal,inout float rough,
    inout float water,inout float cavity){
  bool brick=code==${M.masonry.id}||code==${M.spall.id};
  bool block=code==${M.stone.id}||code==${M.keystone.id}||code==${M.mire.id};
@@ -45,6 +75,9 @@ void seepage(vec3 p,int code,vec3 N,vec2 at,float crest,float bruise,
  vec2 dX=dFdx(at),dY=dFdy(at);
  mat3 axes=plantFrame(N,dFdx(p),dFdy(p),dX,dY);
  if(!brick&&!block&&!plaster)return;
+ #ifndef POLISHED
+ easedStone(p,N,at,brick,crest,bruise,viewDistance,base,normal,rough,cavity);
+ #endif
  float band=abs(p.x-${(tail.left+tail.right)*.5})-${(tail.right-tail.left)*.5};
  float trough=1.-smoothstep(.187,.284,abs(band));
  float face=lim(1.-abs(N.y));
@@ -55,6 +88,70 @@ void seepage(vec3 p,int code,vec3 N,vec2 at,float crest,float bruise,
  float wall=max(sill*face,bloom);
  float wetBay=trough*tide;
  float strength=max(max(wall,wetBay),.322*lim(exposed));
+ #ifndef POLISHED
+ // Stone absorbs wash from the lime mortar. The long rust trails on
+ // the north elevation begin below the two rain heads and anchor stars.
+ vec2 m=vec2(abs(N.x)>.698?p.z:p.x,p.y);
+ float atmosphere=smoothstep(25.193,25.51,abs(p.z))+smoothstep(10.558,11.125,abs(p.x));
+ float exterior=lim(atmosphere);
+ float dose=lim(.113+.645*exterior+.234*sill+.341*bloom+.619*wetBay);
+ float air=face*dose*(1.-smoothstep(36.,79.,viewDistance));
+ float grade=crease(m*vec2(.417,.783)+.43*bruise);
+ float soot=smoothstep(.253,.783,.611*grade+.53*(1.-bruise));
+ if(block||plaster)base*=.949-.105*exterior;
+ if(air>.04){
+   float facing=abs(N.z);
+   float nx=abs(p.x);
+   float gable=smoothstep(25.123,25.455,-p.z)*facing;
+   float drain=min(abs(nx-8.6),abs(nx-8.773));
+   float leader=(1.-smoothstep(.023,.312,drain))*gable;
+   float stud=(1.-smoothstep(.091,.183,abs(abs(nx-6.768)-1.293)))*gable;
+   float corrode=stud*(1.-smoothstep(9.88,9.922,p.y))*smoothstep(.583,5.823,p.y);
+   float run=lim(leader+corrode);
+   float curl=crease(m*vec2(2.37,.529)+.39*grade);
+   vec2 rain=vec2(m.x+.039*(curl-.5),m.y);
+   float red=crease(rain*vec2(14.75,1.067)+.145*grade);
+   float fleck=crease(m*42.794+.78*curl);
+   float streak=smoothstep(.439,.81,.39*curl+.36*red+.421*grade+.11*(.414-crest)+.163*run+.25*(fleck-.513));
+   vec3 stain=mix(vec3(.746,.768,.811),vec3(.623,.474,.341),run);
+   float fade=lim(air*(.187+.776*streak+.171*soot+.537*run));
+   base*=mix(vec3(1.),stain,fade);
+   float chalk=smoothstep(.582,.87,.371*(1.-red)+.367*grade+.342*(1.-curl)+.294*(fleck-.538)+.173*(.473-crest));
+   base=mix(base,vec3(.641,.577,.472)*(.871+.29*fleck),chalk*air*(.154+.376*grade));
+   float wash=lim(air*filmDamp*(.123+.341*streak+.171*grade+.437*run));
+   water=max(water,wash*.68);
+   base*=1.-.274*wash;
+   rough=mix(rough,.271+.23*crest,wash);
+   cavity*=1.-.184*fade*soot;
+ }
+ #ifndef ECONOMY
+ if(viewDistance<17.&&dose>.116){
+    // Scaling away from the exposed skin leaves a thicker red body
+    // on clay, pale coarse aggregate in the stone string courses.
+    vec2 field=at*(brick?1.94:1.414)+vec2(.871,3.117);
+    float spall=crease(field*.471+bruise*.68);
+    float k=smoothstep(.521,.924,spall*.651+.461*dose+.139*soot);
+    if(brick)k*=.842;
+    k*=1.-smoothstep(10.,17.,viewDistance);
+    vec2 q=abs(fract(field)-.5);
+    k*=1.-smoothstep(.471,.499,max(q.x,q.y));
+    if(k>.02){
+       vec3 v=V*axes;
+       float s=brick?1.94:1.414;
+       vec3 rip=fissure(field,dX*s,dY*s,vec3(v.xy*s,v.z),8.738,k);
+       float rim=lim(length(rip.xy)*2.13);
+       float split=smoothstep(.009,.136,rip.z);
+       float cavityMask=smoothstep(.032,.318,rip.z);
+       vec3 exposedBed=brick?vec3(.351,.169,.096):vec3(.418,.352,.267);
+       base=mix(base,exposedBed*(.729+.636*crest),.771*split);
+       base*=1.-.597*cavityMask+.079*rim;
+       cavity*=1.-.613*cavityMask;
+       normal=normalize(normal+axes*vec3(rip.xy,0.)*.873);
+       rough=mix(rough,.869,split);
+    }
+ }
+ #endif
+ #endif
  if(strength<.021)return;
  vec2 pool=at*vec2(.532,.327);
  float seam=1.-smoothstep(.156,.514,crest);

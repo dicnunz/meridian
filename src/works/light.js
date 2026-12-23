@@ -5,6 +5,8 @@ import {glassFeed} from './oilFeed.js'
 import {enamelField} from './enamelField.js'
 import {rose,waterGlass} from './refraction.js'
 import {bedWidth,bedHeight} from './folio.js'
+import {stoneProjection} from './arris.js'
+import {laidBrick} from './laidBrick.js'
 import {fractureField} from './fractureField.js'
 import {porous} from './capillary.js'
 import {trafficMarks} from './pavement.js'
@@ -67,6 +69,7 @@ attribute vec2 receipt;
 varying vec3 wPoint,wNormal,occlusionTrack;
 varying vec4 wPaint;
 varying vec4 wTex;
+varying vec4 setbacks;
 attribute vec4 underSky,firstLight,lastLight;
 void main(){
   occlusionTrack=vec3(1.);
@@ -93,6 +96,7 @@ void main(){
     flume(p,wNormal,uv,wPaint,clock);
   #endif
   wTex=vec4(uv,receipt);
+  ${stoneProjection}
   #if !defined(STORES) && !defined(POLISHED) && !defined(SIDING) && !defined(FLUME)
   ${dress}
   #endif
@@ -126,6 +130,7 @@ precision highp sampler2DArray;
 precision highp sampler2DShadow;
 varying vec3 wPoint,wNormal,occlusionTrack;
 varying vec4 wPaint,wTex;
+varying vec4 setbacks;
 uniform vec3 worksEye;
 uniform vec4 siteMetric,worksState,arcLight,arcMetric;
 uniform mat4 foundryFrame,quayProject;
@@ -362,6 +367,7 @@ varying vec3 skyFill,sunFill,bulbFill;
 ${inlaidWalk}
 ${trafficMarks}
 ${fractureField}
+${laidBrick}
 ${porous}
 Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
  #ifdef STORES
@@ -607,6 +613,10 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
  }
  #endif
  vec3 view=vec3(dot(V,frame[0]),dot(V,frame[1]),max(.146,dot(V,normW)));
+ #if !defined(POLISHED) && !defined(SIDING)
+ Brick fired;
+ if(layer==0)fired=layCourse(p,normW,uv,dx,dy,view);
+ #endif
  #ifdef POLISHED
  mat2 flagFrame=mat2(1.);
  vec2 span=vec2(1.),flagZero=vec2(.0);
@@ -632,6 +642,9 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
    float above=1.,lastGap=0.;
    for(int j=0;j<13;j++){
      float t=textureGrad(worksScan,vec3(h,float(layer+12)),dx,dy).b;
+     #if !defined(POLISHED) && !defined(SIDING)
+     if(layer==0)t=lim(t+fired.bias);
+     #endif
      float gap=above-t;
      if(gap<=.0){h+=delta*lim(-gap/(lastGap-gap+.00001));break;}
      lastGap=gap;
@@ -659,6 +672,9 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
     tex=textureGrad(worksScan,vec3(uv,float(layer)),dx,dy);
     micro=textureGrad(worksScan,vec3(uv,float(layer+12)),dx,dy).rgb;
  }
+ #if !defined(POLISHED) && !defined(SIDING)
+ if(layer==0)micro.b=lim(micro.b+fired.bias);
+ #endif
  vec3 ratio=tex.rgb/neutral[layer];
  float relief=clamp(ink.w*112.,.048,1.04);
  // Tangent-space neutral measured from the decoded scans. The
@@ -667,6 +683,8 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
  vec2 deviation=(micro.xy-neutralXY)*((layer==2?.881:1.452)*relief);
  #ifdef POLISHED
  deviation=transpose(flagFrame)*deviation;
+ #elif !defined(SIDING)
+ if(layer==0)deviation*=fired.signUv;
  #endif
  vec3 surface=normalize(frame*vec3(deviation,sqrt(max(.113,1.-dot(deviation,deviation)))));
  float r=clamp(ink.y*(.56+.592*tex.a)+.08*(.561-micro.b),.094,.968);
@@ -744,6 +762,9 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
    float salt=smoothstep(.721,.86,leaks+.157*(stain-.51));
    base*=1.-.281*vertical*leaks-.167*nearGround;
    base+=vec3(.142,.136,.111)*salt*(1.-nearGround);
+   #if !defined(POLISHED) && !defined(SIDING)
+   if(layer==0)firingMarks(fired,wTex.xy,deviation,micro.b,tex.a,stain,base,r,cavity);
+   #endif
  }
  #ifdef SIDING
  if(code==${M.pitch.id}||code==${M.enamelWay.id}){
@@ -884,7 +905,7 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
  }
  #endif
  #ifndef SIDING
- seepage(p,code,normW,dirt,micro.b,stain,distance,base,surface,r,moisture,cavity);
+ seepage(p,code,normW,dirt,micro.b,stain,distance,V,base,surface,r,moisture,cavity);
  #endif
  return Skin(max(vec3(.003),base*base),surface,r,metal,moisture,cavity);
  #endif
