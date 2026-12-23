@@ -32,7 +32,7 @@ import {scanArray,plateImage,angularImage,apparatus} from './scans.js'
 import {sourcePlates,canPack} from './scanLayers.js'
 import {shoreline} from './bounds.js'
 import {Casting} from './casting.js'
-import {M,colour} from './material.js'
+import {silhouette} from './farHouse.js'
 import {slab} from './ramp.js'
 import {ground} from '../land.js'
 import {texturePlan} from '../texturePlan.js'
@@ -102,41 +102,31 @@ function quayLanding(){
  })
  return g.finish()
 }
-// A low-resolution silhouette is visible on the drive down the hill.
-// The detailed model is a continuous object on the same foundations.
-function silhouette(){
- const g=new Casting()
- const brick=colour(M.masonry,0x793e2b)
- g.batch('stationDistant',{proxy:true},()=>{
-   g.box(-2.4,-2.32,4.26,36.01,4.651,72.22,M.stone,32)
-   g.box(0,5.671,0,21.926,11.34,50.783,brick,32)
-   g.box(0,13.189,0,7.664,5.77,50.664,M.verdigris,32)
-   for(let s of [-1,1]){
-     g.roll([s*7.54,12.828,0],-.403*s,()=>g.box(0,0,0,8.75,.463,52.01,M.verdigris))
-     for(let j=-3;j<=3;j++){
-       g.box(s*11.068,5.947,j*7.2,.233,7.36,4.41,M.iron)
-       g.box(s*11.088,1.524,j*7.2,.376,.231,5.26,M.stone)
-       g.box(s*11.164,5.656,(j+.5)*7.2,.33,11.324,.984,brick)
-     }
-     g.box(s*11.108,.718,0,.32,1.438,51.63,M.keystone)
-   }
-   g.box(4.73,2.283,25.448,6.194,4.678,.228,M.soot)
-   g.box(-14.37,2.06,0,6.613,4.163,50.13,brick,32)
-   g.box(-14.497,4.103,0,6.803,.281,50.36,M.stone)
-   for(let z of [-21.6,-16.086,-10.372,-5.061,0,4.961,10.602,15.577,21.563])
-     g.box(-17.654,2.287,z,.213,2.121,2.547,M.iron,4)
-   g.roll([-14.542,7.278,12.41],.118,()=>g.box(0,0,0,6.737,.289,10.33,M.green))
- })
- return g.finish()[0]
-}
 const distanceSurface=`
 varying vec4 wPaint;
-varying vec3 wNormal;
+varying vec3 wNormal,wPoint;
 void main(){
  vec3 N=normalize(wNormal);
  float diffuse=max(.0,dot(N,sun));
  vec3 base=lit(wPaint.rgb)*(.531+.663*diffuse);
- if(wPaint.a==11.)base+=vec3(.166,.211,.236)*day;
+ float pane=abs(wPaint.a-32.);
+ float wall=abs(wPaint.a);
+ vec2 block=vec2(dot(wPoint.xz,abs(N.zx)),wPoint.y);
+ block*=vec2(.923,1.79);
+ vec2 weight=clamp(1.-fwidth(block),0.,1.);
+ if(wall<.1){
+   block.x+=.5*mod(floor(block.y),2.);
+   float joint=step(.887,fract(block.y))*weight.y;
+   vec2 cell=floor(block);
+   float fade=fract(.7023*cell.x+.1923*cell.y+.034*cell.x*cell.y);
+   base*=.833+.12*joint+.259*weight.x*weight.y*fade;
+   base*=.623+.377*smoothstep(.35,3.6,wPoint.y);
+ }
+ if(pane<.1){
+   float sky=smoothstep(3.,13.,wPoint.y);
+   base+=day*(.021+sky*.099)*vec3(.731,.868,.946);
+   base+=(1.-day)*vec3(.157,.091,.039)*(.22+wPaint.r);
+ }
  finish(atmos(base,vPos),1.);
 }
 `
@@ -269,7 +259,7 @@ function spawn(parts,u,plan,water){
      // The exterior cascades light the road and fields. Only the
      // shell casts there. The actual moving machinery and every leaf
      // have their own projection, including on the apron outside.
-     const ocean=U.mirroring.value,far=rr>216*216||ocean
+     const ocean=U.mirroring.value,far=rr>264*264||ocean
      const casts=((opts.proxy&&!opts.deckOnly)||opts.utility)&&!ocean&&rr<(fast?159*159:195*195)
      let mask=casts?(fast?8:2):0
      if(rr<=2430*2430&&!!opts.proxy===far){
