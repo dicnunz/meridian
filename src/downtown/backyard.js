@@ -71,7 +71,7 @@ function stoop(B, b, c, t, fine, meter) {
 }
 // A tapered wheelie bin with a hinged lid. One shadow and one footprint
 // cover the pair when out of sight across the street.
-function can(B, x, y, z, key, fine) {
+export function can(B, x, y, z, key, fine) {
   const body = tubs[key & 7],
     lid = key % 5 === 0 ? 0xa7a854 : tubs[key % 8]
   if (!fine) {

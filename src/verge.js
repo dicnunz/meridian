@@ -1,12 +1,12 @@
 import { surfaceSampler } from './matGrass.js'
 import { bendStems } from './footfall.js'
-import { meadowAt } from './mill/sward.js'
+import { gardenAt, onLawn, meadowAt } from './mill/sward.js'
 import { lawnAt } from './counties/woodlots.js'
 import { gardenStrip } from './streetGarden.js'
 import * as T from 'three'
 import { rng, hash, ground, roadGap, Z, woods, smooth, developed, crop, clamp, wrap } from './land.js'
 import { pasture } from './range.js'
-import { camera, shader, mesh } from './render.js'
+import { U, camera, shader, mesh } from './render.js'
 // Close grass is real tapered geometry. Root coordinates are cached in
 // small surveyed cells, ready to reuse when the camera turns on the spot.
 const capacity = 9820,
@@ -142,6 +142,7 @@ function roots(tx, tz) {
   const sample = surfaceSampler(tx, tz)
   const cx=(tx+.5)*cellSize,cz=(tz+.5)*cellSize
   const lot = lawnAt(cx,cz) ?? meadowAt(cx,cz)
+  const garden = gardenAt(cx, cz)
   const batch = []
   for (let k = 0; k < 258; k++) {
     const x = (tx + random()) * cellSize,
@@ -150,7 +151,9 @@ function roots(tx, tz) {
     if (road < 5.63) continue
     const y = ground(x, z)
     if (y < 1.38 || y > 399) continue
-    const green = lot?.(x, z) ?? (developed(x, z, 0.026) ? gardenStrip(x, z) : 1)
+    const strip = lot?.(x, z)
+    const bed = strip == null && garden ? garden(x, z) : 0
+    const green = strip ?? (bed || (developed(x, z, 0.026) ? gardenStrip(x, z) : 1))
     if (!green) continue
     const woodsLevel = woods(x, z)
     const patch = Math.sin(0.73 * x + 0.341 * z) + Math.sin(z * 0.831) + Math.cos(x * 1.113 - z * 1.91)
@@ -166,7 +169,7 @@ function roots(tx, tz) {
     if (scale < 0.054) continue
     const dry =
       green < 1
-        ? 0.067 * random()
+        ? bed ? .173*random()+.119*smooth(.49,.677,bed) : 0.067 * random()
         : clamp(0.26 + 0.31 * random() + 0.119 * patch - 0.29 * smooth(0.354, 0.61, woodsLevel), 0, 0.89)
     const turn = random() * Math.PI * 2
     const [level, gx, gz] = sample(x, z)
@@ -181,6 +184,7 @@ function roots(tx, tz) {
       (green < 1 ? 1.131 : 0.829) + 0.339 * random(),
       gx,
       gz,
+      bed,
     ])
   }
   return batch
@@ -212,7 +216,9 @@ export function verge() {
       z = Math.floor(p.z / cellSize)
     const orientation = Math.round(p.yaw * 13) / 13
     const lateral = Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect)
+    const page=U.wardMap?.value.z>0?U.track.value.userData.meadow:undefined
     const key = [
+      page?.revision||0,
       fast, Math.round(p.y*2),
       Math.floor(p.x),
       Math.floor(p.z),
@@ -246,11 +252,12 @@ export function verge() {
     ordered.sort((a, b) => a.d - b.d)
     for (const part of layers) part.count = 0
     for (let { values } of ordered) {
-      for (let [a, h, b, size, c, s, dry, o, sx, sz] of values) {
+      for (let [a, h, b, size, c, s, dry, o, sx, sz, bed] of values) {
         const x = a - p.x,
           z = b - p.z
         const d2 = x * x + z * z
         if (d2 > (fast ? 44.89 : 365) || x * dx + z * dz < bound * Math.sqrt(d2) - 2.339) continue
+        if (bed && !onLawn(page,a,b)) continue
         // The outer whorl ceases to exist at 8.917 metres. Include its
         // furthest root, cell drift, the ground gradient and curvature.
         const horizontal = d2 * .941

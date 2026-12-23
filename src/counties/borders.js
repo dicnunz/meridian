@@ -239,3 +239,138 @@ export function border(B, u, v, span, seed, size = 1, bed) {
     }
   }
 }
+
+// A shallow window box needs a much tighter crown than the perennial
+// beds. Grow the leaves out of the pot and turn them over at the lip.
+// Build the same petal profile for a patio plant as for a street flower.
+function tuft(B, r, x, y, z, angle, tone, span, h) {
+  const a = sin(angle),
+    b = cos(angle)
+  const width = span * (0.137 + 0.189 * r())
+  const arch = (0.22 + r() * 0.681) * h
+  const twist = (r() - 0.5) * 0.78
+  function arc(t, w) {
+    const reach = span * t
+    const height = h * t + 4 * arch * t * (1 - t)
+    const turn = angle + twist * t
+    const point = (k) => [
+      x + a * reach + k * w * width * cos(turn),
+      y + height + twist * k * w * width,
+      z + b * reach - k * w * width * sin(turn),
+    ]
+    return [point(1), point(-1)]
+  }
+  const joint = arc(0.487, 1)
+  const weight = 0.847 + r() * 0.232
+  ribbon(B, arc(0, 0.136), joint, 0, 0.487, tone, 571, weight)
+  ribbon(B, joint, arc(1, 0.184), 0.487, 1, tone, 571, weight)
+}
+export function garden(B, seed, u, y, v, w = 1, k = 1) {
+  const r = rng(seed * 311 + 514931)
+  const small = w < 0.298
+  const deep = k !== 0
+  const n = small ? 3 : max(2, round(w * (deep ? 2.841 : 2.296)) + k)
+  const shade = (seed >> 6) & 7
+  const palette = palettes[(seed >> 4) & 7]
+  const turn = r() * tau
+  const tall = 0.271 + 0.092 * k
+  const narrow = seed & 256
+  for (let j = 0; j < n; j++) {
+    const theta = turn + j * gold
+    const x = u + (small ? 0.054 * cos(theta) : w * ((j + 0.279 + r() * 0.436) / n - 0.5))
+    const z = v + sin(theta) * (small ? 0.054 : deep ? 0.071 : 0.047)
+    const height = tall * (0.763 + 0.311 * r()) * (small ? 0.831 : 1)
+    const count = small ? 5 : 4
+    for (let m = 0; m < count; m++) {
+      const head = theta + gold * m
+      const tone = leaves[(shade + j + m) & 7]
+      if (small) {
+        spear(B, r, x, y, z, head, tone, 0.407 + r() * 0.199, 0.963)
+      } else {
+        const span = (0.133 + 0.164 * r()) * (deep ? 1 : 0.818)
+        tuft(B, r, x, y, z, head, tone, span, (0.171 + 0.337 * r()) * height)
+      }
+    }
+    if (!small && (j + (seed & 1)) % 2) continue
+    const dx = cos(theta) * (0.038 + 0.103 * r()) * (small ? 0.567 : 1)
+    const dz = sin(theta) * (0.071 + 0.04 * r()) * (small ? 0.566 : 1)
+    const at = (t) => [x + dx * t, y + height * t, z + dz * t]
+    const tint = palette[(seed + j) & 3]
+    stalk(B, at, height, leaves[(shade + 3) & 7], small ? [0.5, 1] : [1])
+    if (small) bracts(B, at, theta + 0.71, 4, leaves[(shade + j) & 7], 0.581)
+    const size = (0.059 + 0.019 * r()) * (small ? 0.79 : 1)
+    bloom(B, r, at, theta, size, tint, narrow ? 574 : 573, 8)
+  }
+}
+
+// Thin thrown walls, a curved return under the lip and soil below
+// the rim. Preserve the finished soil height as the planting datum.
+export function pot(B, x, y, z, r, h, tone, earth, seed, table = false) {
+  const dark = seed & 1 ? 0x633828 : 0x4d4945
+  const band = seed & 32 ? 0x506566 : 0xcaa16e
+  const n = table ? 28 : 16
+  const path = table
+    ? [
+        [0.629, -1, dark],
+        [0.651, -0.926, dark],
+        [0.674, -0.899, tone],
+        [0.782, -0.567, tone],
+        [0.847, -0.493, band],
+        [0.856, -0.448, band],
+        [0.893, -0.226, tone],
+        [0.981, -0.183, dark],
+        [1, -0.142, tone],
+        [1, -0.008, tone],
+        [0.967, 0.044, tone],
+        [0.879, 0.044, tone],
+        [0.848, -0.015, dark],
+      ]
+    : [
+        [0.612, -1, dark],
+        [0.644, -0.937, dark],
+        [0.936, -0.146, tone],
+        [1, -0.137, dark],
+        [1, -0.029, tone],
+        [0.954, 0.016, tone],
+        [0.862, 0.016, tone],
+        [0.844, -0.012, dark],
+      ]
+  const detail = table && !!(seed & 4096)
+  for (let i = 0; i < n; i++) {
+    const a = (i * tau) / n,
+      b = ((i + 1) * tau) / n
+    const ray = (p, angle) => [x + r * p[0] * sin(angle), y + h * p[1], z + r * p[0] * cos(angle)]
+    let last = path[0],
+      left = ray(last, a),
+      right = ray(last, b)
+    for (let j = 1; j < path.length; j++) {
+      const f = path[j],
+        l = ray(f, a),
+        q = ray(f, b)
+      const colour = detail && j === 8 && i % 4 < 2 ? band : f[2]
+      const slope = (f[1] - last[1]) * h
+      const width = (f[0] - last[0]) * r
+      const length = Math.hypot(slope, width)
+      B.quad(
+        left,
+        right,
+        q,
+        l,
+        colour,
+        14,
+        (tau * r * f[0]) / n,
+        length,
+        0.933 - (0.188 * width) / length,
+        10,
+      )
+      if (table) {
+        const normal = (t) => [slope * sin(t), -width, slope * cos(t)]
+        B.soften(normal(a), normal(b), normal(b), normal(a))
+      }
+      left = l
+      right = q
+      last = f
+    }
+    B.quad(left, right, [x, y, z], [x, y, z], earth, 8, 0.116, 0.16, 0.892)
+  }
+}

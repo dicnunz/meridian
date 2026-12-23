@@ -70,6 +70,7 @@ export function footprint(x, z) {
     stamp(p[0], p[1], 1, 0, 0.217, 0.212, 0.482, r * 0.296)
   }
   function bounds(B) {
+    if (B.pads) for (const pad of B.pads) stamp(...pad, 0.298, 0.521)
     for (let q of B.bounds) {
       if (q.length === 8) stamp(q[0], q[2], q[6], q[7], q[3], q[5])
       else stamp(q[0], q[2], 1, 0, q[3], q[5])
@@ -142,7 +143,9 @@ export function nearMap(U) {
       return
     }
     flatten(maps, x, z, display)
-    U.track.value.userData.printContact(display)
+    const page = U.track.value.userData
+    page.meadow = { x, z, pixels: display, revision: (page.meadow?.revision || 0) + 1 }
+    page.printContact(display)
     field.set(x, z, 1)
   }
 }

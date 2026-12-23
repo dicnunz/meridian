@@ -1,6 +1,7 @@
 // Nothing is axis-aligned here. Dimensions are in metres, still local
 // to the street door. A building on the inside of a bend will have a
 // wedge-shaped garden, narrower on the kerb than at the front steps.
+import { garden, pot } from './borders.js'
 import { steps } from './stairs.js'
 import { flagstone } from './flagstones.js'
 import { enamelBoard } from '../downtown/composing.js'
@@ -8,6 +9,7 @@ import { ground, shift } from '../land.js'
 import { roadEdges } from './form.js'
 import { place, pigments, tan, tar, zinc, stone, doorway, bayWidth, rise } from './shell.js'
 import { point } from './lots.js'
+export { garden }
 const { min, max, abs, ceil, floor, round, sin, cos, hypot, PI } = Math
 const sides = [-1, 1]
 const gold = 0xd2a356,
@@ -380,61 +382,9 @@ function dressWindows(B, b, c, entry) {
     }
   }
 }
-const flowers = [0xd68a32, 0xe4c331, 0xba4746, 0xd1b9d6, 0xeacdb8, 0xed6180, 0xf29d39, 0xe5d6ae]
-const foliage = [0x334b1f, 0x486c29, 0x64812e, 0x3c571d, 0x728037, 0x295633]
-export function garden(B, seed, u, y, v, w = 1, k = 1) {
-  const n = round(w * 11.4) + k * 8
-  for (let j = 0; j < n; j++) {
-    const t = j * 2.399963 + seed
-    const h = 0.138 + 0.076 * (1 + sin(2.98 * t)) + k * 0.104
-    const x = u + w * ((j + 0.5) / n - 0.5)
-    const z = v + cos(t) * (0.093 + k * 0.064)
-    const a = cos(t) * 0.123,
-      b = sin(t) * 0.114
-    const tone = foliage[(j + seed) % 6]
-    B.quad(
-      [x - b, y, z + a],
-      [x + b, y, z - a],
-      [x + a + b * 0.56, y + h * 0.76, z + b - a * 0.56],
-      [x + a, y + h * 1.069, z + b],
-      tone,
-      78,
-    )
-    B.quad(
-      [x - a, y, z - b],
-      [x + a, y, z + b],
-      [x - b * 0.57, y + h, z + a],
-      [x - b, y + h * 0.769, z + a * 0.579],
-      tone,
-      78,
-    )
-    if ((seed + j) % 3 !== 1) {
-      const r = k ? 0.072 : 0.058
-      const col = flowers[(seed + floor(j * 0.071)) % 8]
-      B.quad(
-        [x - r, y + h - r, z],
-        [x + r, y + h - r, z],
-        [x + r, y + h + r, z + 0.049],
-        [x - r, y + h + 0.053, z + 0.063],
-        col,
-        56,
-      )
-      B.quad(
-        [x, y + h - r, z - r],
-        [x, y + h - r, z + r],
-        [x + 0.032, y + h + r, z + r],
-        [x + 0.047, y + h + r, z - r],
-        col,
-        56,
-      )
-    }
-  }
-}
 export function urn(B, x, y, z, seed) {
   const colour = [0x994833, 0xc28d67, 0x28585a, 0xb5a68a, 0x313837, 0x516447][seed % 6]
-  B.tube(x, y - 0.087, z, 0.205, 0.572, colour, 14, 9, 0.33)
-  B.tube(x, y + 0.453, z, 0.356, 0.09, colour, 14, 9)
-  B.tube(x, y + 0.534, z, 0.304, 0.023, 0x362922, 8, 9)
+  pot(B, x, y + 0.556, z, 0.356, 0.643, colour, 0x362922, seed)
   B.column(x, y + 0.217, z, 0.277, 0.673)
   garden(B, seed, x, y + 0.556, z, 0.489, 1)
 }

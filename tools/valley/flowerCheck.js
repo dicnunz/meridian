@@ -1,6 +1,6 @@
 // Test in station coordinates including the sites most prone to losing
 // precision. Match the animation index and lateral UV at joined edges.
-import { border } from '../../src/counties/borders.js'
+import { border, garden } from '../../src/counties/borders.js'
 import { StreetBatch } from '../../src/counties/streetBatch.js'
 import { Batch } from '../../src/batch.js'
 import assert from 'node:assert/strict'
@@ -23,6 +23,7 @@ for (let seed = 0; seed < 256; seed++) {
   const plots = [new StreetBatch(), new Batch(true)].map((B) => {
     B.origin(x, 152.168, z, seed * 2.39996)
     border(B, 0, 0, 4.04, seed * 827 + 31, 0.89 + (seed % 7) * 0.05, 0.03)
+    garden(B, seed * 177 + 5, 0, 0.067, 0, [0.174, 0.489, 1.367, 3.657][seed % 4], seed % 3)
     return B.build()
   })
   const g = plots[0]

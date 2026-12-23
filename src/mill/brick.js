@@ -160,11 +160,39 @@ vec3 millPaving(vec3 base,MillWay way,vec2 p,float d,float width,float grain,vec
    vec3 garden=mix(vec3(.211,.309,.133),vec3(.368,.443,.229),meadow);
    float local=1.-smoothstep(49.,159.,d);
    if(local>.0&&edge>2.86){
-       vec3 fineLawn=groundTex(meadowTexture,p,2.974).rgb;
-       float trim=.939+.061*sin((way.chain+.376)*.931);
-       float streak=noise(p*vec2(.68,.16));
-       vec3 grass=garden*trim*(.472+1.32*fineLawn.g+.112*streak);
-       garden=mix(garden,grass*lawnFibre,local*.92);
+       vec3 stock=groundTex(meadowTexture,p,2.974).rgb;
+       // The longer mower passes follow the alignment of the street.
+       // The edges get scalped and lose colour first, then show exposed
+       // earth and small pieces of stone along walls and foundations.
+       float damp=noise(p*.081+17.)*.392+meadow*.608;
+       float bent=noise(p*vec2(.68,.16));
+       float path=(way.chain+.376+.239*bent)*2.379;
+       float swath=smoothstep(-.486,.592,sin(path))*.081;
+       float contact=1.-wardContact(p);
+       float silt=0.;
+       float thread=0.;
+       vec3 soil=vec3(.351,.263,.163);
+       float fade=1.-smoothstep(15.,46.,d);
+       if(fade>0.){
+          vec4 pebbles=groundTex(gravel_road,p,2.533);
+          thread=pebbles.a-.378;
+          soil=mix(soil,pebbles.rgb*vec3(.864,.742,.588),.83);
+          silt=.537*thread+.255*(pebbles.g-.433);
+       }
+       float stress=noise(p*.617)-.5;
+       float straw=smoothstep(.578,.804,.819*damp+.236*bent+.297*stress+1.267*silt*fade+.182*grain);
+       float pallor=straw*(.69-.34*wet);
+       vec3 leaf=mix(vec3(.191,.281,.114),vec3(.373,.458,.217),damp);
+       leaf=mix(leaf,vec3(.526,.467,.246),pallor*(.744+.21*bent));
+       leaf*=.898+swath+.072*bent;
+       vec3 grass=leaf*(.457+1.426*stock.g+.117*bent);
+       grass*=lawnFibre;
+       float scar=smoothstep(.08,.298,contact+.064*grain+.11*stress+.139*(bent-.5)+.794*fade*silt);
+       float rim=smoothstep(.058,.293,contact+.124*(damp-.5)+.391*silt);
+       grass*=1.-rim*.094+.119*stress;
+       float stain=max(scar,.18*rim);
+       grass=mix(grass,soil*(.911+.836*silt-.316*wet),stain);
+       garden=mix(garden,grass,local*.949);
    }
    garden*=.89+.621*grain+.132*noise(p*.115);
    vec3 c=mix(base,garden,lift*yard);

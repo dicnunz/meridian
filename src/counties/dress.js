@@ -29,6 +29,7 @@ import { precut } from './sight.js'
 import { StreetBatch } from './streetBatch.js'
 import { suburbs } from './form.js'
 import { lots } from './lots.js'
+import { rear } from './serviceSide.js'
 import { facade } from './doors.js'
 const { floor } = Math
 export const tileWidth = ribbonTile
@@ -74,6 +75,7 @@ export function dressTile(i, j, a, b, detail, Builder = StreetBatch) {
   const B = new Builder(true),
     glass = detail ? new Batch() : null
   const plots = p ? parcels(p).get(a + 64 * b) : null
+  const village = p || (!edge && shops ? shops : null)
   function fit(plots, p) {
     for (const site of plots) {
       if (site.kind === 'granary') continue
@@ -81,6 +83,7 @@ export function dressTile(i, j, a, b, detail, Builder = StreetBatch) {
       else if (site.sector == null) fixture(B, site, detail)
       else {
         facade(B, site, p, detail)
+        rear(B, site, village, edge, detail)
         gate(B, site, p, detail)
         if (site.kind === 'shops') showcase(B, glass, site, !!detail)
         if (site.kind === 'shops' || site.kind === 'works')
