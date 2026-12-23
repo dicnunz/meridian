@@ -61,3 +61,14 @@ python3 tools/valley/print.py wake wakeMix launchCinema
 ```
 
 The validator chooses the launch trace using the recorded plan. It checks the actual moments of boarding, sitting down and operating the camera. It also measures the closest approach to a raised sail and rejects frame repetitions and camera jumps. The engine uses a fifth stereo pair in this take. The camera's world position and heading feed the listener through the movement out of the cockpit. The output files are `launchCinema/Launch.mp4` and `launchCinema/Launch.json` under `qa/works/tmp`.
+
+## Check the decoded films
+
+Keep the selected original PNG frames and the stereo prints until these checks finish. The script takes a full size print from the two commands above. It uses FFmpeg with zimg, Python 3.11, NumPy, Pillow and SciPy.
+
+```sh
+OPENBLAS_NUM_THREADS=1 python3 tools/valley/verifyPrint.py qa/works/tmp/cinema/Waterworks.mp4 masterMix
+OPENBLAS_NUM_THREADS=1 python3 tools/valley/verifyPrint.py qa/works/tmp/launchCinema/Launch.mp4 wakeMix
+```
+
+Compare each decoded stereo channel against the pre-encode waveform without shifting either. The best correlation should land at zero samples of delay. The picture check hashes a scaled luma copy of every decoded presentation frame. Each must be distinct. At each retained frame it reads back full resolution RGB, matches the source hash to the recorded frame and computes Rec. 709 luma error and mean bias. Keep the resulting `.decoded.json` with the film receipt.
