@@ -1400,7 +1400,7 @@ function makeGrid(n, min, levels, compact = false) {
  if(h>1.&&privatePage!=0)c=privateGround(c,p,h,d,grain,vergeDist,normal,ray);
  MillWay village=millSurvey(district,p,r);
  if(h>1.&&village.edge<46.)c=millPaving(c,village,p,d,length(fwidth(uvw)),grain,junctionTar,nearestStreet,grass_ground);
- if(atFair(p))c=fairSurface(p,c,grain,d,grass_ground);
+ if(village.green.z>.0&&h>1.)c=greenGround(c,village.green,p,grain,d,grass_ground);
  if(h>1.&&way.w>0.)c=boulevardGround(c,way,p,r,d,aa,junctionTar,grain,nearestStreet,grass_ground);
  if(h>1.&&districtFlag>.5)c=esplanade(c,district,r,p,d,dist,grain,way,grass_ground);
  vec2 aurora=p-vec2(-21653.647,29596.5);
@@ -1471,7 +1471,6 @@ function makeGrid(n, min, levels, compact = false) {
    }
  }
  if(village.edge<26.&&h>1.)c+=millGlow(village,d,grain);
- if(atFair(p))c+=fairSpill(p,d,grain);
  // A kerb lamp casts across boundaries between plots, towns and
  // farm roads. Count the actual pool once, even at a junction.
  if(day<.89&&streetLights.x>.5&&d<96.&&h>1.){

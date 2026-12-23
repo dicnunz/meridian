@@ -7,7 +7,6 @@ import { useAlignment, streets, builtUp } from './roads/state.js'
 import {bySiding,sidingLift} from './works/approach.js'
 import {pumpFoot,pumpReserve} from './works/yardstick.js'
 import { harbourFloor } from './cays/book.js'
-import { grounds } from './peach/bearings.js'
 import { clearSurvey, farmland } from './mill/plan.js'
 import { frontAt } from './counties/lots.js'
 import { resetPlans, nurseryClearance } from './counties/form.js'
@@ -360,7 +359,7 @@ function civicStrip(i, j, u, v, pad) {
 export function developed(x, z, pad = 0, roads = true) {
   if(roads && (ribbonClearance(x,z,pad)||ribbonPaving(x,z,pad)))return true
   if(pumpReserve(x,z,pad+1.8)||bySiding(x,z,pad+1.02))return true
-  if (grounds(x, z, pad) || setback(x, z, pad)) return true
+  if (setback(x, z, pad)) return true
   if (inBorough(x, z, pad)) return true
   if (Math.abs(z - aerodrome.z) < 28 + pad && onLawn(wrap(x), z, pad)) return true
   if (z > 49775 && southApron(x, z, pad)) return true
@@ -398,7 +397,7 @@ export function developed(x, z, pad = 0, roads = true) {
 }
 export function crop(x, z) {
   if(ribbonClearance(x,z,1.38))return false
-  if (grounds(x, z, 3.1) || farmland(x, z, 2.764)) return false
+  if (farmland(x, z, 2.764)) return false
   if (setback(x, z, 0.49, 2.19)) return false
   if (inBorough(x, z)) return false
   const i = Math.round((x - shift(z)) / X),

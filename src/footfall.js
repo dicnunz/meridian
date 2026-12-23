@@ -2,6 +2,7 @@ import {disturb,clearScatter} from './valley/grains.js'
 import {floor as footPlane} from './land.js'
 import {worksSole,hallFlags,displaceWater} from './works/tread.js'
 import { driveMaterial, ribbonPaving } from './ribbon/survey.js'
+import { villageSole } from './mill/sward.js'
 import { civicTread } from './downtown/promenade.js'
 import { canalEdge } from './cays/book.js'
 import { streetEdge } from './counties/form.js'
@@ -73,6 +74,8 @@ export function treadAt(p, x, z, tyre = false) {
   if(parking)return parking
   const delta = streetEdge(x, z)
   if (delta < 3.12) return delta < 0 ? 'road' : 'tile'
+  const green=villageSole(x,z)
+  if(green)return green
   if (rx < 420 && rz < 368) {
     const i = round((x - shift(z)) / X), j = round(z / Z)
     if (urban(i, j) && ((i & 63) !== 0 || j !== -16)) {

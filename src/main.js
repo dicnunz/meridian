@@ -9,7 +9,6 @@ import { quayCars } from './cays/avenues.js'
 import { inArcade } from './cays/voices.js'
 import { islands as lightShips } from './cays/display.js'
 import { frameQueue } from './frameQueue.js'
-import { countyFair } from './peach/exhibit.js'
 import { workingDogs } from './hounds/pack.js'
 import { localTraffic } from './counties/flow.js'
 import { paintLanding } from './parkway/landfalls.js'
@@ -213,7 +212,6 @@ async function init() {
     terminal = southTerminal(),
     rail = structure(),
     terraces = railTerraces(),
-    fair = countyFair(),
     islands = lightShips(),
     wheat = harvest()
   omitEmpty(scene, (U.skipEmpty = { value: true }), U)
@@ -607,7 +605,6 @@ async function init() {
       if (firstPerson) U.fieldGear.value.z = p.sheltered ? 1 : 0
       fieldwork(p, clock, fast)
       mill(p, clock, fast, p.weatherCode)
-      fair(p, clock)
       islands(p, clock)
       letterBox(p, clock)
       dry(p, clock, fast, U.storm.value)

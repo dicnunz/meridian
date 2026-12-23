@@ -1,6 +1,7 @@
 // The public walk runs behind an avenue of street trees. Its height
 // follows the cultivated slope. Put ladders, tree pits and street furniture
 // on the narrow strip between the walking lane and the gutter.
+import { greenRows } from './greenRows.js'
 import { hamlet, atLine, streetsOf, millEdge, sideAt } from './plan.js'
 import { X, Z, ground, rng, hash } from '../land.js'
 import { millBuilding } from './plots.js'
@@ -101,7 +102,10 @@ export function plantings(p) {
         forest.push([x, z, h, h > 10 ? 1 : r() < 0.394 ? 3 : 0])
       }
   }
-  const data = { stock, forest, lamps }
+  const streetTrees = forest.length,
+    streetItems = stock.length
+  const beds = greenRows(p, stock, forest, lamps, free)
+  const data = { stock, forest, lamps, beds, streetTrees, streetItems }
   cache.set(p, data)
   return data
 }

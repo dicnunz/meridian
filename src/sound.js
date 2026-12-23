@@ -1,8 +1,6 @@
 import { stepSound } from './motors/latch.js'
 import { chartSound, harbourSound } from './cays/estuary.js'
 let bySea
-import { fairEar, fairSound } from './peach/music.js'
-let atFair
 import { performanceAudio } from './nocturne/voices.js'
 let concertSound
 import { pitBells } from './parkway/club/bell.js'
@@ -365,7 +363,6 @@ export function ambience(time, weather, day, ear = p) {
   if (!audio.on) {
     if (p.pastime?.throwing) p.pastime.sounds.length = 0
     intake?.(ctx?.currentTime ?? 0, time, null, 0)
-    atFair?.(null, p)
     bySea?.(null, p)
     spouts?.(p, ctx?.currentTime ?? 0, null)
     p.resultBell = null
@@ -416,9 +413,6 @@ export function ambience(time, weather, day, ear = p) {
   timingBell?.(p, t)
   if (!winchNoise && p.aerostat) winchNoise = balloonAudio(ctx, master, noise, oscillator)
   if (winchNoise) winchNoise(p, t)
-  const heard = fairEar(p, ear)
-  if (!atFair && heard) atFair = fairSound(ctx, master)
-  atFair?.(heard, p, t)
   const concert = !p.pastime?.concert && nearStage(p, ear)
   if (concert && !jazzPlayer) jazzPlayer = gardenJazz(ctx, master)
   jazzPlayer?.(concert, time)

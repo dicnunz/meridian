@@ -1,5 +1,3 @@
-import { playthings } from './toys.js'
-import { presentHand } from './handler.js'
 import * as T from 'three'
 import { U, shader } from '../render.js'
 import { jointObject } from '../residents.js'
@@ -21,7 +19,6 @@ export function workingDogs() {
   const lines = leads(),
     shadow = pressure()
   const pool = []
-  let props
   const eye = U.eye.value
   let n = 0,
     fast = false,
@@ -63,18 +60,9 @@ export function workingDogs() {
     nearby = null
     limit = 14.61
     n = 0
-    const game = p.pastime?.fetch
     if (stroll) draw(stroll.d)
-    if (props) props.treat.visible = props.ball.visible = false
-    if (game) {
-      const body = draw(game.d)
-      const { ball, treat } = (props ??= playthings())
-      if (body) presentHand(game, body, game.arm, ball, treat)
-      if (ball.visible && game.free)
-        shadow.ball(ball.position, 0.0341, game.s.field(ball.position.x, ball.position.z))
-    }
     for (let s of paddocks) {
-      if (s === game?.s || s === stroll?.s) continue
+      if (s === stroll?.s) continue
       if (abs(eye.x - s.wait.x) > 85 || abs(eye.z - s.wait.z) > 85) continue
       draw(waiting(s.wait, p, t))
     }
@@ -84,7 +72,7 @@ export function workingDogs() {
       Object.defineProperty(p, 'canine', { writable: true, configurable: true, value: null })
     }
     p.canine = nearby
-    lawns(paddocks, eye, p, t, coarse, game?.d ?? stroll?.d ?? nearby)
+    lawns(paddocks, eye, p, t, coarse, stroll?.d ?? nearby)
     for (let i = n; i < pool.length; i++) pool[i].visible = false
     lines.finish()
     shadow.finish()

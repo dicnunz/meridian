@@ -1,5 +1,6 @@
 import { surfaceSampler } from './matGrass.js'
 import { bendStems } from './footfall.js'
+import { meadowAt } from './mill/sward.js'
 import { lawnAt } from './counties/woodlots.js'
 import { gardenStrip } from './streetGarden.js'
 import * as T from 'three'
@@ -139,7 +140,8 @@ function turfMaterial() {
 function roots(tx, tz) {
   const random = rng(Math.floor(hash(tx, tz, 17372) * 1e8))
   const sample = surfaceSampler(tx, tz)
-  const lot = lawnAt((tx + 0.5) * cellSize, (tz + 0.5) * cellSize)
+  const cx=(tx+.5)*cellSize,cz=(tz+.5)*cellSize
+  const lot = lawnAt(cx,cz) ?? meadowAt(cx,cz)
   const batch = []
   for (let k = 0; k < 258; k++) {
     const x = (tx + random()) * cellSize,

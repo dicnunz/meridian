@@ -1,4 +1,5 @@
 import { enterCourt } from './downtown/promenade.js'
+import { enterGreen } from './mill/meadows.js'
 import { apron } from './mill/plots.js'
 import { hamlet, registerMill } from './mill/plan.js'
 import { crests, shadowHeight } from './downtown/capitals.js'
@@ -28,6 +29,7 @@ export function surveyBlocks() {
         if (v) {
           registerMill(v, table, store)
           apron(v, table, store)
+          enterGreen(v, table, store)
         }
       }
       for (let slot = 0; slot < 64; slot++) {

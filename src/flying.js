@@ -1,5 +1,4 @@
 import { airway as channelFlight } from './cays/lots.js'
-import { common, wheel } from './peach/bearings.js'
 import { grainSite } from './mill/plots.js'
 import { villageOf } from './mill/plan.js'
 import { waterContact } from './contactTrail.js'
@@ -161,10 +160,6 @@ function openLevel(x, z) {
   if (hypot(x - aerodrome.x, z - aerodrome.z) < 34) return height + 56
   if (abs(z - 19 * Z + 91) < 91 && abs(x - harbourX) < 81) return 318
   if (abs(z - 3 * Z - 426) < 63 && abs(x - solsticeX) < 109) return 199
-  if (abs(z - common.z) < 177 && abs(x - common.x) < 197) {
-    const radius = hypot(x - common.x - wheel.x, z - common.z - wheel.z)
-    if (radius < 145) return height + 34 + 69 * (1 - smooth(56, 145, radius))
-  }
   if (abs(delta) < 397 && abs(dx) < 457 && urban(a, b)) {
     const t = max(abs(dx) / 432, abs(delta) / 398)
     return max(17, height + 31 + 204 * (1 - smooth(0.23, 1.084, t)))

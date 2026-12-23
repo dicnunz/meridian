@@ -1,15 +1,17 @@
-import { fairPaving } from '../peach/common.js'
+import { orchardPaint } from './orchardPaint.js'
 import { mainWidth, sideWidth, cutWidth } from './plan.js'
 
-// Exact distance in the drawing before the shear. A village only
-// needs nine more bytes of the address survey. Intersections on the
-// high street have a cutaway for the stopping places on each side.
+// Exact distance in the drawing before the shear. Slots 245 to 248
+// describe the village roads and mill yard. The next four each carry
+// two path entrances in the spare 24 bits of one address.
 export const millSurface = `
 const float villageRoad=${mainWidth},villageSide=${sideWidth},villageCut=${cutWidth};
 vec3 addressLine(ivec2 o,int slot){
    return floor(255.*texelFetch(towns,o+ivec2(slot,15),0).gba+.5);
 }
+${orchardPaint}
 struct MillWay{
+   vec4 green;
    float edge;
    float limit;
    float cross;
@@ -25,6 +27,7 @@ struct MillWay{
 MillWay millSurvey(vec2 cell,vec2 p,vec2 r){
     MillWay way;
     way.edge=1.e4;
+    way.green=vec4(.0);
     float z=abs(r.y);
     float across=abs(r.x);
     if(z>276.||across<67.||across>666.||abs(cell.y)>28.)return way;
@@ -62,6 +65,9 @@ MillWay millSurvey(vec2 cell,vec2 p,vec2 r){
     float fillet=max(min(minor,radial),3.143)-length(min(vec2(.0),vec2(minor,radial)-3.143));
     float straightFillet=max(min(principal,inner-villageCut),3.119)-length(min(vec2(.0),vec2(principal,inner-villageCut)-3.119));
     float edge=min(min(radial,minor),min(fillet,straightFillet));
+    if(edge>3.18&&depth>=108.&&t<.0&&abs(u)<w){
+      way.green=greenLane(base,u,z,edge,depth,drift,table.z-18.,part.y>=128.,r.y>.0);
+    }
     if(edge>46.)return way;
     float lengthwise=z;
     if(end.y>0.&&arc<36.){
@@ -94,7 +100,6 @@ MillWay millSurvey(vec2 cell,vec2 p,vec2 r){
 float millStripe(float x,float w,float aa){
    return 1.-smoothstep(w-.24*aa,w+.71*aa,abs(x));
 }
-${fairPaving}
 vec3 grainFloor(vec3 c,vec3 yard,vec2 p,float grain,float aa,float d){
     if(abs(yard.x)>21.||abs(yard.y)>19.212)return c;
     vec2 q=yard.xy;

@@ -34,3 +34,12 @@ The near borders include cupped flowers, open daisies and spotted tubular flower
 - `node tools/valley/roads/turf.js` checks the grass mask across buildings, pavements and approaches.
 - `node tools/valley/flowerCheck.js` compares 256 borders in the two mesh builders at large coordinates. It checks triangle area, UV continuity, sockets and the relative wind motion at each attachment.
 - `tools/valley/flowerRig.js` substitutes one surveyed plot for development comparisons in an open browser. Rebuild the game and verify it without substitutions before releasing.
+
+## Village commons
+
+The routes run through empty spaces in the existing village plan. A gap in one row of shops need not be aligned with one in the next. Measure the walls, existing street trees and furniture on both sides before drawing the path. Store both offsets to the nearest eighth of a metre. Compute the curves in road coordinates with the shear of the return street. Use the perpendicular distance for the gravel, the grass cut, walking surfaces and planting. The foot traffic shares the centreline, then swings round at the ends to join the pavement.
+
+1. Run `node tools/valley/roads/through.js` to survey. Reject a change to the checked-in layout unless deliberate. The route map is independent of the trees and flowers along the path itself, so improving the garden does not change the survey. The `--save` option explicitly regenerates the table.
+2. Run `node tools/valley/roads/walkGreens.js --tiles`. Test the full route including each street approach against the actual geometry of potential obstructions, along with ground, footwear and vegetation. Save the points of view for browser testing.
+3. Run `node tools/valley/roads/throughWalkers.js`. Test both directions of each pedestrian circuit, pace and turn continuity and position on the path.
+4. In the WebGL2 studio run `{"audit":"greenWalk","key":14688,"frozen":true}` and repeat with key 14690. The horizon and position come from moving the player with the normal walking and running controls. The audit does not set a target display rate.

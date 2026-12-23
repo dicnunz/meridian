@@ -309,7 +309,7 @@ void main(){
        vec3 road=vec3(d<154.?groundTex(asphalt_02,p,6.).r*.81+.064:.332);
        c=millPaving(c,village,p,d,length(fwidth(uvw)),grain,road,nearby,grass_ground);
    }
-   if(atFair(p))c=fairSurface(p,c,grain,d,grass_ground);
+   if(village.green.z>.0&&h>1.)c=greenGround(c,village.green,p,grain,d,grass_ground);
    c=bellMouth(c,vec3(tar)*(1.-.12*storm),p,r,d,aa,grain);
    if((city>.0||privatePage!=0||vergeDist<9.3||way.w>0.||village.edge<9.)&&d<73.&&autoCount>0)c*=roadContact(vPos);
    c*=tractorAO(p)*wardContact(p);
@@ -319,7 +319,6 @@ void main(){
    if(day<.72){
      extra+=frontYard(p,r,c,d);
      if(village.edge<26.&&h>1.)extra+=millGlow(village,d,grain);
-     if(atFair(p))extra+=fairSpill(p,d,grain);
      if(privatePage!=0||vergeDist<19.||way.w>0.||village.edge<17.)extra+=passingLights(vPos)*.77;
      if(abs(p.y)>49840.&&h>1.)extra+=kerbSpill(d,smoothstep(.55,.891,storm))*(.34+.765*c);
      if(way.w>0.&&h>1.)extra+=pavementSpill(way,p,d,grain,c);

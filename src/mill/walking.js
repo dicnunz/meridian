@@ -2,11 +2,13 @@
 // curved pavement *after* the shear. Opposing streams on each block
 // then keep their footing all the way round the garden.
 import { hamlet, sideWidth, cutWidth } from './plan.js'
+import { curve } from './course.js'
+import { meadows } from './meadows.js'
 import { X, Z, hash, rng } from '../land.js'
 const { abs, max, min, ceil, floor, hypot, sin, cos, atan2, PI } = Math
 
 const stop = new WeakMap()
-function layout(p, band, left, right, track) {
+function layout(p, band, left, right, track, green, west) {
   // Leave a little over a metre between a shoulder and the trunks.
   const walking = 2.462 + track
   const back = sideWidth + walking
@@ -46,12 +48,52 @@ function layout(p, band, left, right, track) {
       at(cx + r * cos(t), cy + r * sin(t), -sin(t), cos(t))
     }
   }
-  corner(a + turn, k + turn, turn, 2)
-  corner(b - turn, k + turn, turn, 3)
-  corner(b - rr, h - rr, rr, 0)
-  corner(a + rl, h - rl, rl, 1)
-  at(a, k + turn, 0, -1)
+  // One direction takes the long way around. The other divides
+  // between the two halves, meeting on the green in separate lanes.
+  // Arc into the path while still on the paved walk.
+  if (green) {
+    const edge = west ? -0.432 : 0.432
+    const R = 1.379
+    const from = k + R,
+      to = h - R
+    const start = green.a + edge * hypot(1, slope)
+    const finish = green.b + edge * hypot(1, slope)
+    const walk = (direction) => {
+      const n = ceil((to - from) / 0.697)
+      const atV = (v) => {
+        const t = curve(green, green.a, green.b, v)
+        return t.u + edge / t.scale
+      }
+      for (let j = 1; j < n; j++) {
+        const v = from + ((to - from) * (direction > 0 ? j : n - j)) / n
+        const delta = (atV(v + 0.081) - atV(v - 0.081)) / 0.162
+        at(atV(v), v, direction * delta, direction)
+      }
+    }
+    if (west) {
+      corner(a + turn, k + turn, turn, 2)
+      corner(start - R, k + R, R, 3)
+      walk(1)
+      corner(finish - R, h - R, R, 0)
+      corner(a + rl, h - rl, rl, 1)
+      at(a, k + turn, 0, -1)
+    } else {
+      corner(start + R, k + R, R, 2)
+      corner(b - turn, k + turn, turn, 3)
+      corner(b - rr, h - rr, rr, 0)
+      corner(finish + R, h - R, R, 1)
+      walk(-1)
+      at(start, k + R, 0, -1)
+    }
+  } else {
+    corner(a + turn, k + turn, turn, 2)
+    corner(b - turn, k + turn, turn, 3)
+    corner(b - rr, h - rr, rr, 0)
+    corner(a + rl, h - rl, rl, 1)
+    at(a, k + turn, 0, -1)
+  }
   return {
+    green: green?.key,
     vertices: new Float64Array(vertices),
     length,
     dir: track > 0 ? 1 : -1,
@@ -71,26 +113,31 @@ export function sidewalks(plan, from, bags) {
     const n = band.cut ? 2 : 1
     for (let j = 0; j < n; j++)
       for (let track of [-0.427, 0.427]) {
-        const row = layout(plan, band, j === 0, j === n - 1, track)
-        const space = 32.53 + 9.18 * (1 - plan.grain) + 13.14 * r()
-        const count = max(2, floor(row.length / space))
-        const hop = row.length / count
-        const seed = r() * hop
-        const group = []
-        for (let k = 0; k < count; k++) {
-          const actor = next++
-          group.push({
-            actor,
-            start: seed + hop * (k + (r() - 0.5) * 0.61),
-            role: floor(hash(actor, 8317) * 24),
-            prop: bags[floor(bags.length * hash(actor, 7112))],
-            range: hash(actor, 2191),
-            early: 29.7 * hash(actor, 422),
-          })
+        const q = meadows(plan)[(band.side > 0 ? 2 : 0) + j]
+        const path = q && track < 0 === (q.s % 2 === 0) ? q : undefined
+        const countPaths = path ? 2 : 1
+        for (let index = 0; index < countPaths; index++) {
+          const row = layout(plan, band, j === 0, j === n - 1, track, path, index === 0)
+          const space = (32.53 + 9.18 * (1 - plan.grain) + 13.14 * r()) * (path ? 1.144 : 1)
+          const count = max(2, floor(row.length / space))
+          const hop = row.length / count
+          const seed = r() * hop
+          const group = []
+          for (let k = 0; k < count; k++) {
+            const actor = next++
+            group.push({
+              actor,
+              start: seed + hop * (k + (r() - 0.5) * 0.61),
+              role: floor(hash(actor, 8317) * 24),
+              prop: bags[floor(bags.length * hash(actor, 7112))],
+              range: hash(actor, 2191),
+              early: 29.7 * hash(actor, 422),
+            })
+          }
+          row.group = group
+          row.pace = 1.089 + r() * 0.307
+          rows.push(row)
         }
-        row.group = group
-        row.pace = 1.089 + r() * 0.307
-        rows.push(row)
       }
   }
   const data = { rows, count: next - from }

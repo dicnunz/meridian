@@ -9,7 +9,6 @@ import { enamel } from './valley/people/speech.js'
 import { upperLight } from './valley/people/field.js'
 import { portraitLight, portraitPass } from './portraitLight.js'
 import { arcadeLight } from './cays/crosshall.js'
-import { common as peach, tent } from './peach/bearings.js'
 import { shadowBounds } from './cluster.js'
 import { leadHand } from './hounds/grip.js'
 import { heelStrike } from './borough/footways/ears.js'
@@ -358,34 +357,6 @@ export function articulated() {
         colour+=c*vec3(.071,.064,.057)*front*mix(.319,.644,day);
       }
       vec3 local=vPos+eye;
-      if(abs(local.z-(${peach.z}.))<53.&&abs(local.x-(${peach.x}))<76.){
-        vec3 fair=local-vec3(${peach.x},110.,${peach.z}.);
-        float dance=length(fair.xz-vec2(21.345,3.49));
-        float booth=abs(abs(fair.x+14.)-8.34);
-        float road=1.-smoothstep(32.,39.,abs(fair.z-9.));
-        float lantern=exp(-.057*booth*booth)*road;
-        float crown=1.-smoothstep(7.,16.,dance);
-        float venue=max(lantern,crown);
-        float wash=mix(.318,.817,venue)+.145*max(.0,n.y);
-        vec3 warm=vec3(1.091,.762,.456);
-        vec3 cool=vec3(.341,.548,.839);
-        vec3 litSide=normalize(vec3(-sign(fair.x+14.),.371,.217));
-        float fill=.5+.5*dot(n,litSide);
-        float edge=pow(1.-clamp(dot(n,view),.0,1.),2.);
-        vec3 spill=c*mix(cool,warm,.415+.532*fill);
-        float dark=1.-smoothstep(.091,.782,day);
-        colour+=wash*(.167+.942*dark)*spill;
-        colour+=vec3(1.,.767,.496)*(.107*edge+.019*fill)*dark;
-        vec3 pit=fair-vec3(${tent.x},.411,${tent.z});
-        if(dot(pit.xz,pit.xz)<158.){
-           float actor=smoothstep(2.46,4.06,pit.y);
-           vec3 amber=vec3(1.,.758,.431)*max(.0,dot(n,normalize(vec3(.728,.358,-.661))));
-           vec3 white=vec3(.419,.539,1.)*max(.0,dot(n,normalize(vec3(-.881,.527,.737))));
-           float stage=.474+.427*actor;
-           vec3 spot=(amber+white)*(.912+actor*.532);
-           colour=colour*.292+c*(spot*stage+vec3(.643,.469,.593)*(.357+.472*actor))+.039*edge;
-        }
-      }
       vec3 shop=local-(local.x<0.?vec3(-22052.495,24.114,29670.9):vec3(38278.838,27.959,4670.9));
       if(abs(shop.x)<9.45&&abs(shop.z)<5.49&&abs(shop.y)<5.23){
         vec3 lamp=normalize(vec3(-.217,.625,.407));
@@ -844,7 +815,7 @@ export function residents(forms = new Map()) {
   let index = 0
   function place(p, x, z, seconds, number, angle, speed = 1.25, pose) {
     const id = mod(number, 24)
-    const listener = pose?.coach || pose?.fair || pose?.cays ? U.eye.value : p
+    const listener = pose?.coach || pose?.cays ? U.eye.value : p
     const elevated = pose?.aboard === 'tram' || pose?.terminal
     let dx = (x - listener.x) * (elevated ? (15000 - listener.y) / 15000 : 1),
       dz = z - listener.z

@@ -4,6 +4,7 @@
 // agricultural boundaries and tyre noise use the same chart.
 import { X, Z, C, hash, rng, shift, ground, urban, woods } from '../land.js'
 import { streets, charter } from '../roads/state.js'
+import { zone } from './meadows.js'
 import { woodlot } from '../wild.js'
 const { min, max, abs, sqrt, round, floor, sin, cos, PI } = Math
 const mem = new Map()
@@ -162,7 +163,7 @@ export function farmland(x, z, pad = 0) {
   const plan = villageOf(x, z, pad)
   if (!plan) return false
   // The roadside plots include a garden behind the back door.
-  return millEdge(plan, x, z) < 38 + pad
+  return millEdge(plan, x, z) < 38 + pad || !!zone(plan, x, z)
 }
 const streetBook = new WeakMap()
 export function streetsOf(plan) {

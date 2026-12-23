@@ -3,7 +3,9 @@
 import { X, Z, shift } from '../land.js'
 import { start, landAt, p, mode, blocked, submerge } from '../motion.js'
 import { pin as portAurora } from '../cays/book.js'
-import { landmark as countyFair } from '../peach/bearings.js'
+import { hamlet } from '../mill/plan.js'
+import { meadows } from '../mill/meadows.js'
+import { curve } from '../mill/course.js'
 import { highWalks } from '../downtown/atlas.js'
 import { bell as station, exchange } from '../bell/survey.js'
 import { trailhead } from '../alder.js'
@@ -79,6 +81,22 @@ export const places = [
   swimSite,
   { name: 'Laurel Lane', kind: 'Houses', x: 62.826, z: -24907.063, yaw: Math.PI * 0.5, pitch: 0.053 },
 ]
+// Preserve the original pin index after the rides left the common.
+// The bookmark opens on the public path, clear of the planted rows.
+function peachOaks() {
+  const plan = hamlet(-7, -8)
+  const q = plan && meadows(plan)[0]
+  const pt = q ? curve(q, q.a, q.b, q.garden.h * 0.36) : { x: -10637.35, z: -12551.18, slope: 0 }
+  return {
+    name: 'Peach Oaks',
+    kind: 'Village green',
+    x: pt.x,
+    z: pt.z,
+    yaw: Math.atan(pt.slope),
+    pitch: -0.061,
+    hour: 16.35,
+  }
+}
 export function preparePlaces() {
   if (!places.some((q) => q.plot))
     places.push(
@@ -91,7 +109,7 @@ export function preparePlaces() {
       balloonPin,
       exchange,
       ...highWalks(),
-      countyFair(),
+      peachOaks(),
       portAurora(),
     )
 }

@@ -5,7 +5,6 @@ import { ribbonClearance, ribbonPaving } from './ribbon/survey.js'
 import { fieldHedges, coppice, approachWood } from './valley/belt.js'
 import { harbourTrees } from './cays/lots.js'
 import { closeField } from './awns.js'
-import { orchard as commonOrchard } from './peach/orchard.js'
 import { wardTrees, safeOrchard } from './counties/boulevard.js'
 import { setback } from './parkway/rightOfWay.js'
 import { farBranch, farCrown, farLight, treeRange } from './overstory.js'
@@ -312,7 +311,6 @@ export function vegetation() {
         flank(i, j, x, z, s, add)
       }
       wardTrees(x, z, s, add)
-      commonOrchard(x, z, s, (x,z,w,t)=>add(x,z,w,t,true,undefined,false,false))
       harbourTrees(x, z, s, add)
       fieldHedges(x, z, s, add)
       coppice(x, z, s, add)
