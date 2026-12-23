@@ -1,5 +1,6 @@
 // Pure cloud-volume views. Keep the actual ray march, wind, light and eye,
 // but use an unobstructed hemisphere to diagnose field seams and scattering.
+import {cells} from '../../src/valley/cells.js'
 import {lab} from './harness.js'
 import {volumePass} from '../../src/cumulus.js'
 import {skyLight} from '../../src/skyLight.js'
@@ -35,11 +36,19 @@ const cases=test.filter(([name])=>filter==='*'||filter.split(',').includes(name)
  return {name,eye,sun:sun.map(x=>x/m),clock,day:smooth(-.24,.29,elev),gold:1-smooth(0,.99,elev),storm,
   view:new Matrix3().setFromMatrix4(R).elements}
 })
+// Reference keeps the same material and lighting at the selected
+// quality, increasing *only* the integration budget for each interval.
+const volume = process.env.AIR_REFERENCE ? volumePass
+ .replace('i<56;i++','i<184;i++')
+ .replace('mix(23.,13.,far)*strata','mix(156.,128.,far)')
+ .replace('8.,56.);','110.,184.);') : volumePass
+if(process.env.AIR_REFERENCE&&(!volume.includes('i<184;i++')||!volume.includes('110.,184.);')||!volume.includes('156.,128.,far')))
+ throw Error('cloud integration changed, update the reference')
 const shader=`
 uniform bool compactDepth;
 float decodeZ(float x){return 100000.+x;}
-${volumePass.replace(/void main\(\)\{/,'void clouds(){').replace(/\bgl_FragColor\b/g,'cloudValue').replace('void clouds(){','vec4 cloudValue; void clouds(){')}
-${volumePass.includes('vec3 air(vec3 ray)')?'':skyLight}
+${volume.replace(/void main\(\)\{/,'void clouds(){').replace(/\bgl_FragColor\b/g,'cloudValue').replace('void clouds(){','vec4 cloudValue; void clouds(){')}
+${volume.includes('vec3 air(vec3 ray)')?'':skyLight}
 void main(){
  vec3 ray=viewToWorld*normalize(vec3((st*2.-1.)*tanHalf,-1.));
  vec3 skyColor=air(ray);
@@ -52,6 +61,7 @@ void main(){
 mkdirSync(out,{recursive:true})
 const source='data:image/png;base64,'+readFileSync(png).toString('base64')
 await lab(async page=>{
+ await page.addScriptTag({content:'window.thermal='+cells.toString()})
  await page.evaluate(async ({source,shader})=>{
   const {gl,activate}=lab
   const u=activate(shader)
@@ -62,7 +72,7 @@ await lab(async page=>{
   cv.width=im.width;cv.height=im.height
   const ct=cv.getContext('2d')
   ct.drawImage(im,0,0)
-  const data=ct.getImageData(0,0,im.width,im.height).data
+  const data=thermal(ct.getImageData(0,0,im.width,im.height).data)
   gl.activeTexture(gl.TEXTURE0)
   gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
   gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,1,1,0,gl.RED,gl.UNSIGNED_BYTE,new Uint8Array([0]))

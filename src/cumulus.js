@@ -69,9 +69,13 @@ void integrate(inout vec4 cloud,vec3 o,vec3 dir,vec3 light,vec2 interval,
   if(lengthOf<=0.||cloud.a>.99)return;
   float start=interval.x;
   float far=smoothstep(3250.,22500.,start);
-  int count=int(mix(23.,13.,far)*strata);
-  count=clamp(count+int(min(8.,lengthOf*.0012)),8,56);
-  float dt=lengthOf/float(count);
+  // A tangent can cross kilometres of cloud. Spend more taps on its
+  // visible front edge. Fractional counts keep all the other distances
+  // continuous as the ray tips and the last sample appears or recedes.
+  float steps=clamp(mix(23.,13.,far)*strata+min(8.,lengthOf*.0012),8.,56.);
+  int count=int(ceil(steps));
+  float dt=lengthOf/steps;
+  float concentration=(.357+.452*smoothstep(2600.,14850.,lengthOf))*(1.-.812*far);
   ${diffusion}
     // Lamp light picks out the undersides of clouds. The volume uses
     // a co-rotating wind frame. Undo its drift to leave the light over
@@ -124,7 +128,7 @@ void main(){
   seed+=dot(seed,seed.yzx+19.19);
   float scramble=fract((seed.x+seed.y)*seed.z);
   float rank=fract(52.982*fract(dot(cell,vec2(.06711,.005837))));
-  float jitter=fract(rank+.33*scramble);
+  float jitter=fract(rank+.038*scramble);
   vec4 cloud=backscatter(ray,o,dir,end);
   cloud+=(1.-cloud.a)*rainBanks(o,dir,end,phase,jitter,max(weather,.621*rainAir.w));
   cloud+=(1.-cloud.a)*underCloud(o,dir,light,end,phase,weather,jitter);

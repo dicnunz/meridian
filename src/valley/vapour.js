@@ -8,49 +8,59 @@ float shape(vec3 q,float h,float weather,bool coarse){
  if(h<=0.||h>=1.)return 0.;
  vec3 zone=parcel(q*vec3(.000035,.000035,.000039));
  vec3 mid=parcel(q*.000126+.348);
- // Banks collect in broad valleys of humidity. Their common condensation
- // level is nearly flat while the top is free to grow into sunlit towers.
- float base=clamp(.094+.079*(zone.r-.5)+.044*(mid.b-.5)+.027*weather,.017,.178);
+ float energy=smoothstep(.262,.813,.619*zone.g+.381*mid.b);
+ float seed=(zone.b-.5)*.196+(mid.g-.503)*.246;
+ float base=clamp(.138-.087*(zone.r-.5)+seed+.084*weather,.018,.363);
  if(weather>.001){
    float relief=parcel(q*.000286+vec3(.142,.613,.091)).b;
    base+=weather*smoothstep(.001,.257,weather)*(.277*(.64-zone.g)+.212*(.514-mid.b)+.177*(.579-relief));
    base=clamp(base,.007,.394);
  }
- float energy=smoothstep(.273,.807,.61*zone.g+.39*mid.b);
- float top=min(.998,.554+.448*energy+.166*weather);
- float shoulder=smoothstep(base,base+.083,h)*(1.-smoothstep(.286,top,h));
+ float top=min(.998,.521+.478*energy+.161*weather);
  float coverage=.428*zone.r+.452*mid.r+.120*mid.g+.106*(zone.b-.5);
- float amount=coverage-.578+.161*weather-.412*(1.-shoulder);
- if(amount<-.197)return .0;
- vec3 drift=vec3(.13,.35,.001*clock);
- vec3 curl=parcel(q*.000423+drift);
- // Recesses below and cauliflower lobes above. The larger cells warp the
- // next octave so each cap has its own crest and wisps at the edges.
- float rise=smoothstep(.14,.48,h);
- float large=mix(.65*curl.r+.35*curl.b,.32*curl.r+.68*curl.g,rise);
- amount+=.227*(large-.5);
- if(amount<-.111)return .0;
+ float amount=coverage-.573+.166*weather;
+ float convection=smoothstep(.207,.811,mid.r+.166*(zone.g-.414));
+ if(amount<-.192||h<base-.098||h>top+.071)return .0;
+ // A plume leans further with height. Broad cells from the moisture
+ // field disturb its upper surface, avoiding a straight noise column.
+ vec3 plume=q*.000356+vec3(.13,.35,.001*clock);
+ plume+=vec3(.041,.026,.049)*h*h+.051*(mid.bgr-.5);
+ vec4 curl=textureLod(cloudNoise,plume,.0);
+ float humid=.522*curl.r+.318*curl.g+.16*curl.b;
+ float floorBump=.109*(curl.g-.5)+.039*(curl.a-.649);
+ float height=h+floorBump;
+ float shoulder=smoothstep(base-.034,base+.073,height)*(1.-smoothstep(.277,top,height));
+ float past=smoothstep(.138,.477,height);
+ float crest=.64*humid+.36*curl.g;
+ float lift=mix(.72*curl.r+.28*curl.b,crest,past);
+ amount+=.218*(lift-.5)+.153*(curl.a-.61);
+ amount-=.461*(1.-shoulder);
+ // Shallow cumulus has a dark coherent underside. Convection opens
+ // the sides of a more developed tower to light.
+ amount+=.041*shoulder*(convection*2.14-.591);
+ if(amount<-.129)return .0;
  if(!coarse){
    vec3 folded=(curl.bgr-.5)*vec3(.059,.061,.074);
-   vec3 small=parcel(q*.00137+folded+vec3(.311,.0,.812));
-   amount+=.112*(mix(1.-small.g,small.g,rise)-.5)+.067*(small.r-.516);
-   if(strata>.812&&amount<.104){
-     vec3 wisps=parcel(q*.0034+.095*(small.bgr-.5));
-     amount+=.044*(wisps.b-.48)+.038*(wisps.g-.54);
+   vec4 small=textureLod(cloudNoise,q*.00118+folded+vec3(.311,.0,.812),.0);
+   float body=mix(.615*(1.-small.g)+.385*small.r,small.g,past);
+   amount+=.068*(body-.5)+.077*(small.a-.685);
+   if(strata>.791&&amount<.119){
+     vec4 veil=textureLod(cloudNoise,q*.0031+.089*(small.bgr-.5),.0);
+     amount+=.04*(veil.b-.539)+.031*(veil.a-.661);
    }
  }
- float bank=clamp(amount*5.12+.211,.0,1.);
- return shoulder*bank*bank*(2.04-bank);
+ float bank=clamp(amount*5.41+.213,.0,1.);
+ return shoulder*bank*bank*(2.08-bank);
 }
 // A narrow unscattered lobe and a broad multiple-scattering lobe. The
 // light path lengths grow exponentially to include the next cloud bank
 // without paying for a full second march for every view sample.
-float sunPath(vec3 p,vec3 l,float w){
- vec3 a=p+l*76.,b=p+l*243.,c=p+l*643.;
- float tau=shape(a,heightOf(a),w,true)*1.219;
- tau+=shape(b,heightOf(b),w,true)*1.942;
- tau+=shape(c,heightOf(c),w,true)*2.384;
- return .771*exp(-tau)+.229*exp(-.214*tau);
+vec2 sunPath(vec3 p,vec3 l,float w){
+ vec3 a=p+l*67.,b=p+l*226.,c=p+l*613.;
+ float nearVapour=shape(a,heightOf(a),w,true);
+ float rim=shape(b,heightOf(b),w,true),cap=shape(c,heightOf(c),w,true);
+ float tau=1.232*nearVapour+1.883*rim+2.619*cap;
+ return vec2(exp(-1.418*tau),exp(-.311*tau));
 }
 `
 export const diffusion = `
@@ -58,34 +68,45 @@ export const diffusion = `
  // the glass, surface and aerial perspective shaders. A shaded underside
  // gets a blue sky term and a weak bounce from the fields below.
  vec3 incident=mix(vec3(1.06,1.026,.961),vec3(1.315,.659,.332),gold*gold);
- vec3 skyReturn=vec3(.385,.501,.684)*(.65+.42*sun.y);
- vec3 groundReturn=vec3(.088,.079,.066)*(.72+.28*sun.y);
+ vec3 skyReturn=vec3(.321,.479,.722)*(.669+.353*sun.y);
+ vec3 groundReturn=vec3(.068,.066,.064)*(.72+.28*sun.y);
  vec3 rainTint=mix(vec3(1.),vec3(.79,.858,.975),weather*.619);
  float forwardScatter=.14+.68*scatter;
  float low=1.-smoothstep(.1,.54,sun.y);
  float strike=1.018-.431*weather+.08*low;
  for(int i=0;i<56;i++){
    if(i>=count||cloud.a>.9895)break;
-   float sub=fract(jitter+float(i)*.61803399);
-   float dist=start+(float(i)+.306+.388*sub)*dt;
+   // Warp u into u + k(u²-u). Integrate the exact finite width (also
+   // for the final partial slab), using one phase for the entire ray.
+   float sampleWidth=min(1.,steps-float(i));
+   float x=float(i)/steps,y=min(1.,(float(i)+1.)/steps);
+   float span=sampleWidth*(1.+concentration*(x+y-1.));
+   float dist=start+(float(i)*(1.-concentration*(1.-x))+span*jitter)*dt;
    vec3 q=o+dir*dist;
    float h=heightOf(q);
    float rho=shape(q,h,weather,false);
    if(rho<.0017)continue;
-   float depth=rho*dt*.00609;
+   float depth=rho*dt*(.00679*span);
    float a=(1.-exp(-depth))*(1.-smoothstep(23400.,extent,dist));
-   float transmittance=sunPath(q,light,weather);
-   float elevation=smoothstep(.01,.801,h);
-   float powder=1.-exp(-4.1*rho);
-   float rim=transmittance*(1.-.916*rho)*(.503+.627*powder);
-   float fill=(.098+.59*elevation)*(1.-.34*rho);
-   float direct=(.726+.36*powder)*transmittance+.079*sqrt(transmittance);
-   float haze=smoothstep(3500.,12500.,dist);
-   direct*=1.+.188*powder*(1.-haze);
-   vec3 indirect=skyReturn*fill+groundReturn*(1.-.68*elevation);
+   vec2 transport=sunPath(q,light,weather);
+   float depthFade=smoothstep(2730.,12500.,dist);
+   float transmittance=.789*transport.x+.211*transport.y;
+   float elevation=smoothstep(.013,.731,h);
+   float powder=1.-exp(-4.313*rho);
+   float clear=1.-smoothstep(.013,.934,rho);
+   float rim=transport.x*clear*(.62+.641*powder);
+   // The body of a cloud sees light from the whole upper hemisphere.
+   // Keep a cool skylight in warm late light. Let the soft return of
+   // the nearby bank fall away before the line of bright forward rays.
+   float fill=(.083+.456*elevation)*(1.-.413*rho);
+   fill+=.102*transport.y*(.386+.614*elevation);
+   float first=transport.x*(.672+.462*powder);
+   float second=transport.y*(.206+.029*clear);
+   float direct=(first+second)*(1.+.102*powder*(1.-depthFade));
+   vec3 indirect=skyReturn*fill+groundReturn*(1.-.768*elevation);
    vec3 linearLight=indirect+incident*(strike*direct+forwardScatter*rim);
    vec3 color=sqrt(max(vec3(.0),linearLight));
-   color*=1.-weather*.31;
+   color*=1.-weather*.243;
    color*=rainTint;
    color=mix(vec3(.048,.071,.142)*(.76+.39*elevation+.287*transmittance),color,day);
 `
