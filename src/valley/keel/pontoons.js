@@ -50,7 +50,7 @@ export function boardAt(p, d) {
 export function landingPoint(d) {
   return { ...pontoon(d, alongside - 0.385, -1.851), yaw: d.yaw - Math.PI / 2, pitch: -0.38, name: d.name }
 }
-export function dockBoxes(x, z, r, visit) {
+export function dockBoxes(x, z, r, visit, lens = false) {
   for (const d of piers) {
     const a = x - d.x,
       b = z - d.z
@@ -58,7 +58,7 @@ export function dockBoxes(x, z, r, visit) {
     const s = a * d.u + b * d.v,
       h = b * d.u - a * d.v
     if (s > -0.69 - r && s < 58.16 + r && abs(h) < 2.83 + r)
-      visit(28.75 * d.u - a, 28.75 * d.v - b, d.u, d.v, 29.326, 2.742)
+      visit(28.75 * d.u - a, 28.75 * d.v - b, d.u, d.v, 29.326, 2.742, 2.197)
     // Project each fender separately. Treating the whole wharf as
     // that wide would bounce a boat off empty space between them.
     if (abs(h - pneumatic.edge) < r + 0.19) {
@@ -71,12 +71,26 @@ export function dockBoxes(x, z, r, visit) {
             d.v,
             pneumatic.radius,
             pneumatic.radius,
+            1.287,
           )
     }
     if (abs(s - 34) < 1.936 + r && abs(h) < 26.14 + r)
-      visit(34 * d.u - a, 34 * d.v - b, d.u, d.v, 1.831, 26.049)
+      visit(34 * d.u - a, 34 * d.v - b, d.u, d.v, 1.831, 26.049, 1.932)
     if (abs(s - 40.33) < 5.12 + r && abs(h - 25.217) < 1.219 + r)
-      visit(40.33 * d.u - 25.332 * d.v - a, 40.33 * d.v + 25.332 * d.u - b, d.u, d.v, 4.851, 1.043)
+      visit(40.33 * d.u - 25.332 * d.v - a, 40.33 * d.v + 25.332 * d.u - b, d.u, d.v, 4.851, 1.043, 2.231)
+    if (lens) {
+      // The quay is low timber, with a few isolated tall fittings.
+      // A raised eye can see over the timber between the lamps.
+      const post = (u, v, du, dv, top) => {
+        if (abs(s - u) < r + du && abs(h - v) < r + dv)
+          visit(u * d.u - v * d.v - a, u * d.v + v * d.u - b, d.u, d.v, du, dv, top)
+      }
+      post(5, 0, 0.391, 2.671, 4.959)
+      for (let j = 2; j <= 47; j += 15) if (abs(j - 34) >= 3.8) post(j, 2.46, 0.264, 0.264, 4.79)
+      post(34.12, 25.935, 0.763, 0.231, 3.628)
+      post(32.59, 25.81, 0.208, 0.209, 6.94)
+      post(33.18, 27.51, 0.841, 1.704, 6.53)
+    }
   }
 }
 export function pierObjects(x, y, z, r = 0.29, moored = true) {

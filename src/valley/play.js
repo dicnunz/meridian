@@ -4,6 +4,7 @@ import { analog, clearSticks, radial } from '../controller.js'
 import { audio, toggle, holdAudio, snapSwitch } from '../sound.js'
 import { pointScope } from '../scope.js'
 import { facing } from './passages.js'
+import { otherSide } from './keel/lookout.js'
 import { lower } from './stride.js'
 import { canHike, faceTrail } from '../hiking.js'
 
@@ -118,10 +119,7 @@ function changeView() {
   if (canHike(p)) return lower(p, p.hiker ?? faceTrail(p))
   if(p.slip)return
   if(p.mode==='boat'&&p.boat){
-    p.boat.view=!p.boat.view
-    p.yaw=p.heading
-    p.pitch=p.boat.view?-.246:-.124
-    p.zoom=1
+    otherSide(p,matchMedia('(prefers-reduced-motion: reduce)').matches)
     return
   }
   if (p.mode === 'tractor') {

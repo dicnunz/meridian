@@ -90,15 +90,17 @@ export function wheelPose(matrices, steer, gas, left = 1, right = 1) {
 }
 // Keep the camera on the water side of a causeway's concrete deck.
 // The arc blends down on the approach, so it never cuts up through it.
-export function followSkiff(p, aspect = 1.6, fov = 65) {
+export function followSkiff(p, aspect = 1.6, fov = 65, yaw = p.yaw, pitch = p.pitch) {
   const scale = clamp(0.64 / Math.tan((fov * Math.PI) / 360), 0.824, 1.84) * clamp(1.39 / aspect, 1, 2.087)
-  const a = clamp(p.pitch, -1.29, 0.178)
+  const a = clamp(pitch, -1.29, 0.178)
   const length = scale * (8.78 + 0.052 * Math.abs(p.v))
   const radius = length * Math.cos(a),
     y = 0.949 + p.bob
-  const ux = -Math.sin(p.yaw),
-    uz = Math.cos(p.yaw)
-  let range = clearArm(p.x, p.z, ux, uz, radius)
+  const ux = -Math.sin(yaw),
+    uz = Math.cos(yaw)
+  // Conservative slope of the ray from the steering position to the
+  // end stop. A shorter arm only increases its clearance above timber.
+  let range = clearArm(p.x, p.z, ux, uz, radius, y, 1.73 / radius - Math.tan(a))
   const dx = ux * range,
     dz = uz * range
   const goal = y + 1.73 - Math.sin(a) * length * (range / radius)
@@ -143,8 +145,67 @@ export function followSkiff(p, aspect = 1.6, fov = 65) {
     x: p.x + range * ux,
     y: elevation,
     z: p.z + range * uz,
-    yaw: p.yaw,
+    yaw,
     pitch: Math.atan2(y - elevation, range) + 0.066,
     roll: p.roll * 0.091,
   }
+}
+
+const eyeOffset = new T.Vector3()
+const lookAngles = new T.Euler(0, 0, 0, 'YXZ')
+const glance = new T.Quaternion()
+const outside = new T.Vector3()
+const upAxis = new T.Vector3(0, 1, 0)
+// Lean forward into the gap between wheel and glass before translating
+// astern. This puts the cap below or behind the viewing cone as the
+// camera passes the neck. Keep the move low under the bridge.
+export function pilotView(p, boat, eye, camera, u) {
+  const q = p.boat,
+    r = q.outlook
+  const swing = r && (q.view ? u < 1 : u > 0)
+  const aim = p.yaw - p.heading
+  let pitch = p.pitch
+  let head = aim
+  if (swing) {
+    const reset = 1 - smooth(0, 0.323, u)
+    head = (q.view ? r.near[0] : aim) * reset
+    pitch = -0.115 + ((q.view ? r.near[1] : pitch) + 0.115) * reset
+  }
+  if (u < 1) {
+    // Orbit the neck when looking aft. Lean closer to see the footwell.
+    const behind = smooth(0.806, 2.9, Math.abs(head))
+    const lean = smooth(1.016, 1.5, -pitch)
+    const near = smooth(0.576, 1.212, -pitch)
+    const reach = near * smooth(0.173, 0.792, Math.abs(head)) * (1 - behind)
+    eyeOffset.set(...seatEye)
+    eyeOffset.x += Math.sin(head) * (0.152 * behind + 0.063 * lean + 0.187 * reach)
+    eyeOffset.z += 0.473 * behind - 0.148 * lean * Math.cos(head) - 0.091 * near - 0.094 * reach
+    eyeOffset.y += 0.044 * behind - 0.014 * lean
+    eye.copy(boat.position).add(eyeOffset.applyQuaternion(boat.quaternion))
+    glance.setFromEuler(lookAngles.set(pitch, -head, 0, 'YXZ'))
+    camera.quaternion.copy(boat.quaternion).multiply(glance)
+    if (!swing) return
+  }
+  if (u >= 1 && !swing) {
+    const pose = followSkiff(p, camera.aspect, camera.fov)
+    eye.set(pose.x, pose.y, pose.z)
+    camera.rotation.set(pose.pitch, -pose.yaw, pose.roll, 'YXZ')
+    return
+  }
+  const late = smooth(0.312, 1, u)
+  const yaw = p.heading + late * (q.view ? aim : r.far[0])
+  const tilt = -0.246 + late * ((q.view ? p.pitch : r.far[1]) + 0.246)
+  const pose = followSkiff(p, camera.aspect, camera.fov, yaw, tilt)
+  const sweep = smooth(0.194, 1, u)
+  const arc = smooth(0, 0.201, u) * (1 - smooth(0.224, 0.791, u))
+  const headroom = clamp((pose.y - eye.y) * 0.43, 0, 0.61)
+  const across = 0.454 - 0.241 * headroom
+  eyeOffset.set(across * arc, arc * headroom, -0.169 * arc)
+  eye.add(eyeOffset.applyQuaternion(boat.quaternion))
+  eye.lerp(outside.set(pose.x, pose.y, pose.z), sweep)
+  // Apply the unwrapped orbit after levelling. Slerping the orbit as
+  // well would change direction at 180 degrees during a mouse drag.
+  glance.setFromEuler(lookAngles.set(pose.pitch, -p.heading, pose.roll, 'YXZ'))
+  camera.quaternion.slerp(glance, smooth(0.115, 0.917, u))
+  camera.quaternion.premultiply(glance.setFromAxisAngle(upAxis, p.heading - yaw))
 }

@@ -5,14 +5,14 @@ import { wetSupports, glassX, pierHalf, pierWidth } from '../../roads/trestle.js
 import { widening } from '../../roads/headland.js'
 import { wrapDelta } from '../../roads/frame.js'
 import { streets } from '../../roads/state.js'
-import {sillBoxes} from '../../works/pierWay.js'
-import {dockBoxes} from './pontoons.js'
+import { sillBoxes } from '../../works/pierWay.js'
+import { dockBoxes } from './pontoons.js'
 import { skiff } from './fender.js'
 const { min, max, abs, sin, cos, hypot } = Math
 
-function foundations(x, z, d, visit) {
-  sillBoxes(x,z,d,visit)
-  dockBoxes(x,z,d,visit)
+function foundations(x, z, d, visit, lens = false) {
+  sillBoxes(x, z, d, visit)
+  dockBoxes(x, z, d, visit, lens)
   if (!streets()) return
   const r = d + (abs(z) + d > 49924 ? 13 : 5.03)
   wetSupports(x - r, z - r, 2 * r, 2 * r, (p) => {
@@ -101,59 +101,73 @@ export function pileContact(x, z, heading) {
   return result
 }
 
-// First hit of a swept near plane, flared slightly at distance to keep
-// both sides clear even with a wide FOV. Soften the approach just
-// outside the footprint to avoid a single-frame cut beside a corner.
-export function clearArm(x, z, ux, uz, range) {
+// First hit of a swept near plane. For a camera on a long arm an
+// ordinary ray/box hit goes to infinity as the pan becomes tangential.
+// For each station s along the arm, limit the length to s + k*d(s)
+// where d is clearance from the local box in the max norm. This keeps
+// the full hard stop wherever d=0 and makes a graze continuous on
+// either side of it. The minimum of their upper envelope is attained
+// at an intersection or at zero. No time or frame history.
+export function clearArm(x, z, ux, uz, range, y = 0, grade = 0) {
   let length = range
-  foundations(x, z, range + 1.71, (a, b, dx, dz, A, B) => {
-    const rx = a * dx + b * dz,
-      rz = b * dx - a * dz
-    const tx = ux * dx + uz * dz,
-      tz = uz * dx - ux * dz
-    function enter(extra) {
-      let lo = 0,
-        hi = range
-      const pad = 0.292 + extra
-      if (abs(tx) < 1e-8) {
-        if (abs(rx) > A + pad) return range
-      } else {
-        const u = rx / tx,
-          k = (A + pad) / abs(tx)
-        lo = max(lo, u - k)
-        hi = min(hi, u + k)
+  foundations(
+    x,
+    z,
+    range + 0.72,
+    (a, b, dx, dz, A, B, top = Infinity) => {
+      const rx = a * dx + b * dz,
+        rz = b * dx - a * dz
+      const tx = ux * dx + uz * dz,
+        tz = uz * dx - ux * dz
+      const X = A + 0.292,
+        Z = B + 0.292
+      const lift = top < Infinity && grade > 0
+      const height = lift ? y - top - 0.211 : -1
+      const hx = abs(rx) - X,
+        hz = abs(rz) - Z
+      if (hx >= length || hz >= length) return
+      // Work in arm-length units. At a steep tilt, a metre of motion
+      // along the water otherwise moves the lens several metres in Y.
+      const k = 6.986 / hypot(1, max(0, grade - 0.34))
+      function test(s) {
+        if (!(s >= 0 && s < length)) return
+        length = min(
+          length,
+          s + k * max(0, abs(rx - tx * s) - X, abs(rz - tz * s) - Z, lift ? height + grade * s : 0),
+        )
       }
-      if (abs(tz) < 1e-8) {
-        if (abs(rz) > B + pad) return range
-      } else {
-        const v = rz / tz,
-          k = (B + pad) / abs(tz)
-        lo = max(lo, v - k)
-        hi = min(hi, v + k)
+      test(0)
+      if (lift) {
+        test(-height / grade)
+        test((rx - X - height) / (grade + tx))
+        test((-rx - X - height) / (grade - tx))
+        test((rz - Z - height) / (grade + tz))
+        test((-rz - Z - height) / (grade - tz))
       }
-      return hi >= lo ? lo : range
-    }
-    const hard = enter(0),
-      soft = enter(1.09)
-    if (soft === range) return
-    if (hard < range) {
-      length = min(length, hard)
-      return
-    }
-    // At a glancing angle, solve how much of the outer margin is clear.
-    let low = 0,
-      high = 1.09
-    for (let j = 0; j < 8; j++) {
-      const m = (low + high) * 0.5
-      if (enter(m) < range) high = m
-      else low = m
-    }
-    const t = low / 1.09
-    const edge = enter(high)
-    length = min(length, edge + (range - edge) * t * t * (3 - 2 * t))
-  })
+      if (tx !== 0) {
+        test((rx + X) / tx)
+        test((rx - X) / tx)
+      }
+      if (tz !== 0) {
+        test((rz + Z) / tz)
+        test((rz - Z) / tz)
+      }
+      const slope = tx - tz,
+        cross = tx + tz
+      if (slope !== 0) {
+        test((rx - rz - X + Z) / slope)
+        test((rx - rz + X - Z) / slope)
+      }
+      if (cross !== 0) {
+        test((rx + rz - X + Z) / cross)
+        test((rx + rz + X - Z) / cross)
+      }
+    },
+    grade > 0,
+  )
   return length
 }
+
 // Resolve only the approaching component at the rub rail. An oblique
 // stroke keeps its forward momentum, pushes the bow away from concrete
 // and leaves a short-lived heave and yaw when the helm goes straight.

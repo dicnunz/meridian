@@ -346,7 +346,7 @@ async function init() {
     panorama(p)
     if (p.mode === 'rail') trainDisplay(p, settings.hour)
     const moving =
-      !!carStep || !!p.slip ||
+      !!carStep || !!p.slip || p.boat?.outlook?.end > clock ||
       p.shopUntil > clock ||
       p.valveUntil > clock ||
       (p.courier && clock - p.courier.at < 0.8) ||

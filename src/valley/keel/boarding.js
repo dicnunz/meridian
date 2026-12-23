@@ -2,6 +2,7 @@ import { Vector3, Quaternion, Euler } from 'three'
 import { clamp, smooth, mix, piers } from '../../land.js'
 import { alongside, off, landingPoint, launchPoint, pontoon, mooringHeading, mooredAt } from './pontoons.js'
 import { seatEye } from '../../helmPose.js'
+import { elevation } from './lookout.js'
 import { support } from '../../swell.js'
 const { abs, PI, cos, sin, hypot } = Math
 export { mooringHeading }
@@ -52,18 +53,19 @@ export function putIn(p, d, legal) {
   const distance = hypot(p.x - end.x, p.z - end.z)
   const swing = straight(h - p.heading)
   const reverse = abs(straight(p.yaw - p.heading))
+  const outside = elevation(p, p.now) >= 0.181
   const settle =
     0.391 +
     0.235 * distance +
     0.509 * abs(swing) +
-    (p.boat?.view ? 0.997 : 0) +
+    (outside ? 0.997 : 0) +
     0.149 * reverse +
     0.14 * abs(p.pitch || 0)
   const m = start(p, d, false, settle, { x: p.x, z: p.z }, end)
   m.span = settle + 1.258
   m.turn = swing
   m.bodyHeading = p.heading
-  m.outside = p.boat?.view
+  m.outside = outside
   m.initial = { pitch: p.boat?.pitch || 0, heel: p.roll || 0, lift: p.bob || 0 }
   m.tiller = p.boat?.steer
   m.lever = p.boat?.throttle
@@ -122,7 +124,8 @@ export function pilotAction(p, t, pose = {}) {
   pose.weight = a
   pose.tiller = p.boat?.steer ?? (m?.tiller || 0) * returnWheel
   pose.lever = p.boat?.throttle ?? (m?.lever || 0) * returnWheel
-  pose.view = !!(p.boat?.view || (m?.outside && t - m.time < m.settle * 0.739))
+  pose.sight = elevation(p, t)
+  pose.view = pose.sight >= 0.181 || !!(m?.outside && t - m.time < m.settle * 0.739)
   return pose
 }
 export function lineTension(p, t) {

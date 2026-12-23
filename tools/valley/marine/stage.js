@@ -10,6 +10,7 @@ import { shoreline } from '../../../src/works/bounds.js'
 import { closeCars } from '../../../src/carshare.js'
 import { setHeightMap, piers } from '../../../src/land.js'
 import { scanArray } from '../../../src/works/scans.js'
+import { otherSide } from '../../../src/valley/keel/lookout.js'
 import { hullTouch } from '../../../src/valley/keel/waterline.js'
 import { waterSurface } from '../../../src/swell.js'
 import { launch, sail } from '../../../src/sailing.js'
@@ -88,6 +89,7 @@ function draw({
   steer = 0,
   linked = false,
   drive = null,
+  pull = null,
   reduced = false,
 } = {}) {
   const [x, y, z] = angle
@@ -161,6 +163,14 @@ function draw({
     }
     tank.position.set(p.x, 0, p.z)
     tank.visible = true
+  }
+  if (pull != null) {
+    p.now = t
+    p.boat.view = false
+    otherSide(p)
+    const r = p.boat.outlook
+    r.start -= pull * r.span
+    r.end -= pull * r.span
   }
   const keep = U.eye.value.clone(),
     rot = camera.quaternion.clone()

@@ -9,7 +9,7 @@ import {
 import { pilotAction } from './valley/keel/boarding.js'
 import { Frame } from './airframe.js'
 import { mesh, uni, U, camera } from './render.js'
-import { smooth, clamp } from './land.js'
+import { clamp } from './land.js'
 import { gloveMaterial } from './motoring.js'
 import { drivingGear } from './gloves.js'
 import { articulated, jointObject } from './residents.js'
@@ -17,16 +17,7 @@ import { bite } from './valley/people/speech.js'
 import { dressFace } from './valley/people/field.js'
 import { Figure } from './figure.js'
 import { portrait } from './face.js'
-import {
-  helmHub,
-  seatEye,
-  helmTilt,
-  deckRig,
-  wheelPose,
-  palmOpen,
-  steerAngle,
-  followSkiff,
-} from './helmPose.js'
+import { helmHub, helmTilt, deckRig, wheelPose, palmOpen, steerAngle, pilotView } from './helmPose.js'
 import { chartplotter, panelMaterial } from './soundings.js'
 
 const shell = 0xf0e9d5
@@ -36,7 +27,6 @@ const wheelAt = new T.Vector3(...helmHub),
   offset = new T.Vector3(),
   leverAt = new T.Vector3(...swivelAt)
 const trim = new T.Quaternion(),
-  turn = new T.Quaternion(),
   angles = new T.Euler()
 function compassCard(B) {
   const a = 0.46,
@@ -138,7 +128,6 @@ export function skipperView(polish, wheel, lever, spencer, offer) {
     const manned = p.mode === 'boat' && !!p.boat
     pilotAction(p, time, pose)
     const inSeat = pose.weight > 0.733
-    const q = p.boat
     if (manned) chart(p, time)
     if (inSeat) {
       wheelPose(rig, pose.tiller, pose.lever, pose.left, pose.right)
@@ -168,27 +157,7 @@ export function skipperView(polish, wheel, lever, spencer, offer) {
     lever.position.add(offset.copy(leverAt).applyQuaternion(boat.quaternion))
     lever.rotateX(swivelTurn(pose.lever))
     if (!manned) return inSeat ? rig : null
-    if (q.view) {
-      const pose = followSkiff(p, camera.aspect, camera.fov)
-      U.eye.value.set(pose.x, pose.y, pose.z)
-      camera.rotation.set(pose.pitch, -pose.yaw, pose.roll, 'YXZ')
-    } else {
-      // The eyes orbit the neck when looking aft. Lean a little closer
-      // to see the footwell when the player looks straight down.
-      const head = p.yaw - p.heading,
-        behind = smooth(0.806, 2.9, Math.abs(head))
-      const lean = smooth(1.016, 1.5, -p.pitch)
-      offset.set(...seatEye)
-      const near = smooth(0.576, 1.212, -p.pitch)
-      const reach = near * smooth(0.173, 0.792, Math.abs(head)) * (1 - behind)
-      offset.x += Math.sin(head) * (0.152 * behind + 0.063 * lean + 0.187 * reach)
-      offset.z += 0.473 * behind - 0.148 * lean * Math.cos(head) - 0.091 * near - 0.094 * reach
-      offset.y += 0.044 * behind - 0.014 * lean
-      offset.applyQuaternion(boat.quaternion)
-      U.eye.value.copy(boat.position).add(offset)
-      turn.setFromEuler(angles.set(p.pitch, p.heading - p.yaw, 0, 'YXZ'))
-      camera.quaternion.copy(boat.quaternion).multiply(turn)
-    }
+    pilotView(p, boat, U.eye.value, camera, pose.sight)
     return inSeat ? rig : null
   }
 }
