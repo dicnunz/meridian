@@ -93,22 +93,30 @@ export async function usePier(page) {
     return rows
   })
 }
-export async function test(audit = null) {
+export async function test(audit = null, pad = false) {
   const content = `
    import {p,keys,landAt,blocked,move,mode,cruise} from './src/motion.js'
    import {ground,setHeightMap,floor,piers} from './src/land.js'
    import {facing} from './src/valley/passages.js'
    import {openWater} from './src/sailing.js'
-   import {input,play,paused,nearby,settings} from './src/valley/play.js'
+   import {audio} from './src/sound.js'
+   import {input,play,paused,nearby,settings,pollPad} from './src/valley/play.js'
    import {renderer,scene,camera,U} from './src/render.js'
    import {look} from './src/motion.js'
    import {analog} from './src/controller.js'
    window.ready=fetch('/chart').then(r=>r.arrayBuffer()).then(data=>{
      setHeightMap(new Uint8Array(data))
      function stand(s){p.now=s.time;landAt(...s.at,s.yaw,s.pitch)}
-     window.check={p,keys,landAt,move,blocked,ground,floor,facing,piers,openWater,mode,cruise,stand,renderer,scene,look,U,nearby,paused,settings,analog,camera}
+     window.check={p,keys,landAt,move,blocked,ground,floor,facing,piers,openWater,mode,cruise,stand,renderer,scene,look,U,nearby,paused,settings,analog,camera,pollPad}
      input()
-     play()
+     if(${pad}){
+        // This harness does not instantiate the sound bank.
+        audio.on=true
+        const b=document.createElement('button')
+        b.id='enter'
+        document.body.appendChild(b)
+        b.addEventListener('click',play,{once:true})
+     }else play()
    })
  `
   const script = (
@@ -134,7 +142,7 @@ export async function test(audit = null) {
           : { body: readFileSync('src/valley/play.html'), contentType: 'text/html' },
       ),
     )
-    await page.goto('http://localhost/?still')
+    await page.goto('http://localhost/' + (pad ? '' : '?still'))
     await page.addScriptTag({ content: script })
     await page.evaluate(() => window.ready)
     if (audit) return await audit(page)

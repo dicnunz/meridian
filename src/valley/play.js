@@ -7,6 +7,10 @@ import { facing } from './passages.js'
 import { otherSide } from './keel/lookout.js'
 import { lower } from './stride.js'
 import { canHike, faceTrail } from '../hiking.js'
+import { turnTime } from '../works/admission.js'
+import { gamepadFeedback } from './padFeedback.js'
+const feedback = gamepadFeedback(turnTime)
+let reducedMotion
 
 export const settings = { scale: 'auto', hour: 16.11, cycle: 3, weather: 0, fov: 63, lamp: false }
 const $ = (id) => document.getElementById(id)
@@ -47,6 +51,7 @@ function press(code, time) {
   playerInput.press(code, time)
 }
 export function resetInputs() {
+  feedback.quiet()
   releaseView()
   playerInput.clear()
   keys.clear()
@@ -79,6 +84,7 @@ function pointer() {
 function layout(touchscreen, controller = false) {
   mobile = !!touchscreen
   pad = controller
+  if (!pad) feedback.quiet()
   $('field').classList.toggle('coarse', mobile)
   $('mobile').hidden = !mobile
   $('key').textContent = pad ? 'X' : 'E'
@@ -289,6 +295,7 @@ function up(e) {
   }
 }
 export function input() {
+  reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   game = $('game')
   thumb = $('thumb')
   menu = $('pause')
@@ -296,7 +303,7 @@ export function input() {
   jump = $('leap')
   Object.assign(
     controls,
-    controlDefaults(!isTest && matchMedia('(prefers-reduced-motion: reduce)').matches),
+    controlDefaults(!isTest && reducedMotion.matches),
   )
   game.setAttribute('aria-label', 'Meridian')
   game.setAttribute('tabindex', '-1')
@@ -347,7 +354,7 @@ export function input() {
 }
 let buttons = 0,
   holdJump = false
-export function pollPad() {
+export function pollPad(now = performance.now()) {
   let g
   try {
     const all = navigator.getGamepads?.()
@@ -358,7 +365,8 @@ export function pollPad() {
           break
         }
   } catch {}
-  if (!g || document.hidden) {
+  if (!g || document.hidden || !document.hasFocus()) {
+    feedback.quiet()
     if (buttons || analog.active || pad) {
       clearSticks()
       buttons = 0
@@ -373,7 +381,8 @@ export function pollPad() {
   const held = (i) => !!(buttons & (1 << i))
   const [x, y] = radial(g.axes[0], g.axes[1])
   const [u, v] = radial(g.axes[2], g.axes[3], 0.134, 1.696)
-  const triggered = buttons || x || y || u || v
+  const thrust = (g.buttons[7]?.value || 0) - (g.buttons[6]?.value || 0)
+  const triggered = buttons || x || y || u || v || Math.abs(thrust) > 0.025
   if (triggered && !pad) layout(false, true)
   if (!entered) {
     if (hit(0) || hit(9)) {
@@ -401,9 +410,10 @@ export function pollPad() {
   if (hit(13)) torch()
   if (!held(0)) holdJump = false
   const drive = ['drive', 'boat', 'bike'].includes(p.mode)
-  const thrust = (g.buttons[7]?.value || 0) - (g.buttons[6]?.value || 0)
+  if (pad && !reducedMotion.matches && !isTest) feedback.press(g, p, now)
+  else feedback.quiet()
   Object.assign(analog, {
-    active: !!triggered || Math.abs(thrust) > 0.025,
+    active: !!triggered,
     moveX: x,
     moveY: drive && Math.abs(thrust) > 0.025 ? -thrust : y,
     turn: u,

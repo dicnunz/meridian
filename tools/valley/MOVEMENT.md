@@ -53,3 +53,14 @@ The suspension and the person sitting on it have different responses. Each contr
 The driver looks a short way through a turn, returning to the player's own aim at the side window. These offsets never write to the heading, steering, aiming input or track of the car. A camera cut, boarding, cruise or leaving the seat removes them. The system preference for reduced motion removes the added head and shoulder response. The ordinary motion of the car remains visible.
 
 Run `node tools/valley/seatProof.js` for the simulated stop, impulse, grip and clip-plane checks over all eight vehicles, nine control cadences and 132 directions of contact. `node tools/valley/dynamics.js` checks the underlying drive. The studio's `manoeuvre` audit records the cockpit against the rendered eye and accepts `reduced` for system motion preferences. These are bounded motion cues. Neither the camera travel nor the model of occupant restraint predicts a real crash.
+
+## Controller response
+
+The simulation supplies the contact time and motion to the two gamepad motors. A hard landing uses the leading shoe and surface. The valve has a grip and a stop. The car contributes door detents, shifts under load, short suspension and slip events, and collision impulse. The launch uses its fender and spray envelope. The controller is quiet at idle. Pause, disconnect, loss of focus, switching back to pointer control and the browser's reduced motion preference all stop feedback. This uses an optional standard controller actuator. Unsupported controllers still steer.
+
+```sh
+node tools/valley/padTest.js
+node tools/valley/padTrial.js
+```
+
+The first command samples the powered car models at 12 polling frequencies from 10 to 240 Hz, with exceptions and rejected promises for missing actuators. The second exercises the actual browser poll, controller entry, the walk-to-boat contact at Haven Pier, analog trigger travel, a simulated fender strike, pause, resume, reduced motion and disconnect. Both capture actuator commands on simulated controllers. A physical controller will vary in throw and latency.
