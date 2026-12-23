@@ -2,6 +2,7 @@
 // the time the spindle was turned. The mass of the wheel carries it
 // after isolation. The delivery leg empties after the pressure falls.
 // Commands can overlap and reverse while the wheel is coasting.
+import {readFeeders} from './feeder.js'
 import {driveCycle} from './wattPlan.js'
 import {shoreline,bearings} from './bounds.js'
 const clip=x=>Math.max(0,Math.min(1,x))
@@ -114,7 +115,7 @@ export const series=36,frequency=6
 const fields=['engineOverride','governorLoss','wheelClosure','steamCut','streamCut','downstreamCut','splashCut']
 function storage(size=1){return {value:new Float32Array(size*4)}}
 export function gauges(){
- const u={crankState:storage(4),travelHistory:storage(series),bleedHistory:storage(series),jetHistory:storage(series)}
+ const u={boardAmps:storage(),boardMeters:storage(),crankState:storage(4),travelHistory:storage(series),bleedHistory:storage(series),jetHistory:storage(series)}
  for(let f of fields)u[f]=storage()
  return u
 }
@@ -142,6 +143,7 @@ export function readGauges(u,t,registry=admissions){
        u.jetHistory.value[key]=line.loss(then,3)
     }
  }
+ readFeeders(u,t)
 }
 
 export const valveUniforms=`

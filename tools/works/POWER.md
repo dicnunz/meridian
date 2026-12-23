@@ -49,3 +49,11 @@ node tools/works/journalLight.js --check
 ```
 
 To exercise a live pump from the packed site, build the game, start `tools/valley/studio.js` at the intake, and enter `{"audit":"steamCycle","unit":3}`. The audit approaches the wheel with keyboard input, closes it, waits in simulation time, opens it from the on-screen button and checks agreement across all render passes. Use a fresh unit or page for a second test.
+
+## Auxiliary boards
+
+The six cubicles in the fitters' shop receive two secondary supplies. Each of the four outer ammeters follows one pump's auxiliaries, including a small fluctuation on the two delivery strokes. The shaft is driven by steam. Closing the handwheel cuts steam first, then auxiliary demand falls as delivery ceases. The idle third set draws no current. Two sets of instruments on the centre cubicles read the loaded voltages and the real power inferred from feeder current, secondary voltage and power factor. In particular both voltmeters remain live with every engine isolated. The feeder model approximates the electrical load.
+
+The index plate, meter movement and pilot light use the six physical centres in the survey. The three electrical scales have different arc limits from the pressure gauges. Their sectors occupy a spare part of the same typography sheet. The register and configuration of each light chart remain unchanged. Rebuild lettering with `node tools/works/print.mjs`.
+
+Run `node tools/works/feederProof.js` to check the painted areas, connections, direction of travel, conservation of power and range across simultaneous closures and reversals. The `feederCycle` studio audit uses real key events. It aims a test camera at the bank and projects the lamp centres back onto the screen to check the actual change in red and green light.

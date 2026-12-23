@@ -15,11 +15,13 @@ export const legend={
  oil:[2052,3216,140,140],water:[2928,3216,140,140],
  tag:[3072,2336,1024,512],warning:[3072,2848,1024,512],
  gallery:[0,2848,1024,256],exhaust:[1024,2848,1024,256],
- workshop:[0,3104,1024,256],boilers:[1024,3104,1024,256],
+ workshop:[0,3104,1024,256],
+ dial5:[1024,3104,256,256],dial6:[1280,3104,256,256],dial7:[1536,3104,256,256],
  outfall:[0,3360,1152,352],exit:[1152,3360,768,352],
  high:[1920,3360,1024,352],phone:[2944,3360,1152,352],
  historic:[0,3712,1488,384],name:[1488,3712,1328,384],closed:[2816,3712,1280,384]
 }
+for(let i=0;i<6;i++)legend['feed'+i]=[1814,3106+i*42,212,42]
 // Keep over 11 pixels of space to the circular instrument face. These
 // labels use only the four square offcuts in the corners of each sheet.
 for(let s=0;s<16;s++){

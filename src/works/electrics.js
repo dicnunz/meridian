@@ -1,5 +1,7 @@
 // High-tension switchboard, ceramic feed-throughs, knockouts, armoured
 // cable runs and the changing lockers against the back of the turbine wall.
+import {stamp} from './legend.js'
+import {switchbank} from './feeder.js'
 import {labelUV} from './folio.js'
 import {strip} from './fitter.js'
 import {shelfLight} from './addresses.js'
@@ -63,10 +65,10 @@ function grille(g,x,y,len,n,height=.029){
   }
 }
 function relays(g){
- const bay=.871,depth=.52
+ const bay=switchbank.pitch,depth=.52
  const heights=[2.286,2.286,2.601,2.601,2.286,2.286]
  const lab=[blue,blue,leaf,leaf,blue,blue]
- for(let i=0;i<6;i++){
+ for(let i=0;i<switchbank.cabinets;i++){
    const x=(i-2.5)*bay
    const high=i===2||i===3
    const t=heights[i],color=lab[i]
@@ -85,21 +87,22 @@ function relays(g){
        nut(g,[.357*s,t-.176,.046],Z,.019,M.iron)
        nut(g,[.357*s,.297,.046],Z,.021,M.iron)
      }
-     if(!high)gauge(g,0,1.787,.046,.202,i===0||i===5?1:3,M.brass)
+     if(!high)gauge(g,0,1.787,.046,.202,5,M.brass)
      else{
        for(let j of pair){
-         gauge(g,j*.183,1.794,.046,.139,j<0?3:2,M.steel)
+         gauge(g,j*.183,1.794,.046,.139,j<0?6:7,M.steel)
        }
        panel(g,[0,2.303,.048],'high',.607,slate,false)
      }
      g.place([0,0,.047],()=>{
        for(let k=0;k<4;k++){
-          const color=k===0?i===3||i===4?redBulb:red:k===3?greenBulb:k===1?milk:knob
+          const color=k===0?redBulb:k===3?greenBulb:k===1?milk:knob
           brush(g,[(k-1.5)*.141,1.347,0],color,k===3)
        }
        lever(g,0,.883,(i===2?-.742:i===3?.72:.314),i%3!==0)
        g.box(0,.623,.003,.262,.067,.014,M.bronze,2)
-       g.box(0,.624,.011,.224,.039,.004,milk,2)
+       stamp(g,[0,.624,.013],[.224,0,0],[0,.039,0],'feed'+i)
+       g.box(0,.624,.011,.224,.039,.004,milk,3)
        grille(g,0,.451,.367,6)
      })
      for(let j of [-1,0,1]){
@@ -208,7 +211,7 @@ function feeders(g){
 const blackened=colour(M.iron,0x323234)
 export function electrics(g){
  g.batch('toolRack',{sampling:1.528},()=>{benchPanel(g);spares(g);strip(g,shelfLight)})
- g.batch('switchgear',{sampling:.644},()=>g.yaw([-11.791,0,-14.244],-PI*.5,()=>relays(g)))
+ g.batch('switchgear',{sampling:.644},()=>g.yaw([switchbank.x,0,switchbank.z],-PI*.5,()=>relays(g)))
  g.batch('lockers',{sampling:.519},()=>g.yaw([-11.966,0,-7.904],-PI*.5,()=>cabinet(g)))
  g.batch('electrics',{sampling:.491},()=>feeders(g))
 }

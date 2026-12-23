@@ -1201,7 +1201,7 @@ void main(){
    vec3 heat=mix(vec3(3.78,2.03,.858),vec3(5.337,4.146,3.38),rim);
    c=min(c,vec3(1.))*mix(.123,.227,rim)+wPaint.rgb*wPaint.rgb*heat*hot;
  }else if(code==${M.lamp.id}){
-   c+=wPaint.rgb*wPaint.rgb*vec3(5.317,4.138,3.09)*(.47+.53*abs(dot(N,V)));
+   c+=wPaint.rgb*wPaint.rgb*vec3(4.819,3.687,2.893)*pilotLamp(p,wPaint.rgb,N,V);
  }
  #ifndef TEST_PLANT
  if(autoCount>0&&p.z>25.27&&n.y>.617&&d<65.)c*=roadContact(vPos);

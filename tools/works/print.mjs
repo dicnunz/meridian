@@ -229,6 +229,53 @@ function instrument(i,w,h){
 }
 function aSerial(i){return 34821+i*1907}
 for(let i=0;i<4;i++)section('dial'+i,i===3?'#192526':cream,(w,h)=>instrument(i,w,h))
+// The auxiliaries are on their own two three-phase boards. A wide
+// moving-iron arc, instrument class and a pair of recessed fixing screws
+// distinguish these from the brass steam gauges in the hall.
+for(let k=0;k<3;k++){
+ const ink=k===1?'#ede4ce':'#201f1b'
+ const base=k===1?'#1d2624':k===0?'#eadfc8':'#edd8ab'
+ section('dial'+(5+k),base,()=>{
+   group(128,128)
+   circle(0,0,123,ink,2)
+   circle(0,0,117,ink,1)
+   const max=k===1?500:100
+   for(let n=0;n<=50;n++){
+     const a=-128+256*n/50
+     group(0,0,a)
+     const accent=n>=(k===1?45:43)?(k===1?'#ff995a':verm):ink
+     line(0,-111,0,n%10===0?-88:n%5===0?-94:-101,accent,n%10===0?2.8:n%5===0?2:1.24)
+     if(n>=43)line(0,-114,0,-112,accent,5.8)
+     if(n%10===0){
+       group(0,-74,-a)
+       letters(0,5.2,16.7,String(n*max/50),ink,grotesk,'bold',-.31)
+       end()
+     }
+     end()
+   }
+   letters(0,-22,27,['A','V','kW'][k],ink,serif)
+   circle(0,0,14,ink,1.7)
+   letters(0,40,12,'H. W. & P.',ink,roman,'bold',.64)
+   letters(0,57,10.7,'CLASS 1.5',ink,grotesk,'normal',.92)
+   for(let side of [-1,1]){
+     circle(side*32,88,4.5,ink,1.8)
+     line(side*32-2,87,side*32+2,89,ink,1.2)
+   }
+   line(-16,77,16,77,ink,1)
+   letters(0,93,14,k===2?'3~':'~',ink,serif,'bold')
+   end()
+ })
+}
+for(const [i,name] of ['AUX.  01','AUX.  02','BUS   A','BUS   B','AUX.  03','AUX.  04'].entries()){
+  section('feed'+i,i===2||i===3?'#292823':cream,()=>{
+     const fg=i===2||i===3?'#e2c79b':'#292823'
+     letters(106,30,23.5,name,fg,grotesk,'bold',3.1)
+     for(let x of [17,195]){
+       circle(x,21,4.2,fg,1.61)
+       line(x-1.6,19,x+1.6,23,fg,1.22)
+     }
+  })
+}
 section('clock','#e0d8bb',()=>{
  group(512,512)
  circle(0,0,492,char,6);circle(0,0,474,char,3)
@@ -263,7 +310,7 @@ section('warning','#d8bc6e',(w,h)=>{
  letters(512,326,91,'MOVING MACHINERY',char,grotesk,'bold',4)
  letters(512,428,62,'KEEP HANDS CLEAR',char,grotesk,'bold',11)
 })
-const names={gallery:'UPPER GALLERY',exhaust:'DISCHARGE',workshop:'WORKSHOP',boilers:'ENGINE HALL',outfall:'EAST OUTFALL',exit:'EXIT',high:'HIGH VOLTAGE',phone:'TELEPHONE',historic:'LAKE INTAKE No. 4',name:'HAVEN   •   IV',closed:'OUT OF SERVICE'}
+const names={gallery:'UPPER GALLERY',exhaust:'DISCHARGE',workshop:'WORKSHOP',outfall:'EAST OUTFALL',exit:'EXIT',high:'HIGH VOLTAGE',phone:'TELEPHONE',historic:'LAKE INTAKE No. 4',name:'HAVEN   •   IV',closed:'OUT OF SERVICE'}
 for(let [key,label] of Object.entries(names)){
  const danger=key==='high'||key==='closed',exit=key==='exit'
  const fg=exit?'#e6efdc':key==='name'?brass:cream
