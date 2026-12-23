@@ -68,23 +68,42 @@ export function soleSample(material, variant = 0) {
       if (i > begin + ramp) amp *= decay
     }
   }
-  const slap = 0.023 + 0.021 * random(),
-    release = 0.109 + 0.033 * random()
+  const slap = 0.028 + 0.057 * random() ** 1.17,
+    release = 0.107 + 0.081 * random()
   const hard = material === 'steel' || material === 'wood' || material === 'road' || material === 'tile' || material === 'wet'
   const loose = material === 'gravel' || material === 'leaves' || material === 'grass'
   // Initial compression of the heel, then contact of the flexible sole.
-  knock(0.001, 76, 0.023, hard ? 0.328 : 0.313, 1.93)
-  knock(slap, 114, 0.018, hard ? 0.242 : 0.185, 1.42)
-  brush(0, 139, 0.683, 0.003, 0.031, hard ? 2.142 : 2.71)
-  brush(0.006, 365, 0.621, 0.003, 0.026, hard ? 1.17 : 0.784)
-  brush(slap, 612, 0.873, 0.006, 0.031, hard ? 1.036 : 0.563)
+  // A flat landing excites most of the floor at once. A heel-first
+  // landing has a softer leading edge and a second pressure maximum.
+  const flat = Math.max(0, (0.076 - slap) * 20)
+  const toe = hard ? 1.471 - 0.723 * flat : 0.954
+  knock(0.0037, 71, 0.019, hard ? 0.193 + flat * 0.041 : 0.313, 1.372)
+  knock(slap, 97, 0.014, hard ? 0.133 * toe : 0.185, 1.37)
+  brush(0, 123, 0.86, 0.009, 0.021, hard ? 1.55 : 2.71)
+  brush(0.001, 295, 0.923, 0.004, 0.016, hard ? 0.618 : 0.784)
+  brush(slap, 436, 1.149, 0.003, 0.011, hard ? 0.512 * toe : 0.523)
   brush(release, 984, 0.72, 0.014, 0.026, 0.142)
   if (hard) {
-    brush(0.001, 1523, 0.943, 0.001, 0.009, 0.512)
-    brush(slap + 0.001, 3049, 1.72, 0.001, 0.011, 0.231)
-    brush(release, 1674, 1.371, 0.002, 0.019, 0.163)
-  }
-  if (hard) {
+    brush(0.0018, 1657, 1.313, 0.0008, 0.004, 0.37)
+    brush(0.0021, 4612, 2.866, 0.0004, 0.007, 0.257)
+    brush(slap + 0.001, 3247, 1.72, 0.001, 0.008, 0.277 * toe)
+    brush(release, 1674, 1.371, 0.006, 0.014, 0.149)
+    // Compression and unrolling of a lugged rubber sole, one partial
+    // width at a time. The smallest pieces of grit skate away.
+    for (let i = 0; i < 6; i++) {
+      const f = random()
+      const at = 0.002 + slap*f*f
+      const vol = (1-f*.522) * (.154 + .162*random())
+      brush(at, 403 + 637*random(), 3.21, .0003, .006, vol * 1.53)
+      brush(at, 1171 + 3197*random(), 2.88, .0004, .003, vol)
+    }
+    for (let i = 0; i < 23; i++) {
+      const v = random() ** 1.77
+      const at = slap + .003 + .121*v
+      const f = 2187 + 5711*random()
+      brush(at, f, 2.791, .00021, .0021, .248*(1.-.7*v)*random())
+    }
+
     // Uneven little slip-stick impulses as the lugs cease sliding.
     // The cuff and fabric follow the motion of the leg a little later.
     const roll = 0.016 + 0.031 * random()
@@ -92,11 +111,23 @@ export function soleSample(material, variant = 0) {
     for (let i = 0; i < 17; i++) {
       const t = random()
       brush(slap + t * roll, 855 + random() * 1926, 2.2, 0.0003, .0041,
-        0.215 * (1.07 - t) * (1.7 - random()))
+        0.246 * (1.07 - t) * (1.7 - random()))
     }
-    brush(release - 0.034, 1320, 0.73, 0.032, 0.043, 0.16 * rustle)
-    brush(release, 2583, 1.02, 0.024, 0.025, 0.094 * rustle)
-    brush(0.162, 571, 0.872, 0.053, 0.037, 0.097 * rustle)
+    brush(release - 0.053, 1220, 0.803, 0.024, 0.026, 0.149 * rustle)
+    brush(release, 2713, 1.02, 0.014, 0.018, 0.091 * rustle)
+    brush(release - 0.037, 517, 1.092, 0.046, 0.043, 0.131 * rustle)
+    // As weight passes over the toe there is a small pull across the
+    // smooth floor, then a creak from the upper. This follows rather
+    // than coincides with the initial compression.
+    const at = release + .017*random()
+    const tension = .036 + .132*random()
+    brush(at, 459+167*random(), 3.86, .011, .013, .362*tension)
+    brush(at+.022, 3190, 1.512, .012, .013, .413*tension)
+    for(let i=0;i<8;i++){
+      const t=i/7
+      brush(at+t*t*.033, 2630-1710*t, 9.61, .00029, .00254,
+            tension*(.74+.43*Math.sin(4*t))*(.12+random()))
+    }
     if (material === 'tile' && variant % 3 !== 0) {
       const f = 878 + 380 * random()
       const dur = 0.007 + random() * .019
@@ -111,8 +142,15 @@ export function soleSample(material, variant = 0) {
       [81, 0.179, 0.095], [157, 0.231, 0.073], [279, 0.122, 0.15],
       [470, 0.149, 0.087], [757, 0.096, 0.078], [1092, 0.068, 0.088], [1779, 0.056, 0.137],
     ]) {
-      knock(0.002, f, decay, gain, 1.0023)
-      knock(slap + 0.007, f, 0.73 * decay, gain * 0.615, 1.0009)
+      const w = f < 300 ? .216 : .487
+      knock(0.002, f, decay, gain * w, 1.0093)
+      knock(slap + 0.007, f, 0.73 * decay, gain * w * 0.373, 1.0029)
+      for(let n=0; n<5; n++) {
+        const hz = f * (0.837 + 0.476*random())
+        const at = 0.0003 + 0.019*random()
+        knock(at,hz,decay*(.53+.59*random()),gain * .143, 1.017)
+        brush(at,hz,8.1,.0005,decay*.469,gain*3.27)
+      }
     }
     for (let n of [0.004, slap, slap + 0.018, release]) {
       brush(n, 2826, 2.78, 0.0007, 0.011, n === release ? 0.11 : 0.32)
@@ -177,8 +215,19 @@ export function soleSample(material, variant = 0) {
   }
   if (material === 'water' || material === 'shore' || material === 'wet') {
     const depth = material === 'water' ? 1.12 : material === 'shore' ? 0.742 : 0.524
-    brush(0.012, 785, 0.49, 0.013, 0.051, 1.28 * depth)
-    brush(0.033, 2653, 0.63, 0.013, 0.039, 0.76 * depth)
+    const film = material === 'wet'
+    brush(0.009, film ? 975 : 785, 0.59, 0.009, 0.047, (film ? .562 : 1.28) * depth)
+    brush(slap, 2653, 0.88, 0.009, 0.033, 0.713 * depth)
+    // Water driven out from under the tread breaks into tiny sheets.
+    // Modulate each break separately, leaving the toe pick-up audible.
+    if (film) for (let j=0; j<74; j++) {
+      const u=random()**1.274, late=j%4===0
+      const t=(late?release+.037:slap*.763)+.134*u
+      const f=1944+4386*random()**1.54
+      const a=(.29-.24*u)*(.2+.73*random())*(late?.818:1)
+      knock(t,f,.002+.0037*random(),.37*a,.791)
+      brush(t,f*1.32,1.974,.00023,.0034,a)
+    }
     for (let i = 0; i < 30 * depth; i++) {
       const t = 0.026 + 0.219 * random() ** 1.5
       const f = 744 + random() * 3728
@@ -186,6 +235,37 @@ export function soleSample(material, variant = 0) {
       brush(t, f, 1.82, 0.001, 0.003, 0.396 * depth)
     }
     brush(release, 4179, 0.891, 0.003, 0.038, 0.463 * depth)
+  }
+  // The close cuff folds, catches and opens on the opposite leg.
+  // Scuffed seams rub in clusters. A second, lighter fold follows.
+  const cloth = (.63+.67*random()) * (hard ? 1 : .773)
+  for (let i=0; i<2; i++) {
+    const at = (i ? release+.063 : .027) + .027*random()
+    const a = (i ? 1 : .697) * cloth
+    brush(at, 406, .62, .044, .036, .162*a)
+    brush(at+.014, 1553, .79, .033, .042, .076*a)
+    brush(at+.047, 3530, .871, .043, .019, .042*a)
+    for (let j=0;j<29;j++) {
+      const u = random(), g = Math.sin(Math.PI*u)
+      const t = at+u*.117
+      brush(t, 531+2736*random(), 1.37, .002, .006, (.015+random()*.043)*a*g)
+    }
+  }
+  if (hard) {
+    // The body damps the exposed heel strike. Air above the toe
+    // restores the higher frequencies during the release.
+    let contact=0,short=0,tail=0
+    for(let i=0;i<out.length;i++){
+      const t=i/rate
+      const mix=.31+.41*Math.min(1,Math.max(0,(t-slap)*23))
+      const x=out[i]
+      contact+=.26*(x-contact)
+      short+=.546*(x-short)
+      tail+=.063*(short-tail)
+      const y=(.71*contact+.21*tail)*(1-mix)+mix*(short*.766+x*.234)
+      const a=3.9*y
+      out[i]=.287*(a/Math.sqrt(1+a*a))*(.847+.153*mix)
+    }
   }
   // A tight early reflection distinguishes timber rooms and stone foyers.
   if (material === 'tile' || material === 'wood') {
@@ -208,17 +288,32 @@ export function soleSample(material, variant = 0) {
     peak = Math.max(peak, Math.abs(out[i]))
     power += out[i] ** 2
   }
-  const level = Math.min(0.658 / peak, 0.051 / Math.sqrt(power / (rate * 0.42)))
+  const level = Math.min(0.619 / peak, 0.051 / Math.sqrt(power / (rate * 0.42)))
   for (let i = 0; i < out.length; i++) out[i] *= level
   return out
 }
+// A stride consumes one of seven takes. Never play the same take on
+// the next three contacts, even when the listener changes material.
+// Advancing this private sequence cannot affect any game randomness.
+export function shoeSequence() {
+  const bag = [0, 1, 2, 3, 4, 5, 6]
+  let seed = 110711529
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    const i = 3 + (seed >>> 30)
+    const k = bag[i]
+    for (let j = i; j; --j) bag[j] = bag[j - 1]
+    bag[0] = k
+    return k
+  }
+}
 export function shoeSound(ctx, destination) {
-  const cache = new Map()
+  const cache = new Map(), next = shoeSequence()
   let serial = 0
   function step(t, event, interior = false, catchFoot = false) {
     const material = (event.groundType === 'road' || event.groundType === 'tile') && event.wet > 0.12 ? 'wet' : event.groundType
     serial++
-    const index = (serial * 3 + Math.floor(serial / 3) + Math.floor(serial / 9)) % 7
+    const index = next()
     const key = material + index
     let buffer = cache.get(key)
     if (!buffer) {
@@ -231,10 +326,10 @@ export function shoeSound(ctx, destination) {
     const gain = ctx.createGain(),
       ear = ctx.createStereoPanner()
     source.buffer = buffer
-    source.playbackRate.value = 0.889 + Math.min(8, event.speed) * 0.033 + 0.029 * Math.sin(serial * 18.64)
+    source.playbackRate.value = 0.861 + Math.min(8, event.speed) * 0.047 + 0.037 * Math.sin(serial * 17.21)
     if (event.landing) source.playbackRate.value *= catchFoot ? .817 : .939
     ear.pan.value = event.side * (interior ? 0.103 : 0.149) * (catchFoot ? -1 : 1)
-    gain.gain.value = (interior ? 0.612 : 1) * (0.469 + event.impulse * 0.671) * (0.979 + 0.063 * Math.sin((serial * 41) % 197))
+    gain.gain.value = (interior ? 0.432 : .743) * (0.421 + event.impulse * 0.775) * (0.981 + 0.077 * Math.sin((serial * 41) % 197))
     if (catchFoot) gain.gain.value *= .518
     source.connect(gain)
     gain.connect(ear)
