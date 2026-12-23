@@ -7,24 +7,8 @@ const ink = 0x2b3538,
   base = 0x858480,
   oak = 0xa36a3f
 
-// Keep the through lanes clear at 7–8 m. Tree grilles sit on the actual
-// avenue planting pattern. The bins and street furniture share geometry
-// between the two sides of each crossing.
-function grille(B, x, z) {
-  const y = ground(x, z)
-  if (y < 4.2) return
-  B.origin(x, y, z)
-  B.box(0, -0.024, 0, 1.317, 0.124, 1.337, gray, 14)
-  for (const s of signs) {
-    B.box(0, 0.047, s * 0.642, 1.297, 0.046, 0.044, ink)
-    B.box(s * 0.644, 0.047, 0, 0.043, 0.046, 1.284, ink)
-  }
-  for (let k = -4; k <= 4; k++) {
-    const v = k * 0.129,
-      d = Math.abs(k) < 2 ? 0.408 : 0.611
-    for (const s of signs) B.box(v, 0.044, s * (0.612 - d * 0.5), 0.071, 0.018, d, ink)
-  }
-}
+// Tree grilles now follow the surveyed raised pavement of every
+// block. Keep the bins and corner planters at the market cross.
 function bin(B, x, z, a) {
   const y = ground(x, z)
   if (y < 4.2) return
@@ -57,7 +41,7 @@ function planter(B, x, z, a, length) {
   }
 }
 function curb(B, i, j, axis, side) {
-  const end = axis === 0 ? 185 : 167
+  const end = axis === 0 ? 27.825 : 23.825
   const point = (u, v, h) => {
     const x = axis === 0 ? u : side * v,
       z = j * Z + (axis === 0 ? side * v : u)
@@ -121,10 +105,6 @@ export function avenue(B, i, j) {
       bin(B, i * X + shift(b) + s * 22.533, b, t < 0 ? 0 : Math.PI)
       const y = j * Z + t * 31.328
       bin(B, i * X + shift(y) + s * 6.052, y, -s * Math.PI * 0.5)
-      for (const offset of [-16, 16]) {
-        const z = j * Z + s * 8.47
-        grille(B, i * X + shift(z) + t * 64 + offset, z)
-      }
     }
   }
 }

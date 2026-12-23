@@ -1,4 +1,5 @@
 import { parade, arcadeTiles } from '../downtown/parade.js'
+import { promenades, highStreet } from '../downtown/walkway.js'
 import { pavingBed } from './flagstones.js'
 import { hedgeMesh } from './clippings.js'
 import { streetside } from '../ribbon/stock.js'
@@ -63,6 +64,7 @@ export function dressTile(i, j, a, b, detail, Builder = StreetBatch) {
   if (!p && !core && !extra && !group) return []
   const datum = p || core || edge
   const shops = core && parade(i, j)
+  const paths = core && !detail && promenades(core, tileWidth).get(a + 64 * b)
   const fronts = shops ? arcadeTiles(shops, tileWidth).get(a + 64 * b) : null
   const row = core ? plotsAt(core, tileWidth).get(a + 64 * b) : null
   const streets = core ? terraced(greens(i, j), tileWidth, core).get(a + 64 * b) : null
@@ -94,6 +96,7 @@ export function dressTile(i, j, a, b, detail, Builder = StreetBatch) {
       }
     }
   }
+  if (paths) for (const route of paths) highStreet(B, route)
   if (plots) fit(plots, p)
   if (fronts) fit(fronts, shops)
   if (extra) fit(extra, edge)

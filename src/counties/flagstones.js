@@ -25,6 +25,19 @@ export function flagstone(B, span, a, b, c, d, left, right) {
   }
   bed.index.push(k, k + 1, k + 2, k, k + 2, k + 3)
 }
+// Follow the sampled curve of a public kerb. The last four values in a
+// survey point measure the local footprint without a world-space offset.
+export function court(B, a, b, c, d, seed, trees, style) {
+  const bed = (B.stones ??= { xyz: [], survey: [], dye: [], course: [], index: [] })
+  const k = bed.xyz.length / 3
+  for (const p of [a, b, c, d]) {
+    bed.xyz.push(p[0], p[1], p[2])
+    bed.survey.push(mm(p[3]), mm(p[4]), mm(p[5]), mm(p[6]))
+    bed.dye.push(146, 139, 123, style)
+    bed.course.push(seed, round(trees * 1000))
+  }
+  bed.index.push(k, k + 1, k + 2, k, k + 2, k + 3)
+}
 export function pavingBed(bed) {
   const g = new BufferGeometry()
   g.setAttribute('position', new BufferAttribute(new Float32Array(bed.xyz), 3))

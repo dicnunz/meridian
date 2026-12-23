@@ -60,7 +60,8 @@ function urbanAt(q) {
   const j = round(q.z / Z)
   if (abs(q.z - j * Z) > 391) return false
   const i = round((q.x - shift(q.z)) / X)
-  return abs(q.x - i * X - shift(q.z)) < 397 && urban(i, j)
+  const u=abs(q.x-i*X-shift(q.z))
+  return u < 428 && urban(i,j)
 }
 function nearGate(x, z) {
   return abs(z - homeZ + 8) < 62 && abs(wrap(x)) < 65
