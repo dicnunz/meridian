@@ -10,9 +10,17 @@ let loaded = 0,
   busy = false,
   started = false,
   installing
+// Do not let a large packet on a slow link look like a stuck load.
+// A second attempt only counts past the first attempt's high-water mark.
+const credited = new Uint32Array(packets.length)
+let reported = -Infinity
 function note(length) {
   loaded += length
-  progress.transfer((0.954 * loaded) / total)
+  const now = performance.now()
+  if (now - reported > 70 || loaded === total) {
+    reported = now
+    progress.transfer((0.954 * loaded) / total)
+  }
 }
 function loadCode() {
   if (installing) return installing
@@ -39,12 +47,46 @@ function loadCode() {
 function hex(bytes) {
   return Array.from(new Uint8Array(bytes), (x) => x.toString(16).padStart(2, '0')).join('')
 }
+async function body(reply, n, control, tick) {
+  if (!reply.body?.getReader) return new Uint8Array(await reply.arrayBuffer())
+  const reader = reply.body.getReader()
+  const sink = new Uint8Array(n)
+  let offset = 0
+  try {
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) break
+      if (!value.byteLength) continue
+      if (value.byteLength > n - offset) throw Error('Long transfer')
+      sink.set(value, offset)
+      offset += value.byteLength
+      tick(offset)
+    }
+    if (offset !== n) throw Error('Short transfer')
+    return sink
+  } catch (e) {
+    control.abort()
+    throw e
+  } finally {
+    reader.releaseLock()
+  }
+}
 async function download(i) {
   if (stored[i]) return
   const packet = packets[i]
   for (let k = 0; k < 3; k++) {
     const control = new AbortController()
-    const watch = setTimeout(() => control.abort(), 62000)
+    let watch
+    function tick(offset) {
+      // This measures time without new bytes, not the transfer duration.
+      clearTimeout(watch)
+      watch = setTimeout(() => control.abort(), 62000)
+      if (offset > credited[i]) {
+        note(offset - credited[i])
+        credited[i] = offset
+      }
+    }
+    tick(0)
     try {
       const reply = await fetch(packet.path, {
         cache: k === 0 ? 'default' : 'reload',
@@ -52,16 +94,20 @@ async function download(i) {
         signal: control.signal,
       })
       if (!reply.ok || reply.redirected) throw Error('Missing pack')
-      const bytes = await reply.arrayBuffer()
+      tick(0)
+      const bytes = await body(reply, packet.n, control, tick)
+      clearTimeout(watch)
       if (bytes.byteLength !== packet.n) throw Error('Short transfer')
       if (window.crypto?.subtle) {
         const sum = await window.crypto.subtle.digest('SHA-256', bytes)
         if (hex(sum) !== packet.sha) throw Error('Damaged pack')
       }
-      stored[i] = new Uint8Array(bytes)
-      note(packet.n)
+      stored[i] = bytes
+      if (credited[i] < packet.n) note(packet.n - credited[i])
+      credited[i] = packet.n
       return
     } catch (e) {
+      control.abort()
       if (k === 2) throw e
       await delay(523 * (k + 1))
     } finally {
@@ -72,7 +118,12 @@ async function download(i) {
 async function collect() {
   let next = 0,
     failure
-  const lanes = navigator.connection?.saveData ? 2 : 4
+  const radio = navigator.connection
+  const metered =
+    radio?.saveData ||
+    ['slow-2g', '2g', '3g'].includes(radio?.effectiveType) ||
+    (radio?.downlink > 0 && radio.downlink < 2)
+  const lanes = metered ? 2 : 4
   const lane = async () => {
     while (!failure && next < packets.length) {
       const i = next++
