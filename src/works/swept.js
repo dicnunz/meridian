@@ -3,6 +3,7 @@
 // up to a valve does not submit all four engines to every shadow view.
 import {stride} from './casting.js'
 import {belt as B,watt as W} from './wattPlan.js'
+import {handwheel} from './admission.js'
 import {bearings} from './bounds.js'
 import {shaftHeight as H,throwRadius as R,rodLength as L,motionCodes} from './crank.js'
 const swing=R/L
@@ -21,7 +22,11 @@ function include(b,d,i,kind){
  // A pin is exactly circular. In the link's local frame the angle a
  // obeys sin(a)=-R/L*sin(theta), so z can use a much tighter bound
  // near the eye. Always include the unposed geometry as well.
- if(kind===10){
+ if(kind===9){
+    const spindle=handwheel.x[Math.round((origin+14.4)/9.6)]
+    const distance=Math.hypot(x-spindle,y-handwheel.y)
+    grow(b,spindle,handwheel.y,z,distance,distance)
+ }else if(kind===10){
     const tag=-d[i+12]
     if(tag===11){
        const r=Math.hypot(y-B.upper,v)
@@ -48,7 +53,7 @@ function include(b,d,i,kind){
 }
 export function rotatingSections(part){
  const kind=motionCodes.indexOf(part.name)
- if(kind<0||kind>5&&kind!==10)return
+ if(kind<0||kind>5&&kind!==9&&kind!==10)return
  const {data:d,indices:src}=part
  const cells=Array.from({length:12},()=>({count:0,at:0,b:[Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity]}))
  const bins=new Uint8Array(src.length/3)

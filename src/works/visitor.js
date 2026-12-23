@@ -15,11 +15,11 @@ varying float emit;
 void main(){
    bool closeKit=layer>1.5;
    bool hide=layer>.5&&!closeKit&&joint!=2.;
-   hide=hide||(closeKit&&((joint==11.&&grip>.5)||(joint>15.&&grip<.5)));
+   hide=hide||(closeKit&&((joint==11.&&grip>.5)||(joint>15.&&grip<.5)||(joint>31.&&grip>1.5)));
    if(hide){gl_Position=vec4(2.,2.,2.,1.);return;}
    int index=int(mod(joint,16.)+.01);
    vec3 n=mat3(joints[index])*normal;
-   vec3 q=closeKit?jointSweep(index,position,n):(joints[index]*vec4(position,1.)).xyz;
+   vec3 q=closeKit?jointSweep(index,crankGrip(joint,grip,position),n):(joints[index]*vec4(position,1.)).xyz;
    gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);
    viewNormal=mat3(modelMatrix)*n;
    albedo=tint.rgb;

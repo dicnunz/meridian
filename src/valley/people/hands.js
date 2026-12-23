@@ -203,7 +203,9 @@ function barrel(g,part){
 }
 export function gripLamp(g){
   const part=27
-  barrel(g,part)
+  // Keep the grip and the torch on wrist 11. A second material group
+  // on the same bone lets a hand close over a separate moving tool.
+  barrel(g,part+16)
   g.rings(part,hide,tan,24,[
     [17,23,32,0,0,.911],[5,30,39,0,0,.91],[-14,31,40,-2,2,.923],
     [-27,28,41,-5,2,.996],[-46,22,42,-8,2,1,0,.819],

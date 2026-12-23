@@ -4,6 +4,7 @@
 import { Matrix4, Quaternion, Vector3 } from 'three'
 import { handleCenter,emitY } from './hands.js'
 import { ease,sat } from './cutting.js'
+import { handwheel, turnTime, reachTime, releaseTime } from '../../works/admission.js'
 const {sin,cos,hypot,abs,min,max,sqrt,atan2,exp,acos}=Math
 const V=()=>new Vector3()
 const eye=V(),right=V(),up=V(),forward=V(),start=V(),target=V(),head=V(),prev=V()
@@ -93,7 +94,7 @@ function clampDistance(dir,u,v){
   v.copy(u).addScaledVector(dir,length)
   return length
 }
-function links(m,r,s,weight){
+function links(m,r,s,weight,crank=false){
   shoulder.setFromMatrixPosition(m[9])
   const d=clampDistance(reach,shoulder,wrist)
   const a=.303,b=.259
@@ -101,7 +102,10 @@ function links(m,r,s,weight){
   const height=sqrt(max(0,a*a-length*length))
   // Move the elbow slightly outwards as the wrist approaches the face.
   // Choose the pole in the player's chest frame, independent of gait.
-  pole.copy(right).multiplyScalar(.727).addScaledVector(up,-.336).addScaledVector(forward,-.922)
+  // The hand can pass the far edge of a small orbit. Keep the elbow
+  // plane below that cone so its pole cannot cross the line of the arm.
+  if(crank)pole.copy(right).multiplyScalar(.342).addScaledVector(up,-.94).addScaledVector(forward,-.632)
+  else pole.copy(right).multiplyScalar(.727).addScaledVector(up,-.336).addScaledVector(forward,-.922)
   prev.setFromMatrixPosition(m[10]).sub(shoulder)
   pole.lerpVectors(prev.normalize(),pole.normalize(),weight)
   if(weight<1){
@@ -118,6 +122,79 @@ function links(m,r,s,weight){
   frame(m[9],shoulder,elbow,hint)
   frame(m[10],elbow,wrist,hint)
 }
+// On the crank the fingers bear on a freely turning spindle. Track the
+// handle around the rim, keeping the wrist level instead of twisting the
+// hand through more than a turn. Work from the same stroke as the mesh.
+const hole=new Vector3(handleCenter[0]*.001,0,handleCenter[1]*.001)
+export function turnHandle(p,m,now,listener){
+ const q=p.valveHand
+ if(!q)return false
+ const t=now-q.at
+ if(t< -reachTime||t>turnTime+releaseTime)return false
+ const h=p.hiker
+ const c=cos(h.heading),s=sin(h.heading)
+ const u=ease(0,turnTime,t)
+ const a=handwheel.angle*(q.close?u:1-u)
+ const dx=q.x+handwheel.r*cos(a)-p.x,dz=q.z+.152-p.z
+ // Workshop space of the valve converted into the rotated body frame.
+ target.set(-c*dx-s*dz,q.y+handwheel.r*sin(a)-p.y+1.72,s*dx-c*dz)
+ forward.set(s,0,c)
+ right.set(-c,0,s)
+ up.set(0,1,0)
+ const bank=-.11+.173*cos(a)-.038*sin(a)
+ axis.copy(right).multiplyScalar(-cos(bank)).addScaledVector(up,sin(bank))
+ dome.copy(up).multiplyScalar(cos(bank)).addScaledVector(right,sin(bank))
+ arm.makeBasis(axis,y.copy(forward).negate(),dome)
+ target.sub(prev.copy(hole).applyMatrix4(arm))
+ shoulder.setFromMatrixPosition(m[9])
+ // Use the full orbit, independent of the current spoke position, to
+ // shift the shoulders at the hips. This avoids chasing the point of
+ // contact, and keeps a close hand from doubling back on the forearm.
+ const across=shoulder.dot(right)-(q.x-p.x+.023)
+ const height=shoulder.y-(q.y-p.y+1.72)
+ const radius=hypot(across,height)+handwheel.r+.009
+ const depth=p.z-q.z-.152-shoulder.dot(forward)
+ const limit=sqrt(max(0,.516*.516-radius*radius))
+ const targetDepth=min(limit,max(.364,depth))
+ const tilt=min(.264,max(-.256,(targetDepth-depth)/.431))
+ if((cos(p.yaw-q.yaw)<.633||h.fold>.23||h.air>.2||depth<.082||depth>.655)&&q.release===undefined)q.release=now
+ const hold=q.release!==undefined?1-ease(0,.213,now-q.release):1
+ const weight=ease(-reachTime,-.116,t)*(1-ease(turnTime+.116,turnTime+releaseTime,t))*hold
+ if(weight<=.00001)return false
+ // Line the open glove up first, slide it down the stem, then take
+ // up the final few millimetres of play before the valve moves.
+ const along=ease(-.127,-.011,t)*(1-ease(turnTime+.009,turnTime+.127,t))*hold
+ q.pressure=ease(-.089,.0,t)*(1-ease(turnTime,turnTime+.094,t))*hold
+ if(abs(tilt)>.00001){
+   const shift=tilt*weight
+   head.setFromMatrixPosition(m[0])
+   pose.makeRotationAxis(right,shift)
+   start.copy(head).applyMatrix4(pose)
+   pose.setPosition(start.subVectors(head,start))
+   for(let j=0;j<15;j++)if(j===0||j===2||j>=9)m[j].premultiply(pose)
+   if(listener){
+     listener.z+=.207*sin(shift)
+     listener.y-=.197*(1-cos(shift))
+   }
+ }
+ // Stepping away releases the handle before the arm can stretch.
+ shoulder.setFromMatrixPosition(m[9])
+ const d=shoulder.distanceTo(target)
+ if((d>.558||d<.124)&&weight>.973&&q.release===undefined)q.release=now
+ target.addScaledVector(forward,-.095*(1-along))
+ start.setFromMatrixPosition(m[11])
+ const arc=sin(weight*Math.PI)
+ wrist.lerpVectors(start,target,weight).addScaledVector(right,.126*arc)
+ wrist.addScaledVector(forward,-.038*arc)
+ wrist.y+=.115*arc
+ previous.setFromRotationMatrix(m[11])
+ next.setFromRotationMatrix(arm)
+ previous.slerp(next,weight).normalize()
+ links(m,c,-s,weight,true)
+ m[11].makeRotationFromQuaternion(previous).setPosition(wrist)
+ return true
+}
+
 // Project the filament from the very same transform as the lens.
 // This is also used by the fixture tests independent of the renderer.
 export function handLamp(U,p,m,now,blocked,live=true,aspect=1.78){

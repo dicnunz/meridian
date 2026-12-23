@@ -3,6 +3,19 @@
 // A small convex addition at the bony side keeps the cap over the knee.
 export const fieldSweep=`
 uniform mat4 joints[15];
+// The same inner surface belongs to the hand in front of the eye,
+// to its sun shadow and to the image seen below the wet floor.
+vec3 crankGrip(float piece,float load,vec3 p){
+  if(piece!=27.||load<1.5)return p;
+  vec2 offset=p.xz-vec2(.023,.005);
+  float d=length(offset),depth=smoothstep(.031,.057,-p.y);
+  float clear=mix(.029,.0187,clamp(load-2.,.0,1.));
+  // Positive slope on the compressed surface prevents a fold through
+  // the inside edge of a finger as pressure comes on.
+  float room=max(.0,clear-.00127-.91*d);
+  p.xz+=offset*(depth*room/max(.0001,d));
+  return p;
+}
 vec3 jointSweep(int bone,vec3 p,inout vec3 n){
   mat4 a=joints[bone];
   bool leg=bone==3||bone==6;
@@ -48,14 +61,14 @@ varying vec4 pigment;
 flat varying float clothPart;
 void main(){
   bool holding=fieldGear.y>.5;
-  if(mirroring||(piece==11.&&holding)||(piece>15.&&!holding)){
+  if(mirroring||(piece==11.&&holding)||(piece>15.&&!holding)||(piece>31.&&fieldGear.y>1.5)){
     gl_Position=vec4(.0,.0,2.,1.);depth=1.;return;
   }
   int bone=int(mod(piece,16.)+.01);
   clothPart=float(bone);
   mat3 pose=mat3(joints[bone]);
   vec3 n=pose*normal;
-  vec3 q=jointSweep(bone,position,n);
+  vec3 q=jointSweep(bone,crankGrip(piece,fieldGear.y,position),n);
   if((piece==11.||piece==14.)&&position.y<-.099){
      // Curl the fingers of the free hand as effort builds, leaving
      // the thumb, wrist and saddle of the glove fixed.

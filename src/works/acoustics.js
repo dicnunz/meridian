@@ -248,7 +248,7 @@ function init(ctx,master,feet,clips,start){
      const water=(.847+.153*sin(4*phase))*Math.sqrt(wet)
      const then=time-b.relief.distance/343
      const pressure=reliefAt(id,line.clock(then))*(1-line.loss(then,1))
-     if(a.last!==line.last){
+     if(a.last!==line.last&&time>=line.last){
        a.last=line.last
        const lag=time-line.last
        if(lag>=0&&lag<.31){

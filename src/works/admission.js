@@ -11,6 +11,22 @@ export const handwheel=Object.freeze({
  y:1.249,z:3.512,r:.136,angle:-Math.PI*2.449
 })
 export const turnTime=1.081
+export const reachTime=.384,releaseTime=.426
+// The hand can meet the turning crank over the whole orbit only if
+// the shoulder stays within two arm lengths of every point on it.
+// Check in the stance of the hiker, at the actual side of the rack.
+export function onCentre(p,ux,uy,uz){
+ const h=p.hiker
+ if(!h||h.speed>1.22||h.fold>.091||h.air>.08||h.lift>.001||p.zoom>1.41||p.scope)return false
+ const c=Math.cos(p.yaw),s=Math.sin(p.yaw)
+ if(c<.65||uz<.365||uy<-.553||uy>-.385)return false
+ const lateral=c*.22+s*.034-ux-.023,vertical=-uy-.392
+ const depth=uz+s*.22-c*.034-.152
+ const orbit=Math.hypot(lateral,vertical)+handwheel.r
+ // Stand off a close handle or incline towards one a little further
+ // away. The live shoulder solver allows .11 m at this height.
+ return depth>.142&&orbit<.439&&Math.hypot(orbit,Math.max(.193,depth-.084))<.49
+}
 const delays=[.0,.127,.216,.424]
 const spans=[turnTime,1.938,5.847,6.232]
 const ramp=x=>x<=0?0:x>=1?1:x*x*(3-2*x)
@@ -83,7 +99,15 @@ export function rackAction(player,registry=admissions){
  if(length>1.546||proj<.856*length||proj<.0)return
  const miss=Math.sqrt(Math.max(0,length*length-proj*proj))
  if(miss>.264+.108*length)return
- return {id,label:line.closed?'Start pump':'Stop pump',subtle:true,use:()=>line.set(player.now)}
+ return {id,label:line.closed?'Start pump':'Stop pump',subtle:true,use:()=>{
+   const grip=onCentre(player,ux,uy,uz)
+   const at=player.now+(grip?reachTime:0)
+   if(!line.set(at))return false
+   player.valveUntil=at+turnTime+releaseTime
+   player.valveHand=grip?{id,at,x:shoreline.x+handwheel.x[id],y:handwheel.y+shoreline.y,
+     z:shoreline.z+bearings[id]+handwheel.z,close:line.closed,yaw:player.yaw}:null
+   return true
+ }}
 }
 
 export const series=36,frequency=6

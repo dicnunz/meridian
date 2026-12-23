@@ -1,6 +1,14 @@
 # Steam admission and the power train
 
-In the pumping hall, walk up to the red handwheel beneath the gauges on any of the three working engines. Face it and use E, the gamepad action button or the local touch control. The handwheel travels for 1.081 seconds. You can reverse it after that stroke even while the engine is still slowing. The isolated third engine stays out of service.
+In the pumping hall, walk up to the red handwheel beneath the gauges on any of the three working engines. Face it and use E, the gamepad action button or the local touch control. From a steady stance within arm's reach, the operator opens the glove, slides it around the spindle and starts to turn after 384 ms. The handwheel travels for 1.081 seconds. You can reverse it after that stroke even while the engine is still slowing. The isolated third engine stays out of service.
+
+## Grip and stance
+
+The shoulder and elbow share the hiking and torch rig. The hand holds the spinning grip around the rim with 303 mm and 259 mm upper and lower links. A shift at the waist makes room to bend the elbow. The angular travel is over one turn. The outer sleeve of the grip spins freely as the valve moves so that the palm stays upright. The spindle reaches 89 mm out from the plane of the rim. The wardrobe vertex program, cast shadow and wet-floor mirror all use the same glove shape.
+
+The action retains its wider targeting distance. A moving player, a crouch or an occupied hand can operate the wheel outside the glove pose. Backing away or turning aside can release the grip without cancelling a stroke.
+
+Run `node tools/valley/crankProof.js` for the arm lengths, reach, timing, mesh groups and handle tracking across all three working engines. Run `node tools/valley/crankFit.js` for a separate sweep of the moving leather vertices against the contour of the valve. The latter checks vertex proximity to an analytic profile. It can miss small contacts inside a triangle.
 
 ## Motion and sound
 

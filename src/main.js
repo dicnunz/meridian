@@ -346,6 +346,7 @@ async function init() {
     const moving =
       !!carStep ||
       p.shopUntil > clock ||
+      p.valveUntil > clock ||
       (p.courier && clock - p.courier.at < 0.8) ||
       (p.delivery && clock - p.delivery.at < 0.8) ||
       animatePost(p) ||

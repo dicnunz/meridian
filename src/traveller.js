@@ -18,7 +18,7 @@ import { camera, scene, U, uni, shader } from './render.js'
 import { Vector4 } from 'three'
 import { fieldKit } from './valley/people/fieldKit.js'
 import { fittingVertex, fittingFragment } from './valley/people/materials.js'
-import { fitShoulders, drawTool } from './valley/people/reach.js'
+import { fitShoulders, drawTool, turnHandle } from './valley/people/reach.js'
 import { closeWorks } from './works/bounds.js'
 
 // The pilot uses the same joints as the hiker. Solve them in the local
@@ -200,6 +200,11 @@ export function traveller(bodyShape, pattern) {
       U.fieldGear.value.set(p.roadWater || 0, +holding, 0,
         .098 + .728 * smooth(.72, 7.38, h.speed) + .15 * h.air)
       fitShoulders(p, inspection.joints, U.eye.value, blocked)
+      if (holding && p.valveHand) p.valveHand=null
+      if (!holding && local && turnHandle(p, inspection.joints, time, U.eye.value)) {
+        whole.visible = true
+        U.fieldGear.value.y = 2 + p.valveHand.pressure
+      }
     } else if (downward) {
       // Looking down moves the eye forward as the neck bends. The torso
       // and both hands share the exact matrices used for the cast shadow.
