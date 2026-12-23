@@ -45,9 +45,16 @@ function outline(){
    }
    return faces
  }
- const close=patch(1,1),medium=patch(2,4),far=patch(2,8)
+ // Each reduction merges one axis. Collapsing the extra cross sections
+ // onto the retained ones leaves exactly the next list, including winding.
+ const order=[],rungs=[]
+ for(const [m,n] of [[1,1],[1,2],[2,2],[2,4],[2,8]]){
+   const cut=patch(m,n)
+   rungs.push({start:order.length,count:cut.length})
+   order.push(...cut)
+ }
  return {points:new Float32Array(flat),normals:new Float32Array(normal),
-   order:new Uint16Array(close.concat(far,medium)),cut:close.length,medium:medium.length}
+   order:new Uint16Array(order),rungs,cut:rungs[0].count,medium:rungs[3].count}
 }
 export const cutLeaf=outline()
 
@@ -58,12 +65,20 @@ vec3 measuredBlade(vec3 root,inout vec3 N){
  float signedId=leafTint.w;
  float id=abs(signedId);
  int tile=int(floor(id))-16;
- vec4 section=texelFetch(nurseryCuts,ivec2(int(position.y+.5),tile),0);
+ int row=int(position.y+.5);
+ vec4 section=texelFetch(nurseryCuts,ivec2(row,tile),0);
+ if(position.z>0.){
+   // Interpolate the measured edges, rib, arc length and plate UVs
+   // together, so neither the tip nor its venation can detach.
+   int previous=row-(row&(-row));
+   section=mix(section,texelFetch(nurseryCuts,ivec2(previous,tile),0),position.z);
+ }
  vec4 ref=texelFetch(nurseryCuts,ivec2(33,tile),0);
  float across=mix(section.x,section.y,position.x*.5+.5);
  // Measured UVs are relative to the colour plate. The second plate
  // is stacked directly underneath, with matching dimensions.
- specimenST=(ref.xy+ref.zw*vec2(across,position.y/32.))*vec2(1.,.5);
+ float sampleRow=position.y-position.z*float(row&(-row));
+ specimenST=(ref.xy+ref.zw*vec2(across,sampleRow/32.))*vec2(1.,.5);
  vec3 a=leafAxis.xyz,b=leafGuide.xyz;
  vec3 Z=cross(a,b);
  float t=section.z;

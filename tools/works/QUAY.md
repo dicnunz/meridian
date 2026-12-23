@@ -6,6 +6,10 @@ The doorway, landing pillars, public benches and mooring heads have their dimens
 
 The two vents have five pitched blades apiece. Their reference vertices use mechanism code seven in the camera and shadow passes. The second motion coordinate is the signed shaft position across the wall. Each pressure envelope uses the rotor angle retarded by the sound travel time from the wall. The hall and the lake hear different sides of the rain baffles.
 
+## Window beds
+
+The live eye now varies the contour resolution of each measured stand continuously. Close leaves have 33 cross sections with five points per section. The camera checks the real roots in nearby beds because the box around a trailing stem can extend several metres into the empty aisle. One axis at a time closes onto the next sparser outline. The rib, outline, tangent normal and plate coordinates move together. All 15 vertices used by shadows and the water reflection remain fixed throughout the transition. No individual plant vanishes at a cut.
+
 ## Verification
 
 Run from the project root with the dependencies installed. Set EMBREE_INCLUDE to the parent of the Embree 4 include folder.
@@ -13,6 +17,8 @@ Run from the project root with the dependencies installed. Set EMBREE_INCLUDE to
 ```sh
 node tools/works/kinematics.js
 node tools/works/coil.js
+node tools/works/folds.js
+node tools/works/sight.js
 node tools/works/nursery/bank.mjs
 node tools/works/traverse.js
 node tools/works/clearance.js .056 --strict

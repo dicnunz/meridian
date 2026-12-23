@@ -63,7 +63,12 @@ export function hedgeGeometry(part){
  const g=new T.InstancedBufferGeometry()
  g.name=part.name
  const form=part.options.blade===formName?cutLeaf:part.options.blade==='silver'?silver:ivy
- g.setAttribute('position',new T.BufferAttribute(form.points,3))
+ const vertices=new T.BufferAttribute(form.rungs?form.points.slice():form.points,3)
+ if(form.rungs){
+   g.userData.rungs=form.rungs
+   vertices.setUsage(T.DynamicDrawUsage)
+ }
+ g.setAttribute('position',vertices)
  g.setAttribute('normal',new T.BufferAttribute(form.normals,3))
  g.setIndex(new T.BufferAttribute(form.order,1))
  g.userData.cut=form.cut
@@ -81,8 +86,31 @@ export function hedgeGeometry(part){
  detailLeaf(g,true)
  return g
 }
+// Per-stand topology. Store the interpolation in a 165-point outline,
+// never in the thousands of instance records. Retained points are
+// invariant during a merge, including every sun and mirror vertex.
+export function leafPatch(geo,step,fraction){
+ const u=geo.userData,patch=u.rungs[step]
+ geo.setDrawRange(patch.start,patch.count)
+ // The low pass uses only invariant samples. Preserve the interpolated
+ // outline for the next eye pass, even if the camera has not moved.
+ if(step===4)return
+ if(u.cutStep===step&&u.fold===fraction)return
+ const points=geo.attributes.position,interval=[1,0,2,4][step]
+ for(let j=0,k=0;j<=32;j++){
+   const collapse=interval&&(j&-j)===interval?fraction:0
+   for(let i=0;i<=4;i++,k+=3){
+     const x=i*.5-1
+     points.array[k]=step===1&&(i&1)?x*(1-fraction):x
+     points.array[k+2]=collapse
+   }
+ }
+ points.needsUpdate=true
+ u.cutStep=step;u.fold=fraction
+}
 export function detailLeaf(geo,richly){
- const {cut,medium}=geo.userData
+ const {cut,medium,rungs}=geo.userData
+ if(rungs)return leafPatch(geo,richly===1?3:richly?0:4,0)
  if(medium&&richly===1)geo.setDrawRange(geo.index.count-medium,medium)
  else geo.setDrawRange(richly?0:cut,richly?cut:geo.index.count-cut-medium)
 }
@@ -93,7 +121,28 @@ export function leafDetailAt(g,options,eye,level,fast){
  const rich=options.broad?fast?5.14:9.84:options.canopy?fast?1.77:2.987:
     options.blade?fast?2.47:4.98:fast?5.47:9.47
  const mid=options.broad?fast?13.14:21.82:fast?5.41:10.4
- detailLeaf(g,near<rich*k||(options.blade&&near<mid?1:0))
+ if(!g.userData.rungs||near>=mid){
+   detailLeaf(g,near<rich*k||(options.blade&&near<mid?1:0))
+   return
+ }
+ // A bed wrapping a window is often concave. The closest corner of
+ // the box can lie metres in front of every leaf. Measure the actual
+ // roots when a stand is close, keeping a guard for wind and arc length.
+ const extra=options.broad?1.617:.693
+ const group=g.attributes.leafRoot.data,roots=group.array
+ let d2=(mid+extra)**2
+ for(let i=0;i<roots.length;i+=group.stride){
+   const x=roots[i]-eye.x,y=roots[i+1]-eye.y,z=roots[i+2]-eye.z
+   d2=Math.min(d2,x*x+y*y+z*z)
+ }
+ const d=Math.sqrt(d2)-extra
+ if(d>=mid)return leafPatch(g,4,0)
+ const a=rich*k
+ const low=.736*a,s0=.929*a,s1=1.146*a,s2=1.625*a
+ if(d<s0)return leafPatch(g,0,T.MathUtils.smoothstep(d,low,s0))
+ if(d<s1)return leafPatch(g,1,T.MathUtils.smoothstep(d,s0,s1))
+ if(d<s2)return leafPatch(g,2,T.MathUtils.smoothstep(d,s1,s2))
+ leafPatch(g,3,T.MathUtils.smoothstep(d,s2,mid))
 }
 
 // Wood and petioles evaluate the same field at a shared position.
