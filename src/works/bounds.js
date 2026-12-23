@@ -4,6 +4,9 @@ export const shoreline = Object.freeze({ x:39, y:2.96, z:-25831 })
 export const bayLength=7.2, bayCount=7
 export const width=10.8, length=25.2
 export const loft=4.26
+// Hung wired glass at the road entrance. The last 14 cm of the run
+// follow the rain channel just beyond the lower end of the panes.
+export const porte=Object.freeze({x:4.73,width:7.697,back:.336,front:3.274,top:5.112,low:4.94,gutter:.142})
 export const gantryPosition=Object.freeze({x:7.146,z:5.582,h:3.627,span:9.284})
 // Root coordinates and trunk length for the planted lee of the quay.
 // Keep a continuous 2.43 m service lane between the hose brackets and

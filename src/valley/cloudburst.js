@@ -25,9 +25,17 @@ export function impactAt(i,j,p={}){
 function raster(x){
  return fround(fround(x)*fround(spacing))
 }
+// Selecting a pace from the high part of the seed must not constrain
+// the phase. Otherwise the whole catchment can discharge on the same
+// frame as the twelve rates drift into lock. Odd multiplication permutes
+// the 14-bit seeds exactly on CPU and GPU and spreads each rate band.
+export function arrivalPhase(seed){
+ const s=seed*173
+ return s-floor(s)
+}
 export function impactTime(seed,t){
  const rate=1.5+floor(12*seed)/16
- const phase=fround(fround((t-4096*floor(t/4096))*rate)+seed)
+ const phase=fround(fround((t-4096*floor(t/4096))*rate)+arrivalPhase(seed))
  const turn=floor(phase)
  const h=seed*31+turn*(159/256)
  return {age:(phase-turn)/rate,gate:h-floor(h)}
@@ -78,7 +86,7 @@ export class Shower{
 export const rainTempo=`
 vec2 splashTime(float seed){
  float pace=1.5+floor(12.*seed)*.0625;
- float phase=mod(clock,4096.)*pace+seed;
+ float phase=mod(clock,4096.)*pace+fract(173.*seed);
  float gate=fract(seed*31.+mod(floor(phase),256.)*.62109375);
  return vec2(fract(phase)/pace,smoothstep(.0,.131,1.131*rainAir.x-gate));
 }

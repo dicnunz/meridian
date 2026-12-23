@@ -797,8 +797,14 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
  }
  #endif
  float moisture=.0;
+ #ifdef POLISHED
+ if(code==${M.floor.id}&&normW.y>.91&&abs(p.y)<.046){
+    if(p.z>25.206)apronFinish(p,normW,max(length(dx),length(dy)),micro.b,stain,base,r,surface,moisture);
+    wetQuay(p,normW,dx,dy,micro.b,stain,distance,base,r,surface,moisture,cavity);
+ #else
  if(p.z>25.206&&p.z<50.43&&normW.y>.91&&code==${M.floor.id}){
    apronFinish(p,normW,max(length(dx),length(dy)),micro.b,stain,base,r,surface,moisture);
+ #endif
  }else if(normW.y>.94&&abs(p.y)<.055&&(layer==1||layer==9)){
   #ifdef POLISHED
   float defect=0.;
@@ -929,7 +935,7 @@ vec3 waterMirror(vec3 p,vec3 n,float rough,vec3 fallback){
  vec4 clip=quayProject*vec4(p+direction*5.1,1.);
  vec2 v=clip.xy/max(.013,clip.w)*.5+.5;
  vec2 edge=min(v,1.-v);
- float f=smoothstep(.0,.037,min(edge.x,edge.y));
+ float f=smoothstep(.0,.037,min(edge.x,edge.y))*worksState.w;
  // At a crest a single pixel may see across several reflected window
  // panes. Widen the footprint just there to avoid sparkling on motion.
  vec2 raySpread=vec2(length(dFdx(n)),length(dFdy(n)));

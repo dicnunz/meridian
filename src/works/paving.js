@@ -97,7 +97,7 @@ function undercroft(g){
  g.box(c,-3.191,a.top,w+.013,1.377,.382,M.mire)
 }
 export function paving(g){
- g.batch('quay',{lowLight:true},()=>undercroft(g))
+ g.batch('quay',{lowLight:true,polished:true},()=>undercroft(g))
  g.batch('tiles',{polished:true},()=>{
    flags(g,-W,-7.714,true)
    flags(g,-7.714,tail.left)

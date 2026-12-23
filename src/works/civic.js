@@ -4,7 +4,7 @@
 import {M,colour,tone} from './material.js'
 import {PI,TAU,X,Y,Z,plus,norm,sub,pseudo} from './casting.js'
 import {nut,tube} from './fittings.js'
-import {length as L} from './bounds.js'
+import {length as L,porte} from './bounds.js'
 import {enamelPlate} from './surveyplates.js'
 import {gauge} from './indicators.js'
 const both=[-1,1]
@@ -127,7 +127,7 @@ function brace(g,x){
  }
 }
 function canopy(g){
- g.place([4.73,0,0],()=>{
+ g.place([porte.x,0,0],()=>{
    for(let side of both){
      brace(g,side*3.513)
      const x=3.514*side
@@ -144,14 +144,13 @@ function canopy(g){
        for(let k of both)nut(g,[x+k*.073,h,.656],Z,.028,rust)
      }
    }
-   const width=7.697,dx=width/12
+   const {width,back,front,top,low}=porte,dx=width/12
    // Fall to a gutter with a rolled bead and an elbow at the east end.
-   const back=.336,front=3.274
    for(let i=0;i<=12;i++){
       const x=(i-6)*dx
       g.girder([x,5.102,back],[x,4.93,front],.064,.078,frame,X)
       if(i<12)g.batch('leaded',()=>{
-         g.face([x,5.112,back],[x,4.94,front],[x+dx,4.94,front],[x+dx,5.112,back],
+         g.face([x,top,back],[x,low,front],[x+dx,low,front],[x+dx,top,back],
           colour(M.glass,i%4===1?0xc1c8af:0xa2b8a9))
       })
    }

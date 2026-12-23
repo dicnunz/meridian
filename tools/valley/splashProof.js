@@ -27,7 +27,7 @@ for(let i=0;i<1011;i++){
 assert.equal(bad,0)
 const rand=rng(97531)
 const m=262144
-const block=new Float32Array(m*8)
+const block=new Float32Array(m*8),ages=new Float32Array(m)
 for(let i=0,j=0;i<m;i++,j+=8){
   const x=floor((rand()-.5)*around),z=floor((rand()-.5)*100000/spacing)
   const p=impactAt(x,z,tmp)
@@ -35,12 +35,14 @@ for(let i=0,j=0;i<m;i++,j+=8){
   assert(abs(scale.x-p.x-C)<1e-9&&p.seed===scale.seed)
   const time=i%4===0?fround(rand()*260000):i%4===1?i/256:i%4===2?i%8===2?4096:0:fround(rand()*316)
   const {age,gate}=impactTime(p.seed,time)
+  ages[i]=age
   const a=fround(rand())
   block.set([x,z,time,a,p.drawX,p.drawZ,p.seed,smooth(0,.131,1.131*a-gate)],j)
 }
-const stats=await lab(page=>page.evaluate(({src,count,data})=>{
+const stats=await lab(page=>page.evaluate(({src,count,data,expected})=>{
  const {gl:g}=lab,bytes=Uint8Array.from(atob(data),v=>v.charCodeAt(0))
  const input=new Float32Array(bytes.buffer)
+ const ages=new Float32Array(Uint8Array.from(atob(expected),v=>v.charCodeAt(0)).buffer)
  const pipe=g.createProgram()
  for(let [type,stage] of [[g.VERTEX_SHADER,`
  layout(location=0) in vec4 corners;
@@ -88,15 +90,12 @@ const stats=await lab(page=>page.evaluate(({src,count,data})=>{
  const obs=new Float32Array(input.length)
  g.getBufferSubData(g.TRANSFORM_FEEDBACK_BUFFER,0,obs)
  let seed=0,off=0,diff=0,dt=0,gate=0,hits=0,weak=0,wrong=0
- const {floor,fround:F,max,abs}=Math
+ const {max,abs}=Math
  for(let j=0;j<obs.length;j+=8){
    let d=max(abs(obs[j]-input[j+4]),abs(obs[j+1]-input[j+5]))
    if(d>0)diff++
    off=max(off,d)
-   let r=input[j+6],s=input[j+2]
-   let f=1.5+floor(r*12)/16
-   let phase=F(F((s-4096*floor(s/4096))*f)+r)
-   let age=(phase-floor(phase))/f
+   let r=input[j+6],age=ages[j>>3]
    if(obs[j+2]!==r)seed++
    let e=abs(obs[j+3]-age)
    if(e>.001)wrong++
@@ -108,7 +107,7 @@ const stats=await lab(page=>page.evaluate(({src,count,data})=>{
    }
  }
  return {seed,off,diff,dt,gate,hits,weak,wrong,error:g.getError()}
-},{src:ringSource,count:m,data:Buffer.from(block.buffer).toString('base64')}))
+},{src:ringSource,count:m,expected:Buffer.from(ages.buffer).toString('base64'),data:Buffer.from(block.buffer).toString('base64')}))
 console.log({scroll,all,bad,loaded:scroll/all,sites:m,...stats})
 assert.equal(stats.error,0)
 assert.equal(stats.seed+stats.weak,0)

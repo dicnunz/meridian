@@ -30,3 +30,9 @@ node tools/works/closeSun.js
 ```
 
 The impact check uses WebGL transform feedback for 262,144 candidate sites. The audio checks cover nine rates and two block sizes, a change of bearing in the cabin, driving behind shelter, the two playback paths, loss of air under water, and 955 moving observers after the storm has passed. The shadow test verifies cached projection, texel alignment, the eight survey corners at 143 incoming angles, restoration of draw ranges and reuse of the same texture after the pulse. On the standalone lighting stage, set `PULSE='[0.982,0.432,-0.093,0.667]'` to hold the bright phase for inspection. The last element is its intensity. A normal play session needs no external controls.
+
+## Surface impacts
+
+`node tools/valley/scatterProof.js` compares every live event against an independent CPU reconstruction. The rain hits have a periodic clock with a permuted offset, also used on the ground and in the roof mask. A conservative extra band around the phase boundary covers different floating point contraction in drivers. Separate meshes are uploaded for the scalloped crown and the smaller droplets. This cut the submitted vertex count from 212,557,824 to 38,262,516 across the test route without dropping a live event in 5,904,384 candidates. This measures geometry on this route, not the total cost of a frame.
+
+Run `node tools/valley/eaves.js` on SwiftShader and with `MERIDIAN_MESA=1` to check the envelope of the hangar, two entrance roofs and delivery bay on 3,932,160 points each. The cast paving outside the hall takes a projected reflection and the same ring events as the outside world. Expansion gaps, high spots and the edge of the roof keep the path from flooding evenly. The mirror test in `node tools/works/sight.js` includes cameras on the outer apron.

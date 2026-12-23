@@ -2,7 +2,7 @@
 // the two sides of every plane, plus outdoors, at street and pit level.
 import {strict as assert} from 'node:assert'
 import {lab} from './harness.js'
-import {shelter,canopyHeight} from '../../src/works/rainCover.js'
+import {shelter,canopyHeight,entranceCover} from '../../src/works/rainCover.js'
 import {shoreline} from '../../src/works/bounds.js'
 import {pumpInterior} from '../../src/works/yardstick.js'
 const w=768,h=1280,step=1/16
@@ -18,6 +18,16 @@ for(let j=0;j<h;j++)for(let i=0;i<w;i++){
    inside++
    assert(hi>1.6,[x,z,hi].join())
  }
+}
+for(const [x,z,y,covered] of [
+ [4.73,26.33,1.74,true],[1.01,26.68,4.21,true],[8.53,28.34,4.944,true],
+ [4.73,28.55,4.961,false],[4.73,28.65,1.74,false],[8.61,26.86,2.23,false],
+ [4.73,26.31,5.22,false],[4.73,28.395,5.05,false],
+]){
+ const p={x:shoreline.x+x,y:shoreline.y+y,z:shoreline.z+z}
+ assert.equal(entranceCover(p)!==null,covered)
+ assert.equal(pumpInterior(p),covered)
+ assert.equal(y<canopyHeight(x,z),covered)
 }
 const survey=Buffer.from(samples.buffer).toString('base64')
 const stats=await lab(page=>page.evaluate(({shelter,survey,w,h,shoreline})=>{

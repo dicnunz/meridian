@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {trunnion} from './ventPlan.js'
-import {shoreline} from './bounds.js'
+import {shoreline,apron} from './bounds.js'
 
 // Cull long batches by all six support planes in the tangent frame of
 // the eye. Each axis has a monotone projection across this narrow tract
@@ -63,12 +63,17 @@ export function windowGroups(parts){
 }
 
 const tiles=new T.Box3(new T.Vector3(-10.903,-1.176,-25.57),new T.Vector3(10.903,.468,25.57))
+const outside=new T.Box3(new T.Vector3(apron.west,-.034,apron.top),new T.Vector3(apron.east,.035,apron.bottom))
 export function roomMirror(){
  const matrix=new T.Matrix4(),clip=new T.Frustum(),origin=new T.Matrix4()
- return (camera,eye)=>{
+ return (camera,eye,quay=false)=>{
+   // All four far-plane rays may point above a horizontal mirror.
+   // Frustum vs. a wide flat box alone cannot always exclude that case.
+   const q=camera.matrixWorld.elements,f=camera.projectionMatrix.elements
+   if(eye.y>.468&&-q[9]>Math.abs(q[1]/f[0])+Math.abs(q[5]/f[5])+.001)return false
    matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
    matrix.multiply(origin.makeTranslation(-eye.x,-eye.y,-eye.z))
    clip.setFromProjectionMatrix(matrix)
-   return clip.intersectsBox(tiles)
+   return clip.intersectsBox(tiles)||(quay&&clip.intersectsBox(outside))
  }
 }

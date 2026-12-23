@@ -1,8 +1,19 @@
-import {shoreline,width as W,length as L,loft} from './bounds.js'
+import {shoreline,width as W,length as L,loft,porte} from './bounds.js'
 import {front,span,lipZ} from './portico.js'
 import {annex as A} from './walkways.js'
 import {receiving as S} from './dockplan.js'
 
+const back=L+porte.back,frontEdge=L+porte.front,end=frontEdge+porte.gutter
+const fall=(porte.top-porte.low)/(frontEdge-back),centre=(back+end)*.5
+const entry=[shoreline.x+porte.x,shoreline.y+2.38,shoreline.z+centre,porte.width/2,2.76,(end-back)*.5]
+function southGlass(x,z){
+ if(z<=back||z>=end||Math.abs(x-porte.x)>=entry[3])return -1e4
+ return Math.max(porte.low,porte.top-fall*(z-back))
+}
+export function entranceCover(p){
+ const y=p.y-shoreline.y
+ return y>-.36&&y<southGlass(p.x-shoreline.x,p.z-shoreline.z)?entry:null
+}
 const bay=[shoreline.x+S.x,shoreline.y+2.1,shoreline.z+S.z,S.half+.27,2.32,S.run+.246]
 export function bayCover(p){
  const u=p.x-bay[0]
@@ -25,6 +36,7 @@ export function canopyHeight(x,z){
    const r=(x-front)/(span+.282)
    return 4.614-.833*r*r
  }
+ if(z>back&&Math.abs(x-porte.x)<entry[3])return southGlass(x,z)
  if(Math.abs(x-S.x)<bay[3]&&Math.abs(z-S.z)<bay[5])return 4.361+.169*(x-S.x)
  return -1e4
 }
@@ -44,6 +56,9 @@ bool belowPlant(vec3 point){
   }
   float f=(p.x-${n(front)})/${n(span+.282)};
   if(p.z>${n(lipZ)}&&p.z<${n(-L-.221)}&&abs(f)<1.)return p.y<4.614-.833*f*f;
+  if(p.z>${n(back)}&&p.z<${n(end)}&&abs(p.x-${n(porte.x)})<${n(entry[3])}){
+     return p.y<max(${n(porte.low)},${n(porte.top)}-${n(fall)}*(p.z-${n(back)}));
+  }
   vec2 q=p.xz-vec2(${n(S.x)},${n(S.z)});
   return abs(q.x)<${n(bay[3])}&&abs(q.y)<${n(bay[5])}&&p.y<4.361+.169*q.x;
 }

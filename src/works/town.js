@@ -281,7 +281,7 @@ function spawn(parts,u,plan,water){
    if(distance>223)return
    const {x,y,z}=closePose
    if(x> -18.345&&x<13.6&&Math.abs(z)<31.47&&y<16.)fog.prepare(sun)
-   const reflect=distance<64&&y>-.12&&canReflect(camera,closePose)
+   const reflect=distance<64&&y>-.12&&canReflect(camera,closePose,true)
    // The workroom and the window trees share a local reflection scene.
    // Their camera has its own depth convention. Use the actual local
    // materials, including the two different vertex layouts casting onto
@@ -316,8 +316,10 @@ function spawn(parts,u,plan,water){
   direct.update(renderer,now,fast,distance)
   contact.update(renderer,eye,u.sun.value,U.stormPulse.value,leafDepth,fast)
   const arc=u.arcLight.value.w
-  if(distance<64&&eye.y>-.12&&canReflect(camera,eye)&&(
-    !fast||Math.abs(arc-reflectedArc)>.089||now<lastImage||now-lastImage>.101||lastPosition.distanceToSquared(eye)>.21||
+  const mirrorReady=distance<64&&eye.y>-.12&&canReflect(camera,eye,true)
+  u.worksState.value.w=mirrorReady?1-T.MathUtils.smoothstep(distance,52,64):0
+  if(mirrorReady&&(
+    !fast||!u.basinImage.value||Math.abs(arc-reflectedArc)>.089||now<lastImage||now-lastImage>.101||lastPosition.distanceToSquared(eye)>.21||
     1-Math.abs(lastPose.dot(camera.quaternion))>.0013)){
     const width=fast?[608,512,384][plan.level]:[1264,864,576][plan.level]
     const height=Math.round(width/Math.max(.435,camera.aspect))
