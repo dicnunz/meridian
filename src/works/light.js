@@ -1,3 +1,4 @@
+import {rose,waterGlass} from './refraction.js'
 import {bedHeight} from './folio.js'
 import {porous} from './capillary.js'
 import {trafficMarks} from './pavement.js'
@@ -200,6 +201,7 @@ vec3 skyWorks(vec3 dir){
 vec3 tintedSun(){
  return mix(vec3(1.258,1.006,.729),vec3(1.463,.821,.366),gold*gold);
 }
+${rose}
 ${sampleAir}
 vec3 siteMist(vec3 rgb,vec3 p,vec3 I,float d){
  float envelope=inPorch(worksEye);
@@ -847,6 +849,9 @@ void main(){
  }
  #endif
  vec3 key=tintedSun()*(5.27*shade*day*(1.-.899*storm));
+ #ifndef SIDING
+ if(shade>.0001)key*=throughGlass(p);
+ #endif
  vec3 returnLight=indirectPlant(p,N);
  vec3 R=reflect(-V,N);
  float nl=max(.0,dot(N,sun));
@@ -1008,6 +1013,7 @@ void main(){
    opaque=.071+.162*grime+.42*high;
  }
  opaque=clamp(opaque,.092,.976);
+ ${waterGlass}
  if(worksMirror){gl_FragColor=vec4(c,opaque);return;}
  exposePlant(c,opaque,I,d);
 }

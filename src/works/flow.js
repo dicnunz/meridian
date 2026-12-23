@@ -227,7 +227,7 @@ vec3 channelLight(vec3 p,vec3 V,vec3 N,float d,float roar,float cap){
  float ndv=lim(dot(N,V));
  float nl=lim(dot(N,sun));
  float shine=directPlant(p,vec3(.0,1.,.0),sun.y);
- float light=shine*day*(1.-.88*storm);
+ vec3 light=throughGlass(p)*(shine*day*(1.-.88*storm));
  float fade=smoothstep(15.,43.,d);
  float rough=smoothstep(.017,.23,max(length(dFdx(N)),length(dFdy(N))));
  float lod=.373+.081*min(d,20.)+.836*roar+rough*1.657;
@@ -283,7 +283,7 @@ void main(){
  if(id==${M.spray.id}){
    float rad=dot(wTex.xy,wTex.xy);
    if(rad>.905)discard;
-   float light=directPlant(p,vec3(.0,1.,.0),sun.y)*day;
+   vec3 light=throughGlass(p)*directPlant(p,vec3(.0,1.,.0),sun.y)*day;
    float height=wTex.y*.5+.5;
    float glint=smoothstep(.512,.918,height+.18*wPaint.g);
    vec3 c=vec3(.081,.107,.115)*(.063+.812*day);
@@ -322,7 +322,7 @@ void main(){
    N=normalize(vec3(normal.x,slope,normal.y));
    if(dot(V,N)<.0)N=-N;
    vec3 R=reflect(-V,N);
-   float shine=directPlant(p,N,sun.y)*day*(1.-.87*storm);
+   vec3 shine=throughGlass(p)*directPlant(p,N,sun.y)*day*(1.-.87*storm);
    float lod=.6+free+.13*min(9.,d);
    vec3 reflection=spoutTrace(p,R,lod);
    // Trace a second refraction through the far side of the falling

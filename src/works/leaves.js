@@ -213,7 +213,7 @@ void main(){
  vec3 specTint=mix(vec3(.393,.464,.52),vec3(1.),outdoors);
  float glint=pow(lim(dot(reflect(-sun,N),V)),38.);
  float glossy=.142*glint*max(.0,forward);
- vec3 key=tintedSun()*day*(1.-.842*storm)*lit;
+ vec3 key=tintedSun()*throughGlass(wPoint)*day*(1.-.842*storm)*lit;
  float through=.201+.736*pow(lim(dot(-V,sun)),3.);
  vec3 thin=colour*vec3(.921,1.03,.545)*(1.-dried*.834);
  vec3 solar=key*(colour*(2.56*lim(forward)+.121)+thin*back*(1.074+through*2.623));

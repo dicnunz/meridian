@@ -4,8 +4,8 @@
 // path, down to the choice of source rectangle at a tile boundary.
 import { fromText } from '../archive.js'
 
-export const scanSheets = ['foundry', 'toolmark', 'burnish', 'humus']
-export const layerCount=26
+export const scanSheets = ['foundry', 'toolmark', 'burnish', 'humus', 'rosette']
+export const layerCount=27
 export function sourcePlates(url) {
   return Object.fromEntries(
     [...scanSheets, 'rigging', 'rubbed', 'salvage'].map((s) => [s + '.webp', url(s + '.webp')]),
@@ -92,6 +92,11 @@ export async function extractSite(url, level = 0) {
     for (let j = 0; j < n * 4; j += 4) destination[j + 3] = values[j + kind]
   }
   release(humid)
+  const rose = await read(4)
+  if (rose.width !== 960 || rose.height !== 960) throw Error('Incorrect leaded light dimensions')
+  context.drawImage(rose, 0, 0, size, size)
+  bytes.set(context.getImageData(0, 0, size, size).data, 26 * n * 4)
+  release(rose)
   if (context.isContextLost?.()) throw Error('Surface readback unavailable')
   canvas.width = canvas.height = 1
   return bytes
