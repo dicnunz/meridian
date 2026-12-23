@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import {build} from 'esbuild'
 import {chromium} from 'playwright'
 import {launchOptions} from '../chromium.js'
-import {fieldAt} from '../../src/works/acoustics.js'
+import {fieldAt,fanPressure} from '../../src/works/acoustics.js'
 import {worksPoint} from '../../src/works/bounds.js'
-import {rates,offset} from '../../src/works/crank.js'
+import {rates,offset,ventY,ventX,ventSpeed} from '../../src/works/crank.js'
 import {roomResponse} from '../../src/works/resonance.js'
 
 const place=(u,v,w)=>{
@@ -25,6 +25,24 @@ for(const q of [hall,door,brick,office,high])for(let m of q.sources)for(let s of
   assert(s.gain>=0&&s.gain<.44)
   assert(s.cut>70&&s.cut<17000)
   assert(Math.abs(s.pan)<.95)
+}
+for(let i=0;i<2;i++){
+ const x=i?ventX:-ventX
+ const dock=fieldAt(place(x,1.72,-28.2),0)
+ const side=fieldAt(place(x*.77,ventY,-21.113),0)
+ const cab=fieldAt(place(x,1.72,-28.2),0,true)
+ assert(dock.fans[i].gain>dock.fans[1-i].gain*2)
+ assert(cab.fans[i].gain<dock.fans[i].gain*.39)
+ assert(side.fans[i].pan*x>0&&side.fans[i].gain>dock.fans[i].gain)
+ for(let path of [side,dock,cab])assert(path.fans[i].cut>=72&&path.fans[i].cut<=4783)
+ let events=0,last=0
+ for(let t=0;t<30;t+=.005){
+   const v=fanPressure(x,t)
+   assert(v>.2&&v<.43)
+   if(last<.319&&v>=.319)events++
+   last=v
+ }
+ assert(Math.abs(events-30*5*Math.abs(ventSpeed[i])/(2*Math.PI))<2.4)
 }
 for(let rate of [24000,44100,48000,96000]){
  const ir=[0,1].map(ch=>roomResponse(rate,ch))

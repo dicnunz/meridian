@@ -16,7 +16,7 @@ import {sampleAir,shopMedium} from './atmosphere.js'
 const windSection=`
 ${branchWind}
 void woodMotion(inout vec3 p,vec4 ink,float time){
-  if(p.x>11.977&&p.y>1.89&&(ink.a==${M.betula.id}.||ink.a==${M.timber.id}.))
+  if((p.x>11.977||p.z< -26.7)&&p.y>1.89&&(ink.a==${M.betula.id}.||ink.a==${M.timber.id}.))
      p+=lakeBreeze(p,time);
 }
 `
@@ -405,7 +405,8 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
  }
  if(code==${M.canvas.id}||code==${M.drill.id}){
    bool heavy=code==${M.canvas.id};
-   vec2 dims=heavy?vec2(2.39,1.91):vec2(.626,.361);
+   bool travel=!heavy&&wPoint.z< -25.7;
+   vec2 dims=heavy?vec2(2.39,1.91):(travel?vec2(.873,1.131):vec2(.626,.361));
    vec2 s=uv*dims;
    vec2 rim=min(uv,1.-uv)*dims;
    float edge=min(rim.x,rim.y);
@@ -429,6 +430,16 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
    float stripe=(1.-smoothstep(.013-aa,.017+aa,abs(rim.y-.141)))+
       (1.-smoothstep(.0026,.0048+aa,abs(rim.y-.173)));
    float band=1.-smoothstep(.004-aa,.0063+aa,abs(rim.x-.064));
+   if(travel){
+     vec2 rule=abs(fract(s*7.43+.5)-.5)/7.43;
+     float check=min(rule.x,rule.y);
+     float pinstripe=1.-smoothstep(.0009,.002+aa,abs(check-.018));
+     float sett=1.-smoothstep(.007,.011+aa,check);
+     float rib=smoothstep(.002,.005+aa,abs(check-.006));
+     stripe=pinstripe+sett;
+     band=.341*sett*rib+.214*pinstripe;
+     stripe*=.517;
+   }
    vec3 marking=heavy?vec3(.096,.196,.208):vec3(.81,.721,.569);
    float uniformity=.762+.214*salt-.52*stain;
    vec3 cloth=mix(wPaint.rgb,marking,uniformity*lim(heavy?stripe:band+.491*stripe));
@@ -551,6 +562,7 @@ Skin siteSample(vec3 p,vec3 normW,vec3 V,float distance,int code){
  vec2 weather=p.xz+vec2(p.y*.348,p.y*.257);
  vec3 dyed=mix(vec3(luminaire(ratio)),ratio,layer==0?.721:.24);
  float variation=ink.z>.457?.284:layer==4?.488:.901;
+ if(layer==8)variation=code==${M.teak.id}?.342:code==${M.paint.id}?.611:.724;
  base*=clamp(mix(vec3(1.),dyed,variation),.34,1.927);
  float oxide=0.;
  float metal=ink.z;

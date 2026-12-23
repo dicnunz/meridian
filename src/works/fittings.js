@@ -1,5 +1,5 @@
 import { M,colour,tone } from './material.js'
-import { X,Y,Z,PI,TAU,add,mul,plus,sub,mag,norm,normalBasis,radial,blend } from './casting.js'
+import { stride,X,Y,Z,PI,TAU,add,mul,plus,sub,mag,norm,normalBasis,radial,blend } from './casting.js'
 // Circular elbows have tangent starts and ends. They are swept as a
 // single tube with shared sections at both tangencies.
 export function elbow(path,r,steps=7){
@@ -75,5 +75,20 @@ export function rail(g,path,mat=M.green,top=M.bronze,h=1.053,step=1.84){
     g.rod(a,plus(a,Y,.105),.067,mat,10,true)
     if(!i)g.rod(plus(a,Y,h-.062),plus(a,Y,h+.064),.052,top,12,true)
    }
+ }
+}
+
+// The source scan runs lengthways up the roll. Across a horizontal
+// plank rotate the texture frame and vary the cut between boards.
+// The surface program derives its tangent frame from these coordinates.
+export function plank(g,seed,emit){
+ const run=g.current,start=run.count
+ emit()
+ const data=run.data
+ const a=(.41421356*seed)%1,b=(.309016994*seed)%1
+ for(let i=start*4*stride;i<run.count*4*stride;i+=stride){
+   const s=data[i+6],t=data[i+7]
+   data[i+6]=a+t*1.591
+   data[i+7]=b-s*.742
  }
 }

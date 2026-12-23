@@ -2,7 +2,7 @@
 // a whole turn and at the extremes of the slider stroke.
 import assert from 'node:assert/strict'
 import {bearings} from '../../src/works/bounds.js'
-import {rates,crankAt,shaftHeight,throwRadius,rodLength} from '../../src/works/crank.js'
+import {ventAngle,ventX,ventY,ventR,rates,crankAt,shaftHeight,throwRadius,rodLength} from '../../src/works/crank.js'
 import {construct} from '../../src/works/design.js'
 import {stride} from '../../src/works/casting.js'
 let tracks=0,verts=0
@@ -29,6 +29,20 @@ for(const g of construct()){
  if(!g.options.animated)continue
  for(let k=0;k<g.data.length;k+=stride){
    const a=g.data
+   if(g.name==='extractors'){
+     assert.equal(a[k+12],-7)
+     const x=a[k+13]
+     assert(Math.abs(Math.abs(x)-ventX)<1e-6)
+     const dx=a[k]-x,dy=a[k+1]-ventY,d=Math.hypot(dx,dy)
+     assert(d<ventR-.13,`tip at ${d} m`)
+     assert(Math.abs(a[k+2]+25.2)<.181)
+     for(let p=0;p<12;p++){
+       const v=ventAngle(x,p*.321),c=Math.cos(v),s=Math.sin(v)
+       assert(Math.abs(Math.hypot(dx*c-dy*s,dx*s+dy*c)-d)<1e-6)
+     }
+     verts++
+     continue
+   }
    assert(a[k+12]<0&&a[k+12]>=-6)
    assert(Math.abs(a[k+13]-a[k+2])<3.26)
    if((k/stride)%4)assert.equal(a[k+13],a[k+13-stride])

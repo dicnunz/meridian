@@ -6,7 +6,8 @@ import {pseudo} from './casting.js'
 import {suspended} from '../valley/reflector.js'
 import {closestPendant} from './scatter.js'
 import {electric} from './addresses.js'
-import {shoreline} from './bounds.js'
+import {shoreline,length as L} from './bounds.js'
+import {ventX,ventY,ventSpeed} from './crank.js'
 export function dustGeometry(level=0){
  const g=new T.InstancedBufferGeometry()
  const form=new T.PlaneGeometry(2,2)
@@ -15,7 +16,8 @@ export function dustGeometry(level=0){
  g.setAttribute('uv',form.attributes.uv)
  const hall=[8921,5924,3361][level]
  const n=hall+[1446,886,496][level]
- const count=n+electric.length
+ const air=n+[274,164,98][level]
+ const count=air+electric.length
  const seeds=new Float32Array(count*4)
  const drift=new Float32Array(count*4)
  const random=pseudo(94377)
@@ -24,8 +26,15 @@ export function dustGeometry(level=0){
    if(i>=hall)seeds.set([-17.219+5.812*random(),.614+2.687*random(),(random()-.5)*48.089],i*4)
    drift.set([random()*6.2832,.57+2.356*random(),random()*6.2832,random()],i*4)
  }
+ // Reserve an independent stream for fibres carried out of the
+ // building. The rest of the room keeps its original level seeds.
+ for(let i=n;i<air;i++){
+   const side=(i&1)?1:-1
+   seeds.set([ventX*side,ventY,-L,3.691+1.182*random()**2],i*4)
+   drift.set([random()*6.2832,.071+.133*random(),random(),random()],i*4)
+ }
  for(let [i,v] of electric.entries()){
-   const j=(n+i)*4
+   const j=(air+i)*4
    // A very faint suspended glow in front of a working filament.
    seeds.set([v.x,v.y-.03,v.z,-v.r],j)
    drift.set([v.kelvin==='soft'?1:0,v.focus,v.kelvin==='mercury'?1:0,v.p],j)
@@ -58,15 +67,30 @@ void main(){
  vec3 emission;
  float rad;
  if(dust>.0){
+   bool exhaust=dust>3.;
    vec3 q=worksEye-p;
-   if(dot(q,q)>184.){
+   if(dot(q,q)>(exhaust?332.:184.)){
      gl_Position=vec4(4.,4.,4.,1.);return;
    }
    vec4 s=dDrift;
    float w=s.x+clock*.11*s.y;
-   p+=vec3(.213*sin(w+s.z)+.127*cos(1.765*w),
-       .146*cos(w*1.933+.374*s.z)+.1063*sin(w*2.987),
-       .366*cos(w*.817)+.106*sin(w*3.23+s.z));
+   if(exhaust){
+     // The stream accelerates, converges and turns with the screw as
+     // it crosses the sill, then fades under the rain blades.
+     float t=fract(clock*s.y+s.z);
+     float end=smoothstep(.754,1.,t);
+     float r=(.42+.534*sqrt(s.w))*(1.+1.92*pow(1.-t,1.373));
+     float speed=p.x>0.?${ventSpeed[1]}:${ventSpeed[0]};
+     float angle=s.x+.138*cos(clock*.867+s.z)+speed*(.126*t*t+.051*end);
+     float height=1.472*(1.-t)*(.81+s.z*.33);
+     p+=vec3(r*cos(angle),r*sin(angle)-height,5.92-6.719*t*(.513+.487*t));
+     dust=(dust-3.)*smoothstep(.0,.219,t)*(1.-smoothstep(.942,1.,t));
+     w=clock*(.541+s.y*2.1);
+   }else{
+     p+=vec3(.213*sin(w+s.z)+.127*cos(1.765*w),
+        .146*cos(w*1.933+.374*s.z)+.1063*sin(w*2.987),
+        .366*cos(w*.817)+.106*sin(w*3.23+s.z));
+   }
    vec3 ray=p-worksEye;
    float d=length(ray);
    vec3 st=(foundryFrame*vec4(p,1.)).xyz;

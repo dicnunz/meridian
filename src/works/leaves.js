@@ -116,7 +116,7 @@ attribute vec4 leafRoot,leafAxis,leafGuide,leafTint;
 ${measuredPoint}
 vec3 bladePoint(inout vec3 N){
  vec3 g=leafRoot.xyz;
- if(g.x>11.977)g+=lakeBreeze(g,clock);
+ if(g.x>11.977||g.z< -26.7)g+=lakeBreeze(g,clock);
  if(abs(leafTint.w)>=16.)return measuredBlade(g,N);
  specimenST=position.xy;
  vec3 a=leafAxis.xyz,b=leafGuide.xyz;

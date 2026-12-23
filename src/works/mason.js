@@ -1,3 +1,5 @@
+import {ventX,ventY,ventR} from './crank.js'
+import {extractor} from './extraction.js'
 import {M,colour,tone} from './material.js'
 import {PI,TAU,X,Y,Z,add,sub,plus,radial,pseudo} from './casting.js'
 import {width as W,length as L,bayLength as B,bayCount,loft} from './bounds.js'
@@ -274,7 +276,20 @@ function gable(g,water){
  if(water){
   span(-W,a,0,3.761);span(b,W,0,3.761)
   span(a,b,h,3.761)
-  for(let t of sides)span(t>0?r:-W,t>0?W:-r,3.761,11.32)
+  // Both ventilators are cut through the full wall. Air and sunlight
+  // have a continuous path through the blades and the safety cage.
+  for(const side of sides){
+    const u=side*ventX
+    span(side>0?r:-W,u-ventR,3.761,11.32)
+    span(u+ventR,side>0?W:-r,3.761,11.32)
+    for(const half of sides){
+      const top=half===1?11.32-ventY:ventY-3.761
+      g.roll([u,ventY,0],half===1?0:PI,()=>{
+        spandrel(g,0,0,ventR,top,M.masonry,32)
+        voussoirs(g,0,0,ventR,13,.24)
+      })
+    }
+  }
   wheel(g)
  }else{
   span(-W,a,0,cap);span(b,W,0,cap)
@@ -316,5 +331,8 @@ export function walls(g){
    side(g,true);side(g,false)
    g.yaw([0,0,-L],PI,()=>gable(g,true))
    g.place([0,0,L],()=>gable(g,false))
+   g.batch('turbines',{sampling:.56},()=>{
+     for(const s of sides)g.place([s*ventX,ventY,-L],()=>extractor(g,s))
+   })
  })
 }

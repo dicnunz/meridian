@@ -111,6 +111,25 @@ export function ventSample(){
  }
  return loop(x,5904)
 }
+// Broadband air rush with a pair of short iron duct resonances. The
+// pressure envelope at the passing blades is applied by the listener.
+export function draughtSample(){
+ const r=stream(8436044),x=make(5.743)
+ band(x,0,5.75,r,78,3.12,2.813)
+ band(x,0,5.75,r,137,6.88,2.984)
+ band(x,0,5.75,r,275,4.784,1.224)
+ band(x,0,5.75,r,421,1.03,1.187)
+ band(x,0,5.75,r,1302,.712,.227)
+ band(x,0,5.75,r,3241,1.52,.124)
+ let drift=0
+ for(let i=0;i<x.length;i++){
+   drift+=.00059*(r()-drift)
+   const t=TAU*i/sampleRate
+   x[i]+=.034*Math.sin(59.81*t+.067*Math.sin(.92*t)+drift)
+    +.017*Math.sin(179.428*t+.127*Math.sin(.71*t)+2*drift)
+ }
+ return loop(x,6743)
+}
 export function bearingSample(){
  const r=stream(9571341)
  const x=make(5.344)
@@ -189,5 +208,5 @@ export function roomResponse(rate,channel){
 }
 
 export function snapshots(rate){
- return [jetSample(),bearingSample(),strokeSample(0),strokeSample(1),strokeSample(2),strokeSample(3),roomResponse(rate,0),roomResponse(rate,1),ventSample(),...Array.from({length:fallCount},(_,i)=>fallSample(i))]
+ return [jetSample(),bearingSample(),strokeSample(0),strokeSample(1),strokeSample(2),strokeSample(3),roomResponse(rate,0),roomResponse(rate,1),ventSample(),draughtSample(),...Array.from({length:fallCount},(_,i)=>fallSample(i))]
 }

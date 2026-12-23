@@ -21,6 +21,23 @@ const sets={
    objects:[box(.5525,-.038,0,1.108,.076,1.1),box(.116,-.162,0,.101,.161,1.1)],
    pins:[[.94,.68,[.273,.004,.066]],[.77,.11,[.165,.005,-.152]]]
  },
+ blanket:{
+   nx:41,ny:53,w:.873,h:1.131,centre:[-.241,0,0],yaw:.041,turn:.048,
+   grain:.006,nudge:.009,shrink:.948,flex:.114,pad:.0082,passes:17,steps:244,
+   initial(x,y,z,u,v){
+     const r=.057
+     const b=z-.124
+     const d=Math.min(Math.abs(b),r*Math.PI*.5)
+     const slant=.247
+     const a=d/r*Math.sign(b)
+     const hang=Math.abs(b)-d
+     const q=b>0?.408:-.365
+     return [x,.955+r*Math.cos(a)+y-.917*hang,
+       .269+r*Math.sin(a)+hang*(q-slant)+.013*Math.sin(27*u+8*v)]
+   },
+   objects:[Object.assign(box(0,.707,.241,2.685,.476,.046),{pitch:.147}),
+      box(0,.431,0,2.678,.044,.546),box(0,.64,.684,4,1.21,.476),ground]
+ },
  sheet:{
    nx:63,ny:56,w:1.957,h:1.681,yaw:-.381,centre:[.381,h+.142,-.142],
    turn:.051,grain:.016,nudge:.011,shrink:.924,flex:.133,pad:.014,passes:16,steps:221,

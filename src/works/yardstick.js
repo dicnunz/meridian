@@ -1,3 +1,4 @@
+import {porticoCover,porticoWall} from './portico.js'
 import {rampElevation,edgeContact,endLine} from './slope.js'
 import {yardHull} from './dockplan.js'
 import {roadside} from './paddock.js'
@@ -26,7 +27,8 @@ export function pumpReserve(x,z,r=0){
 const plantCover=[shoreline.x,top+5.91,shoreline.z,W+.326,6.18,L+.381]
 export function pumpRoof(p){
  const z=p.z-shoreline.z
- if(Math.abs(z)>L+.089)return null
+ if(z< -L-.089)return porticoCover(p.x-shoreline.x,p.y-top,z)
+ if(z>L+.089)return null
  const x=p.x-shoreline.x,y=p.y-top
  if(Math.abs(x)<W+.196&&y>-.3&&y<12.0+.42*(W-Math.abs(x)))return plantCover
  return coveredShop(x,y,z)
@@ -57,6 +59,7 @@ export function buildingBlocks(x,y,z,r=.29){
  y-=top
  if(y<-1.3&&inside(x,apron.west,apron.east,r)&&inside(z,apron.top,apron.bottom,r))return true
  if(y>18.73||y<-1.3)return false
+ if(z< -L&&porticoWall(x,y,z,r))return true
  const over=(x0,x1,z0,z1)=>inside(x,x0,x1,r)&&inside(z,z0,z1,r)
  // Along the open water the masonry quay has a perimeter handrail.
  if(over(apron.west-.12,apron.west+.12,apron.top,apron.bottom)||
@@ -65,7 +68,7 @@ export function buildingBlocks(x,y,z,r=.29){
  if(y<2.968&&(
     over(-20.37,-20.138,4.176,4.878)||over(11.373,12.064,-31.83,-31.557)||
     over(15.335+quayExtension,15.631+quayExtension,-13.041,-12.348)))return true
- if(x>13.44-r&&y<4.82){
+ if((x>13.44-r||z< -28.293+r)&&y<4.82){
    for(let [a,b] of orchard)if(Math.abs(z-b)<.87+r&&Math.hypot(x-a,z-b)<.793+r)return true
  }
  if(x>W+.931-r&&Math.abs(x-12.091)<.302+r&&y<2.18){
@@ -77,7 +80,7 @@ export function buildingBlocks(x,y,z,r=.29){
  if(Math.abs(x)>W+2+r||Math.abs(z)>L+2+r)return false
  if(Math.abs(Math.abs(z)-L)<.683+r&&Math.abs(x)<W+.37+r){
    const half=z>0?3.256:1.935
-   if(y>(z>0?4.731:3.35)||Math.abs(x-4.73)>half-r-.187)return true
+   if(y>(z>0?4.731:2.781)||Math.abs(x-4.73)>half-r-.187)return true
  }
  if(y<3.81&&x>0&&Math.abs(x-W)<.676+r&&Math.abs(z+B)>1.725-r&&Math.abs(z)<L+.102+r)return true
  if(Math.abs(Math.abs(x)-W)<.55+r&&Math.abs(z)<L+.47+r){

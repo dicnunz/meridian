@@ -13,7 +13,11 @@ export const orchard=[
  [14.352,-20.093,7.14],[14.551,-10.34,5.87],[14.502,-1.282,8.362],
  [14.49,2.087,6.902],[14.332,10.988,8.505],[14.554,19.676,7.916],
  [14.482,24.781,5.623]
-].map(([x,z,h])=>[x+quayExtension,z,h])
+].map(([x,z,h])=>[x+quayExtension,z,h]).concat([
+ // A staggered windbreak on the open lake frontage. Leave the end
+ // windows and the diagonal loading route clear of the moving crown.
+ [-2.196,-30.393,6.537],[-12.856,-30.218,6.001],[12.774,-30.889,7.481]
+])
 export const bearings=[-14.4,-4.8,4.8,14.4]
 export const threshold=3.8
 export const worksLocal=(x,z)=>[x-shoreline.x,z-shoreline.z]

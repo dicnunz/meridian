@@ -1,3 +1,7 @@
+import {mooring} from './warps.js'
+import {landing} from './landing.js'
+import {crestWall} from './outfallWall.js'
+import {packetPier} from './packetPier.js'
 import {incline} from './ramp.js'
 import {stores} from './receiving.js'
 import {civic} from './civic.js'
@@ -28,6 +32,10 @@ export function construct(){
  const g=new Casting()
  paving(g)
  walls(g)
+ packetPier(g)
+ crestWall(g)
+ landing(g)
+ mooring(g)
  access(g)
  shop(g)
  archiveRoom(g)

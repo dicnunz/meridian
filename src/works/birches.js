@@ -20,7 +20,7 @@ const arc=(p,q,a)=>norm(radial(p,q,a))
 const radialY=a=>radial(X,Z,a)
 function tub(g,root,i){
  const v=[M.stone,M.keystone,M.mire][i%3]
- const c=colour(v,[0x9d896f,0xb9a98e,0x857060,0x908068,0x978574,0x927359,0x948571][i])
+ const c=colour(v,[0x9d896f,0xb9a98e,0x857060,0x908068,0x978574,0x927359,0x948571,0x987256,0xb2a793,0x75634d][i])
  g.place(root,()=>{
    g.lathe([0,0,0],Y,[[-.012,.598],[.097,.638],[.12,.637],[.132,.598],
      [.693,.724],[.706,.773],[.789,.775],[.805,.752],[.806,.665],
@@ -40,7 +40,7 @@ function tub(g,root,i){
 function tree(g,x,z,h,i){
  const r=pseudo(21190737+2107*i),between=(a,b)=>a+(b-a)*r()
  const phase=TAU*r(),breeze=between(-.247,.34)
- const root=[x,.738,z],crown=[],ochre=i===1||i===5
+ const root=[x,.738,z],crown=[],ochre=i===1||i===5||i===8
  const scale=Math.min(1.1,h*.132)
  const leaf=(p,b,N,w,tint,shade)=>{
    let a=norm(cross(b,N))

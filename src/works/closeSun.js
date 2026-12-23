@@ -8,7 +8,8 @@ import {chooseSet} from './locker.js'
 // on the broad source preserves their penumbra on the surfaces below.
 const fittings=new Set(['watchOffice','drill','switchgear','lockers','electrics','delivery','instruments',
   'windfallSouth','windfallNorth','lighting','dropCord','raceScreens','workshop','repairLine','toolSteel','unloading','stores','wiping','steps','fenders',
-  'entrance','gullies','screen','porte','dispatch','pipework','consignment','dressing'])
+  'entrance','gullies','screen','porte','dispatch','pipework','consignment','dressing',
+  'jetty','landing','wrap','ironheads','northWall'])
 export function closeSun(u,scene,objects,depth,size){
  const extent=3.15,grid=2*extent/Math.max(1,size)
  const bias=new T.Matrix4().makeScale(.5,.5,.5).setPosition(.5,.5,.5)
@@ -16,7 +17,7 @@ export function closeSun(u,scene,objects,depth,size){
  const last=new T.Vector3(1e4,0,0),direction=new T.Vector3()
  const offset=new T.Vector3(),basis=new T.Vector3()
  const eligible=objects.filter(o=>o.userData.options.custody||fittings.has(o.name))
- const relevant=eligible.filter(o=>!['lighting','raceScreens','delivery','fenders','windfallNorth','windfallSouth','dressing'].includes(o.name))
+ const relevant=eligible.filter(o=>!['lighting','raceScreens','delivery','fenders','windfallNorth','windfallSouth','dressing','northWall'].includes(o.name))
  const tested=new Set(eligible)
  const clip=new T.Frustum(),pm=new T.Matrix4()
  const stats={visits:0,passes:0,draws:0}

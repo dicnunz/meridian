@@ -23,6 +23,9 @@ export function relax(pattern){
    F[index]=centre[0]+cos(yaw)*a+sin(yaw)*b+nudge*.3*cos(v*14.29+u)
    F[index+1]=centre[1]+omega+grain*(cos(u*26.13+v*4.2)+.731*sin(v*14.978+u*3.21)+.281*sin(v*36.-u*49.13))
    F[index+2]=centre[2]+cos(yaw)*b-sin(yaw)*a+nudge*.66*sin(u*6.3+v*13.41)
+   // A pattern too long to drop flat between fixed objects can
+   // start in a loosely folded state, with the same rest lengths.
+   if(pattern.initial)F.set(pattern.initial(F[index],F[index+1],F[index+2],u,v),index)
    stitch(i,j,1,0,1);stitch(i,j,0,1,1)
    stitch(i,j,1,1,.68);stitch(i,j,-1,1,.68)
    const flex=pattern.flex??.158
@@ -38,13 +41,16 @@ export function relax(pattern){
  P.set(F)
  const contact=new Uint8Array(length)
  const skin=pattern.pad??.008
+ for(const o of objects)if(o.pitch){o.sin=sin(o.pitch);o.cos=cos(o.pitch)}
  function touch(){
    for(let i=0;i<F.length;i+=3){
      if(frozen[i/3])continue
      let a=F[i],b=F[i+1],c=F[i+2]
      for(let k=0;k<objects.length;k++){
        const o=objects[k]
-       const x=a-o.x,y=b-o.y,z=c-o.z
+       const x=a-o.x,b0=b-o.y,c0=c-o.z
+       const y=o.pitch?b0*o.cos+c0*o.sin:b0
+       const z=o.pitch?c0*o.cos-b0*o.sin:c0
        const rx=o.half[0]+skin,ry=o.half[1]+skin,rz=o.half[2]+skin
        const px=rx-abs(x),py=ry-abs(y),pz=rz-abs(z)
        if(min(px,py,pz)<=0)continue
@@ -55,6 +61,11 @@ export function relax(pattern){
          if(pz<t)c+=z<0?-pz:pz
          else{a=o.x+x/n;b=o.y+y/n}
        }else if(px<py&&px<pz)a+=x<0?-px:px
+       else if(o.pitch){
+         const dy=py<pz?(y<0?-py:py):0
+         const dz=py<pz?0:(z<0?-pz:pz)
+         b+=o.cos*dy-o.sin*dz;c+=o.sin*dy+o.cos*dz
+       }
        else if(py<pz)b+=y<0?-py:py
        else c+=z<0?-pz:pz
        contact[i/3]=1

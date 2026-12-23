@@ -1,9 +1,9 @@
 import {weeps} from './seepage.js'
 import {pulses} from './filmFlow.js'
-import {fallSample,fallCount,bearingSample,jetSample,ventSample,sampleRate,roomResponse,strokeSample} from './resonance.js'
+import {fallSample,fallCount,bearingSample,jetSample,ventSample,draughtSample,sampleRate,roomResponse,strokeSample} from './resonance.js'
 import {shoreline as O,bearings,width as W,length as L} from './bounds.js'
 import {delivery} from './delivery.js'
-import {rates,offset,shaftHeight,reliefAt,reliefPosition} from './crank.js'
+import {rates,offset,shaftHeight,reliefAt,reliefPosition,ventX,ventY,ventAngle} from './crank.js'
 import {annex} from './walkways.js'
 const {abs,min,max,hypot,cos,sin,PI,floor}=Math
 const unit=x=>min(1,max(0,x))
@@ -25,6 +25,25 @@ function landmarks(){
  }))
 }
 const bench=landmarks()
+const vents=[-ventX,ventX].map(x=>({x,y:ventY,z:-L}))
+// The fan itself sits in the dividing wall. Both sides hear it directly,
+// with a different high end behind the exterior rain baffles.
+export function fanPressure(x,t){
+ const phase=ventAngle(x,t)
+ return .319+.061*cos(5*phase-.917)+.026*sin(10*phase)+.014*cos(phase)
+}
+function fanPath(r,source,vehicle){
+ const path=earPath(r,source,false,vehicle)
+ const outside=smooth(-.571,.447,-L-r.z)
+ const direct=outside*(1.-smooth(9.813,14.617,abs(r.x)))
+ const d=path.distance
+ const aim=((source.x-r.x)*r.c+(source.z-r.z)*r.s)/max(.01,d)
+ path.pan=.934*aim
+ path.cut=min(4783.,path.cut*(1.-direct)+(vehicle?811:2731)*direct)
+ const power=r.level*(vehicle?.307:1)*(.251+direct*.087)/(1+(d/5.364)**1.95)
+ path.gain=(1-direct)*path.gain+direct*power
+ return path
+}
 
 // The same high windows filter sound from either side. Direct sound
 // leaking through a doorway is steered toward its actual opening.
@@ -73,7 +92,7 @@ function earPath(r,src,jet,vehicle){
 }
 export function fieldAt(ear,yaw,vehicle=false){
  const r=listener(ear,yaw)
- return {...r,sources:bench.map(m=>({
+ return {...r,fans:vents.map(v=>fanPath(r,v,vehicle)),sources:bench.map(m=>({
   id:m.id,bearing:earPath(r,m.bearing,false,vehicle),spill:earPath(r,m.spill,true,vehicle),
   relief:earPath(r,m.relief,'vent',vehicle)
  }))}
@@ -111,7 +130,7 @@ function buffers(ctx,waves){
  })
  const ir=ctx.createBuffer(2,waves[6].length,ctx.sampleRate)
  for(let ch=0;ch<2;ch++)ir.copyToChannel(waves[6+ch],ch)
- return {jet:data[0],wheel:data[1],taps:data.slice(2,6),vent:data[6],falls:data.slice(7),ir}
+ return {jet:data[0],wheel:data[1],taps:data.slice(2,6),vent:data[6],draught:data[7],falls:data.slice(8),ir}
 }
 function init(ctx,master,feet,clips,start){
  const space=ctx.createConvolver()
@@ -130,6 +149,7 @@ function init(ctx,master,feet,clips,start){
    spill:channel(ctx,master,room,clips.jet,.92+.074*m.id,start,1.77*(m.id+1)),
    bearing:channel(ctx,master,room,clips.wheel,.76+.186*m.speed,start,1.17*(m.id+1))
  }))
+ const fans=vents.map((v,i)=>channel(ctx,master,room,clips.draught,i?.927:1.016,start,3.913*i))
  const count=[0,0,0,0]
  const falling=ctx.createGain()
  falling.connect(master);falling.connect(room)
@@ -164,6 +184,10 @@ function init(ctx,master,feet,clips,start){
    const listenerField=fieldAt(ear,yaw,vehicle)
    const {hall,wing,openness,level,sources}=listenerField
    valves(listenerField,vehicle,t,time)
+   for(let j=0;j<fans.length;j++){
+      const image=listenerField.fans[j]
+      fans[j].aim(t,image,fanPressure(vents[j].x,time-image.distance/343))
+   }
    room.gain.setTargetAtTime(level*(.343+.66*hall+.29*wing),t,.127)
    shoe.gain.setTargetAtTime(vehicle?0:level*(.612*hall+.188*wing+.089*openness),t,.09)
    for(let j=0;j<lines.length;j++){
@@ -199,6 +223,10 @@ function init(ctx,master,feet,clips,start){
      line[key].aim(t,{gain:0,cut:880,pan:0},0)
      line[key].stop(t+.35)
    }
+   for(const fan of fans){
+     fan.aim(t,{gain:0,cut:407,pan:0},0)
+     fan.stop(t+.35)
+   }
    // At the outer radius all gains are already zero. The listener can
    // be kilometres away later so release the convolution and shoe send.
    falling.disconnect()
@@ -224,7 +252,7 @@ function preload(rate){
      release()
      const next=typeof requestIdleCallback==='function'?f=>requestIdleCallback(f,{timeout:900}):f=>setTimeout(f,0)
      const parts=[jetSample,bearingSample,...[0,1,2,3].map(i=>()=>strokeSample(i)),
-       ()=>roomResponse(rate,0),()=>roomResponse(rate,1),ventSample,...Array.from({length:fallCount},(_,i)=>()=>fallSample(i))]
+       ()=>roomResponse(rate,0),()=>roomResponse(rate,1),ventSample,draughtSample,...Array.from({length:fallCount},(_,i)=>()=>fallSample(i))]
      const out=[]
      const step=()=>{out.push(parts.shift()());if(parts.length)next(step);else resolve(out)}
      next(step)

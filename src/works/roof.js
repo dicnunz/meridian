@@ -149,6 +149,9 @@ export function roof(g){
    }
  })
  g.batch('ties',{lowLight:true},()=>{
-  for(let i=0;i<8;i++)truss(g,B*(i-3.5),i)
+  // Both gables bear against masonry. End ties buried in that wall
+  // would run across the upper clock lights of the front rose.
+  for(let i=1;i<7;i++)truss(g,B*(i-3.5),i)
+  for(const s of sides)for(const u of sides)seat(g,(L-.745)*s,u)
  })
 }

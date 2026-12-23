@@ -4,7 +4,14 @@
 import {bearings} from './bounds.js'
 export const shaftHeight=3.321,throwRadius=.591,rodLength=2.794
 export const rodSeats=[-2.665,-5.392]
-export const motionCodes=['rotor','return','linkA','linkB','rodA','rodB']
+export const motionCodes=['rotor','return','linkA','linkB','rodA','rodB','extractors']
+// Shutters and motor mounts keep the aft propellers just clear of both
+// faces of the gable. Their casings share these two axis centres.
+export const ventX=6.763,ventY=8.176,ventR=1.143
+export const ventSpeed=[-3.734,2.593]
+export function ventAngle(x,t){
+ return t*ventSpeed[+(x>0)]+.172*Math.sin(1.593*t+x)
+}
 export const rates=[1.261,.983,0,1.127], offset=[2.49,1.826,-.794,4.728]
 // Return valve cracking pressure. The room mix uses time at the source.
 // The vapour field evaluates the same curve at the age of each parcel.
@@ -27,6 +34,15 @@ export const machineTransform=`
 void engineTrack(inout vec3 p,inout vec3 n,vec2 ticket,float t){
  if(ticket.x>-.5)return;
  int code=int(-ticket.x+.5);
+ if(code==7){
+    float h=t*(ticket.y>0.?${ventSpeed[1]}:${ventSpeed[0]})+.172*sin(1.593*t+ticket.y);
+    float c=cos(h),s=sin(h);
+    vec2 hub=vec2(ticket.y,${ventY});
+    mat2 rotation=mat2(c,s,-s,c);
+    p.xy=hub+rotation*(p.xy-hub);
+    n.xy=rotation*n.xy;
+    return;
+ }
  int j=clamp(int(floor((ticket.y+19.2)/9.6)),0,3);
  float rpm=vec4(${rates.map(x=>x.toFixed(4)).join(',')})[j];
  float phase=vec4(${offset.map(x=>x.toFixed(4)).join(',')})[j];
@@ -61,7 +77,7 @@ export function prepareMotion(parts){
      // furthest rim remains 1.57 m from the boundary even at full lift.
      const n=Math.max(0,Math.min(3,Math.floor((a[j+2]+19.2)/9.6)))
      a[j+12]=-code-1
-     a[j+13]=bearings[n]
+     a[j+13]=code===6 ? Math.sign(a[j])*ventX : bearings[n]
    }
  }
 }

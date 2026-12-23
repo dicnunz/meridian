@@ -18,7 +18,10 @@ export function spaceForMotion(geometry,options){
  if(options.drift)return geometry.boundingBox
  const b=geometry.boundingBox.clone()
  if(options.animated){
-   if(geometry.name==='rotor'){
+   if(geometry.name==='extractors'){
+     // Allow the whole swept disk, regardless of blade count.
+     b.expandByVector(new T.Vector3(.31,.31,.012))
+   }else if(geometry.name==='rotor'){
      // The full wheel has already been swept. Allow for its crosshead.
      b.expandByVector(new T.Vector3(.048,.18,.18))
    }else b.expandByVector(new T.Vector3(.048,1.53,.81))

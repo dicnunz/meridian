@@ -103,7 +103,7 @@ export function typography(g){
    panel(g,[4.73,5.737,L+.317],'header',6.847,nameBlue,true,.024)
    panel(g,[-3.677,2.978,L+.317],'name',2.878,M.bronze)
    panel(g,[-2.756,2.077,-L+.314],'seal',4.336,bronze,true,.027)
-   panel(g,[4.73,3.522,-L+.61],'exit',.696,M.green,false)
+   panel(g,[4.73,3.522,-L+.697],'exit',.696,M.green,false)
    g.yaw([0,0,L-.314],PI,()=>{
      gauge(g,2.298,4.871,0,1.076,4,bronze)
      panel(g,[-4.73,5.641,0],'historic',4.172,M.iron)
