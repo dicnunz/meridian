@@ -85,7 +85,7 @@ function skipper() {
 }
 export function skipperView(polish, wheel, lever, spencer, offer) {
   const pieces = {}
-  const release = new T.Vector2(),
+  const grip = new T.Vector4(),
     pose = {}
   const collar = new T.Vector3(x, 1.564, 0.184),
     reversal = new T.Matrix4().makeRotationY(Math.PI)
@@ -94,7 +94,7 @@ export function skipperView(polish, wheel, lever, spencer, offer) {
     chart = chartplotter()
     rig = deckRig()
     uni('skipperRig', rig)
-    uni('pilotRelease', release)
+    uni('seaGrip', grip)
     pieces.sailor = skipper()
     const group = {
       plot: traces(),
@@ -131,7 +131,7 @@ export function skipperView(polish, wheel, lever, spencer, offer) {
     if (manned) chart(p, time)
     if (inSeat) {
       wheelPose(rig, pose.tiller, pose.lever, pose.left, pose.right)
-      release.set(palmOpen(pose.left), palmOpen(pose.right))
+      grip.set(pose.tiller, pose.lever, palmOpen(pose.left), palmOpen(pose.right))
     }
     for (const [name, part] of Object.entries(pieces)) {
       part.visible = name === 'sailor' || name === 'hands' || name === 'spencer' ? inSeat : true

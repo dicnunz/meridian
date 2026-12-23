@@ -1,4 +1,25 @@
 import * as T from 'three'
+import { library } from './archive.js'
+
+// Four occlusion samples per vertex in the moving rig. Avoid splitting
+// the draw by hand, even when the right one is reaching for the lever.
+let leather
+function handLight(n, marine) {
+  if (typeof palmShade === 'undefined' || !palmShade)
+    return new T.BufferAttribute(new Uint8Array(n * 4).fill(255), 4, true)
+  const bytes = (leather ??= library(palmShade))
+  const info = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const road = info.getUint32(4, true),
+    sea = info.getUint32(8, true)
+  if (
+    info.getUint32(0, true) !== 0x7412579 ||
+    (marine ? sea : road) !== n ||
+    bytes.length !== 12 + 4 * (road + sea)
+  )
+    throw Error('Steering posture data is out of date')
+  const offset = 12 + (marine ? road * 4 : 0)
+  return new T.BufferAttribute(bytes.subarray(offset, offset + n * 4), 4, true)
+}
 // Ring profiles are expressed in millimetres. The long radius tracks
 // the width of the palm or digit, with a second radius for thickness.
 const buff = 0xad6b40,
@@ -545,6 +566,7 @@ export function drivingGear(marine = false) {
     g.setAttribute(name, new T.Float32BufferAttribute(data, size))
   }
   if (marine) g.setAttribute('flex', new T.Float32BufferAttribute(flex, 4))
+  g.setAttribute('leatherLight', handLight(g.attributes.position.count, marine))
   g.setIndex(indices)
   return g
 }

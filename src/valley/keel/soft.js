@@ -69,12 +69,13 @@ export const outfitLight = `
       float glint=pow(max(.0,dot(reflect(ray,n),sun)),37.);
       float shore=smoothstep(.237,.871,storm);
       vec2 uq=st*vec2(116.,94.);
-      float wear=noise(uq)*.339+.434*noise(uq*.42)+.225*noise(st*vec2(7.,11.));
+      float wear=.1695+.339*(noise(uq)-.5)*(1.-smoothstep(.41,1.52,length(spread*vec2(116.,94.))))
+                  +.434*noise(uq*.42)+.225*noise(st*vec2(7.,11.));
       vec3 polish=vec3(0.);
       if(m<4){
         vec2 seam=vec2(abs(st.x-.252),abs(st.x-.744));
         float lip=1.-smoothstep(.0,.019,min(seam.x,seam.y));
-        float rolled=sin(st.y*143.68+.781)*lip;
+        float rolled=sin(st.y*143.68+.781)*lip*(1.-smoothstep(.011,.029,spread.y));
         vec3 leather=mix(vec3(.094,.066,.047),vec3(.62,.298,.135),c.r);
         c=mix(leather,c,.311)*(.819+.296*wear-.193*lip+.087*rolled);
         if(m==2){
@@ -94,7 +95,7 @@ export const outfitLight = `
         c*=.846+.29*wear-.216*seam+.123*welt;
         c=mix(c,c*vec3(.631,.767,.827),shore*.51);
         polish=vec3(.148,.203,.224)*edge*front*sunlit;
-      }else if(m==6)polish=vec3(.191,.159,.11)*(1.+spec)*sunlit;
+      }else if(m==6)polish=vec3(.191,.159,.11)*(1.+spec)*sunlit*smoothstep(.17,.6,c.r);
       float height=smoothstep(.333,1.417,deck.y);
       float base=.443+.48*sunlit+.176*front;
       float occlusion=.594+.406*height;

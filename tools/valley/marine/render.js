@@ -59,7 +59,9 @@ try {
     await page.goto('http://localhost/?logdepth')
     await page.addScriptTag({
       content:
-        'window.headData=' +
+        'window.palmShade=' +
+        JSON.stringify(rawPacket('palm.bin')) +
+        ';window.headData=' +
         JSON.stringify([...archive('heads'), rawPacket('portraits.bin'), rawPacket('grooms.bin')]) +
         ';' +
         file,

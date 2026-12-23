@@ -86,11 +86,12 @@ try {
   await page.goto('https://booth.invalid/?logdepth')
   const oak = 'data:image/jpeg;base64,' + readFileSync('assets/oak_wood_planks.jpg').toString('base64')
   await page.evaluate(
-    ([c, t]) => {
+    ([c, t, h]) => {
+      window.palmShade = h
       window.cabinLight = c
       window.timber = t
     },
-    [process.env.ROUGH === '1' ? null : rawPacket('cabin.bin'), oak],
+    [process.env.ROUGH === '1' ? null : rawPacket('cabin.bin'), oak, rawPacket('palm.bin')],
   )
   await page.addScriptTag({ content: task.outputFiles[0].text })
   const presets = {

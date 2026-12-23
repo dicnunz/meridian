@@ -134,6 +134,8 @@ const html = shell.replace(
     JSON.stringify(forest) +
     ';const riggingData=' +
     JSON.stringify(rigging) +
+    ';const palmShade=' +
+    JSON.stringify(rawPacket('palm.bin')) +
     ';const marineData=' +
     JSON.stringify(rawPacket('marine.bin')) +
     ';const journalData=' +
