@@ -1,4 +1,5 @@
 import { Matrix4, Vector2, Vector3, Quaternion, WebGLRenderTarget } from 'three'
+import { flyExposure, flyMotion } from './valley/flyLens.js'
 import { halfWidth, halfLength, roofHeight } from './motors/platform.js'
 import { R } from './land.js'
 
@@ -99,6 +100,7 @@ function chaseExposure(uniforms) {
 const pathOfExposure = `
 uniform mat4 historyProject,toCoachwork,fromCoachwork;
 uniform vec3 dieSize;
+${flyMotion}
 vec4 formerImage(vec3 cameraPoint,float margin){
   if(dieSize.x>0.&&cameraPoint.z>-17.){
     vec4 q=toCoachwork*vec4(cameraPoint,1.);
@@ -107,7 +109,7 @@ vec4 formerImage(vec3 cameraPoint,float margin){
       return fromCoachwork*q;
     }
   }
-  return historyProject*vec4(cameraPoint,1.);
+  return historyProject*vec4(previousRotor(cameraPoint,margin),1.);
 }
 `
 const aperture = [
@@ -136,6 +138,7 @@ export function travelHistory(uniforms, U) {
     inverse = new Matrix4()
   const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)')
   const chase = chaseExposure(uniforms)
+  const spindle = flyExposure(uniforms,eyeBridge)
   uniforms.nativeExposure = { value: false }
   uniforms.shutterTime = { value: 0 }
   uniforms.historyProject = { value: link }
@@ -182,19 +185,20 @@ export function travelHistory(uniforms, U) {
       sample === glow
 
     const accept = continuing && (ready || native)
+    const turning = spindle.prepare(camera,eye,t,clock,accept)
     const moving =
       accept &&
       (pupil.distanceToSquared(eye) > 1e-8 ||
         Math.abs(orientation.dot(camera.quaternion)) < 0.999999999 ||
         Math.abs(camera.fov - fov) > 0.006)
-    uniforms.shutterTime.value = moving && !reduced?.matches ? Math.min(1, 0.00733 / dt) : 0
+    uniforms.shutterTime.value = (moving || turning) && !reduced?.matches ? Math.min(1, 0.00733 / dt) : 0
     // At native size use the untouched multisampled colour. A rotating
     // camera can still expose it but never jitter, re-filter or accumulate
-    // it. A stationary camera pays no additional draw at all.
+    // it. A stationary camera only opens near a turning flywheel.
     const nativePrint =
       native &&
       uniforms.shutterTime.value > 0 &&
-      (Math.abs(orientation.dot(camera.quaternion)) < 0.99999982 ||
+      (turning || Math.abs(orientation.dot(camera.quaternion)) < 0.99999982 ||
         pupil.distanceToSquared(eye) > 0.00019 ||
         Math.abs(camera.fov - fov) > 0.047)
     if (native && !nativePrint) uniforms.shutterTime.value = 0
