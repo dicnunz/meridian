@@ -12,7 +12,7 @@ export function prepareSections(geometry,options){
  }))
 }
 const box=new T.Box3()
-export function crop(geometry,frustum,atEye=false,x=0,y=0,z=0){
+export function crop(geometry,frustum,atEye=false,x=0,y=0,z=0,hidden=null){
  const u=geometry.userData
  if(!u.sections)return true
  const cells=u.sections[u.bank||0]
@@ -20,7 +20,7 @@ export function crop(geometry,frustum,atEye=false,x=0,y=0,z=0){
  for(let i=0;i<cells.length;i++){
     const c=cells[i]
     const bound=atEye?eyeBox(box,x,y,z,c.local):c.local
-    if(!frustum.intersectsBox(bound))continue
+    if(!frustum.intersectsBox(bound)||hidden&&hidden(c.local))continue
     min=Math.min(min,c.start)
     max=Math.max(max,c.end)
  }

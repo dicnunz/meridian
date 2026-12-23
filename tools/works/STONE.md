@@ -23,3 +23,11 @@ node tools/valley/tileCheck.js
 ```
 
 The first test decodes the shipped plate with ffmpeg, verifies all guards, measures slope disagreement and renders the actual sampling function at six scales. The optional binary comparison uses GCC 14.2 on x86-64. Use `--generate` when intentionally updating the release plate. The remaining checks read back the cut geometry with WebGL2 transform feedback, sweep the brick shader over two crossing walls, and compare the surface and tool arrays on both browser packing paths. Set `MERIDIAN_MESA=0` to repeat the WebGL checks on the alternate CPU renderer.
+
+## Visibility through the shell
+
+The eye pass projects the two ends of each index range's box onto the face of the wall nearest the camera. Retain any range crossing the face, crossing a door, window or stair opening, or extending off the wall. Project into a separate tangent at each long wall. The two end walls and the stair deck use wider tolerances because the floor curves. A T junction between long and short faces can open a subpixel gap in the bend. Leave those seams completely clear. Lamps, reflections and shadow casters keep independent draw ranges.
+
+Run `node tools/works/screens.js 1621352` to reference-test candidate rejections against the actual masonry, plaster and slab triangles, including samples on the faces and near reveals. `node tools/works/screenBudget.js` reports the difference in submitted geometry on recorded aims and the survey cameras. It also evaluates a hypothetical reflected pass, which saves little and stays disabled. Triangle counts describe work submitted for this building in one pass. They do not predict frame rate.
+
+In the browser use the `stoneCheck` studio audit to freeze the same eye and turn only this test on and off. It reads every RGBA channel against an uncropped reference and a second uncropped control. History is disabled for that comparison. Between two exterior camera cuts the environment can be rendering a sequence of other cubemap faces. Read the final eye pass separately.

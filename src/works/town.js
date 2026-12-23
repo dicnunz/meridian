@@ -3,6 +3,7 @@ import {sashes} from './wetSashes.js'
 import {border} from './verges.js'
 import {bedWidth,bedHeight} from './folio.js'
 import {crop} from './sections.js'
+import {wallView} from './openings.js'
 import {visitor} from './visitor.js'
 import {stationShadow} from './sun.js'
 import {eyeBox,spaceForMotion,roomMirror} from './sight.js'
@@ -240,6 +241,7 @@ function spawn(parts,u,plan,water){
  }
  let lights
  const canReflect=roomMirror(),screenBox=new T.Box3()
+ const walls=wallView()
  parts.push(...quayLanding(),silhouette())
  for(let part of parts){
    const opts=part.options
@@ -268,7 +270,12 @@ function spawn(parts,u,plan,water){
      const casts=((opts.proxy&&!opts.deckOnly)||opts.utility)&&!ocean&&rr<(fast?159*159:195*195)
      let mask=casts?(fast?8:2):0
      if(rr<=2430*2430&&!!opts.proxy===far){
-       if(frustum.intersectsBox(eyeBox(screenBox,dx,dy,dz,hull))&&crop(geometry,frustum,true,dx,dy,dz))mask|=1
+       // Test full bounds against opaque faces only for the eye. Never
+       // restrict the shadow range of a shared caster to what we can see.
+       if(frustum.intersectsBox(eyeBox(screenBox,dx,dy,dz,hull))){
+         const hide=!far&&!casts&&scene.userData.pumphouse?.walls?walls(-dx,-dy,-dz):null
+         if(!(hide&&hide(hull))&&crop(geometry,frustum,true,dx,dy,dz,hide))mask|=1
+       }
      }
      solid.layers.mask=mask
      solid.visible=mask!==0
@@ -393,5 +400,5 @@ function spawn(parts,u,plan,water){
   renderer.setRenderTarget(previous)
   if(indoors)fog.update(renderer,camera)
  }
- scene.userData.pumphouse={draw,prepare,all,covered,sheet,shadow,fog,direct,contact,litter,escort}
+ scene.userData.pumphouse={walls:true,draw,prepare,all,covered,sheet,shadow,fog,direct,contact,litter,escort}
 }
