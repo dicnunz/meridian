@@ -23,6 +23,21 @@ export async function start(w, h, level = 1) {
   uni('height', new T.DataTexture(new Uint8Array(survey), 2048, 2048))
   uni('marineScan', scan)
   window.marineData = new Uint8Array(data)
+  const loader = new T.TextureLoader()
+  await Promise.all(
+    ['complexion', 'locks', 'printer', 'wardrobe', 'creases'].map(async (name) => {
+      const tx = await loader.loadAsync('/' + name + '.webp')
+      tx.wrapS = tx.wrapT = T.RepeatWrapping
+      tx.anisotropy = 3
+      uni(name, tx)
+    }),
+  )
+  uni('shopLight', new T.Data3DTexture(new Uint8Array(4), 1, 1, 1))
+  uni('hallField', new T.Data3DTexture(new Uint8Array(4), 1, 1, 1))
+  for (let name of ['bystanders', 'publicLight']) uni(name, new T.DataTexture(new Uint8Array(4), 1, 1))
+  uni('shopOrigin', new T.Vector4(0, 0, 0, 0))
+  uni('shopSpace', new T.Vector4(1, 1, 1, 0))
+  uni('shopAz', new T.Vector4(0, 1, 0, 0))
   ships = harbour()
   renderer.debug.onShaderError = (gl, prog, v, f) => {
     for (const s of [v, f]) {
@@ -124,8 +139,21 @@ function draw({
   renderer.render(scene, camera)
   for (let thing of hidden) thing.visible = true
   const gl = renderer.getContext()
+  const err = gl.getError()
+  let diagnostics
+  if (err)
+    diagnostics = renderer.info.programs.map(({ program }) => {
+      const inputs = []
+      for (let i = 0; i < gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS); i++) {
+        const { name, type } = gl.getActiveUniform(program, i)
+        if ([35678, 35679, 35680, 36289].includes(type))
+          inputs.push([name, type, gl.getUniform(program, gl.getUniformLocation(program, name)), !!U[name]])
+      }
+      return inputs
+    })
   return {
-    err: gl.getError(),
+    err,
+    diagnostics,
     errors,
     eye: U.eye.value.toArray(),
     count: renderer.info.render.triangles,

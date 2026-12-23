@@ -37,7 +37,7 @@ try {
   const page = await browser.newPage()
   page.on('pageerror', (e) => console.log(e))
   page.on('console', (m) => {
-    if (m.type() === 'error') console.error(m.text().slice(-490))
+    if (['error', 'warning'].includes(m.type())) console.error(m.text().slice(-490))
   })
   await page.route('**/*', (route) => {
     const path = basename(route.request().url().split('?')[0])

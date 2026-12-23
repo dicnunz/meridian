@@ -12,6 +12,9 @@ import { mesh, uni, U, camera } from './render.js'
 import { smooth, clamp } from './land.js'
 import { gloveMaterial } from './motoring.js'
 import { drivingGear } from './gloves.js'
+import { articulated, jointObject } from './residents.js'
+import { bite } from './valley/people/speech.js'
+import { dressFace } from './valley/people/field.js'
 import { Figure } from './figure.js'
 import { portrait } from './face.js'
 import {
@@ -26,9 +29,7 @@ import {
 } from './helmPose.js'
 import { chartplotter, panelMaterial } from './soundings.js'
 
-const shell = 0xf0e9d5,
-  ink = 0x192023,
-  blue = 0x204451
+const shell = 0xf0e9d5
 const sides = [-1, 1],
   x = helmHub[0]
 const wheelAt = new T.Vector3(...helmHub),
@@ -73,58 +74,49 @@ function traces() {
   }
   return B.build()
 }
+// Keep the skinned portrait in its own neck frame. Copying positions
+// into a solid hull batch would lose eyelids, gaze and skin response.
 function skipper() {
-  const head = new Figure(2),
-    B = new Frame()
-  const skin = 0xae7551
-  portrait(head, 17, skin, 0x332522, blue, 0)
-  for (let i = 0; i < head.pos.length / 3; i++) {
-    const p = head.pos
-    B.p.push(x - p[i * 3], 1.524 + p[i * 3 + 1], 0.172 - p[i * 3 + 2])
-    B.c.push(head.tint[i * 4], head.tint[i * 4 + 1], head.tint[i * 4 + 2], 0)
-    B.st.push(0, 0)
-  }
-  for (const i of head.index) B.i.push(i)
-  B.rod([x, 1.477, 0.206], [x, 1.602, 0.167], 0.072, skin, 0, 16, 0.061)
-  for (const s of sides) {
-    B.bead(x + 0.043 * s, 1.675, 0.077, 0.05, 0.029, 0.012, 0x22333b, 0, 18, 9)
-    B.rod([x + 0.086 * s, 1.682, 0.084], [x + 0.101 * s, 1.68, 0.183], 0.005, 0x171b22, 0)
-  }
-  B.rod([x - 0.023, 1.681, 0.073], [x + 0.023, 1.681, 0.073], 0.004, ink, 0)
-  return B.build()
+  const b = new Figure(2)
+  const id = 18
+  b.detailedHead = true
+  portrait(b, id, 0xb8805c, 0x382619, null, 0, false, true)
+  bite(b, id)
+  const g = b.finish()
+  if (!g.attributes.alternate)
+    g.setAttribute('alternate', new T.BufferAttribute(new Float32Array(4 * g.attributes.position.count), 4))
+  dressFace(g, 0, id, 2)
+  const part = jointObject(g, articulated(), 'skiff-sailor')
+  part.userData.number = id
+  part.userData.variation.set(0.13, -0.31, 0.11, -0.34)
+  part.userData.rigidRadius = 1.933
+  part.userData.joints[0].makeRotationY(Math.PI).setPosition(x, 1.004, 0.206)
+  return part
 }
-export function skipperView(mat, polish, wheel, lever, spencer) {
+export function skipperView(polish, wheel, lever, spencer) {
   const pieces = {}
   const release = new T.Vector2(),
     pose = {}
   const collar = new T.Vector3(x, 1.564, 0.184),
-    local = new T.Vector3()
+    reversal = new T.Matrix4().makeRotationY(Math.PI)
   let chart, rig
   function init() {
     chart = chartplotter()
     rig = deckRig()
     uni('skipperRig', rig)
     uni('pilotRelease', release)
+    pieces.sailor = skipper()
     const group = {
       plot: traces(),
-      sailor: skipper(),
       spencer,
       wheel,
       lever,
       hands: drivingGear(true),
     }
     for (let [name, geometry] of Object.entries(group)) {
-      const m =
-        name === 'plot'
-          ? panelMaterial()
-          : name === 'hands'
-            ? gloveMaterial(true)
-            : name === 'wheel' || name === 'lever' || name === 'spencer'
-              ? polish
-              : mat
+      const m = name === 'plot' ? panelMaterial() : name === 'hands' ? gloveMaterial(true) : polish
       const part = mesh(geometry, m, 1)
-      if (name === 'sailor') part.userData.rigidRadius = 1.933
-      else part.userData.always = true
+      part.userData.always = true
       part.userData.kind = 'skiff-' + name
       if (name !== 'plot') part.layers.enable(1)
       pieces[name] = part
@@ -161,10 +153,7 @@ export function skipperView(mat, polish, wheel, lever, spencer) {
       const yaw = pose.view ? 0.218 * pose.tiller : clamp(p.yaw - p.heading, -0.814, 0.814)
       const pitch = pose.view ? -0.106 : clamp(p.pitch * 0.523, -0.5, 0.413)
       trim.setFromEuler(angles.set(pitch + 0.019 * Math.sin(time * 2.247), -yaw, -0.201 * p.roll, 'YXZ'))
-      local.copy(collar).applyQuaternion(trim)
-      offset.copy(collar).sub(local).applyQuaternion(boat.quaternion)
-      head.position.add(offset)
-      head.quaternion.multiply(trim)
+      head.userData.joints[2].makeRotationFromQuaternion(trim).multiply(reversal).setPosition(collar)
     }
     const wheel = pieces.wheel
     offset.copy(wheelAt).applyQuaternion(boat.quaternion)

@@ -46,7 +46,7 @@ export function harbour() {
   uni('marineMotion', controls)
   uni('marineType', instrumentFaces())
   const gloss = shader(castVertex, castLight, { mask: 'void main(){gl_FragColor=vec4(1.);}' })
-  const helm = skipperView(mat, gloss, wheel, lever, spencer)
+  const helm = skipperView(gloss, wheel, lever, spencer)
   const lines = dockLine(mesh, gloss),
     glass = windscreen(gloss)
   const boat = mesh(skiff, gloss, 1)
