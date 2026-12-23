@@ -1,3 +1,4 @@
+import { mount, shutter } from './windowLight.js'
 import { elevator } from '../mill/works.js'
 import { juniper, paper } from '../surveyPaper.js'
 // Static contact under sills, hedges, seats and trees is independent
@@ -12,6 +13,7 @@ export function footprint(x, z) {
   const bytes = new Uint8Array(side * side).fill(255)
   const x0 = x - border * 0.5,
     z0 = z - border * 0.5
+  const shopfronts = []
   let ink = 0
   function stamp(x, z, a, b, w, d, amount = 0.46, blur = 1.33) {
     const i = 2 * (x - x0),
@@ -39,7 +41,11 @@ export function footprint(x, z) {
     }
     ink++
   }
+  function display(p, depth) {
+    shopfronts.push(shutter(p, depth))
+  }
   function building(b) {
+    if (b.kind === 'shops') display(b, b.d * 0.5)
     if (b.kind === 'granary') {
       for (const t of elevator(b).parts) {
         const { x, z } = point(b, t.x, t.z)
@@ -70,9 +76,9 @@ export function footprint(x, z) {
     }
   }
   function publish(g) {
-    if (ink && g) g.userData.lawn = { x: x0, z: z0, bytes }
+    if ((ink || shopfronts.length) && g) g.userData.lawn = { x: x0, z: z0, bytes, shopfronts }
   }
-  return { stamp, building, tree, bounds, publish }
+  return { stamp, building, tree, bounds, publish, display }
 }
 export function flatten(maps, x, z, display) {
   display.fill(255)
@@ -105,6 +111,7 @@ export function nearMap(U) {
     const field = U.wardMap.value
     if (!key) {
       field.z = 0
+      mount(U, null)
       before = ''
       return
     }
@@ -113,6 +120,7 @@ export function nearMap(U) {
       z = b * 38
     if (h || !U.track.value) {
       field.z = 0
+      mount(U, null)
       before = ''
       return
     }
@@ -128,6 +136,7 @@ export function nearMap(U) {
     }
     if (serial === before) return
     before = serial
+    mount(U, maps)
     if (!maps.length) {
       field.z = 0
       return

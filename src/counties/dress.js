@@ -107,11 +107,15 @@ export function dressTile(i, j, a, b, detail, Builder = StreetBatch) {
   if (items) for (const o of items) streetItem(B, glass, o, detail)
   const g = B.build()
   if (g && Builder === StreetBatch) precut(g, detail ? 3.9 : 9.8)
-  if ((plots || fronts || extra || group || row || items || streets) && !detail && g) {
+  if ((plots || fronts || extra || group || row || items || streets || backs) && !detail && g) {
     const map = footprint(datum.x + a * tileWidth, datum.z + b * tileWidth)
     for (let site of plots || []) if (site.sector != null) map.building(site)
     if (fronts) for (const site of fronts) map.building(site)
     if (extra) for (let site of extra) map.building(site)
+    if (row)
+      for (const block of row)
+        for (const face of block.faces) for (const unit of face.shops) map.display(unit, unit.lip)
+    if (backs) for (const b of backs) map.display(b, b.d * 0.5)
     if (group) for (const tree of group.trees) map.tree(tree)
     for (let tree of plots?.trees || []) map.tree(tree)
     if (streets) for (const site of streets) stampHouses(map, site)

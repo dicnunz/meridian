@@ -426,7 +426,7 @@ export function solid() {
  interiorLight(place,c,m,shadow,emission);
  porchLight(place,st,m,c,emission);
  emission+=stallLight(place,c);
- if(m<5.||m==9.||m==14.||m==18.||(m>=390.&&m<=395.))emission+=streetBounce(c)*.66;
+ if(m<5.||m==9.||m==14.||m==18.||m==60.||m==61.||(m>=390.&&m<=395.))emission+=streetBounce(c)*.66;
  float weight=profileData.w<.5||!responds(m)?.0:localSolution();
  vec3 surfaceValue=architecturalLight(c,st,m,sunlight,shadow,weight);
  if(abs(profileData.w-243.)<.47){

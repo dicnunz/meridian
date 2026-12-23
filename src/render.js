@@ -14,6 +14,7 @@ import { visiblePrograms, shadowPrograms, gatherEye, queuePrograms, preflight } 
 import { beamProfile } from './valley/lowBeam.js'
 import { lampUniforms, reflectors } from './valley/projection.js'
 import { dippedLights } from './dipped.js'
+import { lineCount } from './counties/windowLight.js'
 import { illuminated } from './counties/light.js'
 import { landscapeShadow } from './parkway/shade.js'
 import { lightVolume } from './bell/radiance.js'
@@ -181,6 +182,8 @@ uni(
   Array.from({ length: 8 }, () => new T.Vector4()),
 )
 uni('streetLights', new T.Vector2())
+uni('litCount', 0)
+uni('litGlazing', Array.from({ length: lineCount * 2 }, () => new T.Vector4()))
 uni('wardMap', new T.Vector3())
 uni('day', 1)
 uni('gold', 0.28)

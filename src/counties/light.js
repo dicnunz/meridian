@@ -1,3 +1,4 @@
+import { windowLight } from './windowLight.js'
 import { subdivision } from '../ribbon/town.js'
 import { streetside } from '../ribbon/stock.js'
 import { hamlet } from '../mill/plan.js'
@@ -68,7 +69,9 @@ export function streetSources(p, U, put) {
     }
   if (nearby) U.streetLights.value.set(2, y)
 }
-export const illuminated = `
+export const illuminated =
+  windowLight +
+  `
 uniform vec4 streetEmitters[8];
 // The lamps are fixed to their sockets. The upward lobe is small and
 // the pool widens with the height of the shade. Use the same flux for
@@ -105,7 +108,7 @@ vec3 pools(float d,float wet,vec3 n,float wrap){
    }
    float power=(1.-smoothstep(.04,.887,day))*(1.-smoothstep(43.,96.,d));
    vec3 light=vec3(.543,.369,.193)*warm+vec3(.572,.472,.334)*pale;
-   return power*(light+vec3(.619,.475,.311)*spec);
+   return power*(light+vec3(.619,.475,.311)*spec+shopReturn(p,n,wrap,wet,d));
 }
 vec3 kerbSpill(float d,float wet){
    return pools(d,wet,vec3(.0,1.,.0),.15);

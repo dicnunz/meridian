@@ -2,6 +2,7 @@ import { endLights } from './roads/watch.js'
 import { powered } from './motors/dent.js'
 import { carInGlass } from './downtown/livery.js'
 import { dip } from './dipped.js'
+import { frontages } from './counties/windowLight.js'
 import { streetSources } from './counties/light.js'
 import { contactScale, halfLength, optics } from './motors/platform.js'
 import { park, nearPark } from './ballpark.js'
@@ -75,6 +76,7 @@ export function cityLights() {
     U.autoCount.value = 0
     for (let s of U.roadScale.value) s.set(1, 1, 999, 0)
     U.streetLights.value.set(0, 0)
+    U.litCount.value = 0
     for (const e of U.streetEmitters.value) e.w = 0
   }
   const lamp = new T.Vector3()
@@ -217,7 +219,11 @@ export function cityLights() {
         }
       }
     }
-    if (!U.townCount?.value) streetSources(p, U, put)
+    if (!U.townCount?.value) {
+      streetSources(p, U, put)
+      U.litCount.value = frontages(p, U, 64 * X)
+      if (U.litCount.value && U.streetLights.value.x < 0.5) U.streetLights.value.set(2, ground(p.x, p.z))
+    }
     if (Math.abs(p.z) > 49590) endLights(p, U, put)
     if (U.townCount?.value) {
       // Local illuminated streets have their own bounce field. Only

@@ -146,6 +146,9 @@ export async function audit(page, o = {}) {
           lines,
           pieces: map,
           hits: points.map((v) => v.hit),
+          shopfronts: U.litGlazing?.value.slice(0, 2 * U.litCount.value).map((q) => q.toArray()),
+          illumination: U.streetLights.value.toArray(),
+          sun: U.day.value,
           rain: U.rainLevel.value,
           storm: U.storm.value,
         }
