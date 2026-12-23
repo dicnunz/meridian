@@ -9,9 +9,11 @@ import {snapshots} from '../../src/works/resonance.js'
 import {admissions} from '../../src/works/admission.js'
 import {shoreline} from '../../src/works/bounds.js'
 import {shoeSound} from '../../src/shoeSound.js'
+import {setHeightMap} from '../../src/land.js'
+import {Driveline} from '../../src/motors/voices.js'
+import {marineSensors} from '../../src/valley/audio/propeller.js'
 
-const pairs=['intake','soles','air','lake']
-const channels=2*pairs.length
+let pairs,channels
 const {min,max,round}=Math
 const clamp=(v,lo=0,hi=1)=>min(hi,max(lo,v))
 let waves,head
@@ -28,12 +30,44 @@ function studio(ctx){
     return input
  })
 }
-window.takeSound=async ({sampleRate,plan,rate,stride,contacts,summary})=>{
+function motorTrack(ctx,dest,stride,rate,start,head){
+ const sr=ctx.sampleRate
+ const drum=new Driveline(sr)
+ const reel=ctx.createBuffer(2,ctx.length,sr)
+ const L=reel.getChannelData(0),R=reel.getChannelData(1)
+ let samples=0,peak=0,started=0
+ // The worklet runs in blocks of 128 samples. At each block deliver
+ // the most recent game sample on the separate movement clock.
+ for(let a=head;a<ctx.length;a+=128){
+   const t=(a-head)/sr
+   const i=min(stride.length-1,Math.floor(t*rate))
+   const v=stride[i],boat=v[10]
+   if(!boat)continue
+   const sample=marineSensors({boat,yaw:v[4],v:v[7],heading:v[11],roll:v[12]},start+t)
+   drum.update(sample)
+   drum.process(L.subarray(a,a+128),R.subarray(a,a+128))
+   if(!samples)started=t
+   samples+=min(128,ctx.length-a)
+   peak=max(peak,sample.rpm)
+ }
+ const src=ctx.createBufferSource()
+ src.buffer=reel
+ src.connect(dest)
+ src.start(0)
+ return {samples,started,peak}
+}
+window.takeSound=async ({sampleRate,plan,rate,stride,contacts,summary,headTrack})=>{
  const seconds=plan.seconds,lead=2,tail=.25
+ const launch=plan.kind==='runabout'
+ setHeightMap(new Uint8Array(await (await fetch('/height')).arrayBuffer()))
+ pairs=['intake','soles','air','lake']
+ if(launch)pairs.push('engine')
+ channels=2*pairs.length
  const length=round(sampleRate*seconds)
  head=lead*sampleRate
  const ctx=new OfflineAudioContext(channels,head+length+round(tail*sampleRate),sampleRate)
- const [machine,feet,air,lake]=studio(ctx)
+ const [machine,feet,air,lake,engine]=studio(ctx)
+ const auxiliary=launch?motorTrack(ctx,engine,stride,rate,plan.start,head):null
  const stage=await acoustics(ctx,machine,feet,snapshots(sampleRate))
  const step=shoeSound(ctx,feet),snap=switches(ctx,feet)
  const ambient=atmosphere(ctx,air,airTape(ctx))
@@ -46,6 +80,7 @@ window.takeSound=async ({sampleRate,plan,rate,stride,contacts,summary})=>{
  const p={mode:'walk',rainLevel:0,roadWater:0,weatherCode:plan.weather,storm:0}
  const events=summary.actions.map(([t,id,index])=>({t,id,index}))
  const gauges=[]
+ let pose=0
  for(let i=-lead*rate;i<(seconds+tail)*rate;i++){
    const t=lead+i/rate,time=plan.start+i/rate
    const [x,z,y,bob,yaw,pitch,gait,speed,err,inside]=stride[clamp(i-1,0,stride.length-1)]
@@ -54,15 +89,33 @@ window.takeSound=async ({sampleRate,plan,rate,stride,contacts,summary})=>{
    p.y=shoreline.y+y
    ear.y=p.y+bob
    p.now=time;p.sheltered=inside;p.yaw=yaw;p.pitch=pitch;p.bob=bob;p.v=speed
+   if(launch){
+     const a=stride[clamp(i-1,0,stride.length-1)]
+     p.boat=a[10]
+     p.mode=p.boat?'boat':'walk'
+     p.heading=a[11]
+     p.roll=a[12]
+     if(headTrack?.length){
+       while(pose+1<headTrack.length&&headTrack[pose+1][0]<=i)pose++
+       const l=headTrack[pose],r=headTrack[min(pose+1,headTrack.length-1)]
+       const v=clamp((i-l[0])/max(1,r[0]-l[0]))
+       const sample=j=>l[j]+v*(r[j]-l[j])
+       ear.x=shoreline.x+sample(1)
+       ear.y=shoreline.y+sample(2)
+       ear.z=shoreline.z+sample(3)
+       const delta=r[4]-l[4]
+       p.yaw=l[4]+v*Math.atan2(Math.sin(delta),Math.cos(delta))
+     }
+   }
    while(n<events.length&&time>=events[n].t){
      const e=events[n++]
      if(!admissions[e.index].set(e.t))throw Error('Missed wheel')
    }
-   drive=stage(t,time,ear,yaw)
+   drive=stage(t,time,ear,p.yaw)
    const climate=ambient(t,time,p,ear)
    shore(t,time,p,ear,climate)
    canopy(t,time,p,ear,climate,1,false)
-   if(i%rate===0)gauges.push([i/rate,...drive])
+   if(i%rate===0)gauges.push([i/rate,...(drive??[])])
    while(k<contacts.length&&time>=contacts[k].time){
      const c=contacts[k++]
      step(lead+c.time-plan.start,c,c.inside)
@@ -75,7 +128,7 @@ window.takeSound=async ({sampleRate,plan,rate,stride,contacts,summary})=>{
  if(k!==contacts.length||n!==events.length||q!==plan.light.length)throw Error('Incomplete sound cues')
  const output=await ctx.startRendering()
  waves=pairs.flatMap((_,j)=>[output.getChannelData(j*2),output.getChannelData(j*2+1)])
- return {pairs,channels,length,lead,tail,drive,arrivals,gauges,contacts:k,actions:events,torches:q}
+ return {pairs,channels,length,lead,tail,drive,auxiliary,arrivals,gauges,contacts:k,actions:events,torches:q}
 }
 window.printSound=(start,n)=>{
  const data=new Float32Array(n*channels)

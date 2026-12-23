@@ -128,10 +128,15 @@ export async function audit(page,o={}){
  const dir='qa/works/tmp/'+out
  mkdirSync(dir,{recursive:true})
  const rate=120,scale=o.scale||1,fps=o.fps||30
- const from=+(o.from||0),to=o.to??plan.seconds
  assert.equal(rate%fps,0)
  const list=script.instructions(plan,rate)
  const location=await openWalk(page,plan,rate,list,scale,!!o.dry)
+ return collect(page,o,{plan,rate,scale,fps,location,dir})
+}
+
+export async function collect(page,o,{plan,rate,scale,fps,location,dir}){
+ const from=+(o.from||0),to=o.to??plan.seconds
+ assert.equal(rate%fps,0)
  assert.equal(location[3],'walk')
  const results=[]
  const steps=o.dry?[]:o.times?o.times.map(t=>Math.round(t*rate)):

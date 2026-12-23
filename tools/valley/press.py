@@ -1,4 +1,4 @@
-"""A stereo master drawn entirely from the four stereo game buses.
+"""A stereo master drawn entirely from the stereo game buses.
 Run after dub.js. Keep sample positions fixed, including the first and last.
 The limiter compares both channels and the reconstructed intersample peaks.
 """
@@ -75,11 +75,19 @@ def pressure(x, rate, target):
 def prepare(name, trims=(0,-1.96,1.75,2.93), target=-16):
     root, info, stems = open_sound(name)
     rate = info['sampleRate']
-    assert info['pairs']==['intake','soles','air','lake']
+    launch=info['pairs']==['intake','soles','air','lake','engine']
+    if launch:
+        trims=(0,2.93,-.32,6.84,0)
+    else:
+        assert info['pairs']==['intake','soles','air','lake']
     walk = root.parent/info['name']/'walk.json'
     assert hashlib.sha256(walk.read_bytes()).hexdigest()==info['walk']
     assert info['contacts']==len(json.loads(walk.read_bytes())['contacts'])
-    assert info['torches']==2 and len(info['actions'])==1
+    if launch:
+        assert info['auxiliary']['peak']>4400 and info['torches']==0 and not info['actions']
+        assert info['auxiliary']['samples']>12*rate
+    else:
+        assert info['torches']==2 and len(info['actions'])==1
     out, proof = pressure(mixdown(stems,rate,trims), rate, target)
     proof.update(sampleRate=rate, samples=len(out), take=info['name'],
                  sourceSHA256=info['sha'], trimsDB=dict(zip(info['pairs'],trims)))

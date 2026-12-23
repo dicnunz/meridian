@@ -102,10 +102,11 @@ export async function test(audit = null) {
    import {input,play,paused,nearby,settings} from './src/valley/play.js'
    import {renderer,scene,camera,U} from './src/render.js'
    import {look} from './src/motion.js'
+   import {analog} from './src/controller.js'
    window.ready=fetch('/chart').then(r=>r.arrayBuffer()).then(data=>{
      setHeightMap(new Uint8Array(data))
      function stand(s){p.now=s.time;landAt(...s.at,s.yaw,s.pitch)}
-     window.check={p,keys,landAt,move,blocked,ground,floor,facing,piers,openWater,mode,cruise,stand,renderer,scene,look,U,nearby,paused,settings}
+     window.check={p,keys,landAt,move,blocked,ground,floor,facing,piers,openWater,mode,cruise,stand,renderer,scene,look,U,nearby,paused,settings,analog,camera}
      input()
      play()
    })
