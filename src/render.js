@@ -1389,7 +1389,7 @@ function makeGrid(n, min, levels, compact = false) {
  if(h>1.&&nearCity>.0){
     vec2 junction=abs(mod(r,vec2(64.,56.))-vec2(32.,28.));
     float joinPath=dist<5.?1.:smoothstep(4.77,6.211,min(junction.x,junction.y));
-    c=streetwear(c,r,p,d,dist,nearCity*joinPath,grain);
+    c=streetwear(c,r,p,d,dist,nearCity*joinPath,grain,junctionTar);
  }
  if(h>1.)c=serviceWalk(c,p,dist,d,aa,grain);
  if(h>1.&&laneTag>=0)c=branchStreet(c,junctionTar,p,dist,d,grain,normal,ray);

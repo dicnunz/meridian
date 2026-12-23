@@ -1,3 +1,4 @@
+import { lay, pull } from './soles.js'
 import { quarrySurface, quarryVertex } from './quarry.js'
 import { privetVertex, privetSurface, privetShadow } from './privet.js'
 import { nearMap } from './underfoot.js'
@@ -81,7 +82,8 @@ export function streetDetail(mat) {
             level ? 3.9 : 9.8,
             level ? 0.376 : 0.913,
           )
-          if (!clear && tag !== 'flagstones') ob.layers.enable(1)
+          if (tag === 'flagstones') lay(g)
+          else if (!clear) ob.layers.enable(1)
           const limit = level ? 76 : 211,
             fastLimit = level ? 28 : 115
           Object.assign(ob.userData, {
@@ -104,6 +106,7 @@ export function streetDetail(mat) {
       if (!next.has(id))
         for (let m of group) {
           scene.remove(m)
+          if (m.userData.kind === 'flagstones') pull(m.geometry)
           m.geometry.dispose()
         }
     }

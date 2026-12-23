@@ -1,4 +1,5 @@
 import { parade, arcadeTiles } from '../downtown/parade.js'
+import { corners, corner } from '../downtown/corners.js'
 import { promenades, highStreet } from '../downtown/walkway.js'
 import { pavingBed } from './flagstones.js'
 import { hedgeMesh } from './clippings.js'
@@ -97,6 +98,8 @@ export function dressTile(i, j, a, b, detail, Builder = StreetBatch) {
     }
   }
   if (paths) for (const route of paths) highStreet(B, route)
+  const turns = core && !detail && corners(core, tileWidth).get(a + 64 * b)
+  if (turns) for (const section of turns) corner(B, section)
   if (plots) fit(plots, p)
   if (fronts) fit(fronts, shops)
   if (extra) fit(extra, edge)

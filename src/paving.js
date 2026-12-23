@@ -61,7 +61,7 @@ export function restoreScene(eye, camera) {
 
 export const paving = `
 float rectangle(vec2 p,vec2 size){vec2 d=abs(p)-size;return max(d.x,d.y);}
-vec3 streetwear(vec3 c,vec2 r,vec2 p,float d,float dist,float area,float grain){
+vec3 streetwear(vec3 c,vec2 r,vec2 p,float d,float dist,float area,float grain,vec3 asphalt){
   if(d>118.||dist>18.||area<.009)return c;
   float fade=1.-smoothstep(58.,118.,d);
   float grain2=noise(p*3.276);
@@ -137,6 +137,22 @@ vec3 streetwear(vec3 c,vec2 r,vec2 p,float d,float dist,float area,float grain){
     }
     float stain=1.-smoothstep(.714,1.39,abs(dist-1.987));
     now*=1.-.121*stain*smoothstep(.19,.81,waves+.294*grain);
+  }
+  // Sweep the old square of concrete out to the rounded lip. A short
+  // ribbon of patch asphalt and the channel follow the same arc as the
+  // coping stones. The painted crossing starts just past the tangent.
+  if(street<6.688&&dist>3.617){
+    vec2 corner=vec2(street,dist);
+    float lip=length(max(vec2(6.254)-corner,vec2(0.)))-1.605;
+    float turn=(1.-smoothstep(6.144,6.688,street))*smoothstep(-.119,.031,lip);
+    float join=1.-smoothstep(.251,.478,lip);
+    float grit=.197*grain2+.177*grain+.092*waves;
+    float seam=exp(-36.*abs(lip-.363-.052*grain2));
+    float rim=exp(-14.*abs(lip-.092));
+    vec3 binder=asphalt*vec3(.992,.972,.962)*(.91+grit);
+    binder=mix(binder,vec3(.303,.291,.278)*(.834+grit),.621*join);
+    binder*=1.-.27*seam-.325*rim-.22*rainAir.y;
+    now=mix(now,binder,turn*(1.-smoothstep(.417,.879,lip)));
   }
   return mix(c,now,area*fade);
 }

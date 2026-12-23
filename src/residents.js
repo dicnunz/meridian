@@ -35,7 +35,7 @@ import { solve } from './joints.js'
 import { citizen } from './figure.js'
 import { indoorLight } from './sittingRoom.js'
 import { U, camera, mesh, shader, uni } from './render.js'
-import { mod, clamp, mix, smooth, ground, hash } from './land.js'
+import { mod, clamp, mix, smooth, ground, hash, pavementHeight } from './land.js'
 const rot = new T.Euler()
 const jointMatrix = () => Array.from({ length: 15 }, () => new T.Matrix4())
 const bodyPoint = new T.Vector3(),
@@ -928,7 +928,7 @@ export function residents(forms = new Map()) {
       hash(identity, 93, 217) * 2 - 1,
       hash(identity, 9, 762) * 2 - 1,
     )
-    obj.position.set(x, pose ? pose.base : ground(x, z), z)
+    obj.position.set(x, pose ? pose.base : pavementHeight(x, z), z)
     const focus =
       !pose?.coach &&
       dist < 8 &&

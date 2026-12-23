@@ -8,7 +8,7 @@ import { equip } from '../bell/baggage.js'
 import { walkDelay } from '../neighbours.js'
 import { gradient } from '../borough/footways/traffic.js'
 import { hearOutside } from '../borough/footways/ears.js'
-import { ground } from '../land.js'
+import { ground, pavementHeight } from '../land.js'
 import { tip } from './wander.js'
 
 const { abs, cos, sin, max } = Math
@@ -18,7 +18,7 @@ export function afternoon(p, t, people, U) {
   const range = fast ? 58 : 105.87
   function show(plan, actor, walk, speed, ds, seated, block) {
     const { x, z, angle } = walk
-    const height = seated ? actor.y : ground(x, z)
+    const height = seated ? actor.y : pavementHeight(x, z)
     if (abs(height - p.y) > 94) return
     const reading =
       seated && (actor.prop === 'paperback' || actor.prop === 'newspaper' || actor.prop === 'device')
@@ -39,13 +39,15 @@ export function afternoon(p, t, people, U) {
     const time = t + actor.early
     pose.look = seated ? 0.213 * sin(0.497 * time) : 0.253 * sin(0.674 * time) * max(0, cos(0.372 * time))
     if (walk.look) pose.look = pose.look * (1 - walk.wait) + walk.look
-    pose.grade = ds < (fast ? 184 : 790) ? gradient(x, z, angle, ground) : null
+    pose.grade = ds < (fast ? 184 : 790) ? gradient(x, z, angle, pavementHeight) : null
     pose.base = height
     const who = actor.role
     if (ds < 219 && (!seated || reading)) {
       hearOutside(pose, time, x, z, speed, who, false, reading)
     }
-    pose.dog = walk.dog ? heel((actor.dog ??= resident(actor.actor)), time, walk.dog, speed) : null
+    pose.dog = walk.dog
+      ? heel((actor.dog ??= resident(actor.actor)), time, walk.dog, speed, pavementHeight)
+      : null
     const body = people.place(p, x, z, time, who, angle, speed, pose)
     equip(body, actor.prop, time, speed, 1, seated, false, p, fast)
   }

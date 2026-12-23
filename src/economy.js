@@ -289,7 +289,7 @@ void main(){
    if(motionPaving&&city>.0&&h>1.&&d<118.&&dist<18.){
       vec2 junction=abs(mod(r+vec2(64.,56.),vec2(64.,56.))-vec2(32.,28.));
       float joinPath=dist<5.?1.:smoothstep(4.77,6.211,min(junction.x,junction.y));
-      c=streetwear(c,r,p,d,dist,city*joinPath,grain);
+      c=streetwear(c,r,p,d,dist,city*joinPath,grain,vec3(tar));
    }
    if(way.w>0.&&h>1.){
      float nearest=dist;

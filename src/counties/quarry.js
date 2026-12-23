@@ -166,7 +166,7 @@ void main(){
     relief-=.0024*fissure;
   }
   if(publicWay) {
-    vec2 trunk=vec2(abs(st.x)-seal.y,st.y);
+    vec2 trunk=m==7.?vec2(26.,19.):vec2(abs(st.x)-seal.y,st.y);
     vec2 offset=trunk*vec2(.961,1.221);
     float touch=exp(-max(.0,length(offset)-.17)*2.387);
     stone*=1.-.491*touch;
@@ -179,22 +179,26 @@ void main(){
       tawny(key,trunk,front,rim,autumn(world),aa,d,age,pore,stone,relief);
     }
     float ends=seal.y>15.?27.036:23.036;
-    float stop=ends-abs(st.x);
-    if(stop<1.349 && front<1.318){
+    bool corner=m==7.;
+    float station=max(st.x,st.y);
+    float lead=station-7.85;
+    float stop=corner?(st.x>st.y?27.036:23.036)-station:ends-abs(st.x);
+    bool crossing=corner&&abs(lead)<1.144;
+    if((crossing||stop<1.349)&&front<1.411){
       // Dished crossings. A brass stud catches the eye as the
       // pedestrian reaches the road, its sleeve is cast into the slab.
-      vec2 beyond=vec2(stop-.74,front-.736);
-      float patchEdge=max(abs(beyond.x)-.443,abs(beyond.y)-.439);
+      vec2 beyond=vec2(crossing?lead:stop-.74,front-.736);
+      float patchEdge=max(abs(beyond.x)-(crossing?.918:.443),abs(beyond.y)-.439);
       vec2 stud=fract(beyond/.063+.5)-.5;
       float knob=length(stud)*.063;
       float crown=1.-smoothstep(.007-aa,.013+aa,knob);
-      float edge=chaseLine(patchEdge,.003,aa);
+      float edge=max(chaseLine(patchEdge,.003,aa),chaseLine(mod(beyond.x+.229,.458)-.229,.003,aa));
       float insert=1.-smoothstep(.0,aa,patchEdge);
       vec3 ochre=mix(vec3(.712,.498,.203),vec3(.538,.416,.275),rnd);
       ochre*=.812+.21*chalk+.36*fine+.27*rock+.168*crown;
       stone=mix(stone,ochre,insert);
-      stone*=1.-edge*.59;
-      relief+=.006*crown*insert-.004*edge;
+      stone*=1.-edge*.59*insert;
+      relief+=(.006*crown-.004*edge)*insert;
     }
   }
   vec3 a=cross(dt,up),b=cross(up,ds);

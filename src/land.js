@@ -12,6 +12,7 @@ import { clearSurvey, farmland } from './mill/plan.js'
 import { frontAt } from './counties/lots.js'
 import { resetPlans, nurseryClearance } from './counties/form.js'
 import { setback } from './parkway/rightOfWay.js'
+import { underShoe } from './counties/soles.js'
 import { districts } from './borough/feet.js'
 import { fillRidge, gardenPaving, inBorough } from './bell/survey.js'
 import { aerodrome, onLawn, boardingHeight } from './fairground.js'
@@ -149,7 +150,15 @@ export function raw(x, z) {
     j = Math.floor(v)
   return mix(mix(H(i, j), H(i + 1, j), u - i), mix(H(i, j + 1), H(i + 1, j + 1), u - i), v - j)
 }
+export function pavementHeight(x, z) {
+  return underShoe(x, z, ground(x, z))
+}
 export function floor(x, z) {
+  // A deck survey may replace the riverbank level. Apply the top of
+  // the curb after that projection so it survives the end of a bridge.
+  return underShoe(x, z, floorBase(x, z))
+}
+function floorBase(x, z) {
   if(z>=-25780.57&&z<=-25743&&x>=-39&&x<=50){
     const lift=sidingLift(x,z)
     if(lift)return ground(x,z)+lift

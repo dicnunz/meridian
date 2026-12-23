@@ -43,7 +43,7 @@ import { wheelSpray } from './wheelSpray.js'
 import { roadModel } from './parkway/depot.js'
 import { coachwork, motion, environment } from './motor.js'
 import { residents } from './residents.js'
-import { X, Z, wrap, ground, shift, hash, floor, homeZ } from './land.js'
+import { X, Z, wrap, ground, shift, hash, floor, homeZ, pavementHeight } from './land.js'
 import { Batch, solid, urban } from './objects.js'
 import { mesh, camera, U } from './render.js'
 import { cityLights } from './lighting.js'
@@ -311,13 +311,13 @@ export function life(cast) {
               const { x, z, angle, speed, id, seed } = walker
               if (hash(seed, 544) < 0.184) continue
               if (Math.hypot(p.x - x, p.z - z) > 105) continue
-              let h = ground(x, z)
+              const h = pavementHeight(x, z)
               if (h > 3 && p.y - h < 85)
                 people.place(p, x, z, t + hash(seed, 414) * 21, id, angle, speed, {
                   seed,
                   walk: true,
                   base: h,
-                  grade: Math.abs(x - p.x) + Math.abs(z - p.z) < 27 ? gradient(x, z, angle, ground) : null,
+                  grade: Math.abs(x - p.x) + Math.abs(z - p.z) < 27 ? gradient(x, z, angle, pavementHeight) : null,
                   pause: walker.pause,
                 })
             }

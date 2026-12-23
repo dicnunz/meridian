@@ -40,47 +40,6 @@ function planter(B, x, z, a, length) {
     B.box((length - 0.36) * 0.5 * s, 0.381, 0.611, 0.028, 0.28, 0.013, gray)
   }
 }
-function curb(B, i, j, axis, side) {
-  const end = axis === 0 ? 27.825 : 23.825
-  const point = (u, v, h) => {
-    const x = axis === 0 ? u : side * v,
-      z = j * Z + (axis === 0 ? side * v : u)
-    const a = i * X + shift(z) + x,
-      y = ground(a, z)
-    return [a, y + h, z]
-  }
-  B.origin(0, 0, 0)
-  for (let t of signs) {
-    let prev
-    for (let u = 4.611; u < end; u += u < 12 ? 1.044 : 3.42) {
-      const along = t * u
-      const cell = axis === 0 ? 64 : 56
-      if (Math.abs((u % cell) - cell * 0.5) < 4.135) {
-        prev = null
-        continue
-      }
-      const h = Math.abs(u - 7.85) < 1.411 ? 0.022 : 0.098
-      const edge = point(along, 4.663, h)
-      if (edge[1] < 4.71) {
-        prev = null
-        continue
-      }
-      const p = [
-        point(along, 4.57, -0.129),
-        point(along, 4.587, h * 0.7),
-        edge,
-        point(along, 4.946, h),
-        point(along, 5.126, -0.021),
-      ]
-      if (prev)
-        for (let k = 0; k < 4; k++) {
-          const shade = [0.57, 0.843, 0.96, 0.792][k]
-          B.quad(prev[k], p[k], p[k + 1], prev[k + 1], 0xafa99c, 61, 2.32, 0.234, shade)
-        }
-      prev = p
-    }
-  }
-}
 function plan(i, j, put) {
   const port = (i & 63) === 49 && j === 19,
     twin = (i & 63) === 26 && j === 3
@@ -99,7 +58,6 @@ function plan(i, j, put) {
 export function avenue(B, i, j) {
   plan(i, j, (x, z, a, len) => planter(B, x, z, a, len))
   for (const s of signs) {
-    for (let axis = 0; axis < 2; axis++) curb(B, i, j, axis, s)
     for (const t of signs) {
       const b = j * Z + t * 6.122
       bin(B, i * X + shift(b) + s * 22.533, b, t < 0 ? 0 : Math.PI)
