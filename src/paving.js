@@ -1,3 +1,4 @@
+import { ringSource } from './valley/cloudburst.js'
 import { streetEdge } from './counties/form.js'
 import { inBorough } from './bell/survey.js'
 import * as T from 'three'
@@ -141,7 +142,7 @@ vec3 streetwear(vec3 c,vec2 r,vec2 p,float d,float dist,float area,float grain){
 }
 `
 
-export const reflections = `
+export const reflections = ringSource + `
 vec3 wetPaving(vec3 base,vec2 p,vec3 ray,vec3 normal,float dist,float city,float d,float grain,float h){
   if(wetMirror<=.001||d>107.)return base;
   float stone=(1.-smoothstep(4.42,4.81,dist));
@@ -150,26 +151,38 @@ vec3 wetPaving(vec3 base,vec2 p,vec3 ray,vec3 normal,float dist,float city,float
   vec2 st=gl_FragCoord.xy/pixels;
   st.y=1.-st.y;
   float a=noise(p*.271),b=noise(p*.843+.739),grit=noise(p*4.175);
-  float puddles=.58*a+.42*b+.11*grain+.073*grit+.156*exp(-3.48*abs(dist-4.217));
-  float water=smoothstep(.397,.657,puddles-.341*(1.-rainAir.y));
+  float slope=1.-abs(normal.y);
+  float wheel=1.-smoothstep(.19,.541,abs(abs(dist-2.173)-.716));
+  float berm=exp(-3.48*abs(dist-4.217));
+  // Dark voids fill before the crowns of the aggregate. Keep the
+  // irregular meniscus attached to the carriageway as it dries.
+  float close=1.-smoothstep(9.,36.,d);
+  float aggregate=0.;
+  if(close>.001){
+    vec3 pores=textureLod(asphalt_02,p*.52427,0.).rgb;
+    aggregate=close*(.83*(pores.g-.367)+.088*(noise(p*9.731)-.5));
+  }
+  float cut=.55*a+.38*b+.17*(grit-.14)+.186*berm+.066*stone*wheel;
+  float depth=cut-.179*aggregate-.117*grain-.086*smoothstep(.007,.037,slope);
+  float level=.408+.411*(1.-rainAir.y);
+  float edge=depth-level;
+  float water=smoothstep(-.017,.137,edge);
+  float film=smoothstep(-.099,.013,edge);
   float facing=1.-clamp(abs(dot(ray,normal)),.0,1.);
   float view=pow(facing,2.63);
-  float coverage=mix(.036,.187,stone)+.59*water;
-  float wet=smoothstep(.24,.86,rainAir.y)*(.417+.577*view)*coverage*glaze*(1.-smoothstep(45.,107.,d));
-  if(wet<.016)return base;
-  vec2 grid=p*1.394;
-  vec2 id=floor(grid);
-  float seed=hash(id);
-  float phase=clock*(1.76+.48*hash(id+17.87))+seed;
-  float t=fract(phase);
-  vec2 impact=id+floor(phase)*vec2(13.41,4.58);
-  vec2 drop=fract(grid)-.337-.326*vec2(hash(impact),hash(impact+12.35));
-  float ring=length(drop)-.318*sqrt(t);
-  float ripple=(exp(-121.*abs(ring))+.379*exp(-82.*abs(ring+.081)))*(1.-t);
-  ripple*=rainAir.x*(1.-smoothstep(17.,48.,d));
-  vec2 spread=mix(vec2(.017,.035),vec2(.0021,.0041),water);
-  vec2 scatter=vec2(b-.47+.37*(grit-.5),grain+grit-.44);
-  vec2 uv=st+spread*scatter+.063*drop*ripple;
+  float coverage=mix(.061,.211,stone)+.116*film+.533*water;
+  float wet=smoothstep(.24,.809,rainAir.y)*(.397+.589*view)*coverage*glaze*(1.-smoothstep(45.,107.,d));
+  if(wet<.012)return base;
+  // Invert the local tangent map out to the last visible splash.
+  vec2 pos=eye.xz+vec2(vPos.x*R/(R-eye.y-vPos.y),vPos.z);
+  vec3 ring=raindropRing(pos,d);
+  vec3 normMove=mat3(viewMatrix)*vec3(ring.x,0.,ring.y);
+  vec2 bend=normMove.xy*vec2(.0076,-.0168)*(.31+.69*film);
+  vec2 spread=mix(vec2(.017,.035),vec2(.0025,.0041),water);
+  vec2 scatter=vec2(b-.47+.371*(grit-.5),grain+grit-.44);
+  scatter+=vec2(.913,-1.17)*aggregate;
+  float flash=close*(film-water)*(.29+.361*view);
+  vec2 uv=st+spread*scatter+bend;
   vec3 reflected=.38*texture2D(mirrorMap,clamp(uv,.001,.999)).rgb;
   vec2 offset=spread*vec2(.34,.48);
   reflected+=.155*texture2D(mirrorMap,clamp(uv+offset,.001,.999)).rgb;
@@ -177,7 +190,9 @@ vec3 wetPaving(vec3 base,vec2 p,vec3 ray,vec3 normal,float dist,float city,float
   offset.x*=-1.;
   reflected+=.155*texture2D(mirrorMap,clamp(uv+offset,.001,.999)).rgb;
   reflected+=.155*texture2D(mirrorMap,clamp(uv-offset,.001,.999)).rgb;
-  reflected+=vec3(.174,.185,.184)*ripple*(.26+.74*day);
+  reflected+=vec3(.843,.921,.976)*ring.z*(.37+.63*day);
+  reflected+=vec3(.111,.119,.139)*flash;
+  base*=1.-.186*film*(1.-water);
   float border=smoothstep(.003,.041,min(min(st.x,st.y),min(1.-st.x,1.-st.y)));
   vec3 coat=reflected*vec3(.822,.896,.969);
   return mix(base,coat,wetMirror*wet*border);

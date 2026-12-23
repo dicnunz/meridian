@@ -1289,21 +1289,15 @@ function makeGrid(n, min, levels, compact = false) {
  f1+=.44*f4*(1.-smoothstep(10.,74.,d));
  ripple+=(.34*f1+.46*f2+.38*f3)*(1.-smoothstep(225.,1240.,d));
  
- if(rainAir.x>.001&&d<45.){
-   vec2 grid=p*1.4;
-   float phase=fract(clock*2.11+hash(floor(grid))*6.);
-   float radius=length(fract(grid)-.5);
-   float ring=exp(-73.*abs(radius-phase*.48))*(1.-phase);
-   float signWave=sin(41.*(radius-phase*.48));
-   ripple+=rainAir.x*(.37*ring-.179*signWave*(1.-phase)*smoothstep(.19,.61,noise(p*6.+clock)));
- }
- vec3 swell=vec3(0.);
+ vec3 shiver=raindropRing(p,d);
+ ripple+=shiver.z;
+  vec3 swell=vec3(0.);
  if(d<567.)swell=lakeAt(p,h)*(1.-smoothstep(186.,567.,d));
  float breeze=windForce();
  float scale=.69+breeze*.292;
  float crosswind=f3*.47+f1*.68+f2*.73;
  vec2 capillary=vec2(.086*f2+.061*f4,.137*f1+.021*f4)*scale;
- vec2 slope=capillary-swell.xy;
+ vec2 slope=capillary-swell.xy+shiver.xy*.063;
  float f;
  vec3 water=mix(vec3(.065,.3,.36),vec3(.36,.69,.64),smoothstep(-17.,0.,h));
  vec3 up=normalize(vec3(-vPos.x,R-vPos.y-eye.y,0.));

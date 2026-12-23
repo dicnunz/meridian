@@ -1,3 +1,4 @@
+import {ringSource} from './valley/cloudburst.js'
 import {privateSurface} from './lanes/gardens.js'
 import {streetFinish}from './lanes/paint.js'
 import { dishShade } from './dishShade.js'
@@ -30,6 +31,7 @@ ${soilSampler}
 ${roadSurfaces}
 ${shingle}
 ${paving}
+${ringSource}
 ${streetFinish}
  ${privateSurface}
 uniform bool motionPaving;
@@ -151,16 +153,11 @@ void main(){
      fastWave+=.44*sparkle*(1.-smoothstep(10.,74.,d));
      float salt=texture2D(grass_ground,p*vec2(.021,.104)+clock*.017).a;
      ripple=salt-.37+(.34*fastWave+.46*shortWave+.31*ripple)*(1.-smoothstep(225.,1240.,d));
-     float ring=.0;
-     if(rainAir.x>.001&&d<45.){
-        vec2 grid=p*1.4;
-        float phase=fract(clock*2.11+hash(floor(grid))*6.);
-        float radius=length(fract(grid)-.5);
-        ring=exp(-73.*abs(radius-phase*.48))*(1.-phase);
-        ripple+=rainAir.x*(.37*ring-.179*sin(41.*(radius-phase*.48))*(1.-phase)*smoothstep(.19,.61,noise(p*6.+clock)));
-     }
+     vec3 shiver=raindropRing(p,d);
+     float ring=4.7*shiver.z;
+     ripple+=shiver.z;
      float scale=.69+windForce()*.292;
-     vec2 slope=vec2(.086*shortWave+.061*sparkle,.137*fastWave+.021*sparkle)*scale-swell.xy;
+     vec2 slope=vec2(.086*shortWave+.061*sparkle,.137*fastWave+.021*sparkle)*scale-swell.xy+shiver.xy*.063;
      vec3 n=normalize(up+vec3(slope.x*up.y,-slope.x*up.x,slope.y));
      reflection=reflect(ray,n);
      f=.018+.982*pow(1.-clamp(abs(dot(ray,n))+.108*(ripple-.03),0.,1.),3.78);
