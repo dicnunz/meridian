@@ -5,13 +5,16 @@ import {renameSync,statSync} from 'node:fs'
 import assert from 'node:assert/strict'
 
 export function recorder(dir,fps,{stream,partSize=3*fps}){
-  assert(['rgb','edit','print'].includes(stream))
+  assert(['rgb','rgb4','edit','print'].includes(stream))
   assert(Number.isInteger(partSize)&&partSize>0)
   const parts=[]
+  // Retain native RGB for the final colour conversion. CRF 4 saves
+  // memory during the fragmented capture while keeping every channel.
   const lossless=stream==='rgb'
+  const rgb=lossless||stream==='rgb4'
   const format=stream==='edit'?'yuv444p':'yuv420p'
-  const color=lossless?[
-     '-c:v','libx264rgb','-crf','0','-preset','veryfast','-pix_fmt','rgb24','-color_range','pc'
+  const color=rgb?[
+     '-c:v','libx264rgb','-crf',lossless?'0':'4','-preset',lossless?'veryfast':'medium','-pix_fmt','rgb24','-color_range','pc'
   ]:[
      '-vf','scale=in_range=full:out_range=tv:out_color_matrix=bt709,format='+format,
      '-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-color_range','tv',
@@ -51,6 +54,7 @@ export function recorder(dir,fps,{stream,partSize=3*fps}){
     const [stat]=JSON.parse(probe).streams
     assert.equal(+stat.nb_frames,n)
     assert.equal(stat.width,width)
+    if(rgb)assert.equal(stat.pix_fmt,'gbrp')
     assert.equal(stat.height,height)
     assert.equal(stat.avg_frame_rate,fps+'/1')
     assert(Math.abs(stat.duration-n/fps)<.0001)
