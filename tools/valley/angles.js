@@ -2,7 +2,7 @@ import {views as intake} from '../works/views.js'
 import {shoreline} from '../../src/works/bounds.js'
 // Real gameplay camera positions. Keep the same time, sun angle, renderer and
 // exposure across builds so the differences are changes in game rendering.
-import { locations } from '../../lookouts/locations.js'
+import { locations, matchingView } from '../../lookouts/locations.js'
 import { bell } from '../../src/bell/survey.js'
 const place = (slug, data = {}) => ({ ...locations.find(x => x.slug === slug), ...data })
 const clip = (slug, at, yaw, pitch, hour, time = 34.5, weather = 0, fov = 60) =>
@@ -17,6 +17,7 @@ const stationCameras=Object.entries(intake).map(([slug,[from,to,fov,hour]])=>{
 })
 export const views = [
  ...stationCameras,
+ ...['intake','pier','yard'].map(key=>({...matchingView(new URLSearchParams({look:key})),fov:63})),
  place('court'),
  place('ridge',{yaw:-0.018,pitch:0.09,hour:15.62}),
  place('green'),

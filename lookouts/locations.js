@@ -11,7 +11,33 @@ const original = [
     yaw: -0.1184,
     pitch: 0.054,
     angle: 88,
-    detail: 'Four steam engines turn above the water channel. The far stair in the workshop leads to the gallery and a terrace on the lake.',
+    detail: 'Four steam engines stand above the water channel. The far stair in the workshop leads to the gallery and a terrace on the lake.',
+  },
+  // These two entrances are ordinary positions on foot. Keep the key
+  // and the seat change with the player, as on the walk from the hall.
+  {
+    slug: 'pier',
+    name: 'Haven Pier',
+    type: 'Launch berth',
+    hour: 16.186,
+    time: 37.45,
+    at: [99.2, -25839.44],
+    yaw: -0.8356,
+    pitch: -0.271,
+    angle: 85,
+    detail: 'The port side of the pier faces the engine house across the water.',
+  },
+  {
+    slug: 'yard',
+    name: 'Haven Water and Power',
+    type: 'Visitor parking',
+    hour: 16.37,
+    time: 26.392,
+    at: [37.621, -25798.83],
+    yaw: -0.8752,
+    pitch: -0.223,
+    angle: 86,
+    detail: 'The service road runs past the water board truck and up to the farm.',
   },
   {
     slug: 'ridge',
@@ -287,8 +313,8 @@ const additions = [
   },
   {
     slug: 'sunwheel',
-    name: 'Peach Oaks Fair',
-    type: 'The midway',
+    name: 'Peach Oaks',
+    type: 'The common',
     pin: 40,
     hour: 20.777,
     time: 4.982,
@@ -297,7 +323,7 @@ const additions = [
     pitch: 0.34,
     angle: 94,
     detail:
-      'A glowing circle of lights rises above the midway. Turn from the wheel to the gold stars of the balloon stand and the rows of bottles at Ring Toss.',
+      'Footpaths meet beneath the trees at the edge of the old town.',
   },
 ]
 const survey = new Map([...original, ...additions].map((o) => [o.slug, o]))
