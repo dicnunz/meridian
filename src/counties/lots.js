@@ -1,3 +1,5 @@
+import { headroom } from './stairs.js'
+import { arcadeAt } from '../downtown/parade.js'
 import { registerOutlets } from '../downtown/licenses.js'
 import { millContact } from '../mill/works.js'
 import { millBuilding } from '../mill/plots.js'
@@ -65,7 +67,7 @@ export function frontAt(x, z, margin = 0) {
   if (cell) for (let b of cell) if (inside(b, x, z, margin)) return b
 }
 export function frontWall(x, y, z, r) {
-  const b = frontAt(x, z, r)
+  const b = frontAt(x, z, r) || arcadeAt(x, z, r)
   if (b?.kind === 'granary') return millContact(b, x, y, z, r)
   return !!b && y < b.y + b.h + 1.117 && y > b.min - 1
 }
@@ -113,7 +115,7 @@ function footprint(plan, site, cottages) {
       if (hi - lo > 2.35) return false
     }
   site.min = lo - 0.553
-  site.y = front + 0.283
+  site.y = headroom(site, front + 0.283)
   site.crest = hi
   site.base = base
   return true

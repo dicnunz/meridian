@@ -1,6 +1,7 @@
 import { ground } from '../land.js'
 import { X, Z, wrapDelta } from '../roads/frame.js'
 import { ribbonCard } from '../downtown/licenses.js'
+import { headroom } from '../counties/stairs.js'
 import { pitchGround } from './parcel.js'
 import { survey, region, parcelAt, parcelIndex } from './survey.js'
 const { floor } = Math
@@ -20,6 +21,7 @@ export function subdivision(i, j) {
     const b = parcelAt(d, id)
     b.x = x + wrapDelta(b.x - x)
     pitchGround(b, ground)
+    b.y = headroom(b, b.y)
     if (b.kind === 'shops' || b.kind === 'works') b.tenant = ribbonCard(b.kind, d.serials[id])
     plots.push(b)
     const k = floor((b.x - x) / ribbonTile) + 64 * floor((b.z - z) / ribbonTile)
@@ -41,6 +43,7 @@ export function ribbonWall(x, y, z, r) {
   if (d.cache !== lastSurvey || id !== lastSite?.id) {
     lastSurvey = d.cache
     lastSite = pitchGround(parcelAt(d, id), ground)
+    lastSite.y = headroom(lastSite, lastSite.y)
   }
   return y < lastSite.y + lastSite.h + 1.117 && y > lastSite.min - 1
 }

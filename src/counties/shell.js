@@ -1,4 +1,5 @@
 import { counterPlan } from '../downtown/display/plan.js'
+import { parade } from '../downtown/parade.js'
 import { suburbs } from './form.js'
 import { lots } from './lots.js'
 import { roofing } from '../roofing.js'
@@ -227,6 +228,8 @@ export function building(B, b, level) {
   if (!shop && !works) B.box(entry, 2.542, z + 0.535, 2.146, 0.165, 1.419, c.chalk, 14)
 }
 export function townBuildings(B, i, j, level) {
+  const row = parade(i, j)
+  if (row) for (const b of row.plots) building(B, b, level)
   const p = suburbs(i, j)
   if (!p) return
   for (let b of lots(p).plots) building(B, b, level)

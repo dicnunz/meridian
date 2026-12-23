@@ -1,6 +1,7 @@
 // Buildings step with the road. Commercial windows face the busy
 // high street and the two corners. Smaller workshops and detached
 // houses line the bends. Keep the backs clear of the next pavement.
+import { headroom } from '../counties/stairs.js'
 import { registerOutlets } from '../downtown/licenses.js'
 import { rng, hash, ground, lane } from '../land.js'
 import { streetsOf, atLine, villageOf, millEdge } from './plan.js'
@@ -35,7 +36,7 @@ function foundation(p, t) {
   t.crest = hi
   t.base = ground(t.x, t.z)
   t.min = lo - 0.613
-  t.y = lift ? max(hi - 0.421, front + 0.315) : front + 0.282
+  t.y = lift ? max(hi - 0.421, front + 0.315) : headroom(t, front + 0.282)
   return true
 }
 function facing(plan, line, station, side, yard, w, d) {

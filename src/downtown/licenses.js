@@ -156,6 +156,26 @@ export function hallCard(i, j, u, v, kind) {
   return { name, brand, trade, genre, code, serial, original }
 }
 
+// Paired initials and surnames occupy a separate register on the
+// original cross streets. Partners' offsets never coincide with the
+// pairs already assigned to the other high streets.
+export function partnership(i, j, index) {
+  const serial = town(i, j) * 192 + index
+  const ticket = shopCard(serial)
+  const k = ticket.code & 255
+  const h = (ticket.code >>> 8) & 15
+  const letter = (n) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[n % 26]
+  const brand =
+    h < 6
+      ? names[k] + ' & ' + names[(k + 11 + 7 * h) & 255]
+      : h < 10
+        ? letter((k * 3 + 7) % 26) + '. ' + letter((k * 5 + h) % 26) + '. ' + names[k]
+        : h < 13
+          ? ['North', 'Little', 'Old'][h - 10] + ' ' + names[k]
+          : names[k] + [' House', ' Brothers', ' & Son'][h - 13]
+  return { ...ticket, serial: 2000000 + serial, brand, name: brand + ' ' + ticket.trade }
+}
+
 // Reserve the unused end of the high-street directory for existing
 // villages and suburbs. A separate set of trades signs the workshops.
 // The allowance follows the type of settlement. A future extension

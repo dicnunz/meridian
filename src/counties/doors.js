@@ -1,6 +1,7 @@
 // Nothing is axis-aligned here. Dimensions are in metres, still local
 // to the street door. A building on the inside of a bend will have a
 // wedge-shaped garden, narrower on the kerb than at the front steps.
+import { steps } from './stairs.js'
 import { flagstone } from './flagstones.js'
 import { enamelBoard } from '../downtown/composing.js'
 import { ground, shift } from '../land.js'
@@ -109,10 +110,9 @@ function shelter(B, b, c, z, entry) {
     B.block(u, 1.133, z + d - 0.12, 0.19, 2.61, 0.191)
   }
   const width = wide ? span + 0.49 : 2.287
-  B.box(x, -0.287, z + d * 0.5, width, 0.627, d + 0.181, stone, 61)
-  B.block(x, -0.287, z + d * 0.5, width, 0.627, d + 0.181)
-  B.box(entry, -0.262, z + d + 0.274, 2.119, 0.303, 0.435, stone, 60)
-  B.block(entry, -0.262, z + d + 0.274, 2.119, 0.303, 0.435)
+  const height = max(0.627, 0.0265 + b.y - b.min)
+  B.box(x, 0.0265 - height * 0.5, z + d * 0.5, width, height, d + 0.181, stone, 61)
+  B.block(x, 0.0265 - height * 0.5, z + d * 0.5, width, height, d + 0.181)
 }
 function commercial(B, b, c, z, entry) {
   const { w, kind, seed } = b
@@ -160,8 +160,9 @@ function commercial(B, b, c, z, entry) {
     B.box(u, 0.143, z - 0.248, span, 0.459, 0.969, c.ink, 51)
     B.box(u, 0.412, z - 0.25, span, 0.081, 1.123, seed & 1 ? tan : c.chalk, 51)
   }
-  B.box(0, -0.19, z + 0.664, w + 0.15, 0.489, 1.467, stone, 61)
-  B.block(0, -0.19, z + 0.664, w + 0.15, 0.489, 1.467)
+  const height = max(0.489, 0.0545 + b.y - b.min)
+  B.box(0, 0.0545 - height * 0.5, z + 0.664, w + 0.15, height, 1.467, stone, 61)
+  B.block(0, 0.0545 - height * 0.5, z + 0.664, w + 0.15, height, 1.467)
 }
 function broad(B, b, c, entry, town) {
   const { kind, w, d, h, seed, floors, first } = b
@@ -504,6 +505,7 @@ export function facade(B, b, town, detail) {
   const c = pigments(b)
   const entry = doorway(b, c)
   place(B, b)
+  if (b.kind !== 'works') steps(B, b, entry, detail)
   if (!detail) {
     broad(B, b, c, entry, town)
     return
