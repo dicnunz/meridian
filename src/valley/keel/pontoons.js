@@ -32,6 +32,7 @@ export function hullBlock(d, s, h, r) {
   }
   return at === hull.length - 1 && y <= hull[at][1]
 }
+export const pneumatic = { edge: -2.896, radius: 0.165, at: [45.28, 48.412] }
 export const boxes = [6, 16, 43, 54]
 export const crateAt = (s) => (s % 3 === 0 ? 1.83 : -1.86)
 export const alongside = 46.61,
@@ -58,6 +59,20 @@ export function dockBoxes(x, z, r, visit) {
       h = b * d.u - a * d.v
     if (s > -0.69 - r && s < 58.16 + r && abs(h) < 2.83 + r)
       visit(28.75 * d.u - a, 28.75 * d.v - b, d.u, d.v, 29.326, 2.742)
+    // Project each fender separately. Treating the whole wharf as
+    // that wide would bounce a boat off empty space between them.
+    if (abs(h - pneumatic.edge) < r + 0.19) {
+      for (const t of pneumatic.at)
+        if (abs(s - t) < r + 0.19)
+          visit(
+            t * d.u - pneumatic.edge * d.v - a,
+            t * d.v + pneumatic.edge * d.u - b,
+            d.u,
+            d.v,
+            pneumatic.radius,
+            pneumatic.radius,
+          )
+    }
     if (abs(s - 34) < 1.936 + r && abs(h) < 26.14 + r)
       visit(34 * d.u - a, 34 * d.v - b, d.u, d.v, 1.831, 26.049)
     if (abs(s - 40.33) < 5.12 + r && abs(h - 25.217) < 1.219 + r)

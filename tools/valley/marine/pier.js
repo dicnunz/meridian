@@ -35,7 +35,7 @@ import {
   max,
 } from './draw.js'
 import { anchors } from '../../../src/valley/keel/pattern.js'
-import { boxes, crateAt } from '../../../src/valley/keel/pontoons.js'
+import { boxes, crateAt, pneumatic } from '../../../src/valley/keel/pontoons.js'
 import { pseudo } from '../../../src/works/casting.js'
 import { horn, coil } from './fittings.js'
 const indigo = 0x335266,
@@ -220,8 +220,8 @@ function pile(B, x, s, high, lamp, wrap = true) {
 // without undoing either of the two lines leading to the launch.
 function pads(B) {
   for (let i = 0; i < 2; i++) {
-    const s = i ? 48.412 : 45.28,
-      x = -2.896
+    const s = pneumatic.at[i],
+      x = pneumatic.edge
     const q = [x, 0, -s]
     B.turn(
       q,

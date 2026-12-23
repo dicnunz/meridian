@@ -16,6 +16,7 @@ Run the following from the root. Set SURVEY to the RGBA output of this build's s
 
 ```
 node tools/valley/marine/moor.js
+node tools/valley/marine/sill.js
 node tools/valley/marine/hand.js
 node tools/valley/marine/motor.js
 node tools/valley/marine/trim.js
@@ -26,5 +27,9 @@ node tools/valley/pilings.js
 node tools/valley/underWay.js
 node tools/valley/marine/render.js qa/works/tmp/port 960
 ```
+
+The isolated inspector loads the same skin and hair assets as the main pass. To inspect the pilot from an external camera pass `'{"seated":{"power":14,"pitch":-0.18,"linked":true,"outside":true,"angle":[97.8,1.877,-25843.07],"target":[95.422,1.182,-25842.129],"fov":37}}'` as a JSON argument after the width and scan level `1`.
+
+The sill test projects the gangway and both piers onto the contact boxes using the source vertices plus closely spaced samples along the edges of larger triangles. It also checks the rails and walking surfaces. Boat contacts include 44 mm of fender space on each box.
 
 The hand test samples the vertices against the nominal cross sections of the timber wheel and the grip on the throttle. It does not establish clearance against every stitch, buckle or curved spoke. The two camera tests include both approaches and both sides of the transition. Their update rates are simulated. The last tool isolates the launch and pier in WebGL. A plain background there is intentional. The full game adds weather, water, shadows, tone mapping and the rest of the station.
