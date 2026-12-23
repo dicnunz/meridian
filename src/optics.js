@@ -360,13 +360,14 @@ export function optics(renderer, U, floatDepth = false) {
         screen.material = shade
         renderer.setRenderTarget(travelLight)
         renderer.render(film, camera)
-        expose(renderer, screen, film, camera)
       }
       if (U.volume.value) {
         screen.material = atmosphere
         renderer.setRenderTarget(volume)
         renderer.render(film, camera)
       }
+      // Both the eye and the solar disc see this frame's weather.
+      if (U.movingLens.value) expose(renderer, screen, film, camera)
       screen.material = mobile
       renderer.setRenderTarget(history.target())
       renderer.render(film, camera)

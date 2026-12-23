@@ -5,7 +5,7 @@ import * as T from 'three'
 import {measurePupil} from './valley/accommodation.js'
 import {rangeMeter} from './valley/stock.js'
 import {sourceMask,opticalSun} from './valley/sunImage.js'
-const measure = `
+export const measure = `
   uniform sampler2D previousMeter,colour;
   uniform float response,day;
   uniform vec3 eye;
@@ -22,6 +22,11 @@ const measure = `
       float k=float(i);
       vec2 point=fract(vec2(.754877666,.56984029)*k+.3617);
       vec3 rgb=texture2D(colour,point).rgb;
+      if(volume>.0){
+        vec4 haze=textureLod(volumeColor,point-motionPhase,.0);
+        float amount=smoothstep(3.,76.,decodeZ(textureLod(depthMap,point,.0).r));
+        rgb+=amount*(haze.rgb-haze.a*rgb);
+      }
       vec2 rel=point-.5;
       float weight=1.22-.96*dot(rel,rel);
       float value=dot(rgb,vec3(.236,.667,.097));
