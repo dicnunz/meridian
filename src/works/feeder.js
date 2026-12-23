@@ -6,17 +6,19 @@ export const switchbank={x:-11.791,z:-14.244,pitch:.871,cabinets:6}
 export const nominal=[68.71,51.92,0,59.88]
 export const powerFactor=.87
 const threePhase=Math.sqrt(3)*powerFactor*.001
+// The instruments and the local transformer sound share this load.
+export function lineCurrent(i,phase,cut,flow){
+ if(rates[i]===0)return 0
+ // Flow continues while the shaft runs down. The auxiliary stays on
+ // load while the delivery leg clears. Its ripple follows the strokes.
+ const demand=1-.257*cut-.743*flow
+ return nominal[i]*demand*(1+.0223*Math.sin(2*phase-.514)+.0047*Math.sin(4*phase))
+}
 export function readFeeders(u,t){
  const a=u.boardAmps.value,read=u.boardMeters.value
  const drive=u.crankState.value,flow=u.streamCut.value,cut=u.steamCut.value
  for(let i=0;i<4;i++){
-   if(rates[i]===0){a[i]=0;continue}
-   const phase=drive[4*i]
-   // Flow continues while the shaft runs down. The auxiliary stays
-   // on load while the delivery leg is clearing. The small variation
-   // comes from the duplex strokes, phased at the shaft.
-   const demand=1-.257*cut[i]-.743*flow[i]
-   a[i]=nominal[i]*demand*(1+.0223*Math.sin(2*phase-.514)+.0047*Math.sin(4*phase))
+   a[i]=lineCurrent(i,drive[4*i],cut[i],flow[i])
  }
  // One measured feeder voltage for each pair. Both transformers stay
  // live when a machine is isolated. Use the same volts for active power.

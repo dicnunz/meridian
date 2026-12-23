@@ -148,7 +148,7 @@ export function act() {
 function torch() {
   if (p.mode !== 'walk' || p.pod || p.lift) return
   settings.lamp = !settings.lamp
-  snapSwitch(settings.lamp)
+  snapSwitch(settings.lamp,true)
 }
 let iconMode
 export function nearby() {

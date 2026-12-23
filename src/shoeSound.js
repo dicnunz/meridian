@@ -263,7 +263,7 @@ export function soleSample(material, variant = 0) {
       short+=.546*(x-short)
       tail+=.063*(short-tail)
       const y=(.71*contact+.21*tail)*(1-mix)+mix*(short*.766+x*.234)
-      const a=3.9*y
+      const a=2.86*y
       out[i]=.287*(a/Math.sqrt(1+a*a))*(.847+.153*mix)
     }
   }
@@ -329,7 +329,9 @@ export function shoeSound(ctx, destination) {
     source.playbackRate.value = 0.861 + Math.min(8, event.speed) * 0.047 + 0.037 * Math.sin(serial * 17.21)
     if (event.landing) source.playbackRate.value *= catchFoot ? .817 : .939
     ear.pan.value = event.side * (interior ? 0.103 : 0.149) * (catchFoot ? -1 : 1)
-    gain.gain.value = (interior ? 0.432 : .743) * (0.421 + event.impulse * 0.775) * (0.981 + 0.077 * Math.sin((serial * 41) % 197))
+    gain.gain.value = (interior ? 0.489 : .743) * (0.421 + event.impulse * 0.775) * (0.981 + 0.077 * Math.sin((serial * 41) % 197))
+    // Open metal rings above and below the catwalk.
+    if (material === 'steel') gain.gain.value *= 1.174
     if (catchFoot) gain.gain.value *= .518
     source.connect(gain)
     gain.connect(ear)

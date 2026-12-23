@@ -155,7 +155,7 @@ try{
   const [a,b]=parts
   if(dump)fs.writeFileSync(process.argv[2],Buffer.from(await page.evaluate(()=>record),'base64'))
   const db=r=>Math.round(200*Math.log10(Math.max(1e-9,r)))/10
-  console.log({rate,worker,timing:timing.map(Math.round),count,db:parts.map(c=>c.map(q=>db(q.rms))),peak:Math.max(...parts.flat().map(q=>q.peak))})
+  console.log({rate,worker,timing:timing.map(Math.round),count,db:parts.map(c=>c.map(q=>db(q.rms))),steps:[a[4].peak,b[4].peak],peak:Math.max(...parts.flat().map(q=>q.peak))})
   assert(a[0].rms>b[0].rms*1.46&&b[1].rms>a[1].rms*1.46)
   assert(a[0].rms>3*a[2].rms&&b[1].rms>3*b[2].rms)
   assert(a[3].rms>a[2].rms||b[3].rms>b[2].rms)

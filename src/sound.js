@@ -28,7 +28,8 @@ import { footCall } from './borough/walkCall.js'
 import { exchangeAcoustics } from './bell/acoustics.js'
 import { inGarden } from './bell/survey.js'
 import {acoustics,mixable} from './works/acoustics.js'
-let footBus, arcade, hollis, passers, intake, soundstage
+import {switches} from './valley/audio/contact.js'
+let snap, footBus, arcade, hollis, passers, intake, soundstage
 import { balloonAudio } from './capstan.js'
 import { launchSound } from './launchSound.js'
 import { hoofbeats } from './deerSound.js'
@@ -745,21 +746,10 @@ export function bell() {
   return true
 }
 
-export function snapSwitch(on) {
+export function snapSwitch(on,lamp=false) {
   if (!ctx || !audio.on) return
-  const t = ctx.currentTime
-  for (const [hz, amp, span, delay] of [
-    [276, 0.065, 0.068, 0],
-    [2187, 0.051, 0.029, 0],
-    [925, 0.049, 0.037, 0.021],
-  ]) {
-    const { o, g } = oscillator(hz * (on ? 1 : 0.764), 0, 'triangle')
-    g.gain.setValueAtTime(0.0001, t + delay)
-    g.gain.exponentialRampToValueAtTime(amp, t + delay + 0.0019)
-    g.gain.exponentialRampToValueAtTime(0.0001, t + delay + span)
-    o.stop(t + delay + span + 0.013)
-    o.onended = () => g.disconnect()
-  }
+  snap ??= switches(ctx,footBus)
+  snap(ctx.currentTime,on,lamp)
 }
 
 let lastSwing = null,

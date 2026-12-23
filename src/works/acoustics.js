@@ -1,4 +1,5 @@
 import {admissions,handwheel,turnTime} from './admission.js'
+import {magnet} from './electromagnet.js'
 import {glandSample} from './resonance.js'
 import {spout,simmer} from './tea.js'
 import {trunnion,swing,armature} from './ventPlan.js'
@@ -166,7 +167,7 @@ function buffers(ctx,waves){
  const ir=ctx.createBuffer(2,waves[6].length,ctx.sampleRate)
  for(let ch=0;ch<2;ch++)ir.copyToChannel(waves[6+ch],ch)
  const glands=[false,true].map(v=>{
-   const wave=glandSample(v,turnTime)
+   const wave=glandSample(v,turnTime,handwheel.angle)
    const buf=ctx.createBuffer(1,wave.length,sampleRate)
    buf.copyToChannel(wave,0)
    return buf
@@ -193,6 +194,7 @@ function init(ctx,master,feet,clips,start){
  const fans=vents.map((v,i)=>channel(ctx,master,room,clips.draught,i?.927:1.016,start,3.913*i))
  const pot=channel(ctx,master,room,clips.kettle,1,start,.779)
  const smallFan=channel(ctx,master,room,clips.circulator,1,start,.157)
+ const boards=[0,1].map(i=>magnet(ctx,master,room,start,i))
  const count=[0,0,0,0]
  const falling=ctx.createGain()
  falling.connect(master);falling.connect(room)
@@ -227,6 +229,7 @@ function init(ctx,master,feet,clips,start){
    const listenerField=fieldAt(ear,yaw,vehicle)
    const {hall,wing,openness,level,sources}=listenerField
    valves(listenerField,vehicle,t,time)
+   for(const board of boards)board.aim(t,listenerField,time,vehicle)
    const head=pedestalPath(listenerField,time,vehicle)
    smallFan.aim(t,head,head.amplitude)
    const heat=boilingPath(listenerField,time,vehicle)
@@ -255,7 +258,7 @@ function init(ctx,master,feet,clips,start){
          const path=earPath(listenerField,{x:handwheel.x[id],y:handwheel.y,z:bearings[id]+handwheel.z},false,vehicle)
          const source=ctx.createBufferSource(),vol=ctx.createGain(),pan=ctx.createStereoPanner()
          source.buffer=clips.glands[+line.closed]
-         vol.gain.value=.871*path.gain
+         vol.gain.value=(.89+.36/(1+(path.distance/1.32)**2))*path.gain
          pan.pan.value=path.pan
          source.connect(vol).connect(pan).connect(falling)
          source.start(t+path.distance/343,lag)
@@ -292,6 +295,7 @@ function init(ctx,master,feet,clips,start){
      line[key].aim(t,{gain:0,cut:880,pan:0},0)
      line[key].stop(t+.35)
    }
+   for(const board of boards)board.stop(t)
    for(const fan of [...fans,smallFan,pot]){
      fan.aim(t,{gain:0,cut:407,pan:0},0)
      fan.stop(t+.35)

@@ -1,57 +1,8 @@
 // The pump recordings are synthesized in memory. Use a separately
 // seeded stream per part so each bearing has the same sound on return.
 // Motion, stroke events and the positional renderer live in acoustics.js.
-const TAU=2*Math.PI
-export const sampleRate=24000
-function stream(seed){
- let k=seed|0
- return ()=>{
-   k=Math.imul(k,1664525)+1013904223|0
-   return k*4.656612873077393e-10
- }
-}
-function level(data,rms=.1){
- let sum=0
- for(let i=0;i<data.length;i++)sum+=data[i]**2
- const gain=rms*Math.sqrt(data.length/Math.max(sum,1e-8))
- for(let i=0;i<data.length;i++)data[i]*=gain
- return data
-}
-// Crossfade the head onto an extra length of tail, retaining the
-// envelope and avoiding periodic pops at the loop point.
-function loop(data,n){
- const end=data.length-n
- for(let j=0;j<n;j++){
-   const x=j*1.570796326795/n
-   data[j]=data[j]*Math.sin(x)+data[end+j]*Math.cos(x)
- }
- return level(data.subarray(0,end))
-}
-function band(dst,at,duration,random,hz,q,gain,tau=0){
- const a=TAU*hz/sampleRate,r=Math.sin(a)/(2*q)
- const h=r/(1+r),fb=2*Math.cos(a)/(1+r),k=(r-1)/(1+r)
- const decay=tau>0?Math.exp(-1/(sampleRate*tau)):1
- let u=0,v=0,c=0,d=0
- const start=Math.round(at*sampleRate),end=Math.min(dst.length,Math.round((at+duration)*sampleRate))
- for(let i=start;i<end;i++){
-   const x=random(),y=h*(x-v)+fb*c+k*d
-   v=u;u=x;d=c;c=y
-   dst[i]+=y*gain
-   gain*=decay
- }
-}
-function mode(dst,at,hz,tau,gain,drift=.0){
- const step=TAU*hz/sampleRate
- const start=Math.round(at*sampleRate),end=Math.min(dst.length,start+Math.round(7.3*tau*sampleRate))
- const decay=Math.exp(-1/(sampleRate*tau))
- let t=0,amp=1
- for(let i=start;i<end;i++){
-   dst[i]+=gain*Math.min(1,(i-start)*.0604)*amp*Math.sin(t)
-   t+=step*(1+drift*amp)
-   amp*=decay
- }
-}
-const make=s=>new Float32Array(Math.ceil(sampleRate*s))
+import {TAU,sampleRate,stream,level,loop,band,mode,make} from '../valley/audio/samples.js'
+export {sampleRate}
 
 export function jetSample(){
  const r=stream(14360541)
@@ -253,7 +204,7 @@ export function snapshots(rate){
 // A take-up knock, the sound of a spindle drawing through its packing
 // and a second impulse when the gland is seated. No file or loop.
 // The speed of the rasp follows the derivative of the wheel position.
-export function glandSample(closing,seconds){
+export function glandSample(closing,seconds,sweep=-Math.PI*2.449){
  const freq=closing?311.7:288.3
  const data=new Float32Array(Math.round((seconds+.387)*sampleRate))
  const noise=stream(closing?7461:7449)
@@ -278,5 +229,69 @@ export function glandSample(closing,seconds){
     const seat=knock(t-seconds+.029,freq*.814)+.631*knock(t-seconds-.008,freq*1.13)
     data[i]=slop*(closing?.622:1)+seat*(closing?1:.516)+speed*scrape
  }
+ // Leather catches on the handle. The small nut in the spinner
+ // takes the side load first, then the grip closes over it.
+ const cloth=stream(closing?7631:98224)
+ const onset=closing?.0148:.0186
+ band(data,0,.211,cloth,474,1.56,.106,.074)
+ band(data,0,.116,cloth,1663,.717,.087,.053)
+ band(data,onset,.11,cloth,3061,2.069,.109,.0161)
+ for(let i=0;i<21;i++){
+   const u=cloth()*.5+.5
+   const at=.018+u*.183
+   band(data,at,.042,cloth,2617+1041*cloth(),3.7,.043,.007)
+ }
+ const free=closing?.63:1
+ // Through the body of the casting and down the copper line. Packed
+ // washers close in a short succession of unevenly spaced contacts.
+ for (const [t,g,side] of [[onset+.011,free*.8,-1],[seconds-.028,closing?1:.65,1]]){
+   mode(data,t,88.14,.068,.139*g,.161)
+   mode(data,t+.008,147.9,.115,.084*g,.037)
+   mode(data,t+.033,383.3,.073,.039*g,.075)
+   mode(data,t+.056,69.47,.088,.062*g,.067)
+   band(data,t,.164,cloth,233,1.75,1.082*g,.026)
+   band(data,t+.005,.197,cloth,3459,.93,.243*g,.017)
+   band(data,t+.056,.169,cloth,547,1.76,.474*g,.048)
+   for(let i=0;i<17;i++){
+     const u=cloth()*.5+.5,f=2441+1584*cloth()
+     const at=t+.0011+.129*u*u
+     const w=(1-u)*(.64+.31*cloth())*g
+     mode(data,at,f,.004+.029*u,.041*w,.005*side)
+     band(data,at,.04,cloth,f*1.97,2.74,.194*w,.0036)
+   }
+ }
+ for(const [hz,a,tau] of [[217,.136,.043],[832,.059,.043],[1372,.031,.067],[2897,.029,.057],[3760,.018,.047],[5036,.011,.052]]){
+   mode(data,onset+.017,hz,tau,.9*a*free,.002)
+   mode(data,seconds-.027,hz*.967,tau,a*(closing?1:.618),.001)
+   mode(data,seconds+.009,hz*1.009,tau*.734,a*.394,-.003)
+ }
+ // The packing drags at certain spindle angles. Consecutive
+ // stick-slip pulses bunch up at speed and ease off at the limits.
+ let theta=0,bend=0,creak=0,catching=0,sector=-5,peak=0,rasp=0
+ const origin=closing?0:sweep
+ for(let i=0;i<data.length;i++){
+    const u=Math.min(1,i/(seconds*sampleRate))
+    const speed=4*u*(1-u)
+    const angle=origin+u*u*(3-2*u)*(closing?sweep:-sweep)
+    const k=Math.floor(Math.abs(angle-origin)*8.912)
+    if(k!==sector){sector=k;catching=.57+.41*cloth()}
+    const vibration=cloth()
+    bend+=.0047*(vibration-bend)
+    catching*=.9943
+    const pressure= Math.max(0,Math.cos(angle*2.47-.857)+.24*Math.sin(angle*5.19))**3
+    const tension=(.618+.382*pressure)*(.104+1.5*catching)*speed
+    const f=(closing?1157:1071)+24*speed+34*Math.sin(angle*2.13)+26*catching+516*bend
+    theta+=TAU*f/sampleRate
+    creak+=TAU*(f*.781+27*Math.cos(4.911*angle))/sampleRate
+    const chirp=Math.sin(theta+.215*Math.sin(2.43*creak))+.44*Math.sin(theta*1.994)+.316*Math.sin(creak)
+    const hiss=(vibration-rasp)
+    rasp+=.303*hiss
+    const tone=tension*(.017*chirp+.098*rasp)+(.029+.137*pressure)*speed*
+       (.069*chirp+.094*hiss)
+    const x=1.23*data[i]+tone
+    data[i]=x;peak=Math.max(peak,Math.abs(x))
+ }
+ const gain=Math.min(1.516,.425/peak)
+ for(let i=0;i<data.length;i++)data[i]*=gain*Math.min(1,i/13,(data.length-1-i)/181)
  return data
 }
