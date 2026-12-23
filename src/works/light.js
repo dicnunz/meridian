@@ -139,7 +139,11 @@ uniform mat4 detailFrame;
 uniform float closeRadius;
 uniform sampler2DArray worksScan;
 uniform sampler2D basinImage,foundryBounce,foundryGas,foundryLamp,foundryType,printedStock;
+#ifdef WORKS_IMAGE
+const bool worksMirror=true;
+#else
 uniform bool worksMirror;
+#endif
 uniform float switchTime;
 #ifdef TEST_PLANT
 #define filmDamp storm

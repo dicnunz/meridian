@@ -13,7 +13,7 @@ export async function launch({root=process.env.MERIDIAN_BUILD || 'dist',query='s
  const browser=await chromium.launch(flags)
  const page=await browser.newPage({viewport:{width,height},isMobile,hasTouch})
  const errors=[],warnings=[],outside=[]
- if(before)await page.addInitScript(before)
+ if(before)for(const init of [before].flat())await page.addInitScript(init)
  if(instrument)await page.addInitScript(()=>{
    const start=performance.now()
    const log=window.__qaBoot={events:[],busy:[],graphics:[],memory:[]}

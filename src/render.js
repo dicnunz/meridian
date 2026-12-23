@@ -741,6 +741,10 @@ export function draw(fast = false, balanced = false, driver = null) {
   const eye = U.eye.value
   if (!fast) planar(hideCabin, showCabin)
   if (fast) U.shade.value = movingShadows.draw() || shadow.depthTexture
+  // When neither the near sun nor a headlamp uses this slot, the shader
+  // does not read it. Keep a real depth view bound so changing cameras
+  // does not specialise the same code again for an RGBA placeholder.
+  if (!U.detailShade.value) U.detailShade.value = U.shade.value
   if (U.guildWindow?.value > 0) scene.userData.guildMirror?.(frustum, inverseZ && !fast, fast)
   const motionPass = fast && (U.volume.value > 0 || U.motionResolve.value)
   if (motionPass) {

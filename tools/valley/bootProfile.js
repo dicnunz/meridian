@@ -10,17 +10,20 @@ const dump = process.argv.includes('--dump')
 assert(/^[A-Za-z0-9_-]+$/.test(test))
 mkdirSync(base + '/' + test, { recursive: true })
 import {monitor} from './sampler.js'
+import {traceBindings} from './bindings.js'
+import {recordCamera,entryRun} from './entryRun.js'
+const walk=process.argv.includes('--walk')
 const app = await launch({
   query: scene,
   width: +w,
   height: Math.round((w * 9) / 16),
   instrument: true,
-  before: monitor,
+  before: [process.argv.includes('--bindings') && traceBindings,walk && recordCamera,monitor].filter(Boolean),
 })
 try {
   const { page } = app
   const time = await app.ready()
-  const trace = await page.evaluate(() => ({ boot: window.__qaBoot, ...window.__renderTrace }))
+  const trace = await page.evaluate(() => ({ boot: window.__qaBoot, bindings: window.__boundFrames, ...window.__renderTrace }))
   const report = { test, scene, time, hash: app.hash, errors: app.errors, ...trace }
   writeFileSync(base + '/' + test + '.json', JSON.stringify(report, null, 1))
   const { boot, shaders, programs, rates, gaps, slow } = trace
@@ -47,6 +50,7 @@ try {
     for (let i = 0; i < text.length; i++) writeFileSync(base + '/' + test + '/' + i + '.glsl', text[i])
   }
   assert(trace.programs.length > 0)
+  if(walk)await entryRun(page,base+'/'+test)
 } finally {
   await app.finish()
 }

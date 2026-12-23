@@ -233,7 +233,7 @@ function spawn(parts,u,plan,water){
   const key=opts.custody?'shop':opts.leaf?'leaf':opts.glass?'glass':'solid'
   if(reflectionMaterials.has(key))return reflectionMaterials.get(key)
   const mat=new T.ShaderMaterial({side:T.DoubleSide,vertexShader:pipeVertex,
-   fragmentShader:opts.leaf?workLeaf:opts.glass?workGlass:workSurface,defines:{TEST_PLANT:1,ECONOMY:1,...(opts.leaf?{VINE:1}:opts.custody?{STORES:1}:{})},
+   fragmentShader:opts.leaf?workLeaf:opts.glass?workGlass:workSurface,defines:{TEST_PLANT:1,ECONOMY:1,WORKS_IMAGE:1,...(opts.leaf?{VINE:1}:opts.custody?{STORES:1}:{})},
    transparent:!!opts.glass,depthWrite:!opts.glass,forceSinglePass:true,uniforms:u})
   reflectionMaterials.set(key,mat)
   return mat
