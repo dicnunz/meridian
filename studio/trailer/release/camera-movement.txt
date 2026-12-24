@@ -1,0 +1,5 @@
+letter 85 consecutive frames. 0.19m travelled, 0.04–0.13 m/s; angular peak 3.14 deg/s, focal range 39.40 to 39.40 mm. First and last eye 4.70 and 4.67.
+pass 197 consecutive frames. 76.76m travelled, 6.82–15.70 m/s; angular peak 27.31 deg/s, focal range 15.11 to 34.91 mm. First and last eye 42.27 and 1.02.
+grove 88 consecutive frames. 1.04m travelled, 0.36–0.36 m/s; angular peak 3.11 deg/s, focal range 35.22 to 36.30 mm. First and last eye 25.05 and 25.23.
+coupe 22 consecutive frames. 1.62m travelled, 2.10–2.39 m/s; angular peak 24.05 deg/s, focal range 27.63 to 28.30 mm. First and last eye 3.44 and 3.57.
+home 86 consecutive frames. 15.18m travelled, 3.13–6.90 m/s; angular peak 4.23 deg/s, focal range 17.94 to 21.97 mm. First and last eye 142.71 and 148.67.

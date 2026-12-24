@@ -1,0 +1,457 @@
+{
+ "run": "film",
+ "batch": "M",
+ "width": 1040,
+ "passes": 1,
+ "defaults": {
+  "wb": 5400,
+  "f": 3.965,
+  "profile": 4,
+  "ev": 0.298,
+  "settings": {
+   "front": true
+  },
+  "pose": {
+   "v": 18.7
+  },
+  "model": 5,
+  "paint": 13
+ },
+ "items": [
+  {
+   "id": "radiance",
+   "base": "ridge",
+   "chase": true,
+   "look": 0.411,
+   "tiltDrive": -0.128,
+   "mm": 37,
+   "hour": 16.399,
+   "time": 517.38,
+   "paint": 6,
+   "profile": 0,
+   "ev": 0.18
+  },
+  {
+   "id": "bordo",
+   "base": "ridge",
+   "chase": true,
+   "look": 0.413,
+   "tiltDrive": -0.089,
+   "mm": 34,
+   "hour": 17.541,
+   "time": 511.448,
+   "paint": 13,
+   "profile": 4,
+   "ev": 0.42
+  },
+  {
+   "id": "backroads",
+   "base": "ridge",
+   "chase": true,
+   "look": 0.257,
+   "tiltDrive": -0.106,
+   "mm": 31,
+   "hour": 16.42,
+   "time": 509.21,
+   "paint": 15,
+   "model": 7,
+   "profile": 0,
+   "ev": 0.28
+  },
+  {
+   "id": "sunshield",
+   "base": "ridge",
+   "chase": true,
+   "look": 0.628,
+   "tiltDrive": -0.127,
+   "mm": 38,
+   "hour": 16.73,
+   "time": 536.91,
+   "paint": 6,
+   "ev": 0.24
+  },
+  {
+   "id": "raingold",
+   "base": "ridge",
+   "chase": true,
+   "look": -0.377,
+   "tiltDrive": -0.126,
+   "mm": 42,
+   "hour": 18.02,
+   "time": 517.72,
+   "paint": 6,
+   "profile": 5,
+   "ev": 0.437
+  },
+  {
+   "id": "bend",
+   "base": "ridge",
+   "chase": true,
+   "look": -0.824,
+   "tiltDrive": -0.077,
+   "mm": 45,
+   "hour": 16.59,
+   "time": 532.426,
+   "paint": 2,
+   "model": 7,
+   "ev": 0.387
+  },
+  {
+   "id": "clear",
+   "base": "ridge",
+   "chase": true,
+   "look": 0.581,
+   "tiltDrive": 0.035,
+   "mm": 48,
+   "hour": 16.392,
+   "time": 540.583,
+   "paint": 0,
+   "ev": 0.21
+  },
+  {
+   "id": "drizzle",
+   "base": "ridge",
+   "chase": true,
+   "look": -0.711,
+   "tiltDrive": 0.064,
+   "mm": 46,
+   "hour": 7.673,
+   "time": 525.61,
+   "paint": 13,
+   "ev": 0.58
+  },
+  {
+   "id": "headwind",
+   "base": "ridge",
+   "chase": true,
+   "look": -2.211,
+   "tiltDrive": 0.059,
+   "mm": 43,
+   "hour": 8.094,
+   "time": 526.72,
+   "paint": 15,
+   "ev": 0.38,
+   "profile": 0
+  },
+  {
+   "id": "roadmovie",
+   "base": "ridge",
+   "chase": true,
+   "look": -2.487,
+   "tiltDrive": 0.017,
+   "mm": 49,
+   "hour": 7.811,
+   "time": 519.97,
+   "paint": 6,
+   "ev": 0.365
+  },
+  {
+   "id": "demister",
+   "base": "ridge",
+   "cab": true,
+   "look": 0.135,
+   "tiltDrive": -0.082,
+   "mm": 16,
+   "hour": 16.16,
+   "time": 501.116,
+   "f": 5.6,
+   "focus": 3.37,
+   "profile": 0,
+   "ev": 0.21
+  },
+  {
+   "id": "haven",
+   "base": "ridge",
+   "cab": true,
+   "look": 0.196,
+   "tiltDrive": -0.114,
+   "mm": 15.2,
+   "hour": 16.58,
+   "time": 514.864,
+   "f": 8,
+   "focus": 4.25,
+   "ev": 0.37
+  },
+  {
+   "id": "sheen",
+   "base": "ridge",
+   "cab": true,
+   "look": 0.067,
+   "tiltDrive": -0.17,
+   "mm": 15.3,
+   "hour": 17.11,
+   "time": 533.83,
+   "f": 8,
+   "focus": 2.5,
+   "profile": 0
+  },
+  {
+   "id": "dashes",
+   "base": "ridge",
+   "cab": true,
+   "look": 0.25,
+   "tiltDrive": -0.117,
+   "mm": 17.7,
+   "hour": 17.76,
+   "time": 493.432,
+   "f": 8,
+   "focus": 4.19,
+   "ev": 0.487
+  },
+  {
+   "id": "pleat",
+   "base": "ridge",
+   "cab": true,
+   "look": 0.076,
+   "tiltDrive": -0.112,
+   "mm": 17.4,
+   "hour": 18.721,
+   "time": 471.118,
+   "f": 8,
+   "focus": 3.37,
+   "profile": 7,
+   "ev": 0.68
+  },
+  {
+   "id": "rainroad",
+   "base": "ridge",
+   "cab": true,
+   "look": 0.098,
+   "tiltDrive": -0.096,
+   "mm": 17.5,
+   "hour": 11.92,
+   "time": 453.36,
+   "f": 8,
+   "focus": 3.37,
+   "profile": 0,
+   "ev": 0.17
+  },
+  {
+   "id": "cables",
+   "chase": true,
+   "look": 0.265,
+   "tiltDrive": -0.093,
+   "mm": 30,
+   "hour": 17.381,
+   "time": 569.3,
+   "paint": 6,
+   "at": [
+    5969,
+    -20312.5
+   ],
+   "yaw": 1.5707963267948966,
+   "ev": 0.23
+  },
+  {
+   "id": "vermilion",
+   "chase": true,
+   "look": -0.379,
+   "tiltDrive": -0.073,
+   "mm": 39,
+   "hour": 17.089,
+   "time": 571.5,
+   "paint": 0,
+   "at": [
+    5991,
+    -20312.5
+   ],
+   "yaw": 1.5707963267948966,
+   "ev": 0.29
+  },
+  {
+   "id": "blur",
+   "chase": true,
+   "look": -0.231,
+   "tiltDrive": -0.123,
+   "mm": 49,
+   "hour": 17.391,
+   "time": 565.8,
+   "paint": 15,
+   "at": [
+    6054,
+    -20312.5
+   ],
+   "yaw": 1.5707963267948966,
+   "ev": 0.34
+  },
+  {
+   "id": "travelling",
+   "chase": true,
+   "look": 0.551,
+   "tiltDrive": 0.072,
+   "mm": 49,
+   "hour": 16.79,
+   "time": 578.402,
+   "paint": 0,
+   "at": [
+    6179,
+    -20312.5
+   ],
+   "yaw": 1.5707963267948966,
+   "ev": 0.26
+  },
+  {
+   "id": "crossing",
+   "chase": true,
+   "look": 2.743,
+   "tiltDrive": 0.045,
+   "mm": 52,
+   "hour": 8.72,
+   "time": 552.98,
+   "paint": 13,
+   "at": [
+    6288,
+    -20312.5
+   ],
+   "yaw": 1.5707963267948966,
+   "ev": 0.41
+  },
+  {
+   "id": "run",
+   "chase": true,
+   "look": -2.449,
+   "tiltDrive": 0.042,
+   "mm": 44,
+   "hour": 16.411,
+   "time": 564.2,
+   "paint": 6,
+   "at": [
+    6237,
+    -20312.5
+   ],
+   "yaw": 1.5707963267948966,
+   "ev": 0.42
+  },
+  {
+   "id": "wheels",
+   "chase": true,
+   "look": -2.633,
+   "tiltDrive": 0.017,
+   "mm": 54,
+   "hour": 17.39,
+   "time": 563.77,
+   "paint": 15,
+   "at": [
+    6163,
+    -20312.5
+   ],
+   "yaw": 1.5707963267948966,
+   "ev": 0.39
+  },
+  {
+   "id": "telescopic",
+   "chase": true,
+   "look": -0.681,
+   "tiltDrive": 0.067,
+   "mm": 61,
+   "hour": 17.893,
+   "time": 548.19,
+   "paint": 13,
+   "at": [
+    6146,
+    -20312.5
+   ],
+   "yaw": 1.5707963267948966,
+   "ev": 0.46
+  },
+  {
+   "id": "underwire",
+   "chase": true,
+   "look": -0.172,
+   "tiltDrive": -0.082,
+   "mm": 38,
+   "hour": 19.048,
+   "time": 547.78,
+   "paint": 3,
+   "at": [
+    6007,
+    -20312.5
+   ],
+   "yaw": 1.5707963267948966,
+   "ev": 0.57
+  },
+  {
+   "id": "span",
+   "chase": true,
+   "look": -0.058,
+   "tiltDrive": -0.153,
+   "mm": 23,
+   "hour": 17.67,
+   "time": 557.42,
+   "paint": 6,
+   "at": [
+    6033,
+    -20312.5
+   ],
+   "yaw": 1.5707963267948966,
+   "ev": 0.33
+  },
+  {
+   "id": "signal",
+   "chase": true,
+   "look": 2.633,
+   "tiltDrive": 0.053,
+   "mm": 50,
+   "hour": 18.79,
+   "time": 501.2,
+   "paint": 15,
+   "at": [
+    6087,
+    -20312.5
+   ],
+   "yaw": 1.5707963267948966,
+   "ev": 0.63
+  },
+  {
+   "id": "oncoming",
+   "cab": true,
+   "look": 0.015,
+   "tiltDrive": -0.061,
+   "mm": 17.66,
+   "hour": 16.5,
+   "time": 549.47,
+   "f": 8,
+   "focus": 3.37,
+   "at": [
+    6015.7,
+    -20312.5
+   ],
+   "yaw": 1.5707963267948966,
+   "profile": 0
+  },
+  {
+   "id": "bridgecabin",
+   "cab": true,
+   "look": -0.053,
+   "tiltDrive": -0.121,
+   "mm": 15.87,
+   "hour": 17.38,
+   "time": 561.382,
+   "f": 8,
+   "focus": 3.37,
+   "at": [
+    6085.1,
+    -20312.5
+   ],
+   "yaw": 1.5707963267948966,
+   "profile": 0
+  },
+  {
+   "id": "highwire",
+   "cab": true,
+   "look": -0.048,
+   "tiltDrive": -0.064,
+   "mm": 18,
+   "hour": 18.638,
+   "time": 564.413,
+   "f": 8,
+   "focus": 3.37,
+   "at": [
+    6336,
+    -20312.5
+   ],
+   "yaw": 1.5707963267948966,
+   "ev": 0.44
+  }
+ ]
+}

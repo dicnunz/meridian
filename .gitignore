@@ -1,7 +1,7 @@
 # Generated local builds, browser checks and frame captures
 /dist/
 /qa/
-/node_modules/
+/node_modules
 __pycache__/
 *.py[cod]
 
@@ -21,3 +21,28 @@ __pycache__/
 /guide/Meridian-field-guide.html
 
 /Meridian-Dawn.jpg
+
+# Local account settings, private notes and session files
+.env
+.env.*
+.openai
+.DS_Store
+/WORK.md
+/RUN.md
+/Meridian-*.html
+/studio/trailer/lab/
+/studio/trailer/masters/
+/studio/trailer/tide
+/studio/trailer/print
+/studio/glass-quarter/meridian-captures/Clips/
+/studio/glass-quarter/meridian-captures/work/
+/studio/glass-quarter/meridian-captures/proof/
+/studio/glass-quarter/meridian-launch/work/
+/studio/glass-quarter/meridian-launch/*.mp4
+/studio/glass-quarter/meridian-facts/Meridian-Secrets.html
+/studio/glass-quarter/meridian-facts/*.jpg
+/studio/glass-quarter/meridian-captures/takes/
+/studio/glass-quarter/meridian-captures/*.mp4
+/studio/glass-quarter/meridian2
+/studio/press-shots/plan/hold
+/studio/trailer/stop*

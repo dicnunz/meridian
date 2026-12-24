@@ -1,0 +1,45 @@
+{
+ "run": "film",
+ "batch": "PressC",
+ "width": 3840,
+ "passes": 1,
+ "lossless": true,
+ "samples": 4,
+ "items": [
+  {
+   "use": "A/citrine",
+   "tilt": -0.011,
+   "pan": -0.032,
+   "mm": 18.33,
+   "focus": 9.42,
+   "f": 4.1,
+   "profile": 4,
+   "ev": 0.116,
+   "wb": 5400
+  },
+  {
+   "use": "D/suspension",
+   "steps": 68,
+   "pose": {
+    "v": 14.363
+   },
+   "hour": 17.557,
+   "time": 25.45,
+   "tiltDrive": -0.139,
+   "f": 9.5,
+   "focus": 2.33,
+   "ev": 0.158
+  },
+  {
+   "use": "A/plant-waterside",
+   "id": "waterside",
+   "mm": 17.462,
+   "tilt": 0.017,
+   "ev": 0.118,
+   "wb": 5600,
+   "profile": 0,
+   "focus": 32.4,
+   "f": 5.6
+  }
+ ]
+}

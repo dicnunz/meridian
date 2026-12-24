@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b2829">
+<title>Meridian · A home run, a piano &amp; a whale</title>
+<style>
+:root{color-scheme:light;--ink:#0b302f;--paper:#f9f5e8;--rust:#a53b24;--bay:#095e56;--mint:#9bf1ca;--orange:#ffae7f;--line:#15342f42;--note:#525d50;--blue:#07182d}
+*{box-sizing:border-box}html{scroll-padding-top:1rem}body{margin:0;color:var(--ink);background:var(--paper);font:17px/1.53 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}h1,h2,h3,p,figure{margin:0}h1,h2,h3,blockquote{font-family:Georgia,"Times New Roman",serif;font-weight:400;line-height:1.04;letter-spacing:-.038em}p{max-width:62ch}a{color:inherit;text-underline-offset:.25em}button,input{font:inherit;cursor:pointer}button,a,summary,select,input{touch-action:manipulation}button{color:inherit;border:1px solid;background:none;border-radius:.3rem;display:inline-flex;gap:.55rem;justify-content:center;align-items:center;line-height:1.25;font-weight:600;padding:.64rem 1rem;font-size:.93rem;min-height:44px}button svg{width:1.02em;height:1.02em;fill:currentColor}button:hover{opacity:.85}a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #e9832b;outline-offset:3px}img{width:100%;height:auto;display:block}kbd{font:600 .81em/1.5 ui-monospace,monospace;padding:.08em .32em;border:1px solid;border-radius:4px}main,footer{overflow:hidden}.shell{width:min(90%,1120px);margin-inline:auto}.mono,.mini,nav{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}.mini,nav{font-size:.73rem;line-height:1.4;letter-spacing:.12em;text-transform:uppercase;font-weight:600}.mast{position:relative;isolation:isolate;color:#fffaf0;background:var(--ink)}.mast>img,.mast:before{position:absolute;inset:0;height:100%;z-index:-2;object-fit:cover;object-position:54% 48%}.mast:before{content:"";z-index:-1;background:linear-gradient(90deg,#061e20f0 0%,#091e21a6 40%,#071d1e00 86%),linear-gradient(180deg,#0617168a,transparent 43%,#06171663)}nav,.name,.toc,.flex,.smallrow{display:flex;align-items:center}nav,.smallrow{justify-content:space-between;gap:1rem}nav{padding:1.2rem 0;border-bottom:1px solid #f4f4dc66;position:relative}.toc{gap:clamp(.9rem,3vw,2rem);letter-spacing:.07em}.toc a{text-decoration:none;padding:.5rem 0}.toc a:hover{text-decoration:underline}.name{font-family:Georgia,serif;font-size:1.04rem;letter-spacing:.17em;gap:.65rem;font-weight:normal}.name svg{width:2.2rem;stroke:currentColor;fill:none;stroke-width:1.35}.title{padding:clamp(4rem,8vw,7rem) 0 clamp(3.6rem,6vw,6rem)}.title .mini{color:#ffdfac}.title h1{font-size:clamp(3.35rem,6.75vw,6.5rem);margin:.9rem 0 1.15rem;letter-spacing:-.055em;line-height:.97}.title em{color:#ffe3b3}.title p{max-width:37ch;font-size:clamp(1.02rem,1.54vw,1.2rem);text-wrap:pretty}.chapter{padding-block:clamp(3rem,6.5vw,5.75rem)}.index{color:var(--rust);display:flex;align-items:center;gap:1rem}.index:after{content:"";height:1px;background:currentColor;opacity:.35;flex:1}.chapter h2{font-size:clamp(2.3rem,4.4vw,4.26rem);margin:.95rem 0 1.2rem;text-wrap:balance}.lead{font-size:clamp(1.04rem,1.55vw,1.21rem);line-height:1.54;max-width:69ch}.box{background:#092d2d;color:#f9f5e8;margin-top:1.72rem;padding:clamp(.85rem,2.7vw,2rem);border-radius:.4rem}.box .smallrow{flex-wrap:wrap;gap:.85rem}.box .mini{color:#dce9d8}.pill{background:#f2d493;color:#0d2e29;border:0}.plot{display:block;width:100%;height:clamp(222px,25vw,310px);overflow:visible;margin:.8rem 0 .15rem}.stats{display:grid;gap:1rem;grid-template-columns:1fr 1fr;line-height:1.2;border-bottom:1px solid #ffffff48;padding-bottom:1.18rem}.stats>div{display:grid;grid-template-columns:10px 1fr;gap:.3rem .73rem}.stats b{font-weight:500;font-size:clamp(1.3rem,2.4vw,2rem);font-family:Georgia,serif;letter-spacing:-.019em}.stats i{display:inline-block;width:11px;height:11px;align-self:center;background:var(--mint);border-radius:100%}.stats>div+div i{background:var(--orange);border-radius:1px}.stats span{font-size:.89rem;grid-column:2;color:#d3ded2}.controls{display:flex;align-items:center;gap:.98rem;padding-top:.94rem}.controls button{min-width:8.4rem}.controls input{width:50px;flex:1;min-width:40px;accent-color:#f2d493;height:2rem}.controls output{font-size:.91rem;white-space:nowrap;min-width:6ch}.aside{display:flex;gap:1.17rem;align-items:flex-start;margin-top:1.6rem}.aside p{max-width:78ch}.aside strong{color:var(--rust)}.num{display:inline-flex;justify-content:center;align-items:center;border:1px solid currentColor;flex-shrink:0;font:italic 1.6rem Georgia,serif;width:2.88rem;height:2.88rem;border-radius:50%}.tiny{font-size:.87rem;line-height:1.48;color:var(--note)}details{margin-top:1.3rem;border-top:1px solid var(--line);padding-top:.88rem}summary{cursor:pointer;width:fit-content;font-weight:600;min-height:34px}details p{max-width:85ch}.sound{background:#efe7d3}.diptych{display:grid;grid-template-columns:1fr 1fr;gap:.56rem;margin:1.6rem 0 0}.diptych img{aspect-ratio:16/9;object-fit:cover}.slip{border:1px solid var(--line);padding:1.35rem clamp(1rem,3vw,2rem);background:#fffaf0}.slip audio,.night audio{width:100%;height:42px}.slip .smallrow{justify-content:flex-start;flex-wrap:wrap;margin-bottom:.93rem}.slip .mini{color:var(--rust)}.notes{display:flex;gap:.5em}.notes span{display:grid;place-items:center;font:1.26rem Georgia,serif;border-radius:50%;width:1.82em;height:1.82em;border:1px solid #0b302f6b}.notes span.on{color:#fffaf0;background:var(--bay);border-color:var(--bay)}#listening{font-size:1rem}.cues{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.77rem}.cues button{padding:.56rem .93rem;font-size:.87rem}.cues button:first-child{color:#fffaf0;background:var(--ink)}.poem{display:grid;grid-template-columns:.96fr 1.04fr;align-items:center;gap:2.5rem;margin:2.6rem 0 0}.poem blockquote{margin:0;font-size:clamp(1.7rem,3.15vw,2.9rem);color:var(--rust);font-style:italic;line-height:1.16;letter-spacing:-.025em}.poem .mini{margin-top:1.17rem;display:block;color:var(--note)}.night{color:#f4f4ee;background:var(--blue)}.night .index,.night .mini{color:#96dfff}.night .tiny{color:#ced8df}.night h2{max-width:26ch}.night .diptych{margin-bottom:1.7rem}.night .diptych img{aspect-ratio:16/9}.night .num,.night .aside strong{color:#96dfff}.radio{display:grid;grid-template-columns:1.2fr .95fr;align-items:center;gap:2.2rem}.radio audio{margin:.6rem 0}.night .aside{border-top:1px solid #a0d7ff55;margin-top:2rem;padding-top:1.7rem}.end{padding:1.2rem 0;display:flex;align-items:center;justify-content:space-between;gap:1rem}.end p{max-width:87ch}.end a{white-space:nowrap}
+@media(max-width:740px){.title{padding-block:3.25rem}.mast:before{background:linear-gradient(90deg,#061e20e0,#0a1c1f56),linear-gradient(0deg,#0b2224b8,transparent)}.toc{font-size:.67rem}.name{font-size:.9rem}.poem,.radio{grid-template-columns:1fr;gap:1.4rem}.poem{margin-top:1.7rem}.title p{max-width:31ch}.mini,nav{letter-spacing:.08em}.aside{gap:.8rem}.num{font-size:1.3rem;width:2.3rem;height:2.3rem}.stats span{font-size:.79rem}.box{margin-inline:-1.65%}.night .diptych{grid-template-columns:1fr}.night .diptych img{aspect-ratio:2/1}.night .diptych img:first-child{object-position:50% 27%}.stats{gap:.7rem}.controls{gap:.45rem}.controls button{padding:.55rem .72rem;min-width:6.9rem}.cues button{flex-grow:1}.stats>div{gap:.37rem .55rem}.stats i{height:9px;width:9px}}
+@media(max-width:530px){.toc{gap:.65rem}.name{gap:.38rem;letter-spacing:.12em;font-size:.81rem}.name svg{width:1.62rem}.title h1{font-size:clamp(2.65rem,10.25vw,3.39rem)}.slug{display:none}.mast .shell{width:90%}.end{align-items:flex-start}.end a{font-size:.9rem}.chapter h2{font-size:2.32rem}.plot{height:233px}.diptych{gap:.26rem}.slip .smallrow{gap:.75rem}.stats b{font-size:1.18rem}.controls output{font-size:.81rem}.controls input{margin-inline:0}.stats>div{grid-template-columns:9px 1fr}.box .mini{font-size:.67rem}.mini{font-size:.69rem}.box{padding:.86rem .71rem}.night .diptych img{aspect-ratio:16/9}.aside .num{display:none}.title p{font-size:1rem}.radio{gap:1.15rem}body{font-size:16px}}
+@media(max-width:370px){.name svg{display:none}.toc{gap:.4rem}.chapter h2{font-size:2rem}.title h1{font-size:2.5rem}.controls button{min-width:5.42rem;padding:.54rem;font-size:.85rem}.controls button svg{display:none}.stats b{font-size:1.06rem}.stats span{font-size:.76rem}}
+@media print{.chapter{break-before:page}.mast{position:relative}.mast img{max-height:100%}.box,.mast,.night{print-color-adjust:exact;-webkit-print-color-adjust:exact}nav,.controls,.cues,audio,.end a{display:none}.plot{height:190px}.chapter{padding:1.2rem 0}body{font-size:12pt}}
+#tag0 text,#tag1 text{stroke:#092d2d;stroke-width:4px;stroke-linejoin:round;paint-order:stroke fill}.box .stats span{font-variant-numeric:tabular-nums} @media(max-width:530px){.box .stats span{max-width:13ch}} @media(max-width:360px){.box .stats span{max-width:12ch}}
+</style>
+<header class="mast" id="top">
+<img src="{{flight}}" alt="Bellwether at dawn, the opposite side of the habitat curving up and over the rooftops.">
+<div class="shell">
+<nav aria-label="Jump to a story">
+<div class="name"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17.3"/><ellipse cx="20" cy="20" rx="7" ry="17.3" transform="rotate(44 20 20)"/><path d="M2 20H38M20 2V38"/><circle cx="30.5" cy="6.5" r="2.5" fill="currentColor"/></svg>Meridian</div>
+<div class="toc"><a href="#ball">Ball</a><a href="#bell">Bell</a><a href="#whales">Whales</a></div>
+</nav>
+<div class="title"><div class="mini">The Glass Quarter<span class="slug"> &nbsp; / &nbsp; Three discoveries</span></div>
+<h1>A home run,<br>a piano <em>&amp; a whale</em></h1>
+<p>Three things to try inside a spinning world. Start at home plate, catch a tram and stay for the night show.</p></div>
+</div></header>
+<main>
+<section id="ball" class="shell chapter">
+<div class="index mini">01 &nbsp; / &nbsp; Larkspur Field</div>
+<h2>The station can steal a home run.</h2>
+<p class="lead">Hit the same pitch twice. Aim 30° to the left of center, then 30° to the right. Both balls leave the bat at 104 mph. The rotating station bends their paths through the Coriolis effect. Watch what happens at the fence.</p>
+<figure class="box" aria-labelledby="fignet">
+<div class="smallrow mini" id="fignet"><span>Ball height in meters</span><span>Side view · <span id="view">both hits</span></span></div>
+<svg class="plot" id="plot" role="img" aria-label="Two shots leave the plate together. One passes the outfield wall at 9.81 meters. The second strikes the wall at 2.04 meters."></svg>
+<figcaption class="stats">
+<div><i></i><b>Home run</b><span>−30° · 9.81 m at the fence</span></div>
+<div><i></i><b>Off the wall</b><span>+30° · 2.04 m at the fence</span></div>
+</figcaption>
+<div class="controls"><button class="pill" id="go"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2L18 10L4 18Z"/></svg><span>Replay</span></button><input id="scrub" type="range" min="0" max="1000" value="1000" aria-label="Time after contact"><output class="mono" id="read" for="scrub"></output></div>
+</figure>
+<div class="aside"><span class="num">12</span><p><strong>Try it at map stop 12.</strong> Press <kbd>X</kbd> at the plate and <kbd>C</kbd> to follow the ball. For a different challenge, leave the aim centered and swing on gold. In a third test, a straight shot drifted 2.74 m sideways by the fence and bounced off the center-field display.</p></div>
+<details class="tiny"><summary>How the replay was measured</summary><p>The replay uses positions sampled from the final game’s batting simulation, with 240 physics steps per second. Each shot used the first pitch, a 24° arc setting, perfect timing and a launch speed of 46.53 m/s. The chart folds the two directions together to compare heights against horizontal distance from home plate. The fence curves, so the crossing distances differ slightly. Vertical scale is enlarged. The separate center-field shot used the default 29° setting.</p></details>
+</section>
+<section class="sound" id="bell"><div class="shell chapter">
+<div class="index mini">02 &nbsp; / &nbsp; Palm Court to Basin Bridge</div>
+<h2>The tram knows a piano tune.</h2>
+<p class="lead">In <i>The Daily Arc</i>, a reporter says the booksellers found a freight timetable tucked inside Etta Rowan’s <i>Palm Court Songs</i>. In the margin, Etta had penciled in the rest of the little tune that plays before a tram leaves.</p>
+<div class="diptych"><img src="{{piano}}" alt="The pianist at the upright in Palm Court."><img src="{{rails}}" alt="A green Lakeside Line tram waiting at Bellwether Central."></div>
+<div class="slip">
+<div class="smallrow"><div class="notes" aria-label="B, A, G, D"><span>B</span><span>A</span><span>G</span><span>D</span></div><div id="listening">Listen for the four descending notes.</div></div>
+<audio id="music" controls preload="metadata" aria-label="One Bell at the piano, then the four-note departure signal and two gongs at Basin Bridge" src="{{One-Bell.mp3}}"></audio>
+<div class="cues"><button id="compare">Play both</button><button id="solo">Piano</button><button id="signal">Tram</button></div>
+</div>
+<div class="poem"><blockquote>“One bell to leave the garden,<br>two to cross the stream.”<cite class="mini">Etta Rowan · Palm Court Songs</cite></blockquote>
+<p>Turn on sound with <kbd>B</kbd> and listen for <i>One Bell</i> west of the clock in Palm Court. The tram borrows the pianist’s first four right-hand notes and plays them faster. Stay aboard to hear the poem come true. Basin Bridge is the one stop where the departure gong sounds twice, just 0.373 seconds apart.</p></div>
+<details class="tiny"><summary>About the audio</summary><p>This comparison isolates the first bar of the piano score and the Basin Bridge signal. It uses the game’s piano samples, synthesized tram sounds and scheduled notes. I adjusted both clips’ levels and left out the street noise and echoes.</p></details>
+</div></section>
+<section class="night" id="whales"><div class="shell chapter">
+<div class="index mini">03 &nbsp; / &nbsp; Victory Arch</div>
+<h2>A whale you can play like an instrument.</h2>
+<p class="lead">A mother humpback and her calf swim above Bellwether in a formation of 3,490 drones. Each key on the sky organ sends a wave of color across the animals. The drones keep their flight paths as the music changes.</p>
+<div class="diptych"><img src="{{whalelight}}" alt="A humpback mother and calf traced in blue lights above Victory Arch."><img src="{{wild}}" alt="The five moon jellies over Selene Steps."></div>
+<div class="radio"><p>The second show uses 4,858 drones to draw five jellyfish above Selene Steps. Both shows last seven minutes. Sampling every drone 24 times a second produced 84,147,840 positions. The closest pair in those samples was about 1.26 m apart.</p>
+<div><div class="mini">The First Crossing &nbsp; / &nbsp; 15 seconds</div>
+<audio id="sky" preload="metadata" controls aria-label="Four bars recorded at the sky organ in the game" src="{{Sky-organ.mp3}}"></audio>
+<p class="tiny">A four-bar loop from a playtest, exported by the game.</p></div></div>
+<div class="aside"><span class="num">9</span><p><strong>Play your own.</strong> Open Highlights with <kbd>9</kbd>, pick <i>The first crossing</i>, choose Visit and press <kbd>X</kbd>. Use <kbd>1</kbd> through <kbd>8</kbd> for the notes, <kbd>R</kbd> to record, <kbd>V</kbd> to fly alongside the whales and <kbd>W</kbd> to save a stereo WAV.</p></div>
+</div></section>
+</main>
+<footer class="shell end"><p class="tiny">Meridian · The Glass Quarter &nbsp; / &nbsp; Game photographs, simulation data and sounds from the final build. This companion works offline.</p><a href="#top">Back to top ↑</a></footer>
+<script>
+const {game,start,times}={{data}}
+const $=id=>document.getElementById(id)
+const svg=$('plot'),scrub=$('scrub'),trigger=$('go'),clock=$('read')
+const colors=['#9bf1ca','#ffae7f']
+let domain=game[0].pts.at(-1)[0],time=domain,active=false,frame,beginTime
+const toss=game.slice(0,2).map(a=>({trail:a.pts.map(([t,x,y,z])=>[t,Math.hypot(x,z),y]),fence:[a.fence[0],Math.hypot(a.fence[1],a.fence[3]),a.fence[2]]}))
+let X,Y
+function draw(){
+ const w=svg.clientWidth,h=svg.clientHeight,small=w<500,l=small?24:32,r=small?10:21,b=h-44,top=18,fs=small?10.5:12
+ X=x=>l+(w-l-r)*x/126
+ Y=y=>b-(b-top)*y/21.5
+ const text=(x,y,words,anchor='middle',color='#c7d7ca',size=fs)=>'<text font-family="ui-monospace,monospace" font-size="'+size+'" x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" fill="'+color+'">'+words+'</text>'
+ const line=(x,y,tx,ty,c='#35635c',s=1,options='')=>'<path d="M'+x+','+y+'L'+tx+','+ty+'" stroke="'+c+'" fill="none" stroke-width="'+s+'" '+options+'/>'
+ const marker=(i,x,y,d)=>i?'<rect x="'+(x-d)+'" y="'+(y-d)+'" width="'+(2*d)+'" height="'+(2*d)+'" rx="1"/>':'<circle cx="'+x+'" cy="'+y+'" r="'+d+'"/>'
+ let out=''
+ for(let i=0;i<=20;i+=5){
+   out+=line(l,Y(i),w-r,Y(i),i===0?'#93ada2':'#31504b')
+   out+=text(l-7,Y(i)+4,i,'end')
+ }
+ for(let i=0;i<=120;i+=small?30:20){
+   out+=line(X(i),b,X(i),b+4,'#93ada2')
+   out+=text(X(i),b+18,i)
+ }
+ out+=text((l+w-r)/2,h-3,'Distance from home plate (m)')
+ const wall=X(109.65)
+ out+=line(wall,Y(2.994),wall,b,'#d9c6a9',small?6:9)
+ out+=line(wall,top,wall,Y(2.994),'#a99882',1,'stroke-dasharray="2 5"')
+ out+=text(wall-4,top+5,'Fence','end','#f2d493')
+ for(let [i,run] of toss.entries()){
+   const d=run.trail.map((p,j)=>(j?'L':'M')+X(p[1]).toFixed(2)+' '+Y(p[2]).toFixed(2)).join(' ')
+   out+='<path d="'+d+'" fill="none" stroke="'+colors[i]+'" stroke-opacity=".20" stroke-width="2.25"/>'
+   out+='<path id="t'+i+'" fill="none" stroke="'+colors[i]+'" stroke-width="'+(small?2.25:3)+'" stroke-linecap="round" stroke-linejoin="round"/>'
+   out+='<g id="p'+i+'" fill="'+colors[i]+'" stroke="#082423" stroke-width="1.2">'+marker(i,0,0,small?4.2:5.5)+'</g>'
+   const atY=Y(run.fence[2]),atX=X(run.fence[1])
+   out+='<g id="f'+i+'" fill="'+colors[i]+'" stroke="#092d2d" stroke-width="1.5">'+marker(i,atX,atY,small?4:5.4)+'</g>'
+   const lab=i?'2.04 m':'9.81 m'
+   out+='<g id="tag'+i+'">'+text(atX-(small?Math.max(12,(485-w)*.16+(i?10:27)):19),atY+(i?-3:9),lab,'end',colors[i],small?11.25:14)+'</g>'
+ }
+ svg.innerHTML=out
+ update(time)
+}
+function update(t){
+ time=Math.min(domain,Math.max(0,t))
+ scrub.value=Math.round(1000*time/domain)
+ scrub.setAttribute('aria-valuetext',time.toFixed(2)+' seconds after contact')
+ clock.textContent=time.toFixed(2)+' s'
+ for(const [i,run] of toss.entries()){
+    const trail=run.trail
+    let j=1,d='M'+X(trail[0][1])+' '+Y(trail[0][2])
+    while(j<trail.length-1&&trail[j][0]<time){
+      const p=trail[j++]
+      d+='L'+X(p[1]).toFixed(2)+' '+Y(p[2]).toFixed(2)
+    }
+    const a=trail[j-1],b=trail[j]
+    const f=Math.min(1,Math.max(0,(time-a[0])/(b[0]-a[0])))
+    const x=X(a[1]+(b[1]-a[1])*f),y=Y(a[2]+(b[2]-a[2])*f)
+    $('t'+i).setAttribute('d',d+'L'+x+' '+y)
+    $('p'+i).setAttribute('transform','translate('+x+' '+y+')')
+    $('p'+i).setAttribute('opacity',time>=trail.at(-1)[0]?0:1)
+    for (let k of ['f','tag'])$(k+i).setAttribute('opacity',time>=run.fence[0]?1:0)
+ }
+}
+function setRun(flag){
+ active=flag
+ cancelAnimationFrame(frame)
+ trigger.querySelector('span').textContent=active?'Pause':time>=domain?'Replay':'Play'
+ trigger.querySelector('path').setAttribute('d',active?'M3 2H8V18H3ZM12 2H17V18H12Z':'M4 2L18 10L4 18Z')
+ if(active){beginTime=performance.now()-time*1000;frame=requestAnimationFrame(tick)}
+}
+function tick(t){if(!active)return;update((t-beginTime)/1000);if(time>=domain)setRun(false);else frame=requestAnimationFrame(tick)}
+scrub.addEventListener('input',()=>{update(domain*Number(scrub.value)/1000);setRun(false)})
+trigger.onclick=()=>{if(time>=domain)update(0);setRun(!active)}
+draw()
+new ResizeObserver(draw).observe(svg)
+let playFrame,stopAt=Infinity
+const music=$('music'),sky=$('sky'),notes=[...document.querySelectorAll('.notes span')]
+function label(){
+ const t=music.currentTime
+ if(!music.paused&&t>=stopAt){stopAt=Infinity;music.pause();return}
+ const group=t<4.4?start:times
+ let current=-1
+ for(let j=0;j<4;j++)if(t>=group[j]&&t<Math.min(group[j+1]??Infinity,group[j]+.82))current=j
+ notes.forEach((s,j)=>s.classList.toggle('on',current===j))
+ const line=t<.02||music.ended?'Listen for the four descending notes.':t<4.4?'Palm Court · One Bell':t<times[4]?'Basin Bridge · departure signal':t<times[5]?'First gong':'Second gong'
+ if($('listening').textContent!==line)$('listening').textContent=line
+ if(!music.paused)playFrame=requestAnimationFrame(label)
+}
+function sound(from,until=Infinity){
+ stopAt=until
+ music.currentTime=from
+ music.play().catch(()=>{$('listening').textContent='Press play on the audio player.'})
+}
+$('compare').onclick=()=>sound(0)
+$('solo').onclick=()=>sound(0,4.37)
+$('signal').onclick=()=>sound(4.40)
+music.onplay=()=>{sky.pause();cancelAnimationFrame(playFrame);label()}
+music.onpause=()=>{cancelAnimationFrame(playFrame);stopAt=Infinity;label()}
+music.onseeked=()=>{cancelAnimationFrame(playFrame);label()}
+music.onended=()=>{cancelAnimationFrame(playFrame);label()}
+sky.onplay=()=>music.pause()
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)setRun(false)})
+</script>
+</html>

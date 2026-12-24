@@ -1,0 +1,439 @@
+{
+ "run": "film",
+ "batch": "J",
+ "width": 1040,
+ "passes": 1,
+ "items": [
+  {
+   "id": "moorings",
+   "use": "B/portlight",
+   "mm": 30,
+   "pan": -0.098,
+   "tilt": 0.001,
+   "profile": 0,
+   "focus": 5.46,
+   "ev": 0.046,
+   "wb": 5600
+  },
+  {
+   "id": "petrel",
+   "use": "B/portlight",
+   "mm": 30.5,
+   "pan": -0.078,
+   "tilt": -0.015,
+   "profile": 4,
+   "focus": 5.54,
+   "ev": 0.12,
+   "wb": 5640,
+   "hour": 16.738,
+   "f": 4
+  },
+  {
+   "id": "caspian",
+   "use": "B/portlight",
+   "mm": 30.5,
+   "pan": -0.078,
+   "tilt": -0.015,
+   "profile": 4,
+   "focus": 5.54,
+   "ev": 0.28,
+   "wb": 5720,
+   "hour": 17.591,
+   "f": 4
+  },
+  {
+   "id": "morning",
+   "use": "B/portlight",
+   "mm": 30.5,
+   "pan": -0.08,
+   "tilt": -0.017,
+   "profile": 0,
+   "focus": 6.17,
+   "ev": 0.316,
+   "wb": 5900,
+   "hour": 8.41,
+   "time": 38.91
+  },
+  {
+   "id": "gull",
+   "use": "B/portlight",
+   "mm": 29.7,
+   "pan": -0.069,
+   "tilt": 0.018,
+   "shift": [
+    -0.393,
+    0.66,
+    0.186
+   ],
+   "profile": 0,
+   "focus": 5.93,
+   "ev": 0.17,
+   "wb": 5170,
+   "hour": 15.81,
+   "time": 38.72
+  },
+  {
+   "id": "setting",
+   "use": "B/portlight",
+   "mm": 32,
+   "pan": -0.048,
+   "tilt": -0.073,
+   "shift": [
+    -0.785,
+    0.713,
+    0.126
+   ],
+   "profile": 5,
+   "focus": 6.12,
+   "ev": 0.134,
+   "wb": 5300,
+   "hour": 17.167,
+   "time": 39.41
+  },
+  {
+   "id": "easterly",
+   "use": "B/portlight",
+   "mm": 28,
+   "pan": -0.096,
+   "tilt": -0.07,
+   "shift": [
+    -0.819,
+    1.17,
+    1.53
+   ],
+   "profile": 0,
+   "focus": 6.82,
+   "ev": 0.13,
+   "wb": 5590,
+   "hour": 15.684,
+   "time": 41.1
+  },
+  {
+   "id": "skylark",
+   "use": "B/anchored",
+   "mm": 18,
+   "pan": 0.006,
+   "tilt": -0.072,
+   "shift": [
+    0.753,
+    0.18,
+    1.15
+   ],
+   "time": 37.791,
+   "ev": 0.075,
+   "wb": 5500
+  },
+  {
+   "id": "walkway",
+   "use": "B/passage",
+   "mm": 29,
+   "shift": [
+    0,
+    0.256,
+    0
+   ],
+   "tilt": -0.085,
+   "pan": -0.054,
+   "time": 27.08,
+   "hour": 16.87,
+   "ev": 0.048,
+   "profile": 4,
+   "focus": 33
+  },
+  {
+   "id": "rail",
+   "use": "B/passage",
+   "mm": 36,
+   "shift": [
+    0.48,
+    0.538,
+    -1.27
+   ],
+   "tilt": -0.072,
+   "pan": -0.006,
+   "time": 26.77,
+   "hour": 17.39,
+   "focus": 51,
+   "profile": 0,
+   "ev": 0.1
+  },
+  {
+   "id": "regatta",
+   "use": "B/boathouse",
+   "mm": 40,
+   "time": 42.728,
+   "pan": 0.106,
+   "tilt": 0.009,
+   "ev": 0.07,
+   "hour": 15.33,
+   "profile": 0
+  },
+  {
+   "id": "works",
+   "use": "B/boathouse",
+   "mm": 38,
+   "time": 44.12,
+   "pan": 0.133,
+   "tilt": 0.003,
+   "ev": 0.027,
+   "hour": 17.433
+  },
+  {
+   "id": "schooner",
+   "use": "B/boathouse",
+   "mm": 32,
+   "time": 41.677,
+   "pan": 0.205,
+   "tilt": 0.052,
+   "ev": 0.068,
+   "hour": 15.63,
+   "profile": 4
+  },
+  {
+   "id": "airfield",
+   "use": "B/seaplane",
+   "mm": 35,
+   "tilt": 0.035,
+   "pan": 0.042,
+   "profile": 0,
+   "ev": 0.112,
+   "time": 42.03,
+   "hour": 16.54
+  },
+  {
+   "id": "dusk",
+   "use": "B/float",
+   "mm": 22,
+   "pan": -0.088,
+   "tilt": -0.04,
+   "profile": 0,
+   "f": 4,
+   "ev": 0.15,
+   "wb": 5080,
+   "time": 37.63,
+   "hour": 17.263
+  },
+  {
+   "id": "floatgold",
+   "use": "B/float",
+   "mm": 23,
+   "pan": 0.115,
+   "tilt": -0.046,
+   "profile": 4,
+   "f": 4,
+   "ev": 0.16,
+   "wb": 5750,
+   "time": 34.57,
+   "hour": 17.98
+  },
+  {
+   "id": "hands",
+   "use": "B/skiff",
+   "sail": {
+    "x": 95.6,
+    "z": -25854,
+    "yaw": -0.323,
+    "pan": 0.032,
+    "pitch": -0.325,
+    "speed": 14,
+    "view": false
+   },
+   "mm": 16.5,
+   "hour": 16.14,
+   "time": 42.38,
+   "ev": 0.16,
+   "wb": 5340,
+   "f": 8,
+   "focus": 2.9
+  },
+  {
+   "id": "pilot",
+   "use": "B/skiff",
+   "sail": {
+    "x": 95.5,
+    "z": -25858,
+    "yaw": -0.355,
+    "pan": 0.078,
+    "pitch": -0.417,
+    "speed": 15.792,
+    "view": false
+   },
+   "mm": 16,
+   "hour": 17.23,
+   "time": 44.61,
+   "ev": 0.16,
+   "wb": 5340,
+   "f": 8,
+   "focus": 3.12
+  },
+  {
+   "id": "helm",
+   "use": "B/skiff",
+   "sail": {
+    "x": 95.51,
+    "z": -25855,
+    "yaw": -0.49,
+    "pan": 0.14,
+    "pitch": -0.35,
+    "speed": 10,
+    "view": false
+   },
+   "mm": 16,
+   "hour": 15.33,
+   "time": 42.4,
+   "ev": 0.16,
+   "wb": 5340,
+   "f": 8,
+   "focus": 2.52
+  },
+  {
+   "id": "silver",
+   "use": "B/skiff",
+   "sail": {
+    "x": 95.57,
+    "z": -25869.67,
+    "yaw": -0.378,
+    "pan": 0.11,
+    "pitch": -0.209,
+    "speed": 17.38,
+    "view": false
+   },
+   "mm": 15.3,
+   "hour": 15.78,
+   "time": 45.41,
+   "ev": 0.16,
+   "wb": 5340,
+   "f": 8,
+   "focus": 3.2
+  },
+  {
+   "id": "passage",
+   "use": "B/skiff",
+   "sail": {
+    "x": 95.53,
+    "z": -25867.16,
+    "yaw": -0.089,
+    "pan": -0.12,
+    "pitch": -0.18,
+    "speed": 14.72,
+    "view": false
+   },
+   "mm": 16,
+   "hour": 16.95,
+   "time": 46.66,
+   "ev": 0.16,
+   "wb": 5340,
+   "f": 8,
+   "profile": 4,
+   "focus": 3.4
+  },
+  {
+   "id": "fast",
+   "use": "B/skiff",
+   "sail": {
+    "x": 95.53,
+    "z": -25866.22,
+    "yaw": -0.211,
+    "pan": -0.132,
+    "pitch": -0.256,
+    "speed": 18.336,
+    "view": false
+   },
+   "mm": 15.32,
+   "hour": 16.1,
+   "time": 46.755,
+   "ev": 0.16,
+   "wb": 5340,
+   "f": 8,
+   "profile": 0,
+   "focus": 4
+  },
+  {
+   "id": "petrels",
+   "use": "B/skiff",
+   "sail": {
+    "x": 94.511,
+    "z": -25861.59,
+    "yaw": -0.89,
+    "pan": -0.451,
+    "pitch": -0.156,
+    "speed": 17.73,
+    "view": true
+   },
+   "mm": 31,
+   "hour": 15.72,
+   "time": 42.21,
+   "ev": 0.16,
+   "wb": 5340,
+   "f": 8,
+   "view": true,
+   "profile": 0,
+   "focus": 12
+  },
+  {
+   "id": "speed",
+   "use": "B/skiff",
+   "sail": {
+    "x": 94.813,
+    "z": -25861.57,
+    "yaw": -0.295,
+    "pan": 2.187,
+    "pitch": -0.225,
+    "speed": 15.88,
+    "view": true
+   },
+   "mm": 49,
+   "hour": 15.723,
+   "time": 42.256,
+   "ev": 0.16,
+   "wb": 5340,
+   "f": 8,
+   "view": true,
+   "profile": 4,
+   "focus": 12.67
+  },
+  {
+   "id": "wake",
+   "use": "B/skiff",
+   "sail": {
+    "x": 95.38,
+    "z": -25868.8,
+    "yaw": 0.106,
+    "pan": 0.486,
+    "pitch": -0.471,
+    "speed": 19.98,
+    "view": true
+   },
+   "mm": 38,
+   "hour": 16.382,
+   "time": 45.61,
+   "ev": 0.16,
+   "wb": 5340,
+   "f": 8,
+   "view": true,
+   "profile": 4,
+   "focus": 13
+  },
+  {
+   "id": "bow",
+   "use": "B/skiff",
+   "sail": {
+    "x": 97.44,
+    "z": -25872.55,
+    "yaw": 0.192,
+    "pan": 2.33,
+    "pitch": -0.364,
+    "speed": 22.49,
+    "view": true
+   },
+   "mm": 47,
+   "hour": 16.581,
+   "time": 46.343,
+   "ev": 0.16,
+   "wb": 5340,
+   "f": 8,
+   "view": true,
+   "focus": 11
+  }
+ ]
+}

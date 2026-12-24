@@ -1,0 +1,412 @@
+{
+ "run": "film",
+ "batch": "S",
+ "width": 1040,
+ "passes": 1,
+ "items": [
+  {
+   "id": "solaris",
+   "hour": 17.87,
+   "time": 49.118,
+   "mm": 20,
+   "weather": 1,
+   "profile": 0,
+   "ev": 0.207,
+   "use": "F/harvestlight",
+   "focus": 46,
+   "f": 5.6,
+   "shift": [
+    0.41,
+    0.03,
+    -0.18
+   ]
+  },
+  {
+   "id": "sunburst",
+   "hour": 17.516,
+   "time": 428.17,
+   "mm": 19.012,
+   "weather": 1,
+   "profile": 5,
+   "ev": 0.241,
+   "use": "F/harvestlight",
+   "focus": 46,
+   "f": 5.6,
+   "shift": [
+    0.42,
+    0.074,
+    -0.07
+   ],
+   "tilt": 0.022,
+   "pan": -0.012
+  },
+  {
+   "id": "farm",
+   "hour": 17.16,
+   "time": 200.21,
+   "mm": 21,
+   "weather": 0,
+   "profile": 0,
+   "ev": 0.15,
+   "use": "F/harvestlight",
+   "focus": 46,
+   "f": 5.6,
+   "shift": [
+    -0.068,
+    -0.045,
+    0.21
+   ],
+   "tilt": -0.019
+  },
+  {
+   "id": "windfall",
+   "hour": 16.45,
+   "time": 137,
+   "mm": 20,
+   "weather": 0,
+   "profile": 4,
+   "ev": 0.22,
+   "use": "F/harvestlight",
+   "focus": 46,
+   "f": 5.6,
+   "shift": [
+    0,
+    0.062,
+    -0.08
+   ]
+  },
+  {
+   "id": "daylight",
+   "hour": 14.58,
+   "time": 8.31,
+   "mm": 20,
+   "weather": 0,
+   "profile": 0,
+   "ev": 0.041,
+   "use": "F/harvestlight",
+   "focus": 46,
+   "f": 5.6,
+   "shift": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "westridge",
+   "hour": 7.23,
+   "time": 85.4,
+   "mm": 19,
+   "weather": 0,
+   "profile": 5,
+   "ev": 0.338,
+   "use": "F/harvestlight",
+   "focus": 46,
+   "f": 5.6,
+   "shift": [
+    0.63,
+    0.07,
+    0.98
+   ]
+  },
+  {
+   "id": "coldmorning",
+   "hour": 8.43,
+   "time": 118.24,
+   "mm": 20,
+   "weather": 1,
+   "profile": 4,
+   "ev": 0.3,
+   "use": "F/harvestlight",
+   "focus": 46,
+   "f": 5.6,
+   "shift": [
+    0.77,
+    0.075,
+    1.61
+   ]
+  },
+  {
+   "id": "headedhome",
+   "hour": 18.04,
+   "time": 112.5,
+   "mm": 20,
+   "weather": 0,
+   "profile": 4,
+   "ev": 0.48,
+   "use": "F/harvestlight",
+   "focus": 46,
+   "f": 5.6,
+   "shift": [
+    0.31,
+    0.053,
+    1.36
+   ]
+  },
+  {
+   "id": "fireflies",
+   "hour": 18.69,
+   "time": 33.129,
+   "mm": 24,
+   "weather": 0,
+   "profile": 7,
+   "ev": 0.89,
+   "use": "F/harvestlight",
+   "focus": 46,
+   "f": 5.6,
+   "shift": [
+    0.753,
+    -0.02,
+    -0.66
+   ],
+   "pan": 0.134,
+   "tilt": -0.08
+  },
+  {
+   "id": "late",
+   "hour": 18.344,
+   "time": 54.6,
+   "mm": 21,
+   "weather": 1,
+   "profile": 5,
+   "ev": 0.617,
+   "use": "F/harvestlight",
+   "focus": 46,
+   "f": 5.6,
+   "shift": [
+    0,
+    0,
+    -0.28
+   ]
+  },
+  {
+   "id": "afterrain",
+   "hour": 16.268,
+   "time": 538.54,
+   "mm": 20,
+   "weather": 0,
+   "profile": 4,
+   "ev": 0.247,
+   "use": "F/harvestlight",
+   "focus": 46,
+   "f": 5.6,
+   "shift": [
+    0,
+    0.055,
+    0.093
+   ],
+   "settings": {
+    "front": true
+   }
+  },
+  {
+   "id": "still",
+   "hour": 17.293,
+   "time": 527.62,
+   "mm": 19.161,
+   "weather": 0,
+   "profile": 5,
+   "ev": 0.281,
+   "use": "F/harvestlight",
+   "focus": 46,
+   "f": 5.6,
+   "shift": [
+    0.16,
+    0.149,
+    0.281
+   ],
+   "settings": {
+    "front": true
+   }
+  },
+  {
+   "id": "curve",
+   "hour": 17.657,
+   "time": 39.98,
+   "mm": 17.754,
+   "weather": 1,
+   "profile": 4,
+   "ev": 0.262,
+   "use": "F/harvestlight",
+   "focus": 46,
+   "f": 5.6,
+   "shift": [
+    0.79,
+    0.597,
+    0.615
+   ],
+   "tilt": 0.036,
+   "pan": -0.034
+  },
+  {
+   "id": "freight",
+   "use": "F/cloud",
+   "shift": [
+    1.67,
+    1.34,
+    -1.2
+   ],
+   "mm": 24,
+   "pan": 0.091,
+   "tilt": -0.047,
+   "ev": 0.225,
+   "hour": 16.81,
+   "time": 528.411,
+   "profile": 4
+  },
+  {
+   "id": "neighbours",
+   "use": "F/cloud",
+   "shift": [
+    0.131,
+    0.46,
+    -1.572
+   ],
+   "mm": 23,
+   "pan": 0.042,
+   "tilt": -0.026,
+   "ev": 0.23,
+   "hour": 17.72,
+   "time": 528.13,
+   "profile": 5
+  },
+  {
+   "id": "transit",
+   "use": "F/cloud",
+   "shift": [
+    0.42,
+    0.31,
+    -1.12
+   ],
+   "mm": 24,
+   "pan": 0.047,
+   "tilt": -0.049,
+   "ev": 0.244,
+   "hour": 16.931,
+   "time": 527.162,
+   "profile": 4
+  },
+  {
+   "id": "treehouse",
+   "use": "F/lane",
+   "shift": [
+    -0.67,
+    0.241,
+    0.942
+   ],
+   "mm": 25,
+   "pan": -0.005,
+   "tilt": -0.02,
+   "ev": 0.241,
+   "weather": 1,
+   "hour": 17.56
+  },
+  {
+   "id": "silo",
+   "use": "F/estate",
+   "shift": [
+    -0.735,
+    1.816,
+    0.54
+   ],
+   "mm": 27,
+   "pan": 0.063,
+   "tilt": 0.026,
+   "hour": 16.86
+  },
+  {
+   "id": "sundown",
+   "use": "F/estate",
+   "shift": [
+    -1.138,
+    0.095,
+    1.46
+   ],
+   "mm": 23,
+   "pan": 0.096,
+   "tilt": 0.056,
+   "hour": 17.7,
+   "weather": 1,
+   "profile": 4
+  },
+  {
+   "id": "valley",
+   "use": "F/wheat",
+   "shift": [
+    1.61,
+    -0.094,
+    -2.143
+   ],
+   "mm": 23,
+   "pan": -0.108,
+   "tilt": 0.007,
+   "profile": 4,
+   "f": 2.2,
+   "focus": 23
+  },
+  {
+   "id": "fog",
+   "use": "F/wheat",
+   "shift": [
+    0.674,
+    0.082,
+    -0.57
+   ],
+   "mm": 25,
+   "pan": -0.224,
+   "tilt": 0.021,
+   "profile": 4,
+   "f": 4,
+   "weather": 1,
+   "hour": 8.5
+  },
+  {
+   "id": "grain",
+   "use": "F/wheat",
+   "shift": [
+    1.16,
+    0.03,
+    -0.424
+   ],
+   "mm": 22,
+   "pan": -0.212,
+   "tilt": -0.029,
+   "profile": 5,
+   "f": 1.8,
+   "focus": 1.46,
+   "hour": 8.01
+  },
+  {
+   "id": "leaves",
+   "use": "F/fieldday",
+   "shift": [
+    0,
+    0,
+    0
+   ],
+   "mm": 33,
+   "pan": -0.004,
+   "tilt": 0.034,
+   "profile": 0,
+   "hour": 15.34,
+   "ev": 0.31,
+   "f": 5.6,
+   "focus": 51
+  },
+  {
+   "id": "morn",
+   "use": "F/fieldday",
+   "shift": [
+    0,
+    0,
+    0
+   ],
+   "mm": 26,
+   "pan": 0.69,
+   "tilt": 0.061,
+   "profile": 0,
+   "hour": 7.316,
+   "ev": 0.47
+  }
+ ]
+}

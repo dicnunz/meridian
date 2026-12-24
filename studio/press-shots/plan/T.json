@@ -1,0 +1,281 @@
+{
+ "run": "film",
+ "batch": "T",
+ "width": 1040,
+ "passes": 1,
+ "items": [
+  {
+   "id": "overlook",
+   "use": "F/understory",
+   "shift": [
+    0.03,
+    -0.18,
+    -0.484
+   ],
+   "mm": 43,
+   "hour": 7.93,
+   "time": 58.27,
+   "focus": 7.92,
+   "pan": -0.015,
+   "tilt": 0.036,
+   "f": 2.3,
+   "profile": 4,
+   "ev": 0.38
+  },
+  {
+   "id": "young",
+   "use": "F/understory",
+   "shift": [
+    -0.77,
+    0.186,
+    0.617
+   ],
+   "mm": 42,
+   "hour": 8.54,
+   "time": 57.516,
+   "focus": 8.46,
+   "pan": 0.083,
+   "tilt": -0.028,
+   "f": 3.5,
+   "profile": 4,
+   "ev": 0.28
+  },
+  {
+   "id": "spring",
+   "use": "F/understory",
+   "shift": [
+    -0.551,
+    0.007,
+    -0.47
+   ],
+   "mm": 42,
+   "hour": 10.427,
+   "time": 58.83,
+   "focus": 7.97,
+   "pan": -0.027,
+   "tilt": -0.003,
+   "f": 1.8,
+   "ev": 0.24
+  },
+  {
+   "id": "stags",
+   "use": "F/understory",
+   "shift": [
+    0.43,
+    0.031,
+    -0.802
+   ],
+   "mm": 44,
+   "hour": 9.734,
+   "time": 59.71,
+   "focus": 7.42,
+   "pan": -0.076,
+   "tilt": 0.012,
+   "f": 1.6,
+   "ev": 0.3,
+   "profile": 0
+  },
+  {
+   "id": "dew",
+   "use": "F/understory",
+   "shift": [
+    -0.61,
+    0.037,
+    -1.403
+   ],
+   "mm": 42,
+   "hour": 7.737,
+   "time": 58.21,
+   "focus": 8.343,
+   "pan": -0.136,
+   "tilt": 0.023,
+   "f": 2,
+   "ev": 0.45,
+   "weather": 1,
+   "profile": 0
+  },
+  {
+   "id": "eye",
+   "use": "F/understory",
+   "shift": [
+    -0.3,
+    -0.034,
+    -1.627
+   ],
+   "mm": 54,
+   "hour": 8.48,
+   "time": 58.48,
+   "focus": 8.12,
+   "pan": -0.148,
+   "tilt": 0.039,
+   "f": 2.223,
+   "profile": 4
+  },
+  {
+   "id": "sunspots",
+   "use": "F/clearing",
+   "shift": [
+    -0.812,
+    0.069,
+    -0.212
+   ],
+   "mm": 46,
+   "hour": 16.58,
+   "time": 58.7,
+   "focus": 7.33,
+   "pan": -0.078,
+   "tilt": -0.013,
+   "ev": 0.43,
+   "profile": 0,
+   "weather": 0
+  },
+  {
+   "id": "parent",
+   "use": "F/family",
+   "shift": [
+    0.442,
+    0.341,
+    -0.512
+   ],
+   "mm": 44,
+   "hour": 14.51,
+   "time": 58.1,
+   "focus": 7.8,
+   "pan": -0.012,
+   "tilt": -0.057,
+   "f": 2
+  },
+  {
+   "id": "pasture",
+   "use": "F/family",
+   "shift": [
+    0.238,
+    0.136,
+    -0.2
+   ],
+   "mm": 40,
+   "hour": 13.688,
+   "time": 59.16,
+   "focus": 7.75,
+   "pan": -0.003,
+   "tilt": -0.019,
+   "f": 1.8
+  },
+  {
+   "id": "fawns",
+   "use": "F/family",
+   "shift": [
+    -0.178,
+    0.579,
+    -0.653
+   ],
+   "mm": 43,
+   "hour": 15.119,
+   "time": 57.336,
+   "focus": 7.954,
+   "pan": -0.053,
+   "tilt": -0.053,
+   "f": 1.8,
+   "profile": 0
+  },
+  {
+   "id": "siblings",
+   "use": "F/family",
+   "shift": [
+    -1.415,
+    0.142,
+    -0.802
+   ],
+   "mm": 63,
+   "hour": 16.28,
+   "time": 60.811,
+   "focus": 7.567,
+   "pan": 0.081,
+   "tilt": 0.005,
+   "f": 2.3
+  },
+  {
+   "id": "grazing",
+   "use": "F/family",
+   "shift": [
+    -0.567,
+    0.351,
+    -0.928
+   ],
+   "mm": 49,
+   "hour": 13.32,
+   "time": 58.146,
+   "focus": 8.781,
+   "pan": -0.056,
+   "tilt": -0.042,
+   "f": 3.2
+  },
+  {
+   "id": "leap",
+   "use": "F/family",
+   "shift": [
+    0.613,
+    0.238,
+    -0.342
+   ],
+   "mm": 45,
+   "hour": 11.31,
+   "time": 61.43,
+   "focus": 7.865,
+   "pan": 0.005,
+   "tilt": -0.052,
+   "f": 2.4,
+   "profile": 0
+  },
+  {
+   "id": "hunter",
+   "use": "F/herd",
+   "shift": [
+    0.823,
+    -0.632,
+    1.155
+   ],
+   "mm": 43,
+   "hour": 10.322,
+   "time": 58.432,
+   "focus": 12.04,
+   "pan": 0.007,
+   "tilt": 0.038,
+   "f": 1.541,
+   "profile": 4
+  },
+  {
+   "id": "solace",
+   "use": "F/herd",
+   "shift": [
+    0.81,
+    -0.31,
+    -0.371
+   ],
+   "mm": 47,
+   "hour": 9.24,
+   "time": 56.256,
+   "focus": 13.42,
+   "pan": 0.041,
+   "tilt": 0.027,
+   "f": 2.367,
+   "profile": 0
+  },
+  {
+   "id": "wild",
+   "use": "F/herd",
+   "shift": [
+    1.238,
+    -0.103,
+    -0.963
+   ],
+   "mm": 41,
+   "hour": 8.8,
+   "time": 52.46,
+   "focus": 14,
+   "pan": 0.003,
+   "tilt": 0.028,
+   "f": 2
+  }
+ ]
+}

@@ -1,16 +1,43 @@
-# Meridian · Waterworks
+# Meridian
 
-A single-player world on the inside of a rotating cylinder, built on the Glass Quarter edition of Meridian. The road at the pump house, the water beyond its windows and the country overhead all belong to the same playable landscape.
+[**Download Waterworks**](https://github.com/dicnunz/meridian/raw/refs/heads/media/waterworks/Meridian-Waterworks-offline.zip) · [Watch *Last Boat Home*](https://github.com/dicnunz/meridian/raw/refs/heads/media/waterworks/Meridian-Last-Boat-Home.mp4) · [View 16 screenshots](docs/Screenshots.md) · [All downloads](docs/Downloads.md)
 
-## Play
+[![A sailboat crossing Haven Lake beneath the curved fields of the habitat.](docs/Last-Boat-Home.jpg)](https://github.com/dicnunz/meridian/raw/refs/heads/media/waterworks/Meridian-Last-Boat-Home.mp4)
 
-Open **Meridian-Waterworks.html** in a desktop browser with WebGL 2 and hardware acceleration. Wait for **Enter**. On a Mac, open the downloaded file in the browser itself. Finder's Quick Look preview cannot run it. The offline edition contains the whole game. The offline edition needs no account.
+At the lake, look up. The fields above the clouds are the far side of the same world. Meridian is a single-player exploration game set inside a rotating habitat, 100 km from end to end. It runs in a desktop browser.
+
+## Play Waterworks
+
+[Download the ZIP](https://github.com/dicnunz/meridian/raw/refs/heads/media/waterworks/Meridian-Waterworks-offline.zip) (110.6 MB), extract it and open **Meridian-Waterworks.html** in a browser with WebGL 2 and hardware acceleration. Wait for **Enter**. On a Mac, use **Open With** and choose your browser. The whole game runs offline.
+
+Walk with **WASD**, look with the **mouse** and press **E** to interact. **Esc** pauses. [Full controls](#first-steps) · [Quick reference](START-HERE.txt)
+
+## Three editions
+
+| Edition | Start here | Downloads | Code |
+| :--- | :--- | :--- | :--- |
+| [**Waterworks**](https://github.com/dicnunz/meridian/releases/tag/waterworks) | Stop a pump, step out onto Haven Pier or drive into the hills. | [Game](https://github.com/dicnunz/meridian/raw/refs/heads/media/waterworks/Meridian-Waterworks-offline.zip) · [Trailer](https://github.com/dicnunz/meridian/raw/refs/heads/media/waterworks/Meridian-Last-Boat-Home.mp4) | [Source](https://github.com/dicnunz/meridian/tree/waterworks) · [Website](https://github.com/dicnunz/meridian/tree/web/waterworks) |
+| [**The Glass Quarter**](https://github.com/dicnunz/meridian/releases/tag/glass-quarter) | Cross Bellwether by tram or start in the country and fly. | [Game](https://github.com/dicnunz/meridian/raw/refs/heads/media/glass-quarter/Meridian-offline.zip) · [Film](https://github.com/dicnunz/meridian/raw/refs/heads/media/glass-quarter/Meridian-The-Hours-Between.mp4) | [Source](https://github.com/dicnunz/meridian/tree/glass-quarter) · [Website](https://github.com/dicnunz/meridian/tree/web/glass-quarter) |
+| [**Haven Ridge**](https://github.com/dicnunz/meridian/releases/tag/haven-ridge) | Start at the original farmhouse and fly across the cylinder. | [Game](https://github.com/dicnunz/meridian/raw/refs/heads/media/haven-ridge/Meridian-offline.zip) · [Film](https://github.com/dicnunz/meridian/raw/refs/heads/media/haven-ridge/Meridian-tour.mp4) | [Source](https://github.com/dicnunz/meridian/tree/haven-ridge) · [Film player](https://github.com/dicnunz/meridian/tree/web/cinema) |
+
+The [Glass Quarter website](https://github.com/dicnunz/meridian/tree/web/glass-quarter) also serves the original game at `/first/`. Each source tag preserves its edition’s controls, assets and build scripts. The current branch builds Waterworks.
+
+## Films and photography
+
+<a href="https://github.com/dicnunz/meridian/raw/refs/heads/media/waterworks/screenshots/Meridian_01_The_Engine_Hall.jpg"><img width="49%" src="docs/stills/01.jpg" alt="The engine hall"></a> <a href="https://github.com/dicnunz/meridian/raw/refs/heads/media/waterworks/screenshots/Meridian_02_Amber_Light.jpg"><img width="49%" src="docs/stills/02.jpg" alt="A rainy crossing in Port Aurora"></a>
+
+- [*Last Boat Home*](https://github.com/dicnunz/meridian/raw/refs/heads/media/waterworks/Meridian-Last-Boat-Home.mp4) runs for 48 seconds. [Reassemble the trailer](studio/trailer) from its 18 graded shots, stereo mix and original audio tracks.
+- [*Meridian in a Minute*](https://github.com/dicnunz/meridian/raw/refs/heads/media/glass-quarter/gameplay/Meridian-in-a-Minute.mp4) cuts together nine gameplay recordings from The Glass Quarter. [Browse the individual takes](docs/Downloads.md#gameplay).
+- [The 4K collection](https://github.com/dicnunz/meridian/raw/refs/heads/media/waterworks/Meridian-Screenshots-4K.zip) includes sixteen photographs and a viewer. The [studio archive](studio) includes the camera positions, lenses and exposure settings.
+- The [download index](docs/Downloads.md) covers all three games, the films and captions, photo spheres, field guides, launch cuts, stills and production files. Each file has a [SHA-256 checksum](https://github.com/dicnunz/meridian/blob/media/SHA256SUMS).
+
+## First steps
 
 You start on the main floor of Haven Water and Power. Walk toward the round window. Stop close to a red handwheel beneath a set of dials and look directly at it. Press **E** and watch the gauges fall as the engine coasts down. You can open the valve again.
 
 Keep going through the workshop to the lake. Turn right on the apron and take the wooden gangway to Haven Pier. Walk up alongside the launch to board. For a drive, leave through the doors behind your starting position. The cars are in the service yard. Steer left out of the visitor bay, then right to straighten up through the gate.
 
-The same web address accepts `?look=pier` and `?look=yard` after the final slash. Both open on foot, one beside the launch and one at the car. The starting point without a query is the engine hall.
+On the web edition or the local launcher, the address accepts `?look=pier` and `?look=yard` after the final slash. Both open on foot, one beside the launch and one at the car. The starting point without a query is the engine hall.
 
 | Action | Keyboard and mouse | Standard controller |
 | --- | --- | --- |
@@ -27,11 +54,13 @@ The same web address accepts `?look=pier` and `?look=yard` after the final slash
 
 The controller names follow the Xbox layout. Aim at switches and stand near doors. Use the same action key after stopping the car or slowing beside the dock. A prompt can fade while the action remains available. Press Esc to release a captured mouse. Sound can be switched off from the pause menu. Reloading starts a fresh visit.
 
-## Local build
+## Build from source
 
-The generated game needs no server. To rebuild, use Node.js 24 and npm with the supplied lockfile and processed assets. Run the following in a clean checkout.
+The generated game needs no server. To rebuild, use Node.js 24 and npm with the supplied lockfile and processed assets. Run the following commands to download and build only the current game.
 
 ```sh
+git clone --depth 1 --single-branch --branch main https://github.com/dicnunz/meridian.git
+cd meridian
 npm ci
 npm run build
 python3 play.py

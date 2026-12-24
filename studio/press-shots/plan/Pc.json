@@ -1,0 +1,180 @@
+{
+ "run": "film",
+ "batch": "Pc",
+ "width": 1040,
+ "passes": 1,
+ "defaults": {
+  "foot": true,
+  "f": 3.6,
+  "profile": 4,
+  "wb": 5490,
+  "ev": 0.277,
+  "focus": 5.7
+ },
+ "items": [
+  {
+   "id": "downpour",
+   "pin": 2,
+   "yaw": 1.573,
+   "pitch": 0.068,
+   "mm": 23,
+   "hour": 19.31,
+   "time": 457,
+   "steps": 44,
+   "turn": 0.04,
+   "weather": 3,
+   "profile": 7,
+   "ev": 0.68
+  },
+  {
+   "id": "curbside",
+   "pin": 2,
+   "yaw": 1.13,
+   "pitch": -0.04,
+   "mm": 42,
+   "hour": 18.845,
+   "time": 15.6,
+   "steps": 62,
+   "turn": 0.502,
+   "weather": 3,
+   "profile": 7,
+   "ev": 0.715
+  },
+  {
+   "id": "run",
+   "pin": 2,
+   "yaw": 1.41,
+   "pitch": 0.043,
+   "mm": 31,
+   "hour": 19.011,
+   "time": 63.2,
+   "steps": 73,
+   "turn": 0.17,
+   "weather": 3,
+   "profile": 7,
+   "ev": 0.832,
+   "run": true
+  },
+  {
+   "id": "rolling",
+   "pin": 3,
+   "yaw": 1.42,
+   "pitch": 0.089,
+   "mm": 32,
+   "hour": 16.93,
+   "time": 12.2,
+   "steps": 34,
+   "turn": 0.16
+  },
+  {
+   "id": "commute",
+   "base": "court",
+   "yaw": 0.058,
+   "pitch": 0.086,
+   "mm": 22,
+   "hour": 15.5,
+   "time": 3.56,
+   "steps": 30,
+   "turn": -0.007
+  },
+  {
+   "id": "station",
+   "base": "court",
+   "yaw": -0.17,
+   "pitch": 0.097,
+   "mm": 39,
+   "hour": 16.32,
+   "time": 6.11,
+   "steps": 61,
+   "turn": 0.237,
+   "f": 5,
+   "focus": 11
+  },
+  {
+   "id": "porter",
+   "base": "court",
+   "yaw": 0.36,
+   "pitch": 0.037,
+   "mm": 52,
+   "hour": 9.121,
+   "time": 71.45,
+   "steps": 25,
+   "turn": -0.374
+  },
+  {
+   "id": "traveler",
+   "at": [
+    -18409.87,
+    8617.95
+   ],
+   "yaw": 0.061,
+   "pitch": 0.086,
+   "mm": 26,
+   "hour": 16.03,
+   "time": 6.56,
+   "steps": 24,
+   "turn": 0.017
+  },
+  {
+   "id": "approach",
+   "at": [
+    -18403.87,
+    8623.21
+   ],
+   "yaw": -0.726,
+   "pitch": 0.021,
+   "mm": 46,
+   "hour": 16.21,
+   "time": 41.12,
+   "steps": 51,
+   "turn": 0.511,
+   "run": true
+  },
+  {
+   "id": "passing",
+   "base": "green",
+   "yaw": 2.62,
+   "pitch": 0.012,
+   "mm": 26,
+   "hour": 9.336,
+   "time": 97.66,
+   "steps": 51,
+   "turn": -0.476,
+   "f": 3.4,
+   "focus": 8
+  },
+  {
+   "id": "waiting",
+   "base": "green",
+   "yaw": 1.1,
+   "pitch": -0.04,
+   "mm": 45,
+   "hour": 8.35,
+   "time": 94.02,
+   "steps": 25,
+   "turn": 1.025
+  },
+  {
+   "id": "quay",
+   "base": "buoy",
+   "yaw": 1.88,
+   "pitch": 0.041,
+   "mm": 25,
+   "hour": 9.46,
+   "time": 41.4,
+   "steps": 17,
+   "turn": -0.14
+  },
+  {
+   "id": "market",
+   "pin": 29,
+   "yaw": 1.6,
+   "pitch": 0.07,
+   "mm": 35,
+   "hour": 9.45,
+   "time": 6.61,
+   "steps": 28,
+   "turn": 0.031
+  }
+ ]
+}

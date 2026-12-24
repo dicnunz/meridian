@@ -1,0 +1,563 @@
+{
+ "run": "film",
+ "batch": "O",
+ "width": 1040,
+ "passes": 1,
+ "defaults": {
+  "f": 5.6,
+  "profile": 4,
+  "ev": 0.235,
+  "wb": 5360,
+  "time": 53.82
+ },
+ "items": [
+  {
+   "id": "skyline",
+   "seat": {
+    "x": 10869.66,
+    "z": 331.5,
+    "yaw": 1.15,
+    "pitch": -0.57,
+    "tram": {
+     "from": 0,
+     "age": 144.72,
+     "x": -0.876,
+     "z": -4.41,
+     "seat": -1,
+     "outside": {
+      "yaw": 2.78,
+      "pitch": -0.124
+     }
+    }
+   },
+   "hour": 14.7,
+   "time": 246.13,
+   "mm": 42,
+   "focus": 28
+  },
+  {
+   "id": "cable",
+   "seat": {
+    "x": 10869.66,
+    "z": 331.5,
+    "yaw": 1.129,
+    "pitch": -0.226,
+    "tram": {
+     "from": 0,
+     "age": 152.43,
+     "x": -0.876,
+     "z": -4.41,
+     "seat": -1,
+     "outside": {
+      "yaw": 2.78,
+      "pitch": -0.124
+     }
+    }
+   },
+   "hour": 14.43,
+   "time": 253.84,
+   "mm": 39,
+   "focus": 28
+  },
+  {
+   "id": "crosstown",
+   "seat": {
+    "x": 10869.66,
+    "z": 331.5,
+    "yaw": 2.513,
+    "pitch": -0.566,
+    "tram": {
+     "from": 0,
+     "age": 127.41,
+     "x": -0.876,
+     "z": -4.41,
+     "seat": -1,
+     "outside": {
+      "yaw": 2.78,
+      "pitch": -0.124
+     }
+    }
+   },
+   "hour": 16.84,
+   "time": 228.82,
+   "mm": 32,
+   "focus": 28
+  },
+  {
+   "id": "stillair",
+   "seat": {
+    "x": 10869.66,
+    "z": 331.5,
+    "yaw": -1.822,
+    "pitch": -0.693,
+    "tram": {
+     "from": 0,
+     "age": 173.83,
+     "x": -0.876,
+     "z": -4.41,
+     "seat": -1,
+     "outside": {
+      "yaw": 2.78,
+      "pitch": -0.124
+     }
+    }
+   },
+   "hour": 11.6,
+   "time": 275.24,
+   "mm": 36,
+   "focus": 28
+  },
+  {
+   "id": "eagle",
+   "seat": {
+    "x": 10869.66,
+    "z": 331.5,
+    "yaw": 2.64,
+    "pitch": -0.361,
+    "tram": {
+     "from": 0,
+     "age": 81.93,
+     "x": -0.876,
+     "z": -4.41,
+     "seat": -1,
+     "outside": {
+      "yaw": 2.78,
+      "pitch": -0.124
+     }
+    }
+   },
+   "hour": 17.24,
+   "time": 183.34,
+   "mm": 38,
+   "focus": 28
+  },
+  {
+   "id": "people",
+   "seat": {
+    "x": 10869.66,
+    "z": 331.5,
+    "yaw": 2.94,
+    "pitch": 0.136,
+    "tram": {
+     "from": 0,
+     "age": 117.62,
+     "x": -0.876,
+     "z": -4.41,
+     "seat": -1,
+     "outside": {
+      "yaw": 2.78,
+      "pitch": -0.124
+     }
+    }
+   },
+   "hour": 8.26,
+   "time": 219.03,
+   "mm": 41,
+   "focus": 28
+  },
+  {
+   "id": "fourseats",
+   "seat": {
+    "x": 10869.66,
+    "z": 331.5,
+    "yaw": 2.46,
+    "pitch": -0.113,
+    "tram": {
+     "from": 0,
+     "age": 151.37,
+     "x": -1.439,
+     "z": -4.81,
+     "seat": -1,
+     "outside": false
+    }
+   },
+   "hour": 16.74,
+   "time": 252.78,
+   "mm": 23,
+   "focus": 5.72,
+   "f": 4
+  },
+  {
+   "id": "peaks",
+   "seat": {
+    "x": 10869.66,
+    "z": 331.5,
+    "yaw": 3.12,
+    "pitch": -0.11,
+    "tram": {
+     "from": 0,
+     "age": 137.59,
+     "x": -0.16,
+     "z": -4.17,
+     "seat": -1,
+     "outside": false
+    }
+   },
+   "hour": 14.538,
+   "time": 239,
+   "mm": 25,
+   "focus": 8
+  },
+  {
+   "id": "backbench",
+   "seat": {
+    "x": 10869.66,
+    "z": 331.5,
+    "yaw": 2.94,
+    "pitch": -0.143,
+    "tram": {
+     "from": 0,
+     "age": 159.77,
+     "x": -0.93,
+     "z": -3.69,
+     "seat": -1,
+     "outside": false
+    }
+   },
+   "hour": 17.31,
+   "time": 261.18,
+   "mm": 35,
+   "focus": 8,
+   "profile": 4
+  },
+  {
+   "id": "blue",
+   "seat": {
+    "x": 10869.66,
+    "z": 331.5,
+    "yaw": 0.345,
+    "pitch": -0.157,
+    "tram": {
+     "from": 0,
+     "age": 147.91,
+     "x": -0.417,
+     "z": 4.27,
+     "seat": -1,
+     "outside": false
+    }
+   },
+   "hour": 18.551,
+   "time": 249.32,
+   "mm": 28,
+   "focus": 8.31,
+   "profile": 7,
+   "ev": 0.59
+  },
+  {
+   "id": "hotair",
+   "seat": {
+    "x": -350,
+    "z": -25684,
+    "yaw": 0.752,
+    "pitch": -0.336,
+    "aerostat": {
+     "age": 132.515,
+     "auto": 0,
+     "line": 313,
+     "rate": 4,
+     "walk": 0,
+     "outside": true,
+     "wind": 0.15
+    }
+   },
+   "hour": 8.02,
+   "time": 132.515,
+   "mm": 43
+  },
+  {
+   "id": "envelope",
+   "seat": {
+    "x": -350,
+    "z": -25684,
+    "yaw": -1.638,
+    "pitch": -0.412,
+    "aerostat": {
+     "age": 132.515,
+     "auto": 0,
+     "line": 573,
+     "rate": 4,
+     "walk": 0,
+     "outside": true,
+     "wind": 0.15
+    }
+   },
+   "hour": 8.11,
+   "time": 132.515,
+   "mm": 38
+  },
+  {
+   "id": "balloon",
+   "seat": {
+    "x": -350,
+    "z": -25684,
+    "yaw": 0.12,
+    "pitch": -0.333,
+    "aerostat": {
+     "age": 132.515,
+     "auto": 0,
+     "line": 414,
+     "rate": 4,
+     "walk": 0,
+     "outside": true,
+     "wind": 0.15
+    }
+   },
+   "hour": 16.77,
+   "time": 132.515,
+   "mm": 46,
+   "ev": 0.26,
+   "wb": 5550
+  },
+  {
+   "id": "drift",
+   "seat": {
+    "x": -350,
+    "z": -25684,
+    "yaw": 1.27,
+    "pitch": -0.156,
+    "aerostat": {
+     "age": 132.515,
+     "auto": 0,
+     "line": 275,
+     "rate": 4,
+     "walk": 0,
+     "outside": true,
+     "wind": 0.15
+    }
+   },
+   "hour": 16.151,
+   "time": 132.515,
+   "mm": 31,
+   "profile": 0
+  },
+  {
+   "id": "flight",
+   "seat": {
+    "x": -350,
+    "z": -25684,
+    "yaw": 3.141,
+    "pitch": -0.58,
+    "aerostat": {
+     "age": 132.515,
+     "auto": 0,
+     "line": 663,
+     "rate": 4,
+     "walk": 0,
+     "outside": true,
+     "wind": 0.15
+    }
+   },
+   "hour": 8.74,
+   "time": 132.515,
+   "mm": 32,
+   "profile": 0
+  },
+  {
+   "id": "compass",
+   "pin": 11,
+   "mm": 21,
+   "hour": 16.34
+  },
+  {
+   "id": "signal",
+   "pin": 16,
+   "mm": 28,
+   "hour": 16.57
+  },
+  {
+   "id": "rise",
+   "pin": 33,
+   "mm": 18,
+   "hour": 15.63,
+   "profile": 0
+  },
+  {
+   "id": "hills",
+   "pin": 17,
+   "mm": 21,
+   "hour": 15.5
+  },
+  {
+   "id": "harbour",
+   "pin": 18,
+   "mm": 22,
+   "hour": 14.48
+  },
+  {
+   "id": "array",
+   "pin": 7,
+   "mm": 22,
+   "hour": 11.22
+  },
+  {
+   "id": "skywalk",
+   "pin": 10,
+   "mm": 20,
+   "hour": 16.94
+  },
+  {
+   "id": "saturn",
+   "pin": 8,
+   "mm": 34,
+   "hour": 21.14,
+   "ev": 0.488,
+   "profile": 7
+  },
+  {
+   "id": "rings",
+   "pin": 8,
+   "mm": 34,
+   "hour": 18.16,
+   "yaw": -0.481,
+   "pitch": 0.312,
+   "ev": 0.462
+  },
+  {
+   "id": "fire",
+   "pin": 8,
+   "mm": 26,
+   "hour": 16.2,
+   "yaw": -0.371,
+   "pitch": 0.228,
+   "ev": 0.18
+  },
+  {
+   "id": "launch",
+   "pin": 14,
+   "mm": 29,
+   "hour": 16.84,
+   "profile": 0,
+   "ev": 0.07
+  },
+  {
+   "id": "turn",
+   "pin": 14,
+   "mm": 42,
+   "hour": 18.87,
+   "profile": 7,
+   "ev": 0.62
+  },
+  {
+   "id": "torsion",
+   "seat": {
+    "x": 0,
+    "z": 49921,
+    "pod": {
+     "x": 119,
+     "y": 12,
+     "z": 63
+    }
+   },
+   "mm": 32,
+   "hour": 16.24,
+   "time": 71.66,
+   "profile": 0
+  },
+  {
+   "id": "orbit",
+   "seat": {
+    "x": 0,
+    "z": 49921,
+    "pod": {
+     "x": 57,
+     "y": 31,
+     "z": 92
+    }
+   },
+   "mm": 33,
+   "hour": 16.24,
+   "time": 71.66,
+   "profile": 0
+  },
+  {
+   "id": "silence",
+   "seat": {
+    "x": 0,
+    "z": 49921,
+    "pod": {
+     "x": -44,
+     "y": -63,
+     "z": -75
+    }
+   },
+   "mm": 28,
+   "hour": 16.24,
+   "time": 71.66,
+   "profile": 0
+  },
+  {
+   "id": "space",
+   "seat": {
+    "x": 0,
+    "z": 49921,
+    "pod": {
+     "x": 52,
+     "y": 24,
+     "z": 36
+    }
+   },
+   "mm": 18,
+   "hour": 16.24,
+   "time": 71.66,
+   "profile": 0
+  },
+  {
+   "id": "pursuit",
+   "seat": {
+    "x": 0,
+    "z": 49921,
+    "pod": {
+     "x": -13,
+     "y": -24,
+     "z": 72
+    }
+   },
+   "mm": 23,
+   "hour": 16.24,
+   "time": 71.66,
+   "profile": 0,
+   "ev": 0.418
+  },
+  {
+   "id": "starlight",
+   "seat": {
+    "x": 0,
+    "z": 49921,
+    "pod": {
+     "x": 62,
+     "y": -25,
+     "z": -104
+    }
+   },
+   "mm": 38,
+   "hour": 16.24,
+   "time": 71.66,
+   "profile": 0,
+   "ev": 0.58
+  },
+  {
+   "id": "axis",
+   "base": "flight",
+   "pitch": -0.42,
+   "yaw": -0.03,
+   "mm": 18,
+   "hour": 13.16
+  },
+  {
+   "id": "pole",
+   "base": "flight",
+   "pitch": -0.93,
+   "yaw": 0.64,
+   "mm": 20,
+   "hour": 17.3
+  },
+  {
+   "id": "opposite",
+   "base": "flight",
+   "pitch": 1.28,
+   "yaw": 3.06,
+   "mm": 22.7,
+   "hour": 14.83
+  }
+ ]
+}

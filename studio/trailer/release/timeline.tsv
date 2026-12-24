@@ -1,0 +1,19 @@
+Frame	Start s	End s	Frame count	Shot	Source	Source frame	Grade
+0	0.000	2.167	65	works	HALL	0	iron
+65	2.167	3.500	40	shaft	HALL	155	iron
+105	3.500	6.033	76	stop	HALL	291	brass
+181	6.033	8.000	59	watch	HALL	611	brass
+240	8.000	10.833	85	letter	letter	0	paper
+325	10.833	12.867	61	door	HALL	703	door
+386	12.867	19.433	197	pass	pass	0	pass
+583	19.433	21.467	61	quay	BOAT	1	day
+644	21.467	23.000	46	lever	BOAT	128	brass
+690	23.000	25.533	76	hull	BOAT	205	lake
+766	25.533	28.467	88	grove	grove	1	wood
+854	28.467	31.967	105	wake	BOAT	346	lake
+959	31.967	32.700	22	coupe	car	0	claret
+981	32.700	34.300	48	entry22	AUTO	14	claret
+1029	34.300	36.900	78	gate	AUTO	111	drive
+1107	36.900	39.033	64	flight	AUTO	271	drive
+1171	39.033	41.900	86	home	home	0	ridge
+1257	41.900	48.000	183	title	TITLE	0	title

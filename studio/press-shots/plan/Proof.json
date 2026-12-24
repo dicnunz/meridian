@@ -1,0 +1,18 @@
+{
+ "run": "film",
+ "batch": "Proof",
+ "width": 3840,
+ "passes": 1,
+ "lossless": true,
+ "items": [
+  {
+   "id": "intake",
+   "use": "A/intake",
+   "profile": 0,
+   "f": 4,
+   "focus": 12,
+   "wb": 5520,
+   "ev": 0.03
+  }
+ ]
+}

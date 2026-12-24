@@ -1,0 +1,71 @@
+{
+ "run": "film",
+ "batch": "PressB",
+ "width": 3840,
+ "passes": 1,
+ "lossless": true,
+ "samples": 4,
+ "items": [
+  {
+   "use": "F/harvestlight",
+   "ev": 0.338,
+   "f": 5.6,
+   "focus": 47.21
+  },
+  {
+   "use": "F/family",
+   "shift": [
+    0,
+    0.131,
+    -0.127
+   ],
+   "tilt": -0.021,
+   "mm": 41.15,
+   "ev": 0.194
+  },
+  {
+   "use": "D/taillights",
+   "tiltDrive": -0.035,
+   "look": 0.015,
+   "mm": 35.325,
+   "hour": 19.065,
+   "focus": 9.59,
+   "f": 3.4,
+   "ev": 0.8
+  },
+  {
+   "use": "A/court",
+   "profile": 4,
+   "ev": 0.098,
+   "wb": 5450,
+   "f": 5.6,
+   "focus": 16.7
+  },
+  {
+   "use": "A/green",
+   "ev": 0.152,
+   "profile": 0,
+   "mm": 21.3,
+   "focus": 10,
+   "f": 5.6,
+   "pan": -0.023,
+   "tilt": 0.026
+  },
+  {
+   "use": "A/dawn",
+   "profile": 0,
+   "ev": 0.098,
+   "tilt": -0.026,
+   "wb": 5570
+  },
+  {
+   "use": "A/buoy",
+   "ev": 0.056,
+   "profile": 4,
+   "wb": 5350,
+   "tilt": 0.052,
+   "focus": 16.2,
+   "f": 5.6
+  }
+ ]
+}

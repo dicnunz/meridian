@@ -1,0 +1,227 @@
+{
+ "run": "film",
+ "batch": "Q",
+ "width": 1040,
+ "passes": 1,
+ "defaults": {
+  "focus": 9.65,
+  "f": 3.25
+ },
+ "items": [
+  {
+   "id": "tail",
+   "use": "D/taillights",
+   "mm": 34,
+   "time": 462.18,
+   "hour": 19.055,
+   "tiltDrive": -0.021,
+   "look": 0.003
+  },
+  {
+   "id": "lantern",
+   "use": "D/taillights",
+   "mm": 35,
+   "time": 461.073,
+   "hour": 19.07,
+   "tiltDrive": -0.031,
+   "look": 0.018
+  },
+  {
+   "id": "halogen",
+   "use": "D/taillights",
+   "mm": 36,
+   "time": 466.039,
+   "hour": 18.896,
+   "tiltDrive": -0.007,
+   "look": 0.077,
+   "ev": 0.649
+  },
+  {
+   "id": "drenched",
+   "use": "D/taillights",
+   "mm": 39,
+   "time": 460.023,
+   "hour": 19.013,
+   "tiltDrive": -0.03,
+   "look": 0.053,
+   "profile": 4
+  },
+  {
+   "id": "stop",
+   "use": "D/taillights",
+   "mm": 36,
+   "time": 458.318,
+   "hour": 18.96,
+   "tiltDrive": -0.044,
+   "look": 0.024,
+   "profile": 0,
+   "ev": 0.41
+  },
+  {
+   "id": "blue",
+   "use": "D/taillights",
+   "mm": 37,
+   "time": 453.16,
+   "hour": 18.87,
+   "tiltDrive": 0.005,
+   "look": 0.087,
+   "ev": 0.52
+  },
+  {
+   "id": "garnet",
+   "use": "D/taillights",
+   "mm": 33,
+   "time": 415.902,
+   "hour": 19.017,
+   "tiltDrive": -0.03,
+   "look": -0.019,
+   "wb": 5780,
+   "ev": 0.83
+  },
+  {
+   "id": "iris",
+   "use": "D/taillights",
+   "mm": 30,
+   "time": 447.19,
+   "hour": 18.877,
+   "tiltDrive": 0.008,
+   "look": -0.01,
+   "profile": 0,
+   "ev": 0.57
+  },
+  {
+   "id": "arriving",
+   "use": "D/taillights",
+   "mm": 31,
+   "time": 466.816,
+   "hour": 18.944,
+   "tiltDrive": -0.027,
+   "look": 0.028,
+   "wb": 5810
+  },
+  {
+   "id": "stopline",
+   "use": "D/taillights",
+   "mm": 32,
+   "time": 464.27,
+   "hour": 18.666,
+   "tiltDrive": 0.015,
+   "look": 0.048,
+   "profile": 4,
+   "ev": 0.61
+  },
+  {
+   "id": "puddle",
+   "use": "D/taillights",
+   "mm": 47,
+   "time": 458.321,
+   "hour": 19.14,
+   "tiltDrive": 0.076,
+   "look": -0.292,
+   "ev": 0.8
+  },
+  {
+   "id": "lanes",
+   "use": "D/taillights",
+   "mm": 48,
+   "time": 463.67,
+   "hour": 19.115,
+   "tiltDrive": 0.057,
+   "look": -0.487,
+   "ev": 0.73
+  },
+  {
+   "id": "drizzle",
+   "use": "D/taillights",
+   "mm": 44,
+   "time": 460.08,
+   "hour": 18.937,
+   "tiltDrive": 0.027,
+   "look": 0.477,
+   "wb": 4960,
+   "profile": 4
+  },
+  {
+   "id": "glowing",
+   "use": "D/taillights",
+   "mm": 42,
+   "time": 457.29,
+   "hour": 19.008,
+   "tiltDrive": 0.047,
+   "look": -2.617,
+   "ev": 0.853
+  },
+  {
+   "id": "coupe",
+   "use": "D/taillights",
+   "mm": 50,
+   "time": 457.02,
+   "hour": 18.852,
+   "tiltDrive": 0.061,
+   "look": 2.57,
+   "ev": 0.818
+  },
+  {
+   "id": "solstice",
+   "use": "D/taillights",
+   "mm": 55,
+   "time": 458.14,
+   "hour": 19.031,
+   "tiltDrive": 0.056,
+   "look": -1.651,
+   "ev": 0.91
+  },
+  {
+   "id": "tyre",
+   "use": "D/taillights",
+   "mm": 61,
+   "time": 419.718,
+   "hour": 18.98,
+   "tiltDrive": 0.073,
+   "look": 0.792,
+   "profile": 4
+  },
+  {
+   "id": "bianco",
+   "use": "D/taillights",
+   "mm": 45,
+   "time": 458.71,
+   "hour": 18.918,
+   "tiltDrive": 0.014,
+   "look": -0.531,
+   "ev": 0.65,
+   "paint": 6,
+   "profile": 0
+  },
+  {
+   "id": "clear",
+   "use": "D/taillights",
+   "mm": 39,
+   "time": 621.411,
+   "hour": 18.78,
+   "tiltDrive": 0.043,
+   "look": 0.612,
+   "weather": 0,
+   "profile": 4,
+   "ev": 0.61,
+   "settings": {
+    "front": true
+   }
+  },
+  {
+   "id": "after",
+   "use": "D/taillights",
+   "mm": 36,
+   "time": 583.621,
+   "hour": 18.704,
+   "tiltDrive": 0.017,
+   "look": 0.061,
+   "weather": 0,
+   "profile": 4,
+   "ev": 0.44,
+   "settings": {
+    "front": true
+   }
+  }
+ ]
+}

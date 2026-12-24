@@ -1,0 +1,32 @@
+{
+ "run": "film",
+ "batch": "Optics",
+ "width": 1280,
+ "passes": 1,
+ "lossless": true,
+ "items": [
+  {
+   "id": "rimcenter",
+   "use": "A/intake",
+   "profile": 0,
+   "f": 8,
+   "focus": 11
+  },
+  {
+   "id": "rimright",
+   "use": "A/intake",
+   "pan": 0.00045,
+   "profile": 0,
+   "f": 8,
+   "focus": 11
+  },
+  {
+   "id": "rimstill",
+   "use": "A/intake",
+   "profile": 0,
+   "f": 8,
+   "focus": 11,
+   "samples": 4
+  }
+ ]
+}
