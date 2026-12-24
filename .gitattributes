@@ -1,6 +1,8 @@
+waterworks/Meridian-Departure.mp4 filter=lfs diff=lfs merge=lfs -text
 waterworks/Meridian-Last-Boat-Home-Streaming.mp4 filter=lfs diff=lfs merge=lfs -text
 waterworks/Meridian-Last-Boat-Home.mp4 filter=lfs diff=lfs merge=lfs -text
 waterworks/Meridian-Launch.mp4 filter=lfs diff=lfs merge=lfs -text
+waterworks/Meridian-Screenshots-4K.zip filter=lfs diff=lfs merge=lfs -text
 waterworks/Meridian-Waterworks-Compact.mp4 filter=lfs diff=lfs merge=lfs -text
 waterworks/Meridian-Waterworks-Stills.zip filter=lfs diff=lfs merge=lfs -text
 waterworks/Meridian-Waterworks.html filter=lfs diff=lfs merge=lfs -text
