@@ -15,8 +15,10 @@ glass-quarter/gameplay/Meridian-The-Other-Side.mp4 filter=lfs diff=lfs merge=lfs
 glass-quarter/gameplay/Meridian-in-a-Minute.mp4 filter=lfs diff=lfs merge=lfs -text
 haven-ridge/Meridian-Full-1080p.mp4 filter=lfs diff=lfs merge=lfs -text
 haven-ridge/Meridian-X-1080p.mp4 filter=lfs diff=lfs merge=lfs -text
+haven-ridge/Meridian-X-Short-1080p.mp4 filter=lfs diff=lfs merge=lfs -text
 haven-ridge/Meridian-offline.zip filter=lfs diff=lfs merge=lfs -text
 haven-ridge/Meridian-tour.mp4 filter=lfs diff=lfs merge=lfs -text
+haven-ridge/Meridian.html filter=lfs diff=lfs merge=lfs -text
 waterworks/Meridian-Departure.mp4 filter=lfs diff=lfs merge=lfs -text
 waterworks/Meridian-Last-Boat-Home-Streaming.mp4 filter=lfs diff=lfs merge=lfs -text
 waterworks/Meridian-Last-Boat-Home.mp4 filter=lfs diff=lfs merge=lfs -text
