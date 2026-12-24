@@ -233,6 +233,22 @@
       "frames": 3600
     },
     {
+      "path": "glass-quarter/production/Meridian-The-Hours-Between-Edit.zip",
+      "url": "https://github.com/dicnunz/meridian/raw/refs/heads/media/glass-quarter/production/Meridian-The-Hours-Between-Edit.zip",
+      "storage": "git-lfs",
+      "bytes": 570380749,
+      "sha256": "7c34eae2fb18e4183ef0f8ac30417db0b10b21b5c15aee7f3e4be912bbe7e276",
+      "entries": 38
+    },
+    {
+      "path": "glass-quarter/production/Meridian-in-a-Minute-Edit.zip",
+      "url": "https://github.com/dicnunz/meridian/raw/refs/heads/media/glass-quarter/production/Meridian-in-a-Minute-Edit.zip",
+      "storage": "git-lfs",
+      "bytes": 113813505,
+      "sha256": "81489d92f81e37d6f11bb7685899c754a92e7cc7a93848e788330fc4ff9da8a9",
+      "entries": 39
+    },
+    {
       "path": "haven-ridge/Meridian-360.html",
       "url": "https://github.com/dicnunz/meridian/raw/refs/heads/media/haven-ridge/Meridian-360.html",
       "storage": "git",
@@ -399,6 +415,14 @@
       "storage": "git-lfs",
       "bytes": 69770065,
       "sha256": "8c03d823ab2e845e7474b1d1e82907a9cda94833cdb64b6b56fd8e43074d49bd"
+    },
+    {
+      "path": "haven-ridge/production/Meridian-An-Acre-of-Sky-Shots.zip",
+      "url": "https://github.com/dicnunz/meridian/raw/refs/heads/media/haven-ridge/production/Meridian-An-Acre-of-Sky-Shots.zip",
+      "storage": "git-lfs",
+      "bytes": 749896087,
+      "sha256": "b182f2f007474feb90a942dcddd55c149e2f64677faabad71d0a9d491e1aca9f",
+      "entries": 32
     },
     {
       "path": "haven-ridge/stills/Meridian-360-view.jpg",

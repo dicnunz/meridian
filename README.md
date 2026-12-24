@@ -2,7 +2,7 @@
 
 [**Waterworks for desktop**](https://github.com/dicnunz/meridian/raw/refs/heads/media/waterworks/Meridian-Waterworks-offline.zip) · [Last Boat Home](https://github.com/dicnunz/meridian/raw/refs/heads/media/waterworks/Meridian-Last-Boat-Home.mp4) · [4K gallery](https://github.com/dicnunz/meridian/raw/refs/heads/media/waterworks/Meridian-Screenshots-4K.zip) · [Browse every file](https://github.com/dicnunz/meridian/blob/main/docs/Downloads.md)
 
-This branch holds 137 files totaling 4.70 GB across three editions. Choose a download below or browse the [full index](https://github.com/dicnunz/meridian/blob/main/docs/Downloads.md). The [game source](https://github.com/dicnunz/meridian) and [production tools](https://github.com/dicnunz/meridian/tree/main/studio) live on `main`.
+This branch holds 140 files totaling 6.14 GB across three editions. Choose a download below or browse the [full index](https://github.com/dicnunz/meridian/blob/main/docs/Downloads.md). The [game source](https://github.com/dicnunz/meridian) and [production tools](https://github.com/dicnunz/meridian/tree/main/studio) live on `main`.
 
 | Edition | Game | Film | Files |
 | --- | --- | --- | --- |
