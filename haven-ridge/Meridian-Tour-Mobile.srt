@@ -1,0 +1,125 @@
+1
+00:00:00,333 --> 00:00:05,870
+Haven Ridge
+[Piano and strings. Birds sing above the fields.]
+
+2
+00:00:07,333 --> 00:00:12,870
+West pasture
+[A cow lows in the distance.]
+
+3
+00:00:14,333 --> 00:00:19,870
+Marigold Downs
+[Dry stalks brush against each other.]
+
+4
+00:00:21,333 --> 00:00:26,870
+The homestead
+[The wind pump turns with a creak.]
+
+5
+00:00:28,333 --> 00:00:33,870
+Lake descent
+[Wind gathers over the water.]
+
+6
+00:00:35,333 --> 00:00:40,870
+Juniper Falls
+[A boat motor hums under the roar of the falls.]
+
+7
+00:00:42,333 --> 00:00:47,870
+Behind the falls
+[Footsteps echo behind the falling water.]
+
+8
+00:00:49,333 --> 00:00:54,870
+Verdant Reach
+[A bicycle chain ticks. Birds call.]
+
+9
+00:00:56,333 --> 00:01:01,870
+Glasswater
+[Tyres thump over the bridge joints.]
+
+10
+00:01:03,333 --> 00:01:08,870
+Port Aurora
+[The music opens out over the city.]
+
+11
+00:01:10,333 --> 00:01:15,870
+Orbit café
+[A hiss of steam. Cups clink amid quiet chatter.]
+
+12
+00:01:17,333 --> 00:01:22,870
+Larkspur Field
+[Voices carry from the stands.]
+
+13
+00:01:24,333 --> 00:01:29,870
+Solstice
+[Strings rise over the wind.]
+
+14
+00:01:31,333 --> 00:01:36,870
+Port Aurora at night
+[Rain patters on wet streets. Engines pass.]
+
+15
+00:01:38,333 --> 00:01:43,870
+Night drive
+[Wipers sweep across the glass.]
+
+16
+00:01:45,333 --> 00:01:50,870
+South transit
+[The downpour fades away.]
+
+17
+00:01:52,333 --> 00:01:57,870
+Kestrel Heights
+[Wind across the snow.]
+
+18
+00:01:59,333 --> 00:02:04,870
+Crown Express
+[A high whine rushes past.]
+
+19
+00:02:06,333 --> 00:02:11,870
+Observation car
+[The sound softens to a steady rumble.]
+
+20
+00:02:13,333 --> 00:02:18,870
+Helios Walk
+[A low hum and a series of passing pulses.]
+
+21
+00:02:20,333 --> 00:02:25,870
+Axial daylight
+[A sustained note above the clouds.]
+
+22
+00:02:27,333 --> 00:02:32,870
+Cassini Hall
+[Clockwork ticks under the music.]
+
+23
+00:02:34,333 --> 00:02:39,870
+North Aperture
+[The mechanical sounds recede.]
+
+24
+00:02:41,333 --> 00:02:46,870
+Meridian orbit
+[Music alone.]
+
+25
+00:02:48,333 --> 00:02:53,870
+The long dusk
+[Birdsong returns. The last chord fades.]
+
