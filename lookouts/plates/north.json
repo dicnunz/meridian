@@ -1,0 +1,207 @@
+{
+  "html": "8c03d823ab2e845e7474b1d1e82907a9cda94833cdb64b6b56fd8e43074d49bd",
+  "width": 1792,
+  "margin": 1.0234375,
+  "configuration": "{\"slug\":\"north\",\"name\":\"North Aperture\",\"type\":\"End wall\",\"pin\":8,\"hour\":21.47,\"time\":30.45,\"weather\":1,\"yaw\":-0.265,\"pitch\":0.38,\"angle\":85,\"detail\":\"Saturn hangs beyond the round end wall. Turn around to look down the length of the station at night.\"}",
+  "mode": "fly",
+  "yaw": -0.265,
+  "pitch": 0.38,
+  "images": [
+    {
+      "label": "thumb",
+      "bytes": 15918,
+      "sha256": "9eee85ce68898a3c7b5db3873025862900b19691a5e4fac41157580fdb5b23f0",
+      "yaw": -0.265,
+      "pitch": 0.38,
+      "roll": 0,
+      "mode": "fly",
+      "time": 30.45,
+      "eye": [
+        9.565111198658997,
+        9853,
+        -43750
+      ],
+      "forward": [
+        -0.24322587506018858,
+        0.3709204694129826,
+        -0.8962472756285835
+      ],
+      "width": 384,
+      "height": 256,
+      "fov": 62.84046861044905,
+      "aspect": 1.5,
+      "mean": 37.21630859375,
+      "spread": 18.934403918644474,
+      "gl": 0,
+      "lost": false
+    },
+    {
+      "label": "0",
+      "bytes": 680856,
+      "sha256": "8fbe2203ba9a59147b9f84dad6f79c4a64cb4aa198e19fd485ebd1548b68895d",
+      "yaw": 0,
+      "pitch": 0,
+      "roll": 0,
+      "mode": "fly",
+      "time": 30.45,
+      "eye": [
+        9.565111198658997,
+        9853,
+        -43750
+      ],
+      "forward": [
+        0,
+        0,
+        -1
+      ],
+      "width": 1792,
+      "height": 1792,
+      "fov": 91.32725600002651,
+      "aspect": 1,
+      "mean": 38.68035888671875,
+      "spread": 17.688545183427642,
+      "gl": 0,
+      "lost": false
+    },
+    {
+      "label": "1",
+      "bytes": 437774,
+      "sha256": "046b267341a2bd6478ab036264d1c125c635f6b6d06a105d7ed93535ec3ec261",
+      "yaw": 1.5707963267948966,
+      "pitch": 0,
+      "roll": 0,
+      "mode": "fly",
+      "time": 30.45,
+      "eye": [
+        9.565111198658997,
+        9853,
+        -43750
+      ],
+      "forward": [
+        1,
+        0,
+        -2.220446049250313e-16
+      ],
+      "width": 1792,
+      "height": 1792,
+      "fov": 91.32725600002651,
+      "aspect": 1,
+      "mean": 33.3863525390625,
+      "spread": 10.584554765631557,
+      "gl": 0,
+      "lost": false
+    },
+    {
+      "label": "2",
+      "bytes": 420716,
+      "sha256": "2ec1d3370da10efed04dd328be4b8bed797507eee23fff8d52399bc8e469a922",
+      "yaw": 3.141592653589793,
+      "pitch": 0,
+      "roll": 0,
+      "mode": "fly",
+      "time": 30.45,
+      "eye": [
+        9.565111198658997,
+        9853,
+        -43750
+      ],
+      "forward": [
+        1.2246467991473532e-16,
+        0,
+        1
+      ],
+      "width": 1792,
+      "height": 1792,
+      "fov": 91.32725600002651,
+      "aspect": 1,
+      "mean": 29.42462158203125,
+      "spread": 9.000492193212608,
+      "gl": 0,
+      "lost": false
+    },
+    {
+      "label": "3",
+      "bytes": 420258,
+      "sha256": "b7ce2ab5823029761c46a8a099dac9eb282092ff9aa7bec8de32551e85d690d4",
+      "yaw": -1.5707963267948966,
+      "pitch": 0,
+      "roll": 0,
+      "mode": "fly",
+      "time": 30.45,
+      "eye": [
+        9.565111198658997,
+        9853,
+        -43750
+      ],
+      "forward": [
+        -1,
+        0,
+        -2.220446049250313e-16
+      ],
+      "width": 1792,
+      "height": 1792,
+      "fov": 91.32725600002651,
+      "aspect": 1,
+      "mean": 30.14935302734375,
+      "spread": 10.36744148597982,
+      "gl": 0,
+      "lost": false
+    },
+    {
+      "label": "4",
+      "bytes": 483330,
+      "sha256": "2d438ac5e1f50575876e206e1beb38a2f5ef3d618dc80c09dc8b6f94e8ce7bc5",
+      "yaw": 0,
+      "pitch": 1.5707963267948966,
+      "roll": 0,
+      "mode": "fly",
+      "time": 30.45,
+      "eye": [
+        9.565111198658997,
+        9853,
+        -43750
+      ],
+      "forward": [
+        0,
+        1,
+        -2.220446049250313e-16
+      ],
+      "width": 1792,
+      "height": 1792,
+      "fov": 91.32725600002651,
+      "aspect": 1,
+      "mean": 31.05950927734375,
+      "spread": 10.099760958283355,
+      "gl": 0,
+      "lost": false
+    },
+    {
+      "label": "5",
+      "bytes": 433286,
+      "sha256": "9c9032b4d860bca2f25840553e16840e606a964af1ae07ea057a2d0323930abc",
+      "yaw": 0,
+      "pitch": -1.5707963267948966,
+      "roll": 0,
+      "mode": "fly",
+      "time": 30.45,
+      "eye": [
+        9.565111198658997,
+        9853,
+        -43750
+      ],
+      "forward": [
+        0,
+        -1,
+        -2.220446049250313e-16
+      ],
+      "width": 1792,
+      "height": 1792,
+      "fov": 91.32725600002651,
+      "aspect": 1,
+      "mean": 29.359375,
+      "spread": 10.157870964394895,
+      "gl": 0,
+      "lost": false
+    }
+  ]
+}

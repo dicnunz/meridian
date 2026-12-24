@@ -1,0 +1,28 @@
+MERIDIAN
+Eight views of a rotating world
+
+These JPEGs show the full sky and ground from fixed positions in the
+game. Extract the files and open one in a 360 photo viewer. The pictures
+cover a complete sphere. Look straight up at Haven Ridge to see the
+light along the axis and the distant landscape overhead.
+
+Each picture is a 6144 by 3072 pixel equirectangular panorama with GPano
+metadata. In a headset photo player, select 360 degrees, 2:1 and mono if
+it asks. Turn your head to look around. Each position has a single view
+for both eyes. Some apps limit the resolution or ignore the opening angle.
+
+A normal picture viewer shows a flattened, stretched rectangle. You can
+also use the standalone Meridian 360 degree gallery in a browser. That
+version includes directional sound. These JPEGs are silent.
+
+01  Haven Ridge       Look beyond the wind pump and up across the valley.
+02  Haven Air Dock    Find the floatplane tied to the landing.
+03  Alder Trail       Look through the trees for the rest of the herd.
+04  Zenith Tram       Look through the window in the cabin floor.
+05  Glasswater        Follow the bridge cables to the tops of the towers.
+06  Port Aurora       See the shop lights reflected in the wet street.
+07  Above Haven       Look down at the lake from almost nine kilometres up.
+08  North Aperture    Face Saturn, then turn towards the length of the habitat.
+
+For a continuous journey, open the main Meridian game. Press F to fly,
+E to climb and Q to descend. The map is on M.

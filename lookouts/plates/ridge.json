@@ -1,0 +1,207 @@
+{
+  "html": "8c03d823ab2e845e7474b1d1e82907a9cda94833cdb64b6b56fd8e43074d49bd",
+  "width": 1792,
+  "margin": 1.0234375,
+  "configuration": "{\"slug\":\"ridge\",\"name\":\"Haven Ridge\",\"type\":\"Farmstead\",\"pin\":1,\"hour\":16.54,\"time\":100,\"yaw\":-0.12,\"pitch\":0.115,\"angle\":98,\"detail\":\"A farm road descends past wheat fields and a wind pump. Whole valleys rise overhead on the far side of the cylinder.\"}",
+  "mode": "walk",
+  "yaw": -0.12,
+  "pitch": 0.115,
+  "images": [
+    {
+      "label": "thumb",
+      "bytes": 29252,
+      "sha256": "f8087d01dae8fe9500ca36b3003c2814b85437e0dc4b1d5875b13c3cecb75b03",
+      "yaw": -0.12,
+      "pitch": 0.115,
+      "roll": 0,
+      "mode": "walk",
+      "time": 100,
+      "eye": [
+        6.099999999998545,
+        143.050259299672,
+        -25180
+      ],
+      "forward": [
+        -0.11892148233955474,
+        0.11474668839366382,
+        -0.9862509206793423
+      ],
+      "width": 384,
+      "height": 256,
+      "fov": 74.97008257334521,
+      "aspect": 1.5,
+      "mean": 122.74456787109375,
+      "spread": 67.4469471806764,
+      "gl": 0,
+      "lost": false
+    },
+    {
+      "label": "0",
+      "bytes": 877100,
+      "sha256": "900f98adf90b1c920e849e54cd3ae74cf1baa46473dfc7e4d99ee471a594cd9b",
+      "yaw": 0,
+      "pitch": 0,
+      "roll": 0,
+      "mode": "walk",
+      "time": 100,
+      "eye": [
+        6.099999999998545,
+        143.050259299672,
+        -25180
+      ],
+      "forward": [
+        0,
+        0,
+        -1
+      ],
+      "width": 1792,
+      "height": 1792,
+      "fov": 91.32725600002651,
+      "aspect": 1,
+      "mean": 116.04144287109375,
+      "spread": 69.54909493194496,
+      "gl": 0,
+      "lost": false
+    },
+    {
+      "label": "1",
+      "bytes": 1100328,
+      "sha256": "549be1dba3ee55bb21b354bc70bfe85cfe628fa76a5b21689141ca8c57d3edf1",
+      "yaw": 1.5707963267948966,
+      "pitch": 0,
+      "roll": 0,
+      "mode": "walk",
+      "time": 100,
+      "eye": [
+        6.099999999998545,
+        143.050259299672,
+        -25180
+      ],
+      "forward": [
+        1,
+        0,
+        -2.220446049250313e-16
+      ],
+      "width": 1792,
+      "height": 1792,
+      "fov": 91.32725600002651,
+      "aspect": 1,
+      "mean": 101.9342041015625,
+      "spread": 61.25284943947046,
+      "gl": 0,
+      "lost": false
+    },
+    {
+      "label": "2",
+      "bytes": 849942,
+      "sha256": "896891f499d7e64c945bad98a479ec714e39ace32a040f3d6412b79bd684e220",
+      "yaw": 3.141592653589793,
+      "pitch": 0,
+      "roll": 0,
+      "mode": "walk",
+      "time": 100,
+      "eye": [
+        6.099999999998545,
+        143.050259299672,
+        -25180
+      ],
+      "forward": [
+        1.2246467991473532e-16,
+        0,
+        1
+      ],
+      "width": 1792,
+      "height": 1792,
+      "fov": 91.32725600002651,
+      "aspect": 1,
+      "mean": 116.78240966796875,
+      "spread": 58.91147297409631,
+      "gl": 0,
+      "lost": false
+    },
+    {
+      "label": "3",
+      "bytes": 847410,
+      "sha256": "0d764f796c2430b798224bea986d8d91aa090a7f60e8e9e226c47bc19f7d44ec",
+      "yaw": -1.5707963267948966,
+      "pitch": 0,
+      "roll": 0,
+      "mode": "walk",
+      "time": 100,
+      "eye": [
+        6.099999999998545,
+        143.050259299672,
+        -25180
+      ],
+      "forward": [
+        -1,
+        0,
+        -2.220446049250313e-16
+      ],
+      "width": 1792,
+      "height": 1792,
+      "fov": 91.32725600002651,
+      "aspect": 1,
+      "mean": 102.8533935546875,
+      "spread": 53.16897958485864,
+      "gl": 0,
+      "lost": false
+    },
+    {
+      "label": "4",
+      "bytes": 372378,
+      "sha256": "a4e96eba0fb06aed67543f9c679676b3123b009c362f13083c6c47866f648bba",
+      "yaw": 0,
+      "pitch": 1.5707963267948966,
+      "roll": 0,
+      "mode": "walk",
+      "time": 100,
+      "eye": [
+        6.099999999998545,
+        143.050259299672,
+        -25180
+      ],
+      "forward": [
+        0,
+        1,
+        -2.220446049250313e-16
+      ],
+      "width": 1792,
+      "height": 1792,
+      "fov": 91.32725600002651,
+      "aspect": 1,
+      "mean": 156.69818115234375,
+      "spread": 20.125109568495315,
+      "gl": 0,
+      "lost": false
+    },
+    {
+      "label": "5",
+      "bytes": 835698,
+      "sha256": "2cacd9e93736033234ba7dff79fe52e13447e8f95fc0c88cbb83e1e253587fd8",
+      "yaw": 0,
+      "pitch": -1.5707963267948966,
+      "roll": 0,
+      "mode": "walk",
+      "time": 100,
+      "eye": [
+        6.099999999998545,
+        143.050259299672,
+        -25180
+      ],
+      "forward": [
+        0,
+        -1,
+        -2.220446049250313e-16
+      ],
+      "width": 1792,
+      "height": 1792,
+      "fov": 91.32725600002651,
+      "aspect": 1,
+      "mean": 68.151611328125,
+      "spread": 28.02735861003628,
+      "gl": 0,
+      "lost": false
+    }
+  ]
+}

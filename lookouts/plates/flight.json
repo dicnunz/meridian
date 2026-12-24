@@ -1,0 +1,207 @@
+{
+  "html": "8c03d823ab2e845e7474b1d1e82907a9cda94833cdb64b6b56fd8e43074d49bd",
+  "width": 1792,
+  "margin": 1.0234375,
+  "configuration": "{\"slug\":\"flight\",\"name\":\"Above Haven\",\"type\":\"Free flight\",\"pin\":1,\"hour\":13.43,\"time\":22.4,\"yaw\":0.417,\"pitch\":-0.228,\"angle\":99,\"at\":[24,-25180,8845],\"detail\":\"Almost nine kilometres above the farm, a belt of cloud traces the curve of the habitat. Look down for the blue lake.\"}",
+  "mode": "fly",
+  "yaw": 0.417,
+  "pitch": -0.228,
+  "images": [
+    {
+      "label": "thumb",
+      "bytes": 22986,
+      "sha256": "d8f5cc2b6787b41e4ce3bddc406235ea145966df07614ea6c3ac438875cded17",
+      "yaw": 0.417,
+      "pitch": -0.228,
+      "roll": 0,
+      "mode": "fly",
+      "time": 22.4,
+      "eye": [
+        24,
+        8987.796399293793,
+        -25180
+      ],
+      "forward": [
+        0.3945376174948259,
+        -0.22602973608850413,
+        -0.8906461849608225
+      ],
+      "width": 384,
+      "height": 256,
+      "fov": 75.94880261446532,
+      "aspect": 1.5,
+      "mean": 171.60919189453125,
+      "spread": 39.246206233432076,
+      "gl": 0,
+      "lost": false
+    },
+    {
+      "label": "0",
+      "bytes": 638822,
+      "sha256": "806a75569d88d1bdb37a2e06326ae219ed8ca37619fceb800a2bbc2722982f21",
+      "yaw": 0,
+      "pitch": 0,
+      "roll": 0,
+      "mode": "fly",
+      "time": 22.4,
+      "eye": [
+        24,
+        8987.796399293793,
+        -25180
+      ],
+      "forward": [
+        0,
+        0,
+        -1
+      ],
+      "width": 1792,
+      "height": 1792,
+      "fov": 91.32725600002651,
+      "aspect": 1,
+      "mean": 162.0084228515625,
+      "spread": 42.138762963507055,
+      "gl": 0,
+      "lost": false
+    },
+    {
+      "label": "1",
+      "bytes": 541778,
+      "sha256": "d64a128a2db589ac33f24662a31d20953b8df0fa5eb2498fc1bcdd19a1062f4a",
+      "yaw": 1.5707963267948966,
+      "pitch": 0,
+      "roll": 0,
+      "mode": "fly",
+      "time": 22.4,
+      "eye": [
+        24,
+        8987.796399293793,
+        -25180
+      ],
+      "forward": [
+        1,
+        0,
+        -2.220446049250313e-16
+      ],
+      "width": 1792,
+      "height": 1792,
+      "fov": 91.32725600002651,
+      "aspect": 1,
+      "mean": 143.809326171875,
+      "spread": 35.14031482167823,
+      "gl": 0,
+      "lost": false
+    },
+    {
+      "label": "2",
+      "bytes": 702244,
+      "sha256": "183d7bb383e8577f0a627be98cc614509054d66f08e2891693855f44445e2297",
+      "yaw": 3.141592653589793,
+      "pitch": 0,
+      "roll": 0,
+      "mode": "fly",
+      "time": 22.4,
+      "eye": [
+        24,
+        8987.796399293793,
+        -25180
+      ],
+      "forward": [
+        1.2246467991473532e-16,
+        0,
+        1
+      ],
+      "width": 1792,
+      "height": 1792,
+      "fov": 91.32725600002651,
+      "aspect": 1,
+      "mean": 147.505615234375,
+      "spread": 40.03838793898109,
+      "gl": 0,
+      "lost": false
+    },
+    {
+      "label": "3",
+      "bytes": 623040,
+      "sha256": "73979f81bbc1adc8bfaf29568b79adbd3b5dfba27c89ee2d0764e6c0ac33f1fd",
+      "yaw": -1.5707963267948966,
+      "pitch": 0,
+      "roll": 0,
+      "mode": "fly",
+      "time": 22.4,
+      "eye": [
+        24,
+        8987.796399293793,
+        -25180
+      ],
+      "forward": [
+        -1,
+        0,
+        -2.220446049250313e-16
+      ],
+      "width": 1792,
+      "height": 1792,
+      "fov": 91.32725600002651,
+      "aspect": 1,
+      "mean": 138.2635498046875,
+      "spread": 35.35618278849537,
+      "gl": 0,
+      "lost": false
+    },
+    {
+      "label": "4",
+      "bytes": 699510,
+      "sha256": "e7bec794a06e07be76b5c75f4f20864c4ce29b057d64f3437068590445308cbe",
+      "yaw": 0,
+      "pitch": 1.5707963267948966,
+      "roll": 0,
+      "mode": "fly",
+      "time": 22.4,
+      "eye": [
+        24,
+        8987.796399293793,
+        -25180
+      ],
+      "forward": [
+        0,
+        1,
+        -2.220446049250313e-16
+      ],
+      "width": 1792,
+      "height": 1792,
+      "fov": 91.32725600002651,
+      "aspect": 1,
+      "mean": 120.71771240234375,
+      "spread": 34.423604815198416,
+      "gl": 0,
+      "lost": false
+    },
+    {
+      "label": "5",
+      "bytes": 655256,
+      "sha256": "ab59bdb5e775345f3c67c9ba426c76fa0b848425fe82bc2e111784ddeda41b08",
+      "yaw": 0,
+      "pitch": -1.5707963267948966,
+      "roll": 0,
+      "mode": "fly",
+      "time": 22.4,
+      "eye": [
+        24,
+        8987.796399293793,
+        -25180
+      ],
+      "forward": [
+        0,
+        -1,
+        -2.220446049250313e-16
+      ],
+      "width": 1792,
+      "height": 1792,
+      "fov": 91.32725600002651,
+      "aspect": 1,
+      "mean": 130.5872802734375,
+      "spread": 34.998107588007656,
+      "gl": 0,
+      "lost": false
+    }
+  ]
+}

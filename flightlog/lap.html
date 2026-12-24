@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0c2027">
+<title>Meridian · One lap</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{--a:#ffda94;--ink:#07181e;--edge:clamp(20px,4vw,66px);--tap:46px;--glass:rgba(9,24,32,.64);--line:rgba(255,255,255,.43);color-scheme:dark;font:15px/1.5 Helvetica,Arial,sans-serif;background:#09171b;color:#fffef8;font-variant-numeric:tabular-nums}
+html,body{height:100%;overflow:hidden;margin:0}body{user-select:none;overscroll-behavior:none}
+#scenery,#veil,main,header{position:absolute}
+#scenery,#veil{inset:0;width:100%;height:100%}
+#scenery{object-fit:cover;touch-action:none;cursor:ew-resize}
+#veil{background:linear-gradient(180deg,rgba(2,15,24,.62),transparent 23%,transparent 46%,rgba(2,14,20,.15) 55%,rgba(2,14,20,.92));pointer-events:none}
+header,main{left:var(--edge);right:var(--edge)}
+header,.row,.toolbar,.brand,.info,.group,nav,.about,button,.switch{display:flex;align-items:center}
+header,main,.brand,h1,.below{filter:drop-shadow(0px 1px 4px #0003)}
+header,.row,.about,nav,.below{justify-content:space-between}
+header{top:clamp(20px,4.5vh,50px);gap:12px}
+.brand{font-size:15px;font-weight:600;letter-spacing:.34em;gap:15px}
+.brand svg{width:39px;height:39px;stroke-width:1.3}
+.brand b{font-size:11px;letter-spacing:.18em;border-left:1px solid #fff7;padding-left:17px;font-weight:normal}
+button,input{cursor:pointer;font:inherit;color:inherit;touch-action:manipulation}
+button,.switch{background:var(--glass);border-radius:99px;border:1px solid var(--line)}
+button{width:var(--tap);height:var(--tap);padding:0;display:inline-flex;justify-content:center;gap:8px;font-weight:500}
+button:hover{background:#193543}button:focus-visible,input:focus-visible{outline:3px solid var(--a);outline-offset:4px}button:active{transform:scale(.98)}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;flex-shrink:0}
+.toolbar,.group{gap:10px}.switch{padding:3px}.switch button{height:calc(var(--tap) - 8px);min-width:89px;width:auto;line-height:1;background:transparent;border:0;padding:0 15px;font-size:14px}
+.switch [aria-pressed=true]{background:#fffdf5;color:var(--ink)}
+.switch [aria-pressed=false]:hover{background:#fff2}
+.switch svg{width:17px;height:17px}
+main{bottom:clamp(22px,5vh,65px);pointer-events:none}
+main button,main input,main nav{pointer-events:auto}
+.row{gap:24px;align-items:flex-end;margin-bottom:22px}
+.info,.below{gap:12px;font-size:13px;letter-spacing:.03em}
+.info span{display:inline-block}
+.info i,.tag:before{background:#fff9;border-radius:50%;width:3px;height:3px;display:inline-block;flex-shrink:0}
+.tag{font-size:11px;letter-spacing:.19em;font-weight:600;text-transform:uppercase;display:flex;align-items:center;gap:10px;color:var(--a)}
+.tag:before{content:"";background:var(--a);width:7px;height:7px}
+h1{font-size:clamp(35px,4.2vw,72px);font-weight:400;line-height:1.02;letter-spacing:-.04em;margin:12px 0 17px}
+#section{width:clamp(106px,17vh,172px);height:auto;overflow:visible;filter:drop-shadow(0 1px 3px #0007)}
+#jump{position:relative;width:auto;height:auto;border:none;background:none;color:white}
+#jump:hover{color:var(--a)}
+#section text{font:600 11px Helvetica,Arial,sans-serif;letter-spacing:.03em;fill:currentColor;stroke:none;text-anchor:middle}
+#section .mini{font-size:8px;letter-spacing:.13em}
+#section #travel{stroke:var(--a);stroke-width:2.6}
+#section #dot{fill:var(--a);stroke:var(--ink);stroke-width:1.3}
+nav{gap:24px}
+#seek{flex:1;min-width:20px}
+input{margin:0;width:100%;height:36px;padding:0;appearance:none;-webkit-appearance:none;background:transparent;display:block}
+input::-webkit-slider-runnable-track{background:linear-gradient(to right,var(--a) var(--fill),#ffffff66 var(--fill));height:3px;border-radius:2px}
+input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:15px;height:15px;background:#fffdf5;box-shadow:0 2px 5px #0004;border-radius:99px;margin-top:-6px}
+input::-moz-range-track{height:3px;background:#fff6}input::-moz-range-progress{background:var(--a);height:3px}input::-moz-range-thumb{background:white;width:15px;height:15px;border:0;border-radius:50%}
+.below{display:flex;font-size:11.5px;letter-spacing:.06em;color:#ffffffe6;margin-top:-1px}
+#against{font-size:inherit;line-height:1;padding:0;border:none;background:none;height:auto;width:auto;letter-spacing:inherit}
+#against:hover{color:var(--a)}
+#count{min-width:54px;text-align:right}
+#prev,#next{transform:translateY(-7px);flex-shrink:0}
+dialog{padding:clamp(22px,4vw,38px);width:min(475px,92%);max-height:89%;color:#f4f7f5;border:1px solid #fff4;border-radius:20px;background:#10242afc}
+dialog::backdrop{background:#031015a8;backdrop-filter:blur(5px)}
+dialog h2{font-weight:400;letter-spacing:-.03em;font-size:29px;line-height:1.2;margin:0}
+dialog p{color:#d3e0e3;margin:17px 0;font-size:15px}dialog p:last-child{margin-bottom:0}dialog b{color:var(--a);font-weight:500}.about button{flex-shrink:0}
+body.clear #scenery{object-fit:contain}body.clear header,body.clear #veil,body.clear main{visibility:hidden}
+@media(max-width:745px){.brand b{display:none}.brand{font-size:12px;gap:9px}.brand svg{width:32px;height:32px}.switch button{min-width:74px;padding:0 10px;font-size:12px}.toolbar{gap:7px}nav{gap:16px}.info{gap:7px;font-size:11px}.row{gap:10px}#section{width:102px}.below{font-size:10px}}
+@media(max-width:530px){.brand span{display:none}.brand svg{width:37px;height:37px}#section{width:82px}.tag{font-size:9px;letter-spacing:.12em}h1{font-size:clamp(25px,7vw,34px);margin:10px 0 14px}.row{align-items:center;margin-bottom:14px}.info{flex-wrap:wrap;gap:5px 7px}.elev,.info .elev{display:none}#veil{background:linear-gradient(180deg,#04121ad1,transparent 24%,transparent 46%,#06151b55 60%,#041019f0)}.below{font-size:10px;letter-spacing:.01em}#next,#prev{width:41px;height:41px}nav{gap:12px}#count{min-width:unset}#against{padding:9px 4px;margin:-9px -4px}#section .mini{font-size:9px}}
+@media(max-width:379px){:root{--edge:13px;--tap:41px}.switch button{min-width:49px;padding:0 10px}.switch svg{display:none}.row{gap:6px}#section{width:72px}#prev,#next{width:37px;height:37px}nav{gap:10px}.below{font-size:9px}.brand svg{width:30px;height:30px}.info{font-size:10px}}
+@media(max-height:510px){:root{--tap:40px}header{top:14px}main{bottom:12px}#section{width:80px}.row{margin-bottom:5px}.tag{font-size:9px}h1{font-size:29px;margin:6px 0 8px}.below,.info{font-size:11px}.brand b{display:none}.brand svg{width:35px;height:35px}#veil{background:linear-gradient(180deg,#04121abd,transparent 30%,transparent 41%,#041019e6)}}
+@media(max-height:300px){#jump{display:none}.tag{display:none}}
+</style>
+</head>
+<body>
+<img id="scenery" draggable="false" alt="The flight is loading">
+<div id="veil"></div>
+<header>
+<div class="brand">__LOGO__<span>MERIDIAN</span><b>FLIGHT LOG</b></div>
+<div class="toolbar">
+<div class="switch" role="group" aria-label="Station time">
+<button id="day" aria-label="Day, eastbound" title="Day (T)" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M5 19l2-2 M17 7l2-2"/></svg>15:30</button>
+<button id="night" aria-label="Night, westbound" title="Night (T)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M19 16A9 9 0 0 1 8 4a9 9 0 1 0 11 12z"/></svg>21:28</button>
+</div>
+<button id="hide" title="Hide controls (H)" aria-label="Hide controls"><svg viewBox="0 0 24 24"><path d="M2 12Q12-3.3 22 12Q12 27.3 2 12Z"/><circle cx="12" cy="12" r="3.2"/></svg></button>
+<button id="more" title="Flight information (?)" aria-label="Flight information"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.6"/><path d="M12 11v6M12 6.6v.5"/></svg></button>
+</div>
+</header>
+<main>
+<div class="row">
+<div class="legend" aria-live="polite" aria-atomic="true">
+<div class="tag" id="tag"></div><h1 id="title">Haven Ridge</h1>
+<div class="info"><span id="height"></span><i></i><span id="coords"></span><i class="elev"></i><span class="elev" id="leg"></span></div>
+</div>
+<button id="jump" aria-label="Jump to opposite side" title="Jump to the opposite side (U)">
+<svg id="section" viewBox="0 0 124 124">
+<circle cx="62" cy="62" r="58" fill="#07182075" stroke="#ffffff90" stroke-width=".7"/>
+<g id="marks" stroke-width="1" stroke="#ffffffaa"></g>
+<circle cx="62" cy="62" r="47.5" stroke="#ffffff60" stroke-width="1.6"/>
+<path id="travel" d="M62 109.5"/>
+<circle id="dot" cx="62" cy="109.5" r="4.2"/>
+<text x="62" y="59" id="km"></text><text class="mini" x="62" y="73">KM AROUND</text>
+</svg>
+</button>
+</div>
+<nav aria-label="Flight photographs">
+<button id="prev" aria-label="Previous photograph" title="Previous view (left)"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+<div id="seek">
+<input type="range" id="slider" min="0" max="66" value="0" step="1" aria-label="Choose a photograph">
+<div class="below"><span id="distance">0.00 km</span><button id="against">Opposite side</button><span id="count"></span></div>
+</div>
+<button id="next" aria-label="Next photograph" title="Next view (right)"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+</nav>
+</main>
+<dialog aria-labelledby="dialogTitle">
+<div class="about"><h2 id="dialogTitle">One lap of Meridian</h2><button id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12m0-12L6 18"/></svg></button></div>
+<p>Start at Haven Ridge, climb to 1,251 metres and follow the curve of the station back to the farm.</p>
+<p>These <b>134 stills</b> come from two flights using the game’s keyboard controls. The ring shows your position looking north. One lap covers 94.25 km on the ground. At cruising altitude the same lap takes 86.39 km because you’re closer to the axis.</p>
+<p><b>Drag the slider</b> or use the arrow keys to step through the views. Choose the time or press <b>T</b> to switch between the eastbound day flight and the westbound night flight. The paired views are taken up to 402 metres apart along the ground.</p>
+<p>Tap the ring or press <b>U</b> for the opposite side. Tap the image or press <b>H</b> to see the full photo. Repeat to restore the controls. <b>Home</b> and <b>End</b> go to the farm.</p>
+</dialog>
+<script id="data" type="application/json">__DATA__</script>
+<script>__SCRIPT__</script>
+</body></html>
