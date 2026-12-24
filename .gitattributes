@@ -29,3 +29,4 @@ waterworks/Meridian-Waterworks-Stills.zip filter=lfs diff=lfs merge=lfs -text
 waterworks/Meridian-Waterworks.html filter=lfs diff=lfs merge=lfs -text
 waterworks/Meridian-Waterworks.mp4 filter=lfs diff=lfs merge=lfs -text
 waterworks/production/Meridian-Last-Boat-Home-Edit.zip filter=lfs diff=lfs merge=lfs -text
+waterworks/production/Meridian-Press-Negatives-4K.zip filter=lfs diff=lfs merge=lfs -text
