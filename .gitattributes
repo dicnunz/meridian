@@ -4,7 +4,10 @@ glass-quarter/Meridian-Travel.mp4 filter=lfs diff=lfs merge=lfs -text
 glass-quarter/Meridian-offline.zip filter=lfs diff=lfs merge=lfs -text
 glass-quarter/Meridian-photospheres.zip filter=lfs diff=lfs merge=lfs -text
 glass-quarter/Meridian.html filter=lfs diff=lfs merge=lfs -text
+glass-quarter/gameplay/Meridian-Escape-Velocity.mp4 filter=lfs diff=lfs merge=lfs -text
 glass-quarter/gameplay/Meridian-Good-Boy-Basil.mp4 filter=lfs diff=lfs merge=lfs -text
+glass-quarter/gameplay/Meridian-Haven-Air.mp4 filter=lfs diff=lfs merge=lfs -text
+glass-quarter/gameplay/Meridian-Starlight-Bridge.mp4 filter=lfs diff=lfs merge=lfs -text
 glass-quarter/gameplay/Meridian-The-Lantern-Run.mp4 filter=lfs diff=lfs merge=lfs -text
 glass-quarter/gameplay/Meridian-The-Other-Side.mp4 filter=lfs diff=lfs merge=lfs -text
 glass-quarter/gameplay/Meridian-in-a-Minute.mp4 filter=lfs diff=lfs merge=lfs -text
